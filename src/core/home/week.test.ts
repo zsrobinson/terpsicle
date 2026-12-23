@@ -17,6 +17,7 @@ import {
   startsInWords,
   termWeek,
   weekByClass,
+  weekDueWords,
   weekOf,
 } from "./week";
 
@@ -149,6 +150,10 @@ describe("laterDayWords", () => {
   it("names tomorrow, and any later day by its weekday", () => {
     expect(laterDayWords("2026-09-29", "2026-09-28")).toBe("Tomorrow");
     expect(laterDayWords("2026-10-05", "2026-10-02")).toBe("Monday");
+    // A week off or more, its name alone could be today's.
+    expect(laterDayWords("2027-03-22", "2027-03-15")).toBe(
+      "Back Monday, March 22",
+    );
   });
 });
 
@@ -188,7 +193,7 @@ describe("nextClassDay", () => {
     expect(monday?.classes.map((c) => c.courseCode)).toEqual(["CMSC351"]);
   });
 
-  it("skips a break, and gives up after a week", () => {
+  it("skips a break, and gives up after two weeks", () => {
     // Spring Break is Mar 14–21: from Friday Mar 12, the next class is Mar 22.
     expect(
       nextClassDay(
@@ -197,16 +202,63 @@ describe("nextClassDay", () => {
         aPublishedCalendar(),
         travel,
         EMPTY_CAMPUS,
-      ),
-    ).toBeNull();
+      )?.date,
+    ).toBe("2027-03-22");
     expect(
       nextClassDay(
         plan,
-        "2027-03-15",
+        "2027-01-10",
         aPublishedCalendar(),
         travel,
         EMPTY_CAMPUS,
-      )?.date,
-    ).toBe("2027-03-22");
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("weekDueWords", () => {
+  const TODAY = "2027-03-03";
+  const at = (iso: string) => Date.parse(iso);
+  const noon = at("2027-03-03T17:00:00Z");
+  const due = (dueAt: string | null, dueDate: string, now = noon) =>
+    weekDueWords({ dueAt, dueDate }, now, TODAY);
+
+  it("counts down today, and says any other day with its time", () => {
+    expect(due("2027-03-03T19:00:00Z", TODAY)).toMatchObject({
+      words: "Due in 2 hours",
+      relative: true,
+    });
+    expect(due("2027-03-04T20:00:00Z", "2027-03-04").words).toBe(
+      "Tomorrow, 3pm",
+    );
+    expect(due("2027-03-06T04:59:00Z", "2027-03-05").words).toBe(
+      "Fri, 11:59pm",
+    );
+    expect(due(null, TODAY)).toMatchObject({
+      words: "Today, All day",
+      overdue: false,
+    });
+  });
+
+  it("says Overdue with the time it was due, never how long ago", () => {
+    expect(due("2027-03-03T15:00:00Z", TODAY)).toEqual({
+      words: "Overdue 10am",
+      overdue: true,
+      relative: false,
+    });
+    expect(due("2027-03-01T18:00:00Z", "2027-03-01").words).toBe(
+      "Overdue Mon, 1pm",
+    );
+  });
+
+  it("says ET for a reader whose clock isn't New York's", () => {
+    expect(
+      weekDueWords(
+        { dueAt: "2027-03-03T15:00:00Z", dueDate: TODAY },
+        noon,
+        TODAY,
+        { eastern: true },
+      ).words,
+    ).toBe("Overdue 10am ET");
   });
 });

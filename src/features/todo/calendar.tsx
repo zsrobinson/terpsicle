@@ -1,10 +1,19 @@
 import { cn } from "cn";
 import { Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 import type { IsoDate, TodoItem } from "~/core/schema";
 import {
   compareItems,
   dayLabel,
+  dueTimeLabel,
+  ownTaskDue,
+  ownTaskItem,
   shortDayLabel,
   weekDates,
   weekdayName,
@@ -14,11 +23,26 @@ import {
 import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
 import { Button } from "~/ui/button";
 import { RowList } from "~/ui/list-row";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { startTask } from "./composer";
-import { TaskCard, TaskCardSkeleton } from "./task-card";
+import {
+  AddTask,
+  type ComposerWeek,
+  clearTyped,
+  leaveTyped,
+  startTask,
+  typeOnDay,
+  useDraft,
+} from "./composer";
+import { TaskCard, TaskCardSkeleton, TaskFace } from "./task-card";
 import type { ViewProps } from "./todo-lists";
+import { useJustChecked } from "./todo-undo";
 
 // Todo's week (docs/V3.md §3.9): seven days side by side, under the same row
 // of day names as Schedule's. Where seven columns don't fit (a phone, a
@@ -127,45 +151,185 @@ function DayHead({
 
 const addOnDayWords = (date: IsoDate) => `Add a task on ${shortDayLabel(date)}`;
 
-/** The same from the list of days: a + at the end of the day's name. */
-function AddOnDayButton({ date }: { date: IsoDate }) {
-  const words = addOnDayWords(date);
+/** The form for a task on this day, right where it was pressed. */
+function AddOnDayPopover({
+  date,
+  week,
+  trigger,
+  anchor,
+}: {
+  date: IsoDate;
+  week: ComposerWeek;
+  trigger: ReactElement;
+  /** What it opens under, when that isn't all of its trigger. */
+  anchor?: RefObject<HTMLElement | null>;
+}) {
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
   return (
-    <WithTooltip label={words}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={words}
-        onClick={() => startTask(date)}
-        // Its icon lines up with the cards' edge, not its empty padding.
-        className="-mr-1.5 ml-auto text-muted max-md:-mr-2"
+    <Popover
+      open={open}
+      onOpenChange={(next, { reason }) => {
+        if (next) typeOnDay(date, week);
+        else if (reason === "escape-key") clearTyped();
+        else leaveTyped();
+        setOpen(next);
+      }}
+    >
+      {trigger}
+      {anchor ? <PopoverAnchor virtualRef={anchor} /> : null}
+      <PopoverContent
+        aria-label={addOnDayWords(date)}
+        initialFocus={field}
+        className="w-88 max-w-[calc(100vw-16px)] p-0"
       >
-        <Plus aria-hidden="true" />
-      </Button>
-    </WithTooltip>
+        <AddTask
+          week={week}
+          from={date}
+          field={field}
+          onAdded={() => setOpen(false)}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** From the list of days: a + at the end of the day's name. */
+function AddOnDayButton({
+  date,
+  week,
+  phone,
+}: {
+  date: IsoDate;
+  week: ComposerWeek;
+  /** A phone's opens the page's sheet. */
+  phone: boolean;
+}) {
+  const words = addOnDayWords(date);
+  const button = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={words}
+      onClick={
+        phone
+          ? () => {
+              typeOnDay(date, week);
+              startTask(date);
+            }
+          : undefined
+      }
+      // Its icon lines up with the cards' edge, not its empty padding.
+      className="-mr-1.5 ml-auto text-muted max-md:-mr-2"
+    >
+      <Plus aria-hidden="true" />
+    </Button>
+  );
+  if (phone) return <WithTooltip label={words}>{button}</WithTooltip>;
+  return (
+    <AddOnDayPopover
+      date={date}
+      week={week}
+      trigger={
+        <WithTooltip label={words}>
+          <PopoverTrigger render={button} />
+        </WithTooltip>
+      }
+    />
   );
 }
 
 /** The rest of a day's column: a click starts a task on it. */
-function AddOnDay({ date }: { date: IsoDate }) {
+function AddOnDay({ date, week }: { date: IsoDate; week: ComposerWeek }) {
+  const row = useRef<HTMLSpanElement>(null);
   return (
-    <button
-      type="button"
-      aria-label={addOnDayWords(date)}
-      onClick={() => startTask(date)}
-      className="group flex min-h-10 w-full flex-1 items-start text-left text-muted text-xs outline-hidden"
-    >
-      <span
+    <AddOnDayPopover
+      date={date}
+      week={week}
+      anchor={row}
+      trigger={
+        <PopoverTrigger
+          aria-label={addOnDayWords(date)}
+          className="group flex min-h-10 w-full flex-1 items-start text-left text-muted text-xs outline-hidden"
+        >
+          <span
+            ref={row}
+            aria-hidden="true"
+            className={cn(
+              "flex h-9 w-full items-center gap-2 bg-hover-weak px-2 opacity-0 transition-opacity group-hover:opacity-100 outline-ring group-focus-visible:opacity-100 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2 group-data-popup-open:opacity-100",
+              RADIUS.control,
+            )}
+          >
+            <Plus className="size-4 shrink-0" />
+            Add a task
+          </span>
+        </PopoverTrigger>
+      }
+    />
+  );
+}
+
+/** A day's cards, with the task being typed in its place among them. */
+function DayCards({
+  date,
+  items,
+  props,
+}: {
+  date: IsoDate;
+  items: readonly TodoItem[];
+  props: ViewProps;
+}) {
+  // The day a task was started on has the form itself.
+  const draft = useDraft(({ draft }) =>
+    draft?.dueDate === date && draft.from !== date ? draft : null,
+  );
+  if (items.length === 0 && draft === null) return null;
+  const cards = items.map((item) => (
+    <TaskCard key={item.uid} item={item} props={props} />
+  ));
+  if (draft !== null) {
+    const { dueAt, dueDate } = ownTaskDue(draft.dueDate, draft.dueTime);
+    const item = ownTaskItem({
+      uid: "draft",
+      title: draft.title,
+      courseCode: draft.courseCode,
+      dueAt,
+      dueDate,
+    });
+    const after = items.findIndex((other) => compareItems(item, other) < 0);
+    cards.splice(
+      after < 0 ? cards.length : after,
+      0,
+      <TaskFace
+        key="draft"
         aria-hidden="true"
-        className={cn(
-          "flex h-9 w-full items-center gap-2 bg-hover-weak px-2 opacity-0 transition-opacity group-hover:opacity-100 outline-ring group-focus-visible:opacity-100 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2",
-          RADIUS.control,
-        )}
-      >
-        <Plus className="size-4 shrink-0" />
-        Add a task
-      </span>
-    </button>
+        data-testid="todo-draft"
+        title={draft.title}
+        done={false}
+        course={draft.courseCode}
+        color={
+          draft.courseCode === null
+            ? null
+            : props.week.courseColor(draft.courseCode)
+        }
+        time={dueTimeLabel(item)}
+        // Not there yet: the hover's fill, with no edge.
+        className="bg-hover ring-transparent"
+        checkbox={
+          <span
+            className={cn(
+              "mt-0.5 size-4 border border-hairline-strong",
+              RADIUS.mark,
+            )}
+          />
+        }
+      />,
+    );
+  }
+  return (
+    <RowList as="ul" className="flex flex-col gap-1.5 pb-1.5">
+      {cards}
+    </RowList>
   );
 }
 
@@ -229,14 +393,8 @@ export function WeekGrid({
             >
               {ready ? (
                 <>
-                  {items.length > 0 ? (
-                    <RowList as="ul" className="flex flex-col gap-1.5 pb-1.5">
-                      {items.map((item) => (
-                        <TaskCard key={item.uid} item={item} props={props} />
-                      ))}
-                    </RowList>
-                  ) : null}
-                  <AddOnDay date={date} />
+                  <DayCards date={date} items={items} props={props} />
+                  <AddOnDay date={date} week={props.week} />
                 </>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -299,9 +457,9 @@ export function CardList({ children }: { children: ReactNode }) {
 
 /**
  * The week as a list of its days, for a phone and a canvas too narrow for
- * seven columns. Today first, then the days after it, then the ones gone by;
- * a day with nothing on it isn't listed, but for today (and the day a
- * reminder opened).
+ * seven columns. What's late first, whatever day it was due, then today, the
+ * days after it, and what's done of the ones gone by; a day with nothing on
+ * it isn't listed, but for today (and the day a reminder opened).
  */
 export function WeekAgenda({
   anchor,
@@ -317,11 +475,19 @@ export function WeekAgenda({
   props: ViewProps;
 }) {
   const { today } = props;
-  const due = byDate(props.items);
+  // One just checked off stays, with its Undo, until you move on.
+  const checked = useJustChecked((s) => s.current?.uid);
+  const isLate = (item: TodoItem) =>
+    item.dueDate !== null &&
+    item.dueDate < today &&
+    weekStartOf(item.dueDate) === weekStartOf(today) &&
+    (!props.done.has(item.uid) || item.uid === checked);
+  const thisWeek = weekDates(weekStartOf(anchor)).includes(today);
+  const late = thisWeek ? props.items.filter(isLate).sort(compareItems) : [];
+  const due = byDate(props.items.filter((item) => !late.includes(item)));
   const dates = weekDates(weekStartOf(anchor)).filter(
     (date) => due.has(date) || date === today || date === day,
   );
-  const thisWeek = weekDates(weekStartOf(anchor)).includes(today);
   const ahead = thisWeek ? dates.filter((date) => date >= today) : dates;
   const gone = thisWeek ? dates.filter((date) => date < today) : [];
   const section = (date: IsoDate) => {
@@ -340,7 +506,13 @@ export function WeekAgenda({
             long
           />
         }
-        end={<AddOnDayButton date={date} />}
+        end={
+          <AddOnDayButton
+            date={date}
+            week={props.week}
+            phone={props.openDetails !== undefined}
+          />
+        }
       >
         {items.length > 0 ? (
           <CardList>
@@ -356,6 +528,18 @@ export function WeekAgenda({
   };
   return (
     <section aria-label="The week" className="flex flex-col px-4 pt-1">
+      {late.length > 0 ? (
+        <AgendaDay
+          labelledBy="todo-late"
+          head={<h2 className="emph-label text-warn text-xs">Overdue</h2>}
+        >
+          <CardList>
+            {late.map((item) => (
+              <TaskCard key={item.uid} item={item} props={props} roomy dated />
+            ))}
+          </CardList>
+        </AgendaDay>
+      ) : null}
       {ahead.map(section)}
       {undated}
       {gone.length > 0 ? (

@@ -15,6 +15,7 @@ const REDIRECTS: readonly string[] = [
   // Its unknown codes are the missing page, which names itself.
   "_app/courses.$code.tsx",
   "_app/chat.$course.index.tsx",
+  "_app/plan.problems.tsx",
   "_app/plan.samples.tsx",
   "_app/reviews.courses.$code.tsx",
   "_app/reviews.instructors.$id.tsx",

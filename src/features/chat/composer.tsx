@@ -48,6 +48,15 @@ const ANSWERS_HINT_KEY = "terpsicle:chat-answers-hint-seen";
 export const ANSWERS_HINT =
   "This reads like answers to graded work, and your name goes on it.";
 
+/**
+ * "Posting here", until your first post: neutral and matter-of-fact, never a
+ * lecture (the owner, 2026-09-28: "like you're a cop"), and nothing about a
+ * bot reading every message (2026-09-27). Your name being on it says the
+ * rest.
+ */
+export const ROOM_RULE =
+  "Your name is on everything you post here, so posting answers to graded work is a bad idea.";
+
 function answersHintSeen(): boolean {
   try {
     return localStorage.getItem(ANSWERS_HINT_KEY) === "1";
@@ -72,6 +81,7 @@ export function Composer({
   onSend,
   onTyping,
   loadMembers,
+  note = null,
   allowedOpen,
   onAllowedOpenChange,
   writing = false,
@@ -93,6 +103,8 @@ export function Composer({
   onTyping: () => void;
   /** The room's members, for @-mentions; without it, no autocomplete. */
   loadMembers?: () => Promise<readonly Mentionable[]>;
+  /** A sentence before "What's allowed", until your first post. */
+  note?: string | null;
   /** "What's allowed", opened from the room's Options too. */
   allowedOpen?: boolean;
   onAllowedOpenChange?: (open: boolean) => void;
@@ -109,7 +121,7 @@ export function Composer({
   onKeyboard?: boolean;
   /**
    * What sits right over the composer and toasts shouldn't cover either
-   * (the room's Posting here and reminder cards), while it shows.
+   * (the room's reminder card), while it shows.
    */
   toastsAbove?: HTMLElement | null;
   /** "Noor is typing…", at the end of the line under the field. */
@@ -366,6 +378,9 @@ export function Composer({
           open={allowedOpen}
           onOpenChange={onAllowedOpenChange}
           triggerHidden={writing}
+          // One thing at a time on the line: who's typing goes first. And a
+          // phone's keyboard leaves the screen to the messages.
+          note={writing || hint || typing ? null : note}
         />
         {hint ? (
           <span role="status" className="min-w-0">
@@ -480,7 +495,10 @@ function AllowedFailed({
 }
 
 const ALLOWED_TRIGGER =
-  "shrink-0 underline-offset-2 hover:text-fg hover:underline max-md:hit";
+  "whitespace-nowrap text-left underline-offset-2 hover:text-fg hover:underline max-md:hit";
+
+/** The same after a sentence: underlined, as a link in words is. */
+const ALLOWED_TRIGGER_IN_WORDS = "underline decoration-hairline-strong";
 
 /**
  * "What's allowed": chat's rules, in the words reviews use too. A popover on
@@ -490,12 +508,15 @@ export function Allowed({
   open: opened,
   onOpenChange,
   triggerHidden = false,
+  note = null,
 }: {
   /** Leave both out and it keeps its own. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** Its words are off the page; a phone's Options still opens it. */
   triggerHidden?: boolean;
+  /** A sentence that leads into it. */
+  note?: string | null;
 }) {
   const [own, setOwn] = useState(false);
   const open = opened ?? own;
@@ -509,15 +530,17 @@ export function Allowed({
   // Once opened, the sheet stays mounted so it can slide away.
   const [used, setUsed] = useState(false);
   if (open && !used) setUsed(true);
+  const trigger = cn(ALLOWED_TRIGGER, note && ALLOWED_TRIGGER_IN_WORDS);
   if (phone)
     return (
-      <>
+      <div>
+        {note ? <span>{note} </span> : null}
         <button
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
           hidden={triggerHidden}
-          className={ALLOWED_TRIGGER}
+          className={trigger}
           onPointerDown={() => void AllowedSheet.preload()}
           onClick={() => change(true)}
         >
@@ -528,15 +551,16 @@ export function Allowed({
             <AllowedRules />
           </AllowedSheet>
         ) : null}
-      </>
+      </div>
     );
   return (
     <Popover open={open} onOpenChange={change}>
-      <PopoverTrigger
-        render={<button type="button" className={ALLOWED_TRIGGER} />}
-      >
-        {title}
-      </PopoverTrigger>
+      <div>
+        {note ? <span>{note} </span> : null}
+        <PopoverTrigger render={<button type="button" className={trigger} />}>
+          {title}
+        </PopoverTrigger>
+      </div>
       <PopoverContent
         align="start"
         className="flex max-h-(--available-height) w-96 flex-col gap-3 overflow-y-auto"

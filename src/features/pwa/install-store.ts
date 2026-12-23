@@ -61,6 +61,15 @@ export function captureInstallPrompt(win: Window = window): () => void {
   };
 }
 
+/** Whether someone's in a field: a dialog would take their next words. */
+function inField(): boolean {
+  return (
+    document.activeElement?.matches(
+      "input, textarea, select, [contenteditable]",
+    ) ?? false
+  );
+}
+
 /**
  * Asks to show the install prompt at a key moment. Other features call it right
  * after the moment:
@@ -70,14 +79,16 @@ export function captureInstallPrompt(win: Window = window): () => void {
  * - `requestInstallPrompt("chat-joined")`: opened one of your chat rooms
  *
  * It opens only where installing works, never in the installed app, at most
- * once a session, not within 90 days of a dismissal, and never after two
- * (`shouldOfferInstall` in ~/core/pwa). Returns whether it opened.
+ * once a session, not within 90 days of a dismissal, never after two
+ * (`shouldOfferInstall` in ~/core/pwa), and never while someone's typing: on
+ * a slow connection the moment can come after they've started. Returns
+ * whether it opened.
  */
 export function requestInstallPrompt(
   trigger: InstallTrigger,
   now: Date = new Date(),
 ): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || inField()) return false;
   adoptStashedInstallPrompt();
   const method = currentInstallMethod();
   const shownThisSession = wasShownThisSession();

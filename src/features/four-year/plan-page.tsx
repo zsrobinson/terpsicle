@@ -49,7 +49,6 @@ import { indexOf } from "~/lib/history-index";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
 import { holdTransitions } from "~/lib/view-transition";
 import { readSidebarWidth } from "~/state/sidebar-width-pref";
-import { PANEL_HEADER_ROW } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { StartPageSkeleton } from "~/ui/start-page";
@@ -74,11 +73,10 @@ import {
 import { PlanBar } from "./plan-bar";
 import { PLAN_SIDEBAR_FRAME_ID, PlanSidebarContent } from "./plan-sidebar";
 import { useActiveFourYear, useFourYear } from "./store";
-import { PlanSummary } from "./summary";
 import { PlanTabTitle } from "./tab-title";
 import { PlanToasts } from "./toasts";
-import { clickRailView, openView } from "./view-nav";
-import { PLAN_VIEWS, ProblemsBadge } from "./views";
+import { clickRailView, openProblems, openView } from "./view-nav";
+import { PLAN_VIEWS } from "./views";
 import {
   INITIAL_PLAN_WORKBENCH,
   PLAN_BOARD_ID,
@@ -90,9 +88,9 @@ import {
 
 // `/plan` (docs/V3.md §2.13): the four-year plan, local first, on the
 // scheduler's workbench (src/components/workbench; docs/COHESION.md §4): the family
-// bar with the plan's name, a rail of Plan's three tools (Progress, Search,
-// Problems), the open view in the sidebar and the four-year grid as the
-// canvas (./board.tsx) under the plan's totals. A phone stacks the grid's
+// bar with the plan's name, a rail of Plan's two tools (Overview, Search),
+// the open view in the sidebar and the four-year grid as the canvas
+// (./board.tsx). A phone stacks the grid's
 // cards, with the sidebar in the same drawer as the scheduler's. The first
 // visit, with no plan yet, is a page of its own, and so is Import, a reading
 // page (docs/PRODUCT-MODEL.md §3).
@@ -172,7 +170,7 @@ function usePlanSync(ready: boolean) {
   }, [ready, signedIn, userId]);
 }
 
-/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1`–`3` the tools, Esc closes a course. */
+/** ⌘Z and ⇧⌘Z, `/` and ⌘K Search, `1` and `2` the tools, Esc closes a course. */
 function Shortcuts({ nav }: { nav: PlanNav }) {
   const undo = useFourYear((s) => s.undo);
   const redo = useFourYear((s) => s.redo);
@@ -344,7 +342,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           bar={
             <PlanBar
               compact={mobile}
-              onOpenProblems={() => openView(nav, "problems")}
+              onOpenProblems={() => openProblems(nav)}
             />
           }
           rail={
@@ -368,7 +366,6 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
                   controls={PLAN_SIDEBAR_ID}
                   onClick={() => clickRailView(nav, v.tab)}
                   onPreload={() => preload(v.tab)}
-                  badge={v.tab === "problems" ? <ProblemsBadge /> : null}
                 />
               ))}
             </WorkbenchRail>
@@ -385,28 +382,14 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           }
           drawer={<PlanDrawer view={view} onPreload={preload} />}
           canvas={
-            <>
-              {/* As tall as the sidebar's header, so one rule runs across
-                  the sheet; it stays as the semesters scroll under it. */}
-              <div
-                className={cn(
-                  PANEL_HEADER_ROW,
-                  // A phone's grows when large text stacks the summary's
-                  // facts; at its own size it stays one row.
-                  "z-20 bg-bg max-md:grid max-md:h-auto max-md:min-h-12 md:sticky md:top-0",
-                )}
-              >
-                <PlanSummary className={cn(PLAN_COLUMN, "h-full")} />
-              </div>
-              <div className={cn(PLAN_COLUMN, "pt-4 pb-8")}>
-                <PlanModelProvider value={canvasModel}>
-                  <Board />
-                </PlanModelProvider>
-              </div>
-            </>
+            <div className={cn(PLAN_COLUMN, "pt-3 pb-8 md:pt-2")}>
+              <PlanModelProvider value={canvasModel}>
+                <Board />
+              </PlanModelProvider>
+            </div>
           }
           canvasId={PLAN_BOARD_ID}
-          canvasClassName="scroll-thin scroll-pt-16 overflow-y-auto overscroll-y-contain"
+          canvasClassName="scroll-thin scroll-pt-4 overflow-y-auto overscroll-y-contain"
         />
       </PlanModelProvider>
     </PlanNavProvider>

@@ -4,6 +4,9 @@ import { lazy, Suspense, useMemo } from "react";
 import { ProblemsCount } from "~/components/workbench/status";
 import { termLabel } from "~/core/catalog/terms";
 import {
+  asOfWords,
+  type DayOfClasses,
+  homeTitle,
   type OpenWatch,
   openWatches,
   planLine,
@@ -11,10 +14,15 @@ import {
 } from "~/core/home";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import { countBySeverity, planProblems, withWatches } from "~/core/problems";
-import type { Plan, SeatWatch } from "~/core/schema";
+import type {
+  CourseCode,
+  CourseColor,
+  IsoDate,
+  Plan,
+  SeatWatch,
+} from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
-import { campusTimeWords } from "~/core/words/relative";
 import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
 import { InlineError } from "~/ui/inline-error";
@@ -31,64 +39,89 @@ import {
   homeLinkClicked,
 } from "./section";
 import { reservedRows, useRememberRows } from "./snapshot";
+import { ClassList } from "./today-section";
 import { usePlanCatalog } from "./use-home";
 
-// Next term's plan (docs/PRODUCT-MODEL.md §3, "/home"): the term you're
-// registering for, its main plan in a row (courses, credits, and its
+// A term to come (docs/PRODUCT-MODEL.md §3, "/home"): its main plan in a row (courses, credits, and its
 // problems as the scheduler counts them), then a row for each section you
 // watch there that has a seat open now. The plan's row shows at once; its
 // credits and count fill in where they stand, and the watches' rows are
 // held at the last visit's number. Offline, the seats are the last ones
-// fetched, and the header says when Testudo counted them.
+// fetched, and the plan's row says when Testudo counted them. In session it's a
+// part beside today's classes; between terms it leads the page, with the
+// first day's classes under it.
 
 // Signed in, your watches: the app's one list, loaded on first use.
 const WithSeatWatches = lazy(() =>
   import("./seat-watches").then((m) => ({ default: m.WithSeatWatches })),
 );
 
-export function NextPlanSection({
+export function TermSection({
   local,
   plan,
+  next,
+  lead,
   campus,
   now,
   snapshot,
 }: {
   local: HomeLocal;
-  /** The next term's main plan: with none, Home has no part for it. */
+  /** The term's main plan. */
   plan: Plan;
+  /** It's the term you register for next: tagged so. */
+  next: boolean;
+  /** It leads the page: its first day with classes, once its dates are out. */
+  lead?: {
+    first: DayOfClasses | null;
+    /** The term's published first day, which the line under the date says. */
+    starts: IsoDate | null;
+    colors: Readonly<Record<CourseCode, CourseColor>>;
+  };
   /** Undefined while it loads: the count waits for it, as the bar's has it. */
   campus: CampusMap | null | undefined;
   now: number;
   snapshot: HomeSnapshot;
 }) {
   const { catalog, retry } = usePlanCatalog(plan);
-  const online = useOnline();
-  const asOf = catalog?.seats?.asOf ?? null;
   return (
     <HomeSection
       product="schedule"
       title={termLabel(plan.termId)}
       // The tag follows the term's name, as in Schedule's bar and Chat's.
-      tag={<TermTag tag="next" className="ml-2 align-[2px]" />}
-      meta={
-        !online && asOf
-          ? `seats as of ${campusTimeWords(asOf, now)}`
-          : undefined
+      tag={
+        next ? <TermTag tag="next" className="ml-2 align-[2px]" /> : undefined
       }
       to="/schedule"
       search={{ term: plan.termId, planId: plan.id }}
       tooltip={`Open ${plan.name} in Schedule`}
-      // The plan's row opens it: Today's part has the one "View schedule".
-      link={false}
+      // Beside today's classes, theirs is the one "View schedule".
+      link={lead !== undefined}
     >
       <PlanRows
         plan={plan}
         local={local}
         campus={campus}
+        now={now}
         catalog={catalog}
         retry={retry}
         snapshot={snapshot}
       />
+      {lead?.first ? (
+        <div className="mt-4 flex flex-col gap-1">
+          <h3 className="emph-heading text-sm">
+            {lead.first.date === lead.starts
+              ? "First day"
+              : `First classes, ${homeTitle(lead.first.date)}`}
+          </h3>
+          <ClassList
+            label="First day's classes"
+            classes={lead.first.classes}
+            termId={plan.termId}
+            colors={lead.colors}
+            titles={(code) => catalog?.index.courses.get(code)?.title ?? null}
+          />
+        </div>
+      ) : null}
     </HomeSection>
   );
 }
@@ -97,6 +130,7 @@ interface PlanRowsProps {
   plan: Plan;
   local: HomeLocal;
   campus: CampusMap | null | undefined;
+  now: number;
   catalog: ReturnType<typeof usePlanCatalog>["catalog"];
   retry: () => void;
   snapshot: HomeSnapshot;
@@ -125,6 +159,7 @@ function PlanList({
   plan,
   local,
   campus,
+  now,
   catalog,
   retry,
   snapshot,
@@ -167,6 +202,15 @@ function PlanList({
   // An empty plan has nothing to check, as in the scheduler's bar: "No
   // problems" would be noise, and its row opens the plan instead.
   const empty = plan.courses.length === 0;
+  const online = useOnline();
+  const asOf = online ? null : (catalog?.seats?.asOf ?? null);
+  // Under the count, in the row's second line and no wider than the count:
+  // it comes when the connection goes, and beside the part's title it wrapped
+  // a phone's to two lines.
+  const seatsAt =
+    asOf && (!empty || opened?.length) ? (
+      <span className="block text-muted leading-5">{asOfWords(asOf, now)}</span>
+    ) : null;
 
   return (
     <>
@@ -192,7 +236,10 @@ function PlanList({
             // there's nothing to fix.
             // An empty plan's row has no count: nothing to fix in it, and
             // it opens the plan (the redesign report).
-            counts && !empty ? <ProblemsCount counts={counts} /> : null
+            <>
+              {counts && !empty ? <ProblemsCount counts={counts} /> : null}
+              {seatsAt}
+            </>
           }
         >
           <WithTooltip

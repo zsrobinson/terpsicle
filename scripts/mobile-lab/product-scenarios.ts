@@ -1085,28 +1085,6 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
           ),
         ],
       });
-      // The posting note is there the first time only: once more without it,
-      // as every later visit is.
-      const gotIt: Target = {
-        selector: "main button",
-        text: "Got it",
-        visible: true,
-      };
-      if (await lab.exists(gotIt)) {
-        await lab.tap(gotIt);
-        await lab.wait(SETTLE);
-        await lab.tap(field);
-        await lab.wait(2000);
-        const plain = await room(lab);
-        await lab.step("the composer again, the posting note gone", {
-          expect: (p) => [
-            ...keyboardUp(lab, true)(p),
-            ...roomWithKeyboard(lab, plain)(p),
-          ],
-        });
-        await lab.hideKeyboard();
-        await lab.wait(1200);
-      }
       if (lab.device.engine === "ios") {
         // Safari's edge swipe back, over the messages, with a thumb's drift
         // down: the room holds only drags more up and down than sideways.
