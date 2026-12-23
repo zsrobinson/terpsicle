@@ -31,8 +31,19 @@ export interface JobReport {
   errors: string[];
 }
 
+/**
+ * Cloudflare kills a cron after 15 minutes, with nothing published or
+ * reported. Retried stalls alone could take longer (8 minutes a request), so
+ * requests stop here, which leaves time to publish what was read, report,
+ * and run the jobs that share the seats cron.
+ */
+export const JOB_REQUESTS_MS = 10 * 60_000;
+
 export function jobHttp(context: JobContext): HttpClient {
-  return createHttpClient({ fetch: context.fetch ?? fetch });
+  return createHttpClient({
+    fetch: context.fetch ?? fetch,
+    budgetMs: JOB_REQUESTS_MS,
+  });
 }
 
 export const jobLog = consoleLogger;
