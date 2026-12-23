@@ -128,7 +128,10 @@ function Shared({ share }: { share: FourYearShare }) {
                     </>
                   )}
                   <span>From {fourYearTermLabel(share.firstTermId)}</span>
-                  <span aria-hidden="true">·</span>
+                  {/* On a phone the next part has a line of its own. */}
+                  <span aria-hidden="true" className="max-md:hidden">
+                    ·
+                  </span>
                   {/* What a reader most needs to know about a link: it's a
                       copy, said where "Read-only" is rather than at the end. */}
                   <span>

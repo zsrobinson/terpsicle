@@ -23,6 +23,7 @@ import {
   defaultViewTransition,
   settleViewTransitions,
 } from "~/lib/view-transition";
+import { writesAtOnce } from "~/lib/writes-at-once";
 import { routeTree } from "./routeTree.gen";
 
 /**
@@ -106,6 +107,7 @@ export function getRouter() {
   // Each transition's new page, once the router has rendered it.
   settleViewTransitions(router);
   if (!router.isServer) {
+    writesAtOnce(router.history);
     // The loading and failure states load on their own (they carry the
     // family bar). A page the Worker drew as loading (`ssr: false`) needs
     // them to hydrate, so anywhere but `/` the head preloads their files

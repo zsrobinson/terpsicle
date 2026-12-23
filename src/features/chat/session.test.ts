@@ -459,6 +459,71 @@ describe("CourseChatSession", () => {
     ).toBeUndefined();
   });
 
+  it("puts New after what you read while disconnected, not before it", async () => {
+    const socket = start();
+    session.opened(room);
+    const read = aChatMessage({
+      id: "message01",
+      createdAt: "2026-09-29T16:00:00.000Z",
+    });
+    const missed = aChatMessage({
+      id: "message02",
+      createdAt: "2026-09-29T16:05:00.000Z",
+    });
+    const answer = (to: FakeSocket, messages: (typeof read)[]) =>
+      to.serve({
+        type: "page",
+        req: to.last("history")?.req ?? "",
+        room,
+        messages,
+        more: false,
+      });
+    answer(socket, [read]);
+    socket.drop();
+    session.read(room);
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    // Counted before it heard you'd read the first.
+    back.serve({
+      ...welcome,
+      rooms: [{ room, members: 3, unread: 2, writable: true }],
+    });
+    answer(back, [read, missed]);
+    await vi.advanceTimersByTimeAsync(0);
+    session.opened(room);
+    const { conversation } = session.getSnapshot();
+    expect(conversation.rooms[room]?.unread).toBe(1);
+    expect(conversation.firstUnread[room]).toBe("message02");
+  });
+
+  it("knows you've read past a message that's back from an edit's check", async () => {
+    const socket = start();
+    const text = (id: string, at: string, editedAt: string | null = null) =>
+      aChatMessage({ id, createdAt: `2026-09-29T16:${at}:00.000Z`, editedAt });
+    const unread = () => session.getSnapshot().conversation.rooms[room]?.unread;
+    socket.serve({ type: "message", message: text("message01", "00") });
+    expect(unread()).toBe(1);
+    socket.serve({
+      type: "moderation",
+      room,
+      id: "message01",
+      moderation: { state: "removed" },
+    });
+    expect(unread()).toBe(0);
+    const author = welcome.you;
+    socket.serve({
+      type: "message",
+      message: { ...text("message02", "05"), author },
+    });
+    session.read(room);
+    socket.serve({
+      type: "message",
+      message: text("message01", "00", "2026-09-29T16:06:00.000Z"),
+    });
+    expect(unread()).toBe(0);
+  });
+
   it("sends typing at most every few seconds", async () => {
     const socket = start();
     session.typing(room);

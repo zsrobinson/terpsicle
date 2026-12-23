@@ -20,14 +20,35 @@ function startsMention(text: string, i: number): boolean {
   return before === undefined || !(WORD.test(before) || before === ".");
 }
 
-/** The member `rest` starts with: a full name, else a first name only one member has. */
-function memberAt(
+/**
+ * Whether `rest` names someone who isn't in the room, by a full name longer
+ * than `member`'s. As written, capitals and all, as the composer puts a name
+ * in: "@Jason do you have it?" isn't Jason Do.
+ */
+function namesOther(
   rest: string,
-  members: readonly Mentionable[],
+  names: readonly string[],
+  member: Mentionable | null,
+): boolean {
+  const longest = member?.name.trim().length ?? 0;
+  return names.some((full) => {
+    const name = full.trim();
+    return (
+      name.length > longest &&
+      rest.startsWith(name) &&
+      !WORD.test(rest.slice(name.length, name.length + 1))
+    );
+  });
+}
+
+/** The one of `people` whose full name `rest` starts with; the longest, if several. */
+function fullNameAt(
+  rest: string,
+  people: readonly Mentionable[],
 ): Mentionable | null {
   const lower = fold(rest);
   let best: Mentionable | null = null;
-  for (const m of members) {
+  for (const m of people) {
     const name = fold(m.name.trim());
     if (!name || !lower.startsWith(name)) continue;
     // In the folded text: "İ" is two characters in lower case.
@@ -35,7 +56,22 @@ function memberAt(
     if (after !== undefined && WORD.test(after)) continue;
     if (!best || name.length > best.name.trim().length) best = m;
   }
-  if (best) return best;
+  return best;
+}
+
+/**
+ * The member `rest` starts with: a full name, else a first name only one
+ * member has. Nobody, where it's the longer full name of someone who isn't in
+ * the room: "@Hannah Leemans", who left, isn't the Hannah who's still here.
+ */
+function memberAt(
+  rest: string,
+  members: readonly Mentionable[],
+  elsewhere: readonly string[],
+): Mentionable | null {
+  const member = fullNameAt(rest, members);
+  if (namesOther(rest, elsewhere, member)) return null;
+  if (member) return member;
   // "@Omar's notes" names Omar.
   const first = /^[\p{L}\p{N}'’-]+/u.exec(rest)?.[0]?.replace(/['’]s?$/u, "");
   if (!first) return null;
@@ -48,17 +84,19 @@ function memberAt(
 /**
  * Who a message mentions, in order of first mention: "@Hannah Lee", or
  * "@Hannah" when only one member is called Hannah. At most
- * `CHAT_MENTIONS_MAX`, never the author, each person once.
+ * `CHAT_MENTIONS_MAX`, never the author, each person once. `elsewhere` is
+ * the full names of people who aren't in the room, who hear nothing.
  */
 export function findMentions(
   text: string,
   members: readonly Mentionable[],
   author: string,
+  elsewhere: readonly string[] = [],
 ): string[] {
   const found: string[] = [];
   for (let i = text.indexOf("@"); i >= 0; i = text.indexOf("@", i + 1)) {
     if (!startsMention(text, i)) continue;
-    const who = memberAt(text.slice(i + 1), members);
+    const who = memberAt(text.slice(i + 1), members, elsewhere);
     if (!who || who.directoryId === author || found.includes(who.directoryId))
       continue;
     found.push(who.directoryId);

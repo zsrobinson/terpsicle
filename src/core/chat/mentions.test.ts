@@ -32,6 +32,24 @@ describe("findMentions", () => {
     ]);
   });
 
+  it("names nobody for someone who isn't in the room, whoever shares their first name", () => {
+    const here = [hannah, omar];
+    const say = (text: string) =>
+      findMentions(text, here, "me", ["Hannah Leemans", "Omar Ali"]);
+    expect(say("@Hannah Leemans did you get 3b?")).toEqual([]);
+    expect(say("@Hannah Leemans's notes, @Omar")).toEqual(["oali"]);
+    // Just "Hannah" is the one who's here.
+    expect(say("@Hannah did you get 3b?")).toEqual(["hlee"]);
+    expect(say("@Hannah Lee did you?")).toEqual(["hlee"]);
+    // Someone's surname is also a word: only as it's written is it a name.
+    expect(
+      findMentions("@Omar do you have it?", here, "me", ["Omar Do"]),
+    ).toEqual(["oali"]);
+    expect(findMentions("@Omar Do hi", here, "me", ["Omar Do"])).toEqual([]);
+    // Someone here goes first when the names are the same.
+    expect(say("@Omar Ali")).toEqual(["oali"]);
+  });
+
   it("prefers the longest name that fits", () => {
     const both = [
       { directoryId: "a", name: "Ada" },
