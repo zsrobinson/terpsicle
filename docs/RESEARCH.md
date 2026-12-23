@@ -41,7 +41,7 @@ The primary research behind the spec, kept close to verbatim so implementers get
 - `api.planetterp.com` 301s to `https://planetterp.com/api/v1`.
 - Endpoints: `/course`, `/courses`, `/professor` (`reviews=true` gives rating, expected_grade and created), `/professors`, `/grades`, `/search`. Page limit 100.
 - No auth. The docs ask users to be "respectful and don't hammer it".
-- Grade data stops at **202501** (Spring 2025); only fall and spring terms are released. Reviews are current (latest seen 2026-04-29). About 48k reviews and 337k grade rows.
+- Grade data stops at **202501** (Spring 2025); only fall and spring terms are released. The newest review is 2026-05-01 (§5.5). About 48k reviews and 337k grade rows.
 - The terms claim the compiled content. The owner decided we're OK using it: cache politely and link back.
 - Grades include +/- and W (and "other"); render them PlanetTerp-style (`SPEC.md` §3.4).
 
@@ -49,18 +49,7 @@ The primary research behind the spec, kept close to verbatim so implementers get
 It has no 202701, `/professors` returns 502, it was last committed Jan 2024, and `/map/buildings` has 421 buildings but only 108 codes (IRB's is blank).
 
 ### Buildings and campus routing
-- **Buildings:** the public UMD ArcGIS layer (no token):
-  `https://services9.arcgis.com/1rOwFRpAwrxe0rBl/arcgis/rest/services/BuildingAllSearch/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=json`
-  - 332 buildings with footprints, `BUILDINGID`/`BLDG_NUM` (IRB = 432, CSI = 406), POINT_X/Y, LONGNAME and SHORTNAME. It has no 3-letter codes, so join through the SOC building popup.
-- **Routing:** UMD's own network, as used by v1's `dev` branch (`reference/v1/gis.ts`):
-  - A token comes from `https://maps.umd.edu/api/PortalToken/tokens.js`.
-  - Entrances come from `gis.umd.edu/arcgis/rest/services/Navigation/DynamicRouting/MapServer/13/query` (filtered to non-emergency, `LOCATIONID = <building number>`).
-  - Then `…/DynamicRouting{,Accessible}/NAServer/Closest%20Facility/solveClosestFacility` with incidents = entrances of A and facilities = entrances of B.
-  - The response's `routes.features[].attributes.Total_Length` is in **feet**, and the route **geometry** (web mercator, wkid 102100) is in `routes.features[].geometry.paths`. Keep both: the connection map must draw the real path.
-  - Check whether the NAServer exposes an OD Cost Matrix solver; that would compute distances in far fewer calls.
-  - `maps.umd.edu` serves an **incomplete TLS chain**. curl and Node fail verification without the intermediate certificate, so bundle the intermediate (e.g. via `NODE_EXTRA_CA_CERTS`) where needed. Never disable verification. Whether Workers `fetch` accepts it is **UNVERIFIED**.
-  - `gis.umd.edu` itself answers normally ("Token Required" without a token).
-- **Fallback:** OSRM `foot` profile on OpenStreetMap, for distances only. The spec forbids straight-line route drawings; without real geometry, hide the map.
+Buildings come from UMD's public ArcGIS layer (§5.2), joined to Testudo's codes through the building popup (§5.1.6), and walks from UMD's own routing network (§5.3), as v1's `dev` branch did (`reference/v1/gis.ts`). A straight line is never drawn: without real geometry, the map is hidden.
 
 ### Academic calendar
 `https://provost.umd.edu/calendar.md` is clean Markdown (e.g. Fall 2026 classes start Aug 31, Fall Break Oct 12–13). The registrar's calendar pages return 403 to curl. Use it for .ics exclusions.
@@ -149,24 +138,6 @@ Sources: https://elevate.umd.edu/about-elevate/timeline and https://dbknews.com/
 ## 5. Recon for ingest (2026-09-25)
 
 Everything here was re-verified live from a Linux container (Node 22, curl) on 2026-09-25 between 07:30 and 08:00 UTC, with `User-Agent: Terpsicle/2 (+https://terpsicle.com)`. The saved pages are in `src/ingest/__fixtures__/`, and its `README.md` indexes them. Counts marked "4 terms" cover every term listed today (202605, 202608, 202612, 202701).
-
-### 5.0 Decisions this recon suggests for M2
-
-1. **Seats job:** fetch only the `sections` endpoint, one request per department, per active term. Before doing any of that, read the "Open Seats as of" stamp from one small department page and **skip the term if the stamp hasn't changed**. That stamp has not moved from "09/24/2026 at 10:30 PM" all night. The CPU cost is small either way (§5.1.9).
-2. **Routes:** build them with a Node script (`scripts/build-routes.ts`) run from a GitHub Actions workflow (manual dispatch plus a weekly schedule), not with the `41 * * * *` Worker cron.
-   - Only the token endpoint (`maps.umd.edu`) has the broken TLS chain; `gis.umd.edu` is fine.
-   - Node fails on `maps.umd.edu` without two extra intermediates, and Workers can't add CAs to `fetch`.
-   - A full all-pairs build is tiny: about 190 requests and 2–3 min for both modes with geometry (§5.3). Resumability hardly matters.
-   - If we want a Worker cron anyway, first run one probe from `wrangler dev --remote` to see whether Workers' `fetch` can reach `maps.umd.edu` (**UNVERIFIED**).
-3. **Route geometry:** request `outSR=4326` and the server reprojects, so there's no mercator math. Simplify with Douglas-Peucker at 1 m and store as Google-polyline (precision 5): about 100 B per route. All pairs in both modes come to about 470 KB raw, so ship **one file per mode** (or per origin building) instead of one file per pair.
-4. **Distances are symmetric** on every pair tested. Compute unordered pairs and reverse the geometry for the other direction.
-5. **Accessible routes can be missing.** IPT (085), PBR (395) and GVC (795) have no accessible route to anything. The UI needs an honest "UMD's map has no accessible route for this connection" state.
-6. **PlanetTerp:**
-   - Key professors by `slug`, not name (names collide).
-   - Reviews appear frozen since 2026-05-01, and grades stop at 202501. So the nightly job is cheap: 147 list requests find every new review (§5.5).
-7. **Calendar:** parse `calendar.md` for the current and next two academic years. Summer 2026 (202605) is only on the HTML archived page, but every summer section carries its own start and end dates, so .ics for summer can use those.
-8. **Tiles:** a Protomaps extract of 1.5 MB (z12–15) or 2.8 MB (z0–15) (§5.4). UMD's own raster basemaps use a non-standard tile grid and can't be themed.
-9. **Match UMD's map app:** send its one hard-coded `ColeConstPoly` barrier, and drop card-only entrances in standard mode (§5.3). The barrier makes some distances up to about 2× longer.
 
 ### 5.1 Testudo SOC
 
@@ -290,7 +261,7 @@ Everything here was re-verified live from a Linux container (Node 22, curl) on 2
   - unknown: SEN (maybe Seneca 812), PWS and 4MLK, one section each.
 - Every resolved number joins to an ArcGIS `BUILDINGID` (a zero-padded string). Display names are nicer from ArcGIS `NAME` ("Martin Hall" vs "Engineering Classroom Bldg. (Martin)"). Keep the SOC name as an alias for search.
 - **Mapping new codes at scale:** the popup takes one request per code (using any room seen for it), about 55 ms each, so about 5 s for all 81 run one after another. Run it in the weekly buildings job only for codes missing from `buildings.json`.
-- **The only bulk list** is UMD's own map layer `CampusMapDefault_NoInsite/FeatureServer/0` ("BuildingPublic"), which has a `BLDG_CODE` field (saved as `buildings/building-public.json`).
+- **The only bulk list** is UMD's own map layer `CampusMapDefault_NoInsite/FeatureServer/0` ("BuildingPublic", on the same `services9` host as BuildingAllSearch), which has a `BLDG_CODE` field.
   - It has 95 codes.
   - It agrees with the popup on 54 of 55 shared codes; GLF is 166 there vs 165 in the popup.
   - It lacks 16 of ours, including newer buildings (ZUP, YDH, PSC, AJC) and BMS and CHI.
@@ -322,7 +293,7 @@ Everything here was re-verified live from a Linux container (Node 22, curl) on 2
   - `maps.umd.edu` sends its leaf certificate **twice** and no intermediate. The issuer is "InCommon Intermediate CA - OVG2C" (under "emSign Root TLS CA - G1", which is cross-signed by "emSign Root CA - G1"; that last one is in Node's and Mozilla's stores).
   - What works:
     - curl with `--cacert` set to the OVG2C cert alone works, because curl allows partial chains.
-    - Node needs **both** OVG2C and the cross-signed emSign Root TLS CA - G1. OVG2C alone fails with `UNABLE_TO_GET_ISSUER_CERT`; nothing added fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`. Both certs are in `gis/umd-intermediates.pem`; use it with `NODE_EXTRA_CA_CERTS`.
+    - Node needs **both** OVG2C and the cross-signed emSign Root TLS CA - G1. OVG2C alone fails with `UNABLE_TO_GET_ISSUER_CERT`; nothing added fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`. Both certs are in `scripts/certs/umd-intermediates.pem`; use it with `NODE_EXTRA_CA_CERTS`.
     - `gis.umd.edu` serves the full chain and works in plain Node.
   - The AIA URL is `http://repository.emsign.com/certs/EEEMIncommonOVG2C.crt`. The leaf expires 2027-04-05, so re-check then.
   - `http://maps.umd.edu/...` redirects (301) to https, so it's no workaround.
@@ -357,6 +328,8 @@ Everything here was re-verified live from a Linux container (Node 22, curl) on 2
      - A pair with no route returns HTTP 200 with `{"error":{"code":400,"message":"Unable to complete operation.","details":["No \"Facilities\" found for … No solution found."]}}`.
      - A partial success lists them in `messages[]` (type 50).
      - Treat an `error` object in a 200 response as failure.
+- **Distances are symmetric** on every pair tested, so solve unordered pairs and reverse the geometry for the other direction.
+- **Accessible routes can be missing.** IPT (085), PBR (395) and GVC (795) have no accessible route to anything.
 - **Whole job:** about 2 × 70 CF calls plus about 50 Route calls, around 3 min wall, and a few seconds of CPU. Re-run fully whenever `buildings.json` changes, and weekly.
 - **Mirror what UMD's own map does** (`https://maps.umd.edu/map/js/dynamicRouting.js`, read 2026-09-25). The numbers above were measured without the barrier and card filter below, so they're budget estimates, not final distances.
   - **The barrier matters.** The app always sends one hard-coded `polygonBarriers` ring named `ColeConstPoly` (lines ~497–532). This is the same ring as v1: web mercator x −8566188…−8566004, y 4719850…4720101, about lon −76.9514…−76.9497, lat 38.9873…38.9890, between Knight Hall and the Clarice Smith center.
@@ -374,12 +347,7 @@ Everything here was re-verified live from a Linux container (Node 22, curl) on 2
   - They're PNG only, so they can't be restyled for dark mode.
   - `exportTilesAllowed` is false and there's no copyright or terms text.
   - The UMD ArcGIS Online org itself (`services9`) holds only FeatureServer and SceneServer layers.
-- Use a **Protomaps** extract (OSM, ODbL: the attribution "© OpenStreetMap" is required). The daily builds list at `https://build-metadata.protomaps.dev/builds.json`; the latest is `20260924.pmtiles`, 138 GB, v4.15.2.
-  ```
-  go install github.com/protomaps/go-pmtiles@latest   # binary: go-pmtiles
-  go-pmtiles extract https://build.protomaps.com/20260924.pmtiles umd-campus.pmtiles \
-    --bbox=-76.965,38.975,-76.915,39.005 [--minzoom=12]
-  ```
+- Use a **Protomaps** extract (OSM, ODbL: the attribution "© OpenStreetMap" is required). The daily builds list at `https://build-metadata.protomaps.dev/builds.json`; `scripts/build-tiles.ts` cuts the campus out of the latest (138 GB).
   - That takes about 6 s and 28 range requests.
   - z0–15 is 2.8 MB (56 tiles); z12–15 is 1.5 MB.
   - Max zoom is 15, and MapLibre overzooms to 17+ fine.
@@ -402,7 +370,7 @@ Everything here was re-verified live from a Linux container (Node 22, curl) on 2
   - 14,496 professors (14,015 professor, 481 ta); 5,091 of them have reviews and a rating.
   - 47,914 reviews; 17,176 courses.
   - **Names collide:** Douglas Hamilton, Tiffany Lu and William Martin each have two slugs, and `/professor?name=` returns only one.
-  - **The newest review is 2026-05-01**: 6 in May 2026, and none since. Last year there were 132–318 a month in Jun–Sep and 2,874 in May 2025. So intake appears to have **stopped**, and the "reviews are current" note in §1 is stale. Grades end at 202501.
+  - **The newest review is 2026-05-01**: 6 in May 2026, and none since. Last year there were 132–318 a month in Jun–Sep and 2,874 in May 2025. So intake appears to have **stopped**. Grades end at 202501.
 - **A full pull** of `/professors?reviews=true` is 147 requests, 37.4 MB, 162 s at concurrency 3. `/courses` (no reviews) is 174 requests, 10.2 MB, 169 s.
 - **Nightly plan** (`17 5 * * *`, 15 min CPU; the pull is mostly wall time):
   1. Page `/professors?reviews=true&limit=100&offset=k·100` until a short page, concurrency 2–3, parsing and discarding each page as it arrives.
@@ -440,15 +408,3 @@ Everything here was re-verified live from a Linux container (Node 22, curl) on 2
 - Today it covers 2026–27 through 2028–29, so Spring 2027 is covered.
   - `/calendar/archived.md` returns 404 (an HTML error page with status 404), so past years are only in `/calendar/archived` (HTML, same text shape, 2023–24 to 2025–26).
   - For a term with no calendar block (202605 today), fall back to per-section non-standard dates, and skip holiday EXDATEs with a plain note.
-
-### 5.7 Surprises that affect `core/schema`
-- Meeting `days` must allow `Sa` and `Su`, plus a "TBA days" state.
-- A meeting can have days and times with no room (`TBA`), or days and times with room `ONLINE` (online sync).
-- A section can have **zero** meetings (async online, or "Contact department"), or a meeting with no time but with a room.
-- Sections can carry their own `startDate`/`endDate`. Every summer section does, and some fall and spring ones.
-- Waitlist and holdfile are **independently optional**; a section can have a holdfile but no waitlist number.
-- `Instructor: TBA` is a sentinel, not a name. Instructors can be several per section.
-- Course ids may have a letter suffix. Credits can be a range. Gen-eds are an AND of ORs with an optional "if taken with" condition.
-- Building code → `{number?, offCampus?}`: off-campus codes (Shady Grove, DC, Baltimore) must not produce travel checks. Treat unknown codes as "no route", not as an error.
-- Building numbers are zero-padded strings ("039"). Never parse them as ints.
-- PlanetTerp professors are keyed by slug. Reviews have no id. Grade sections are not always 4 digits.
