@@ -2,11 +2,10 @@
 // visible to its room, the CourseChat object notifies each person it
 // mentions and, for a reply, the author of the message it answers, through
 // notify(), which writes their inbox row and, unless they're looking at the
-// room now or (for a reply) muted the room, pushes. A room's
-// mentions and the replies to one message are one notification each,
-// updated with a count, so
-// nothing is capped. One notification per person per message, however
-// often it's published again.
+// room now or (for a reply) muted the room, pushes. A room's mentions and the
+// replies to one message are one notification each, updated with a count, so
+// nothing is capped. One notification per person per message, however often
+// it's published again.
 import {
   CHAT_MENTIONS_MAX,
   type ChatRecipient,

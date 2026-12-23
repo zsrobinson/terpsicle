@@ -268,7 +268,8 @@ function readEvent(
 /**
  * Reads an ELMS calendar feed, or a dropped file with `source: "file"`.
  * Never throws: an event we can't read is skipped and counted, a cancelled
- * one is left out with the earlier copies it cancels, and text without `BEGIN:VCALENDAR` isn't recognized.
+ * one is left out with the earlier copies it cancels, and text without
+ * `BEGIN:VCALENDAR` isn't recognized.
  * `complete` says the calendar's `END:VCALENDAR` came too: a body cut off on
  * the way is recognized but not complete, and a feed's isn't trusted.
  * Events that share a UID become one item: an assignment's override over

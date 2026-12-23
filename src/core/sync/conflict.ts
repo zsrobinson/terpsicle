@@ -37,8 +37,8 @@ export function conflictCopyName(
 
 /**
  * Whether two versions of a plan hold the same work: term, name, courses,
- * the sections marked Registered and its own course hues. Tab order and timestamps don't count, so a
- * moved tab never makes a copy.
+ * the sections marked Registered and its own course hues. Tab order and
+ * timestamps don't count, so a moved tab never makes a copy.
  */
 export function samePlanContent(a: Plan, b: Plan): boolean {
   return (
@@ -155,9 +155,10 @@ export type FourYearConflict =
 
 /**
  * The conflict rule for a four-year doc, the plans' rule (V3 §2.4): a version
- * this device sent itself gives way to what's here now, the same work takes the server's, an edit beats a delete, and otherwise both are
- * kept: the server's stays, and this device's becomes a new doc named
- * "<name> (copy)" at the end of the list.
+ * this device sent itself gives way to what's here now, the same work takes
+ * the server's, an edit beats a delete, and otherwise both are kept: the
+ * server's stays, and this device's becomes a new doc named "<name> (copy)"
+ * at the end of the list.
  */
 export function resolveFourYearConflict(input: {
   /** This device's current version; null when it was deleted here. */

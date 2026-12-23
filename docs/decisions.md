@@ -615,6 +615,11 @@ Revisit if: the tab grows past registration.
 A section marked Registered isn't a problem for being full, nearly full or restricted (the owner: "we report it as a problem for a section being full, even though we're actually registered for it"), and a fix never switches it away. It's the plan's `registered`, synced and undoable, not a per-browser note (agent: the old checklist ticks move in with Dexie v5). A plan doc differing only in it is different work in a conflict, so a copy is made rather than a mark lost.
 Revisit if: people want Registered per term rather than per plan.
 
+### Removing a course drops its Registered mark
+2026-12-23 · agent · one feature
+A course added again later came back marked Registered, with its seat and restriction problems quietly hidden. Now the mark goes with the course, and Undo brings both back. Switching its section or bookmarking it keeps the mark, since you may be trying things out on a schedule you're registered for.
+Revisit if: people remove and add a course to rearrange, and miss the mark.
+
 ### A blank click ends browsing sections
 2026-09-28 · owner · one feature
 While a course's sections show on the calendar, a click or tap on empty time closes the course, as Esc does, and doesn't start a block ("clicking on a blank part of the schedule should exit the view instead of trying to draw a block"). Blocks are drawn only with no course open.
@@ -632,7 +637,7 @@ Revisit if: links get too long for email or chat, or the server needs to read a 
 
 ### Plan sync saves whole docs
 2026-09-26 · agent · one feature
-One JSON doc per plan with a rev and compare-and-swap. A conflict never merges: the server's copy stays and the local one becomes "<name> (copy)". (changed 2026-10-04: it said "plain server-side storage"; the owner chose encryption with a key per account, "Synced data is encrypted on the server, with a key per account".)
+One JSON doc per plan with a rev and compare-and-swap. A conflict never merges: the server's copy stays and the local one becomes "<name> (copy)". (changed 2026-10-04: it said "plain server-side storage"; the owner chose encryption with a key per account, "Synced data is encrypted on the server, with a key per account".) (changed 2026-12-23, agent: a device keeps the bodies it sent and got no answer for, up to ten, in `syncDocs.sent`. A server copy that exactly matches one was this device's own save, not a conflict. Any other difference still makes a copy.)
 Revisit if: people hit conflicts often.
 
 ### Four-year plans sync through the scheduler's engine
@@ -897,6 +902,11 @@ Revisit if: a course's traffic outgrows one object.
 `/chat` gets your rooms from your synced plans (`sync/pull`) and the catalog from `/data`, never from the scheduler's stores, because the server grants rooms from synced plans and `/chat` stays light. A plan that hasn't synced yet has no rooms.
 Revisit if: people expect rooms before their plan syncs.
 
+### A chat push waits only for someone looking at the room
+2026-12-23 · agent · one feature
+Someone with a socket on the course's chat used to get no push, but the app keeps one open for every class, in hidden tabs too. Now it's the room on their screen, in a visible tab, heard from in the last 45 seconds. When we can't tell, the push goes: one too many is better than one that never comes.
+Revisit if: people get pushes for a room they're reading.
+
 ### Mock mode runs Chat with stand-in models
 2026-09-26 · agent · one feature
 `pnpm dev:mock` seeds local R2 with the mock catalog and screens chat with offline stand-ins for the models (`MODERATION_OFFLINE`, test mode only), so e2e can run two people against the real socket. Only the rules hold anything there.
@@ -1135,6 +1145,11 @@ Revisit if: groups turn out wrong often, or feedback grows past what one model c
 2026-09-27 · owner · one feature
 Web push is on in production without waiting for the planned iPhone and Android trial; the owner checks real devices live. The VAPID pair was rotated when it went on (no device had subscribed), with the private key piped straight into the Worker secret, never printed.
 Revisit if: pushes fail on a real device, or the pair is rotated again (every subscription breaks).
+
+### A device that keeps failing is paused, not removed
+2026-12-23 · agent · one feature
+After ten failed sends in a row a device gets no more pushes until it next opens Terpsicle signed in, when it's on again. It used to go for good, while its switch still said on. A browser subscription the account doesn't have is dropped on load, never saved, so nobody is turned on without asking.
+Revisit if: paused devices pile up, or a push service starts refusing us for sending to them.
 
 ## Process
 
@@ -1379,5 +1394,5 @@ Revisit if: someone who reads at large text finds the bar's words too small, whi
 
 ### A visit to a filter menu is one step back
 2026-12-22 · agent's reading of "Back and Forward undo navigation" (2026-09-26), for the owner to confirm (#494) · Search
-A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu, a phone's sheet or a desktop's, pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. A visit whose picks end where they began takes its entry back, so no Back seems to do nothing. Back with the sheet open closes the sheet and keeps the picks. (changed 2026-12-23, owner's pick: on a phone Back closes any menu's sheet, not only Filters: out of a submenu first, then out of the menu.)
+A phone's Filters sheet asked for toggles that replace the history entry, which would leave a filter nothing for Back to undo. So the first pick in one opening of a menu, a phone's sheet or a desktop's, pushes an entry and the rest of that opening replace it: Back undoes the whole visit's picks at once. A visit whose picks end where they began takes its entry back, so no Back seems to do nothing. Back with the sheet open closes the sheet and keeps the picks. (changed 2026-12-23, owner's pick: on a phone Back closes any menu's sheet, not only Filters: out of a submenu first, then out of the menu.) (changed 2026-12-23, agent, the same for every phone sheet: `Sheet` takes Back itself, so one with unsaved work in it still guards it, and Android's own Back takes the same single step.)
 Revisit if: people expect Back to undo one chip at a time.

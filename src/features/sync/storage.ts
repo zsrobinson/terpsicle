@@ -28,11 +28,11 @@ import {
 import type { TerpsicleDb } from "~/state/db";
 
 // Where plan sync keeps its state on the device (Dexie v2, DATA.md §5): the
-// synced tables themselves (with Terpsicle Plan's `fourYear`, V3 §2.4), each doc's flags (`syncDocs`), the settings doc's
-// `base`, and the `sync` row (account and cursor). The engine reads and
-// writes all of it in one transaction per step, so two tabs never act on a
-// stale view: IndexedDB runs read-write transactions over the same tables
-// one at a time, across tabs too.
+// synced tables themselves (with Terpsicle Plan's `fourYear`, V3 §2.4), each
+// doc's flags (`syncDocs`), the settings doc's `base`, and the `sync` row
+// (account and cursor). The engine reads and writes all of it in one
+// transaction per step, so two tabs never act on a stale view: IndexedDB runs
+// read-write transactions over the same tables one at a time, across tabs too.
 
 /** Everything plan sync knows on this device, at one moment. */
 export interface SyncSnapshot {

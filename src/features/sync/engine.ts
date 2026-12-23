@@ -337,8 +337,8 @@ function docApplied(t: SyncedTables, doc: DeviceSyncDoc): SyncedTables {
 /**
  * Picks the docs to push (up to SYNC_MAX_PUSH_DOCS) and marks them in
  * flight. A plan or four-year doc never saved and deleted here needs no push
- * at all, unless a push of it was never answered; a body the API would refuse (too big) is `rejected` and waits for
- * the next edit.
+ * at all, unless a push of it was never answered; a body the API would
+ * refuse (too big) is `rejected` and waits for the next edit.
  */
 export function startPush(
   s: SyncSnapshot,

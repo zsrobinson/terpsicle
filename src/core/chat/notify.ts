@@ -30,8 +30,8 @@ export type ChatRecipient = {
 /**
  * Who hears about a message: everyone it mentions, then the author of the
  * message it replies to (a mention wins: one notification each). Never its
- * author. Someone looking at the room gets no push; a muted room sends no push for replies, but mentions still do
- * (you were named).
+ * author. Someone looking at the room gets no push; a muted room sends no
+ * push for replies, but mentions still do (you were named).
  */
 export function chatRecipients(m: {
   author: string;
