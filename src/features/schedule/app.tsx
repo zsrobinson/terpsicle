@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { clientConfig } from "~/lib/config";
 import { setFeedbackSources } from "~/lib/feedback-sources";
 import { useCurrentPlan } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
@@ -10,7 +9,7 @@ import { useBootstrap } from "./boot";
 
 /** The app: loads local state and the catalog, then shows the shell. */
 export function App(props: AppShellProps) {
-  useBootstrap(clientConfig, useQueryClient());
+  useBootstrap(useQueryClient());
   useFeedbackSources();
   return <AppShell {...props} />;
 }

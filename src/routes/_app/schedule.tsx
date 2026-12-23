@@ -1,5 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { type JSX, useCallback, useEffect, useState } from "react";
+import { productAt } from "~/core/routing/product";
+import { TERMS_KEY } from "~/core/schema/keys";
 // Not the barrel: the route tree carries this schema to every page.
 import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
 import { scheduleHead } from "~/core/seo/products";
@@ -28,6 +30,24 @@ const FIRST_FRAME_LINK = {
   blocking: "render",
 } as JSX.IntrinsicElements["link"];
 
+/** The first published file the loader reads, fetched with the page's code. */
+const TERMS_PRELOAD: JSX.IntrinsicElements["link"][] =
+  clientConfig.dataSource === "live"
+    ? [
+        {
+          rel: "preload",
+          href: `${clientConfig.dataBaseUrl}/${TERMS_KEY}`,
+          as: "fetch",
+          crossOrigin: "anonymous",
+        },
+      ]
+    : [];
+
+/** This document opened on the scheduler, and its loader hasn't run yet. */
+let openedHere =
+  typeof window !== "undefined" &&
+  productAt(window.location.pathname) === "schedule";
+
 export const Route = createFileRoute("/_app/schedule")({
   // Everything lives in the browser (IndexedDB, web worker); the Worker only
   // serves the shell (BUILD.md §4).
@@ -43,11 +63,28 @@ export const Route = createFileRoute("/_app/schedule")({
         shared: match.search.plan !== undefined,
       }),
     );
-    return { ...head, links: [...head.links, FIRST_FRAME_LINK] };
+    return {
+      ...head,
+      links: [...head.links, FIRST_FRAME_LINK, ...TERMS_PRELOAD],
+    };
   },
   // While it loads, the scheduler's own bar, not the family bar's other shape.
   staticData: { pending: "schedule" },
   validateSearch: ScheduleSearchSchema,
+  // The browser's first page reads its saved plans and the term list before it
+  // draws (~/features/schedule/ahead). Coming from another product, the page
+  // reads its own: the move shouldn't wait, and what a hover read could be out
+  // of date by the click.
+  loader: async ({ context }) => {
+    if (!openedHere) return;
+    openedHere = false;
+    const { readAhead } = await import("~/features/schedule/ahead");
+    await readAhead(context.queryClient);
+  },
+  staleTime: Number.POSITIVE_INFINITY,
+  onLeave: () => {
+    void import("~/features/schedule/ahead").then((m) => m.dropSavedRead());
+  },
   component: SchedulePage,
 });
 

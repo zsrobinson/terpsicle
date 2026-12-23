@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useBootstrap } from "~/features/schedule/boot";
 import { SettingsSectionPage } from "~/features/settings/section-page";
-import { clientConfig } from "~/lib/config";
 import { useTravel } from "~/state/hooks";
 import { useUi } from "~/state/ui-store";
 import { RowSkeleton } from "~/ui/skeleton";
@@ -15,7 +14,7 @@ import { TravelSettingsForm } from "./travel-settings";
  * a course's page does, and saves each change the same way.
  */
 export function TravelTimesPage() {
-  useBootstrap(clientConfig, useQueryClient());
+  useBootstrap(useQueryClient());
   const restored = useUi((s) => s.restored);
   const { travel } = useTravel();
   return (
