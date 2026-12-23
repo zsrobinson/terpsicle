@@ -487,6 +487,14 @@ function importTranscript(
     if (e.kind === "credit")
       credits.set(creditKey(e), [...(credits.get(creditKey(e)) ?? []), e]);
   }
+  // So does a grade they typed, while the transcript has the course in the
+  // same term with no grade yet (the same course twice, by which it is).
+  const typedGrades = new Map<string, (Grade | undefined)[]>();
+  for (const e of doc.entries) {
+    if (e.kind !== "course" || keptIds.has(e.id)) continue;
+    const key = `${e.code}|${e.term}`;
+    typedGrades.set(key, [...(typedGrades.get(key) ?? []), doc.grades[e.id]]);
+  }
   const incoming = action.entries
     .filter((e) => !keptIds.has(e.id))
     .map((e): FourYearEntry => {
@@ -515,7 +523,11 @@ function importTranscript(
   for (const [id, grade] of Object.entries(doc.grades))
     if (keptIds.has(id)) grades[id] = grade;
   for (const e of incoming) {
-    const grade = action.grades[e.id];
+    const typed =
+      e.kind === "course"
+        ? typedGrades.get(`${e.code}|${e.term}`)?.shift()
+        : undefined;
+    const grade = action.grades[e.id] ?? typed;
     if (grade !== undefined) grades[e.id] = grade;
   }
   const firstTermId =
