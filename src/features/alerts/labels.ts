@@ -1,8 +1,8 @@
 // Names for what a seat watch is on, from the ids alone (Settings loads
 // without the catalog).
 
-import { SCHEDULE_PATH } from "~/core/routing";
-import { parseSectionKey } from "~/core/schema";
+import { scheduleCourseLocation } from "~/core/routing/course-link";
+import { parseSectionKey, type TermId } from "~/core/schema";
 
 export { termLabel } from "~/core/catalog";
 
@@ -12,12 +12,13 @@ export function sectionLabel(sectionKey: string): string {
   return parsed ? `${parsed.courseCode} ${parsed.sectionCode}` : sectionKey;
 }
 
-/** The scheduler URL that opens this section's course in its term. */
-export function courseHref(termId: string, sectionKey: string): string {
+/**
+ * Where this section's course opens in its term, as `Link` props; the term's
+ * Courses for a key that can't be read.
+ */
+export function watchLocation(termId: TermId, sectionKey: string) {
   const parsed = parseSectionKey(sectionKey);
-  const params = new URLSearchParams({ term: termId });
-  const course = parsed
-    ? `/course/${encodeURIComponent(parsed.courseCode)}`
-    : "/courses";
-  return `${SCHEDULE_PATH}${course}?${params}`;
+  return parsed
+    ? scheduleCourseLocation(parsed.courseCode, termId)
+    : { to: "/schedule/courses" as const, search: { term: termId } };
 }

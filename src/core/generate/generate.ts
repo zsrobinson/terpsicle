@@ -450,15 +450,28 @@ export function generatePlans(
   for (const option of relaxationOptions(request)) {
     if (options.shouldCancel?.()) break;
     const relaxed = applyRelaxation(request, option.patch);
-    const { outcome: what } = run(relaxed, data, {
-      maxResults: 1,
+    const { built: whatVars, outcome: what } = run(relaxed, data, {
+      maxResults: request.limits.maxResults,
       maxSteps: whatIfSteps,
     });
+    // What its list will hold, not every combination: the same times
+    // in other rooms are one schedule there, and it keeps only the best.
     if (what.found > 0)
       relaxations.push({
         ...option,
-        unlockCount: what.found,
-        atLeast: what.truncated,
+        unlockCount: mergeSameWeek(
+          what.solutions.map((s) =>
+            toPlan(
+              whatVars.vars,
+              s.choices,
+              whatVars.order,
+              s.score,
+              s.breakdown,
+            ),
+          ),
+          data.index,
+        ).length,
+        atLeast: what.truncated || what.found > what.solutions.length,
       });
   }
   relaxations.sort((a, b) => b.unlockCount - a.unlockCount);

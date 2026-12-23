@@ -4,6 +4,7 @@ import { PageBar } from "~/components/page-bar";
 import { ProblemsSlot } from "~/components/workbench/problems-slot";
 import { ProblemsStatus } from "~/components/workbench/status";
 import { ScheduleShare } from "~/features/share/schedule-share";
+import { SHARED_FOLD } from "~/features/share/share-placeholder";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { useCatalog } from "~/state/catalog-store";
 import { useCampus } from "~/state/data-hooks";
@@ -33,14 +34,6 @@ import { TermSlot } from "./term-slot";
 //
 // Below `lg` there's no room for the term and even one tab, so a tablet has
 // the phone's one control for both (./plans-menu), by CSS.
-
-/**
- * Gone on a tablet while a shared link is open: there's no room for "Save"
- * and Close beside them, which they drew over. The rail's Problems button
- * has the same count, and a shared schedule has nothing of yours to save.
- * By the head script's mark, so the first paint is the last.
- */
-const SHARED_FOLD = "contents md:max-lg:[:root[data-boot-shared]_&]:hidden";
 
 export function TopBar({
   term,

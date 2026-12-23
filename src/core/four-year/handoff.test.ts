@@ -13,6 +13,7 @@ import {
   handoffTerm,
   handoffToast,
   missingFromPlan,
+  missingFromSemester,
   missingLine,
   pickFourYearDoc,
   placedInPlan,
@@ -46,6 +47,51 @@ describe("the link: the term's main schedule", () => {
     expect(
       planHandoff(SPRING, [b, a], { [SPRING]: "gone0000" }, courses),
     ).toEqual({ kind: "open", plan: a });
+  });
+});
+
+describe("missingFromSemester", () => {
+  /** Fall 2026 is under way. */
+  const statusOf = (t: string) =>
+    t === "before" || t < FALL
+      ? "done"
+      : t === FALL
+        ? "in-progress"
+        : "planned";
+  const placed = (code: string) => aPlanCourse({ courseCode: code });
+  const plan = aPlan({
+    termId: SPRING,
+    courses: [placed("CMSC351"), placed("MATH240"), aSavedCourse("STAT400")],
+  });
+  const entry = (code: string, term: string) =>
+    aFourYearEntry({ id: `entry_${code}_${term}`, code, term });
+
+  it("is what the schedule has a section of and the semester doesn't, never a bookmark", () => {
+    const doc = aFourYear({ entries: [entry("CMSC351", SPRING)] });
+    expect(missingFromSemester(doc, SPRING, plan, statusOf)).toEqual([
+      "MATH240",
+    ]);
+    expect(
+      missingFromSemester(aFourYear({ entries: [] }), SPRING, plan, statusOf),
+    ).toEqual(["CMSC351", "MATH240"]);
+  });
+
+  it("leaves out a course planned for another semester, not one taken before", () => {
+    const doc = aFourYear({
+      entries: [entry("CMSC351", "202708"), entry("MATH240", "202601")],
+    });
+    expect(missingFromSemester(doc, SPRING, plan, statusOf)).toEqual([
+      "MATH240",
+    ]);
+  });
+
+  it("leaves a semester that's over as it was, once it has a course", () => {
+    const over = () => "done" as const;
+    const doc = aFourYear({ entries: [entry("ENGL101", SPRING)] });
+    expect(missingFromSemester(doc, SPRING, plan, over)).toEqual([]);
+    expect(
+      missingFromSemester(aFourYear({ entries: [] }), SPRING, plan, over),
+    ).toEqual(["CMSC351", "MATH240"]);
   });
 });
 
@@ -183,6 +229,19 @@ describe("the words", () => {
     );
     expect(missingLine(["STAT400", "ECON200", "MATH240"])).toBe(
       "From your four-year plan: STAT400, ECON200 and MATH240 aren't here.",
+    );
+  });
+
+  it("names a few of many, and the schedule they're in, on a semester's card", () => {
+    const many = ["STAT400", "ECON200", "MATH240", "CMSC330", "CMSC351"];
+    expect(missingLine(["STAT400"], "Schedule A", 3)).toBe(
+      "From Schedule A: STAT400 isn't here.",
+    );
+    expect(missingLine(many, "Schedule A", 3)).toBe(
+      "From Schedule A: STAT400, ECON200, MATH240 and 2 more aren't here.",
+    );
+    expect(addedLine(many, "Schedule A", 3)).toBe(
+      "Added STAT400, ECON200, MATH240 and 2 more from Schedule A",
     );
   });
 

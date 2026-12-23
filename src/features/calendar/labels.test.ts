@@ -41,6 +41,7 @@ const ghost: GhostEntry = {
   full: false,
   overlaps: true,
   overlapsWith: "MATH140",
+  switches: true,
   previewed: false,
   previewCode: null,
   when: {},
@@ -101,6 +102,12 @@ describe("calendar labels", () => {
       ),
     ).toBe(
       "0201–0204, 4 sections of CMSC351 to choose from: Wednesday 2pm to 2:50pm, all full. Pick one.",
+    );
+  });
+
+  it("names a ghost as a section to add when the course isn't on the schedule", () => {
+    expect(ghostName({ ...ghost, switches: false }, "CMSC351")).toBe(
+      "Add 0201, a section of CMSC351: Wednesday 2pm to 2:50pm, Jada Abernathy, overlaps MATH140",
     );
   });
 

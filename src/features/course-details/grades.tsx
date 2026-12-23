@@ -72,7 +72,9 @@ export function Grades({
     return (
       <div className="space-y-2">
         <Skeleton className="h-3 w-3/4" />
-        <Skeleton className="h-28 w-full" />
+        {/* As tall as the bars, their letters and the lines under them, so
+            nothing moves, and a jump over them has room to land. */}
+        <Skeleton className="h-61 w-full" />
       </div>
     );
   if (failed && !planetTerp)

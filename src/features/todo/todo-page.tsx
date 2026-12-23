@@ -98,7 +98,7 @@ import {
   setTodoDone,
 } from "./todo-mutations";
 import { todoWeekQuery } from "./todo-queries";
-import { offerCheckUndo, offerUndo } from "./todo-undo";
+import { offerCheckUndo, offerUndo, settleChecked } from "./todo-undo";
 import {
   useAskElms,
   useElmsSync,
@@ -179,6 +179,10 @@ function FrontDoor({ returnTo }: { returnTo: string }) {
 function Shortcuts({ anchor }: { anchor: IsoDate }) {
   const navigate = useNavigate();
   useTodoUndo();
+  // What was checked off goes to its place as its week does.
+  const week = weekStartOf(anchor);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as this week goes
+  useEffect(() => settleChecked, [week]);
   useShortcut({ key: "q" }, () => {
     startTask();
     return true;
@@ -291,15 +295,14 @@ function useTodoWeek(
         continue;
       byKey.set(c.key, { ...c, done: 0, total: 0 });
     }
-    const chatItems = (key: string) =>
-      items.filter((i) => course(i).key === key);
+    const itemsOf = (key: string) => items.filter((i) => course(i).key === key);
     return [...byKey.values()]
       .map((r) => ({
         ...r,
         color: r.code ? colors[r.code] : null,
         hidden: hidden.has(r.key) || (r.code !== null && hidden.has(r.code)),
-        chatTerm:
-          chatOn && r.code ? courseChatTerm(chatItems(r.key), today) : null,
+        term: r.code ? courseChatTerm(itemsOf(r.key), today) : null,
+        chat: chatOn,
       }))
       .sort(
         (a, b) =>

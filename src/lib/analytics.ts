@@ -115,7 +115,7 @@ export interface AnalyticsEvents {
   search_sorted: { sort: "relevance" | "code" | "rating" | "seats" };
   /** 0-based position in the results. */
   search_result_opened: { position: number };
-  course_details_tab: { tab: "instructors" | "grades" | "about" };
+  course_details_tab: { tab: "instructors" | "grades" | "about" | "sections" };
   course_added: { via: "details" | "ghost" };
   travel_settings_changed:
     | { setting: "pace"; value: Pace }
@@ -215,7 +215,9 @@ export interface AnalyticsEvents {
   // Terpsicle Plan (V3.md §6). Never a course code, grade, GPA or a
   // course's credits: which ways in and which controls get used.
   four_year_created: { source: "empty" | "template" | "import" | "copy" };
-  four_year_course_added: { via: "search" | "column" | "wildcard-resolve" };
+  four_year_course_added: {
+    via: "search" | "column" | "wildcard-resolve" | "schedule";
+  };
   four_year_course_moved: { via: "drag" | "menu" };
   four_year_wildcard_added: { kind: "pattern" | "gen-ed" };
   four_year_wildcard_resolved: { kind: "pattern" | "gen-ed" };

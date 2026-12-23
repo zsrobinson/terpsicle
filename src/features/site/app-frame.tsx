@@ -21,7 +21,10 @@ import {
   TermPlaceholder,
   TermSlot,
 } from "~/features/schedule/term-slot";
-import { SharePlaceholder } from "~/features/share/share-placeholder";
+import {
+  SHARED_FOLD,
+  SharePlaceholder,
+} from "~/features/share/share-placeholder";
 import { useShownPath } from "./missing";
 
 // The frame every page but `/` stands in: the one top bar, then the page.
@@ -265,18 +268,26 @@ function WorkbenchPlaces() {
   return (
     <Places>
       <BarActions
-        status={<ProblemsSlot />}
+        status={
+          <span className={SHARED_FOLD}>
+            <ProblemsSlot />
+          </span>
+        }
         save={
-          <span data-save-dot="" className="size-7 shrink-0 max-md:hidden" />
+          <span className={SHARED_FOLD}>
+            <span data-save-dot="" className="size-7 shrink-0 max-md:hidden" />
+          </span>
         }
         share={<SharePlaceholder />}
         // Drawn where this browser was signed in last, as the real one is
         // (~/features/sync/save-dot).
         phoneSave={
-          <span
-            data-save-dot=""
-            className="hidden size-7 shrink-0 max-md:[:root[data-boot-account=in]_&]:block"
-          />
+          <span className={SHARED_FOLD}>
+            <span
+              data-save-dot=""
+              className="hidden size-7 shrink-0 max-md:[:root[data-boot-account=in]_&]:block"
+            />
+          </span>
         }
       />
     </Places>

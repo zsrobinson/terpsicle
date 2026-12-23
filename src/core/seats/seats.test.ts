@@ -19,7 +19,11 @@ import {
   seatCountsFromTuple,
 } from "../schema";
 import { EMPTY_CAMPUS } from "../travel/campus";
-import { backupSection, registrationOrder } from "./registration";
+import {
+  backupSection,
+  registrationOrder,
+  sectionsToCopy,
+} from "./registration";
 import {
   canWatchSeats,
   courseSeatTotals,
@@ -139,6 +143,29 @@ describe("registration order", () => {
       "CMSC330",
       "CMSC351",
       "ENGL393",
+    ]);
+  });
+});
+
+describe("what Copy all copies", () => {
+  const refs = ["CMSC351", "CMSC330", "MATH240"].map((code) => {
+    const course = aCourse({ code });
+    // biome-ignore lint/style/noNonNullAssertion: builder has one section
+    return sectionRef(course, course.sections[0]!);
+  });
+  const copied = (...registered: SectionKey[]) =>
+    sectionsToCopy(refs, new Set(registered)).map((r) => r.course.code);
+
+  it("is the list, in its order, without what's registered", () => {
+    expect(copied()).toEqual(["CMSC351", "CMSC330", "MATH240"]);
+    expect(copied("CMSC330-0101")).toEqual(["CMSC351", "MATH240"]);
+  });
+
+  it("is everything again once it's all registered", () => {
+    expect(copied("CMSC351-0101", "CMSC330-0101", "MATH240-0101")).toEqual([
+      "CMSC351",
+      "CMSC330",
+      "MATH240",
     ]);
   });
 });

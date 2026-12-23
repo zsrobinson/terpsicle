@@ -1292,6 +1292,54 @@ describe("the week in a narrow window", () => {
     }
   });
 
+  it("holds every row still while you check down it, until you leave the week", async () => {
+    vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
+    fakeClient({
+      feed: aTodoFeedState({ lastSuccessAt: "2026-10-03T15:46:00.000Z" }),
+      items: [
+        aTodoItem(),
+        aTodoItem({ uid: "wed", title: "Quiz 3", dueDate: "2026-09-30" }),
+        aTodoItem({ uid: "sun", title: "Lab 5", dueDate: "2026-10-04" }),
+        anOwnTask(),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    const rows = () =>
+      screen
+        .getAllByRole("checkbox", { name: /^Done: / })
+        .map((box) => box.getAttribute("aria-label"));
+    try {
+      renderTodoRoute();
+      const user = userEvent.setup();
+      await screen.findByRole("region", { name: "Overdue" });
+      const before = rows();
+      // Two late, one to come, and the panel's own with no date.
+      expect([...before].sort()).toEqual([
+        "Done: Email Dr. Kim about the lab",
+        "Done: Lab 5",
+        "Done: Project 2",
+        "Done: Quiz 3",
+      ]);
+      for (const name of before) {
+        const box = screen.getByRole("checkbox", { name: name ?? "" });
+        await user.click(box);
+        await waitFor(() => expect(box).toBeChecked());
+        expect(rows()).toEqual(before);
+      }
+      // Another week and back: what's done is under its own day.
+      await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull(),
+      );
+      await user.click(screen.getByRole("link", { name: "Back a week" }));
+      expect(await screen.findByText("Earlier this week")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull();
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
   it("says a late item is overdue in the week's own words, not how long ago", async () => {
     fakeClient({
       items: [
@@ -1790,6 +1838,22 @@ describe("the week's progress in the sidebar", () => {
     expect(link.querySelector('[data-mark="chat"]')).not.toBeNull();
   });
 
+  it("links each course to its details in Schedule, in the term its work is in", async () => {
+    fakeClient({ items: week });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "CMSC216 options" }),
+    );
+    const link = await screen.findByRole("menuitem", { name: "View schedule" });
+    expect(link).toHaveAttribute(
+      "href",
+      "/schedule/course/CMSC216?tab=courses&term=202608",
+    );
+    expect(link.querySelector('[data-mark="schedule"]')).not.toBeNull();
+  });
+
   it("has no chat links while Chat is off", async () => {
     fakeClient({ items: week });
     signedIn();
@@ -2277,6 +2341,79 @@ describe("your own tasks", () => {
     );
     expect(client.done).toHaveBeenLastCalledWith(
       expect.objectContaining({ done: false }),
+    );
+  });
+
+  it("lets a checked task with no date go when you leave the week", async () => {
+    fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodoRoute();
+    const user = userEvent.setup();
+    const name = "Done: Email Dr. Kim about the lab";
+    await user.click(await screen.findByRole("checkbox", { name }));
+    expect(screen.getByRole("checkbox", { name })).toBeChecked();
+    await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("checkbox", { name })).toBeNull(),
+    );
+  });
+
+  it("keeps the keyboard on the tasks when a menu moves or deletes one", async () => {
+    const task = (uid: string, title: string, dueDate: string) =>
+      anOwnTask({ uid, title, dueDate, dueAt: null });
+    fakeClient({
+      items: [
+        task("own-focus-0001", "Email advisor", "2026-09-29"),
+        task("own-focus-0002", "Buy goggles", "2026-09-29"),
+        task("own-focus-0003", "Do laundry", "2026-10-04"),
+      ],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const more = (title: string) =>
+      screen.findByRole("button", { name: `${title} options` });
+    const choose = async (title: string, name: string) => {
+      (await more(title)).focus();
+      await user.keyboard("{Enter}");
+      (await screen.findByRole("menuitem", { name })).focus();
+      await user.keyboard("{Enter}");
+      // The few frames it holds focus for, unless something's pressed.
+      await new Promise((done) => setTimeout(done, 150));
+    };
+    await choose("Buy goggles", "Move a day later");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    // Out of the week: the nearest one still in it.
+    await choose("Do laundry", "Move a day later");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    await choose("Email advisor", "Delete");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    // The last one leaves its day's own way to add.
+    await choose("Buy goggles", "Delete");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Add a task on Wed, Sep 30" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("leaves the keyboard at the panel's Add a task once the last task with no date is deleted", async () => {
+    fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    (
+      await screen.findByRole("button", {
+        name: "Email Dr. Kim about the lab options",
+      })
+    ).focus();
+    await user.keyboard("{Enter}");
+    (await screen.findByRole("menuitem", { name: "Delete" })).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        within(sidebar()).getByRole("textbox", { name: "New task" }),
+      ).toHaveFocus(),
     );
   });
 

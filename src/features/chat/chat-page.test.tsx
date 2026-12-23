@@ -69,6 +69,12 @@ import { connectPublished } from "~/state/query/published";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { FLAGS_OFF, useAccount } from "../auth/account-store";
+import {
+  ACCOUNT_PREFS_WAIT_MS,
+  resetSyncedPrefsForTests,
+  settleAccountPrefs,
+} from "../prefs/synced-prefs";
+import { SYNC_UPLOADED_EVENT } from "../sync/status";
 import type { ChatApi } from "./chat-client";
 import {
   chatQueryClient,
@@ -788,6 +794,50 @@ describe("ChatPage", () => {
     );
   });
 
+  it("shows the open room's row in a list it's out of sight in, once, and leaves your scrolling alone", async () => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    // A list 100px tall, and rows 100px apart: Everyone fills it.
+    const at = (el: Element) =>
+      el.matches("[data-panel-body]")
+        ? 0
+        : 100 *
+          [...document.querySelectorAll("[data-room-row]")].findIndex((r) =>
+            r.contains(el),
+          );
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return new DOMRect(0, at(this), 100, 100);
+      },
+    );
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(
+        this.closest("[data-room-row]")?.getAttribute("data-room-row") ?? "",
+      );
+    };
+    try {
+      const { open } = await page({ course: "CMSC351", room: "0101" });
+      await screen.findByRole("button", { name: "Section 0101" });
+      await waitFor(() => expect(scrolled).toEqual([section0101]));
+      // The list changing under you never moves it again.
+      act(() => {
+        useChatHome.setState({ mutes: { [section0101]: true } });
+      });
+      expect(scrolled).toEqual([section0101]);
+      // A row in sight, as any you can press is, stays where it is.
+      open({ course: "CMSC351", room: "everyone" });
+      expect(screen.getByRole("button", { name: "Everyone" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(scrolled).toEqual([section0101]);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("on a phone, the room covers the list, which stays underneath for Back", async () => {
     quietSockets();
     onAPhone();
@@ -825,6 +875,72 @@ describe("ChatPage", () => {
     );
     expect(client.chat.follow).not.toHaveBeenCalled();
     expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a first sign-in's upload before it says you have no classes", async () => {
+    signedIn();
+    resetSyncedPrefsForTests();
+    const client = fakeClient();
+    const mine = await client.sync.pull();
+    client.sync.pull.mockClear();
+    client.sync.pull.mockResolvedValueOnce({ ...mine, docs: [] });
+    await page();
+    await waitFor(() => expect(client.sync.pull).toHaveBeenCalledOnce());
+    await waitFor(() => expect(client.chat.unread).toHaveBeenCalledOnce());
+    // The account has nothing yet, and this device is still sending.
+    expect(
+      screen.getByRole("status", { name: "Loading your classes" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No .* classes yet/)).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT));
+      settleAccountPrefs();
+    });
+    expect(
+      await screen.findByRole("button", { name: /^Section 0101/ }),
+    ).toBeInTheDocument();
+    expect(client.sync.pull).toHaveBeenCalledTimes(2);
+    // Its rooms' counts too: the ones asked for at once were from before.
+    await waitFor(() => expect(client.chat.unread).toHaveBeenCalledTimes(2));
+  });
+
+  it("says you have no classes as soon as there's nothing on its way, sent or not", async () => {
+    signedIn();
+    resetSyncedPrefsForTests();
+    const client = fakeClient();
+    const mine = await client.sync.pull();
+    client.sync.pull.mockClear();
+    client.sync.pull.mockResolvedValue({ ...mine, docs: [] });
+    await page();
+    // The first step ends the same way with nothing to send, offline, or
+    // refused: no upload, and nothing more to ask.
+    act(() => settleAccountPrefs());
+    expect(await screen.findByText(/No .* classes yet/)).toBeInTheDocument();
+    expect(client.sync.pull).toHaveBeenCalledOnce();
+
+    // A retry gets there later: your classes come in without a reload.
+    client.sync.pull.mockResolvedValue(mine);
+    act(() => void window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT)));
+    expect(
+      await screen.findByRole("button", { name: /^Section 0101/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("stops waiting for an upload that never answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      signedIn();
+      resetSyncedPrefsForTests();
+      const client = fakeClient();
+      const mine = await client.sync.pull();
+      client.sync.pull.mockResolvedValue({ ...mine, docs: [] });
+      await page();
+      await act(() => vi.advanceTimersByTimeAsync(ACCOUNT_PREFS_WAIT_MS));
+      expect(await screen.findByText(/No .* classes yet/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("with no classes yet, finds any course and opens its room, with ↵", async () => {
