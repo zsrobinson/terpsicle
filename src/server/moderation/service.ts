@@ -170,20 +170,39 @@ export async function moderate(
     retries: 0,
   };
   const status = waitingStatus(kind, c);
-  await env.DB.batch([
-    decisionStatement(env, kind, context.targetId, c, deps.now),
-    status
-      ? upsertQueueItem(env.DB, {
-          surface: kind,
-          ref: context.targetId,
-          snapshot,
-          labels: c.reasons,
-          urgent: kind === "review" && isUrgent(c.reasons),
-          status,
-          now: deps.now,
-        })
-      : dropWaitingQueueItem(env.DB, kind, context.targetId),
-  ]);
+  // What a person was asked for reasons that aren't the text's stays asked,
+  // whatever the models make of new words.
+  const waiting =
+    kind === "review"
+      ? await getWaitingRow(env.DB, kind, context.targetId)
+      : null;
+  const asked = (waiting?.labels ?? []).filter((r) =>
+    // Words that are never fine settle a burst: there's nothing to publish.
+    r.code === "burst" ? c.decision !== "remove" : r.code === "reported",
+  );
+  const decided = decisionStatement(env, kind, context.targetId, c, deps.now);
+  if (status || asked.some((r) => r.code === "burst"))
+    await env.DB.batch([
+      decided,
+      upsertQueueItem(env.DB, {
+        surface: kind,
+        ref: context.targetId,
+        snapshot,
+        labels: mergeReasons(c.reasons, asked),
+        urgent:
+          kind === "review" &&
+          (isUrgent(c.reasons) || (asked.length > 0 && !!waiting?.urgent)),
+        status: asked.length > 0 ? "open" : (status ?? "open"),
+        now: deps.now,
+      }),
+    ]);
+  // Only reports wait: they're about the words the row already holds.
+  else if (asked.length > 0) await decided.run();
+  else
+    await env.DB.batch([
+      decided,
+      dropWaitingQueueItem(env.DB, kind, context.targetId),
+    ]);
   return publicResult(c);
 }
 
