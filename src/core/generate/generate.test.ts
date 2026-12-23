@@ -365,6 +365,26 @@ describe("filter counts", () => {
   });
 });
 
+describe("sections at the same times", () => {
+  it("are one choice however Testudo groups the days", () => {
+    // 0102 is TuTh in two rows, as it is when each day has its own room.
+    const at = (days: Day[]) => aMeeting({ days, start: 600, end: 675 });
+    const math = aCourse({
+      code: "MATH140",
+      sections: [
+        aSection({ code: "0101", meetings: [at(["Tu", "Th"])] }),
+        aSection({ code: "0102", meetings: [at(["Tu"]), at(["Th"])] }),
+      ],
+    });
+    const { results } = generatePlans(
+      request({ items: [required("MATH140")] }),
+      data([math]),
+    );
+    expect(results).toHaveLength(1);
+    expect(results[0]?.equivalents.count).toBe(2);
+  });
+});
+
 describe("pick-N groups", () => {
   it("keeps plans for every course of a pick-1 group, even ones the best plans skip", () => {
     // Ten ways to take MATH140 back to back with PSYC100; SOCY100 only ever
