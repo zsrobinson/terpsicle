@@ -410,6 +410,36 @@ describe("the top bar's account button", () => {
     expect(hooks.afterSignOut).toHaveBeenCalledWith({ removeLocal: true });
   });
 
+  it("says it's signing out while it waits, and takes no second press", async () => {
+    const client = await loaded(signedIn());
+    let answer = () => {};
+    client.auth.signOut.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ status: "signed-out" });
+        }),
+    );
+    const user = userEvent.setup();
+    wrap(<AccountButton />);
+    await user.click(
+      screen.getByRole("button", { name: "Account: Testudo Terrapin" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+    const row = await screen.findByRole("menuitem", { name: "Signing out…" });
+    await user.click(row);
+    await user.click(
+      screen.getByRole("menuitem", {
+        name: "Sign out and remove plans from this device",
+      }),
+    );
+    expect(client.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(hooks.beforeSignOut).not.toHaveBeenCalled();
+    await act(async () => answer());
+    expect(
+      await screen.findByRole("link", { name: "Sign in" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps everything, signed in, when changes haven't reached the account", async () => {
     const client = await loaded(signedIn());
     hooks.beforeSignOut.mockRejectedValue(new UnsavedChangesError());

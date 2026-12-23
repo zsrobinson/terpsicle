@@ -238,8 +238,12 @@ export function startPersisting(
     const p: Workspace = prev;
     if (showingSaved) {
       // Written already, but for a plan the app made on its own that gives
-      // way to the account's: storage may hold it by now.
-      const { remove } = diffById(p.plans, w.plans, (x) => x.id);
+      // way to the account's: storage may hold it by now. Any other plan gone
+      // here is gone there, and another tab's Undo may be putting it back.
+      const kept = new Set(w.plans.map((x) => x.id));
+      const remove = p.plans
+        .filter((x) => !kept.has(x.id) && x.courses.length === 0)
+        .map((x) => x.id);
       if (remove.length) enqueue(() => db.plans.bulkDelete(remove));
       if (w.activePlanByTerm !== p.activePlanByTerm) writeUiIfChanged();
       return;
@@ -376,10 +380,12 @@ export function followSaved(
     a.mainPlans === b.mainPlans;
 
   const refresh = async () => {
+    // Before the wait: storage then holds all of it, so what differs is
+    // another tab's. A change made here since is caught below.
+    const here = useWorkspace.getState();
     await persistence.flushed();
     // What storage wouldn't take is only here: nothing may replace it.
     if (persistence.failed()) return;
-    const here = useWorkspace.getState();
     const [plans, blocks, colors, travelRow, mainRow] = await db.transaction(
       "r",
       [db.plans, db.blocks, db.courseColors, db.settings],

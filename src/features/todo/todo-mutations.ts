@@ -24,7 +24,7 @@ import {
 import { track } from "~/lib/analytics";
 import { refetchWhenRunSettles } from "~/lib/settle-run";
 import { ApiCallError } from "~/server/fns/api";
-import { dismissToast, undoToast } from "~/ui/toast";
+import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 import {
   cachedFeed,
   cachedWeeks,
@@ -479,8 +479,10 @@ export function disconnectElms(client: QueryClient): void {
   const decided = new Promise<DisconnectDecision>((resolve) => {
     decide = resolve;
   });
-  const settled = run(client, disconnectMutation(), decided).catch(
-    () => undefined,
+  const settled = run(client, disconnectMutation(), decided).catch(() =>
+    noteToast("Couldn't disconnect ELMS", {
+      description: "It's still connected. Check your connection and try again.",
+    }),
   );
   waiting = { decide };
   lastDisconnect = settled;
