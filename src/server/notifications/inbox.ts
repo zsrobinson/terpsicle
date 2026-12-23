@@ -176,6 +176,23 @@ export async function writeInboxRows(
   return results.flatMap((r) => r.results.map((x) => x.id));
 }
 
+/** Which of these rows are still unread. */
+export async function unreadOf(
+  db: D1Database,
+  userId: string,
+  ids: readonly string[],
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM notifications
+       WHERE user_id = ?1 AND read_at IS NULL
+         AND id IN (SELECT value FROM json_each(?2))`,
+    )
+    .bind(userId, JSON.stringify(ids))
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+}
+
 const GroupRowSchema = z.object({
   id: z.string(),
   count: z.number().int(),

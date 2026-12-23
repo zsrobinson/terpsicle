@@ -563,6 +563,55 @@ describe("notify", () => {
     expect(
       await notify(
         testEnv,
+  /** A seat's `notify` that stops after its inbox row, before its push. */
+  async function stopsBeforeThePush() {
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("FROM notification_settings"))
+        throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await expect(
+      notify(testEnv, "tstudent", seatOpen(), options()),
+    ).rejects.toThrow("D1_ERROR");
+    spy.mockRestore();
+    expect(service.received).toHaveLength(0);
+  }
+
+  it("pushes a seat on the retry when the run stopped before its push, and only once", async () => {
+    const phone = await device();
+    const sub = await aSubscription(1);
+    await subscribe(phone, sub);
+    await stopsBeforeThePush();
+    clock += 10 * 60_000;
+    expect(
+      await notify(testEnv, "tstudent", seatOpen(), options()),
+    ).toMatchObject({ inbox: "duplicate", push: "sent" });
+    expect(await sub.read(service.received[0]?.body as Uint8Array)).toEqual(
+      expect.objectContaining({
+        title: "A seat opened in CMSC351 0101",
+        count: 1,
+        badge: 1,
+        id: "seat-open:tstudent:202608:CMSC351-0101:t1",
+      }),
+    );
+    expect(
+      await notify(testEnv, "tstudent", seatOpen(), options()),
+    ).toMatchObject({ push: "duplicate" });
+    expect(service.received).toHaveLength(1);
+  });
+
+  it("doesn't push a seat on the retry once it's been read in the bell", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await stopsBeforeThePush();
+    await phone.call("/api/notifications/read", { all: true });
+    expect(
+      await notify(testEnv, "tstudent", seatOpen(), options()),
+    ).toMatchObject({ inbox: "duplicate", push: "duplicate" });
+    expect(service.received).toHaveLength(0);
+  });
+
         "tstudent",
         {
           type: "todo-due",
@@ -1363,6 +1412,23 @@ describe("quiet hours (V2.md §6.7)", () => {
   it("stops trying a held group that keeps failing", async () => {
     const phone = await device();
     await subscribe(phone, await aSubscription(1));
+  it("doesn't push a held seat again when it's retried after 8am", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await settle(phone, { seatThroughQuiet: false });
+    at("07:57");
+    const seat = () => notify(testEnv, "tstudent", seatOnly(), options());
+    expect((await seat()).push).toBe("held");
+    at("08:00");
+    expect(await releaseHeldPushes(testEnv, options())).toMatchObject({
+      sent: 1,
+    });
+    // Its email failed, say: the outbox delivers the alert again.
+    at("08:07");
+    expect((await seat()).push).toBe("duplicate");
+    expect(service.received).toHaveLength(1);
+  });
+
     await settle(phone, { seatThroughQuiet: false });
     at("02:00");
     await notify(testEnv, "tstudent", seatOnly(), options());
