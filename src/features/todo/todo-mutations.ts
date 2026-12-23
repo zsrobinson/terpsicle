@@ -24,6 +24,7 @@ import {
 import { track } from "~/lib/analytics";
 import { refetchWhenRunSettles } from "~/lib/settle-run";
 import { ApiCallError } from "~/server/fns/api";
+import { dismissToast, undoToast } from "~/ui/toast";
 import {
   cachedFeed,
   cachedWeeks,
@@ -55,6 +56,17 @@ function holdWeeks(client: QueryClient): void {
     queryKey: todoKeys.weeks,
     predicate: (query) => query.state.data !== undefined,
   });
+}
+
+/**
+ * ELMS was just connected or disconnected: every answer still on its way is
+ * from before. ELMS's own would say the old state again, and a week loading
+ * for the first time would bring the old items (or none), and count as
+ * current. The weeks on screen are read again after either.
+ */
+function dropEarlierReads(client: QueryClient): void {
+  void client.cancelQueries({ queryKey: todoKeys.elms });
+  void client.cancelQueries({ queryKey: todoKeys.weeks });
 }
 
 /** Once the last change of a run has settled, the server's weeks. */
@@ -296,7 +308,7 @@ export function disconnectMutation() {
     },
     onSuccess: (sent, _decided, _context, { client }) => {
       if (!sent) return;
-      holdWeeks(client);
+      dropEarlierReads(client);
       editWeeks(client, withoutElms);
       client.setQueryData<ElmsSync>(todoKeys.elms, { feed: null, note: null });
     },
@@ -325,6 +337,7 @@ export function connectMutation() {
     mutationFn: (url: string) => todoClient().connect({ url }),
     onSuccess: async (result, _url, _context, { client }) => {
       if (result.status !== "connected") return;
+      dropEarlierReads(client);
       client.setQueryData<ElmsSync>(todoKeys.elms, {
         feed: result.feed,
         note: null,
@@ -441,15 +454,27 @@ export function syncTodoNow(client: QueryClient): Promise<void> {
   return run(client, syncMutation(), undefined).catch(() => undefined);
 }
 
-/** A disconnect whose Undo is still open: its decision, and when it's done. */
-let waiting: {
-  decide: (decision: DisconnectDecision) => void;
-  settled: Promise<unknown>;
-} | null = null;
+/** A disconnect whose Undo is still open: its decision. */
+let waiting: { decide: (decision: DisconnectDecision) => void } | null = null;
 
-/** Shows ELMS disconnected now; the server hears once Undo's time is up. */
+/** When the last disconnect is done with, sent or undone. */
+let lastDisconnect: Promise<unknown> = Promise.resolve();
+
+/** One toast for disconnecting, up for as long as its Undo works. */
+const DISCONNECT_TOAST = "todo-disconnect";
+
+/** Shows ELMS disconnected now, with Undo; the server hears once its time is up. */
 export function disconnectElms(client: QueryClient): void {
   if (waiting) return;
+  // Before there's one waiting: it settles the last toast, if that's still up.
+  undoToast({
+    id: DISCONNECT_TOAST,
+    message: "ELMS disconnected",
+    description: "We'll delete the link and its deadlines in a few seconds.",
+    tooltip: "Keep ELMS connected",
+    onUndo: undoDisconnect,
+    onDone: confirmDisconnect,
+  });
   let decide: (decision: DisconnectDecision) => void = () => {};
   const decided = new Promise<DisconnectDecision>((resolve) => {
     decide = resolve;
@@ -457,7 +482,8 @@ export function disconnectElms(client: QueryClient): void {
   const settled = run(client, disconnectMutation(), decided).catch(
     () => undefined,
   );
-  waiting = { decide, settled };
+  waiting = { decide };
+  lastDisconnect = settled;
   // Closing the tab ends Undo's window, on whichever page it finds it: the
   // toast goes with you from /todo/connect.
   window.addEventListener("pagehide", flushDisconnect);
@@ -465,12 +491,14 @@ export function disconnectElms(client: QueryClient): void {
 
 /** Ends Undo's window: the first word counts. */
 function decideDisconnect(decision: DisconnectDecision): Promise<unknown> {
-  if (!waiting) return Promise.resolve();
-  const { decide, settled } = waiting;
+  // Decided already, but the server may not have answered yet.
+  if (!waiting) return lastDisconnect;
+  const { decide } = waiting;
   waiting = null;
   window.removeEventListener("pagehide", flushDisconnect);
+  dismissToast(DISCONNECT_TOAST);
   decide(decision);
-  return settled;
+  return lastDisconnect;
 }
 
 /** Undo: ELMS stays connected, and nothing is sent. */
@@ -493,8 +521,8 @@ export async function connectElms(
   client: QueryClient,
   url: string,
 ): Promise<{ status: "connected" } | ConnectAnswer> {
-  // A disconnect still waiting on Undo goes first, or it would delete the
-  // link being connected now.
+  // A disconnect still waiting on Undo, or on the server, goes first, or it
+  // would delete the link being connected now.
   await decideDisconnect("remove");
   try {
     const result = await run(client, connectMutation(), url);
@@ -507,4 +535,5 @@ export async function connectElms(
 /** Test hook: no disconnect waiting. */
 export function resetTodoMutations(): void {
   waiting = null;
+  lastDisconnect = Promise.resolve();
 }

@@ -79,7 +79,7 @@ import { Route as TodoRoute } from "../../routes/_app/todo.index";
 import { clearEdits, clearTyped, stopTask } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
-import { resetTodoMutations } from "./todo-mutations";
+import { disconnectElms, resetTodoMutations } from "./todo-mutations";
 import { TodoPage } from "./todo-page";
 import { setTodoClient, type TodoClient } from "./todo-queries";
 import { setTodoDrawerSnap } from "./workbench-store";
@@ -2600,6 +2600,55 @@ describe("the connect page", () => {
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
     window.dispatchEvent(new Event("pagehide"));
     await waitFor(() => expect(client.disconnect).toHaveBeenCalledTimes(1));
+  });
+
+  it("can't disconnect while a new link is being checked", async () => {
+    const client = fakeClient({ feed: aTodoFeedState({ status: "broken" }) });
+    let answer: () => void = () => {};
+    client.connect.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () =>
+          resolve({ status: "connected", feed: aTodoFeedState(), items: [] });
+      }),
+    );
+    signedIn();
+    wrap(<ConnectPage />);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText(/new ELMS calendar link/),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Connect the new link" }),
+    );
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+    client.answer({ feed: aTodoFeedState() });
+    answer();
+    await screen.findByText(/ELMS is connected\. /);
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+  });
+
+  it("takes Undo down once a new link is connected, from any page", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await screen.findByText("Project 2");
+    act(() => disconnectElms(queries));
+    expect(await screen.findByText("ELMS disconnected")).toBeVisible();
+    const popover = await openElms(user);
+    await user.type(
+      within(popover).getByLabelText(/ELMS calendar link/),
+      testFeedLink(TEST_FEED_TOKENS.calendar),
+    );
+    await user.click(
+      within(popover).getByRole("button", { name: "Connect ELMS" }),
+    );
+    await waitFor(() => expect(client.connect).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(screen.queryByText("ELMS disconnected")).toBeNull(),
+    );
+    expect(client.disconnect).toHaveBeenCalledOnce();
   });
 
   it("is named ELMS link once connected, and Connect ELMS before", async () => {
