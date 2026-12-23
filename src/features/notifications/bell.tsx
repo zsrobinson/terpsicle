@@ -1,14 +1,8 @@
 import { cn } from "cn";
 import { Bell } from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
+import { lazySurface } from "~/components/lazy-surface";
 import { CountBadge } from "~/components/workbench/rail-face";
 import { bellCount, bellLabel } from "~/core/notifications/bell";
 import { useAccount } from "~/features/auth/account-store";
@@ -25,14 +19,13 @@ import { useUnread, useUnreadPolling } from "./queries";
 // client load on first hover, focus or open (./inbox.tsx). Where a phone's bar
 // is crowded, the bell moves into the account menu, and the avatar wears a dot.
 
-const loadInbox = () => import("./inbox");
-
-const InboxSurface = lazy(() =>
-  loadInbox().then((m) => ({ default: m.InboxSurface })),
+const InboxSurface = lazySurface(
+  () => import("./inbox").then((m) => m.InboxSurface),
+  "Notifications",
 );
 
 function prefetch() {
-  void loadInbox();
+  void InboxSurface.preload();
 }
 
 // Each page brings its own bar, so a page change swaps this bell for the next
@@ -157,15 +150,13 @@ export function NotificationsBell({
         </WithTooltip>
       ) : null}
       {used ? (
-        <Suspense fallback={null}>
-          <InboxSurface
-            open={open}
-            onOpenChange={setOpen}
-            anchor={button}
-            returnFocus={returnFocus}
-            mobile={mobile || !showButton}
-          />
-        </Suspense>
+        <InboxSurface
+          open={open}
+          onOpenChange={setOpen}
+          anchor={button}
+          returnFocus={returnFocus}
+          mobile={mobile || !showButton}
+        />
       ) : null}
     </>
   );

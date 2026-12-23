@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { BellRing } from "lucide-react";
-import { lazy, Suspense, useMemo } from "react";
+import { useMemo } from "react";
 import { ProblemsCount } from "~/components/workbench/status";
 import { termLabel } from "~/core/catalog/terms";
 import {
@@ -25,6 +25,7 @@ import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
+import { lazyComponent } from "~/lib/lazy-component";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { TermTag } from "~/ui/term-tag";
@@ -51,9 +52,21 @@ import { usePlanCatalog } from "./use-home";
 // part beside today's classes; between terms it leads the page, with the
 // first day's classes under it.
 
-// Signed in, your watches: the app's one list, loaded on first use.
-const WithSeatWatches = lazy(() =>
-  import("./seat-watches").then((m) => ({ default: m.WithSeatWatches })),
+// Signed in, your watches: the app's one list, loaded on first use. The plan's
+// rows stand without them while it comes, and if it can't.
+const WatchedRows = lazyComponent<PlanRowsProps>(
+  () =>
+    import("./seat-watches").then(({ WithSeatWatches }) => (props) => (
+      <WithSeatWatches termId={props.plan.termId}>
+        {(watches) => (
+          <PlanList {...props} watches={watches ?? undefined} watching />
+        )}
+      </WithSeatWatches>
+    )),
+  (props) => <PlanList {...props} watches={null} watching={false} />,
+  {
+    Loading: (props) => <PlanList {...props} watches={undefined} watching />,
+  },
 );
 
 export function TermSection({
@@ -143,16 +156,7 @@ interface PlanRowsProps {
 function PlanRows(props: PlanRowsProps) {
   const on = useAccount((s) => s.status === "signed-in" && s.flags.seatAlerts);
   if (!on) return <PlanList {...props} watches={null} watching={false} />;
-  const loading = <PlanList {...props} watches={undefined} watching />;
-  return (
-    <Suspense fallback={loading}>
-      <WithSeatWatches termId={props.plan.termId}>
-        {(watches) => (
-          <PlanList {...props} watches={watches ?? undefined} watching />
-        )}
-      </WithSeatWatches>
-    </Suspense>
-  );
+  return <WatchedRows {...props} />;
 }
 
 function PlanList({

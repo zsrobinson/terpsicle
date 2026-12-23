@@ -16,8 +16,8 @@ import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 type Component<P> = (props: P) => ReactNode;
 
 export type LazyComponent<P> = Component<P> & {
-  /** Fetches the code; settles once it's here or has failed. */
-  preload: () => Promise<void>;
+  /** Fetches the code; says whether it's here, and never rejects. */
+  preload: () => Promise<boolean>;
 };
 
 const LOADING = "loading";
@@ -34,7 +34,7 @@ export function lazyComponent<P extends object>(
   const suspend = options.Loading === undefined;
   const Loading = options.Loading ?? (() => null);
   let Loaded: Component<P> | null = null;
-  let loading: Promise<void> | null = null;
+  let loading: Promise<boolean> | null = null;
   let failed = false;
   const listeners = new Set<() => void>();
   const notify = () => {
@@ -46,19 +46,21 @@ export function lazyComponent<P extends object>(
   };
   const snapshot = () => Loaded ?? (failed ? FAILED : LOADING);
 
-  const preload = (): Promise<void> => {
-    if (Loaded) return Promise.resolve();
+  const preload = (): Promise<boolean> => {
+    if (Loaded) return Promise.resolve(true);
     loading ??= load().then(
       (component) => {
         Loaded = component;
         failed = false;
         notify();
+        return true;
       },
       () => {
         // The next mount or `online` asks again.
         loading = null;
         failed = true;
         notify();
+        return false;
       },
     );
     return loading;
