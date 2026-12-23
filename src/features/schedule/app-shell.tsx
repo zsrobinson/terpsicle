@@ -299,6 +299,7 @@ function useSharedLink(
       // A link from a newer version opens once this tab is that version:
       // Reload goes back to the link, which clearing takes out of the URL.
       noteToast(result.error.message, {
+        id: "shared-link",
         reload: result.error.kind === "newer-version" && {
           href: window.location.href,
         },

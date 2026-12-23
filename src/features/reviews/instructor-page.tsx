@@ -219,7 +219,20 @@ export function InstructorPage({
               ) : undefined
             }
             nobody={
-              <NoReviews about={course ? `${name} in ${course}` : name} />
+              <NoReviews about={course ? `${name} in ${course}` : name}>
+                {/* The course's page said "4.5 (97)" and led here. */}
+                {course && combined.reviewCount > 0 ? (
+                  <Link
+                    to={routes.page}
+                    params={{ slug: instructorSlug(id) }}
+                    className={INLINE_LINK}
+                  >
+                    {combined.reviewCount === 1
+                      ? "Read their review from another course"
+                      : `Read their ${combined.reviewCount.toLocaleString("en-US")} reviews from other courses`}
+                  </Link>
+                ) : null}
+              </NoReviews>
             }
             onEdit={writing.open}
           />

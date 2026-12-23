@@ -468,6 +468,21 @@ describe("an instructor's page", () => {
     ).toContain("/reviews/cmsc351");
   });
 
+  it("leads on to their other reviews where a course has none of them", async () => {
+    publishTwo();
+    setAccount({ reviews: "on" });
+    fakeReviewsClient({ page: answer([], []) });
+    await instructor();
+    expect(
+      await screen.findByText(/No one's reviewed Ada Brandt in CMSC351 yet\./),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", {
+        name: /^Read their \d+ reviews from other courses$/,
+      }),
+    ).toHaveAttribute("href", "/reviews/brandt");
+  });
+
   it("sorts the reviews from the address, and asks for more in that order", async () => {
     setAccount({ reviews: "on" });
     const client = fakeReviewsClient({
