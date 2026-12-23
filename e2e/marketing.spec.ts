@@ -50,6 +50,15 @@ async function scrollToStep(page: Page, n: number): Promise<void> {
   }, n);
 }
 
+/** Puts every card and color at the end of its move, where it rests. */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY)
+        a.finish();
+  });
+}
+
 for (const [width, height] of [
   [390, 664],
   [360, 640],
@@ -363,8 +372,7 @@ test("the page never scrolls sideways, at any width", async ({
     for (const n of [0, 1, 2, 3, 4, 5]) {
       await scrollToStep(page, n);
       await expect(stageOf(page)).toHaveAttribute("data-stage", String(n));
-      // The cards' slides settle (0.5s).
-      await page.waitForTimeout(600);
+      await settle(page);
       const look = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         width: window.innerWidth,

@@ -3,6 +3,7 @@ import { accountArea, frameHydrated } from "./account";
 import { scan } from "./axe";
 import { withDemoPlans } from "./demo-plans";
 import { keyboard } from "./phone-keyboard";
+import { signInNewUser, syncPlan } from "./test-user";
 import { liveToasts } from "./toasts";
 
 // The phone's tab bar (docs/decisions.md, "Phones get a tab bar"; CONTEXT.md,
@@ -331,10 +332,11 @@ test("it steps aside for the keyboard and is back once it goes, focus or no", as
 });
 
 test("a Chat room takes the bottom for its composer", async ({ page }) => {
-  await page.goto(`/auth/test?return=${encodeURIComponent("/chat")}`);
-  await page.getByRole("button", { name: "Sign in as Test Student" }).click();
-  await page.waitForURL((url) => url.pathname.startsWith("/chat"));
-  // The first room of the first class, whatever the account's plans hold.
+  // Someone with two classes: the shared test people have what other tests
+  // left them, which may be none.
+  await signInNewUser(page, "/privacy");
+  await syncPlan(page, "tabbar");
+  await page.goto("/chat");
   const room = page
     .getByRole("list", { name: "Your classes" })
     .getByRole("listitem")
