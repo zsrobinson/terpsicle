@@ -1355,6 +1355,39 @@ describe("a conversation", () => {
     ).toMatchObject({ deleted: true, text: "" });
   });
 
+  it("never sends classmates the words of a message deleted as it was being posted", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    // It isn't checked in time: moderation posts it later.
+    const id =
+      (await a.client.sendText(courseRoom, "wrong room [throw]")).message?.id ??
+      "";
+    await a.client.flush();
+    // Names are read again: the object woke with none.
+    await evictDurableObject(stub());
+    const gates = await holdGates();
+    const posting = stub().applyDecision({
+      termId: TERM,
+      courseCode: COURSE,
+      messageId: id,
+      decision: "publish",
+    });
+    await gates.waiting(1);
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    await gates.waiting(2);
+    await gates.release(1);
+    await a.client.next("ack", (f) => f.req === req);
+    await gates.releaseAll();
+    await posting;
+    await b.client.flush();
+    const got = b.client.frames.flatMap((f) =>
+      f.type === "message" && f.message.id === id ? [f.message.text] : [],
+    );
+    expect(got).toEqual([""]);
+  });
+
   it("never brings back a deleted message with an edit made just before", async () => {
     const { student, classmate } = await twoPeople();
     const a = await student.join([courseRoom]);

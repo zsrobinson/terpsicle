@@ -1109,13 +1109,22 @@ export class CourseChat extends DurableObject<Env> {
   async #published(row: MessageRow): Promise<void> {
     const [message] = await this.#render([row]);
     if (!message) return;
+    // Its names and rooms are read first: deleted or edited meanwhile, its
+    // old words don't go out after what took their place.
+    const current = () => {
+      const now = this.#store.message(row.id);
+      return now?.status === "visible" && now.body === row.body;
+    };
     await this.#broadcast(
       row.room_id,
       (other) =>
-        other.user === row.author_id ? null : { type: "message", message },
+        other.user === row.author_id || !current()
+          ? null
+          : { type: "message", message },
       { about: row.id },
     );
     await this.#recordVisible(row);
+    if (!current()) return;
     // Pushes go out after the room has the message (V2.md §8.4 step 4).
     this.ctx.waitUntil(this.#notify(row));
   }
