@@ -33,7 +33,7 @@ import {
 import { useFourYear, whenSaved } from "./store";
 import { PlanSummary } from "./summary";
 
-// `/plan/shared?plan=1.…` (docs/V3.md §2.14): a four-year plan someone
+// `/plan/shared?plan=2.…` (docs/V3.md §2.14): a four-year plan someone
 // shared, read from the URL. Anyone can read it, signed in or not: its
 // semesters, courses, credits and GenEd progress, with nothing to press
 // that would change it. "Save a copy" makes it one of the reader's own

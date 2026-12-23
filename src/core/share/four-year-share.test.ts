@@ -37,6 +37,22 @@ const everything: FourYearDoc = aFourYear({
   },
   entries: [
     aFourYearCreditEntry({ id: "e_credit_01", genEds: ["DSNL"] }),
+    aFourYearCreditEntry({
+      id: "e_credit_02",
+      title: "AP CHEMISTRY",
+      genEds: ["DSNL", "DSNS"],
+      via: "ap",
+      equivalentPattern: "CHEM1XX",
+      countsAs: "CHEM131",
+    }),
+    aFourYearCreditEntry({
+      id: "e_credit_03",
+      title: "ELECTIVE",
+      genEds: [],
+      via: "transfer",
+      equivalentPattern: null,
+      countsAs: null,
+    }),
     aFourYearEntry({
       id: "e_calc_0001",
       term: "before",
@@ -178,7 +194,7 @@ describe("four-year share links", () => {
 
   it("builds the link on /plan/shared", () => {
     expect(fourYearShareUrl("https://terpsicle.com/", everything)).toMatch(
-      /^https:\/\/terpsicle\.com\/plan\/shared\?plan=1\./,
+      /^https:\/\/terpsicle\.com\/plan\/shared\?plan=2\./,
     );
   });
 
@@ -214,6 +230,42 @@ describe("four-year share links", () => {
         ],
       },
     });
+  });
+
+  it("opens any payload its schema reads as a doc that saves", () => {
+    // A link can be edited by hand: a copy that doesn't validate would be
+    // skipped the next time the saved plans are read, and be gone.
+    const entry = fc.oneof(
+      fc.record({ c: fc.constant("CMSC131"), cr: fc.nat({ max: 45 }) }),
+      fc.record({
+        w: fc.constant({ kind: "gen-ed", code: "DSHU" }),
+        cr: fc.nat({ max: 45 }),
+      }),
+      fc.record({
+        a: fc.constant("CREDIT"),
+        cr: fc.nat({ max: 45 }),
+        g: fc.array(fc.constantFrom("DSHU", "DSNL"), { maxLength: 12 }),
+      }),
+    );
+    fc.assert(
+      fc.property(
+        fc.constantFrom(1, 2),
+        fc.array(entry, { maxLength: 4 }),
+        (v, before) => {
+          const read = decodeFourYearShare(
+            linkOf(v, { n: "My plan", f: "202608", t: { before } }),
+          );
+          if (!read.ok) return;
+          let n = 0;
+          const doc = fourYearDocFromShare(read.share, {
+            id: "shared_fouryear",
+            newId: () => `entry_new_${++n}`,
+            now: NOW,
+          });
+          expect(FourYearDocSchema.safeParse(doc).error).toBeUndefined();
+        },
+      ),
+    );
   });
 
   it("says a link from a newer version is one, without reading it", () => {

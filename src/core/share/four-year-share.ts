@@ -6,9 +6,10 @@ import type {
   FourYearTerm,
 } from "../schema/four-year";
 import {
-  type FourYearShareEntryV1,
-  type FourYearShareV1,
+  type FourYearShareEntryV2,
   FourYearShareV1Schema,
+  type FourYearShareV2,
+  FourYearShareV2Schema,
 } from "../schema/four-year-share";
 import { FOUR_YEAR_SHARE_VERSION } from "../schema/versions";
 import {
@@ -23,8 +24,8 @@ import {
 // `<v>` is the link's version and `<data>` is base64url(deflate-raw(JSON)) of
 // that version's wire schema (~/core/schema/four-year-share). The version is
 // outside the compressed part, so a link from a newer build is recognized
-// without being read, and each version keeps its own decoder: a v2 would add
-// a schema and an upgrade from v1, and v1 links still open.
+// without being read, and each version keeps its own decoder: v2 added
+// what transfer credit counts as, and v1 links still open.
 //
 // A link never carries grades, entry ids or timestamps: opening one makes a
 // read-only doc with fresh ids, and "Save a copy" keeps it.
@@ -63,7 +64,7 @@ export function fourYearShareOf(doc: FourYearDoc): FourYearShare {
   };
 }
 
-function entryToV1(entry: SharedEntry): FourYearShareEntryV1 {
+function entryToV2(entry: SharedEntry): FourYearShareEntryV2 {
   switch (entry.kind) {
     case "course":
       return {
@@ -89,15 +90,24 @@ function entryToV1(entry: SharedEntry): FourYearShareEntryV1 {
         ...(entry.source === "template" ? { s: "p" as const } : {}),
       };
     case "credit":
-      return { a: entry.title, cr: entry.credits, g: [...entry.genEds] };
+      return {
+        a: entry.title,
+        cr: entry.credits,
+        g: [...entry.genEds],
+        ...(entry.via !== undefined ? { v: entry.via } : {}),
+        ...(entry.equivalentPattern !== undefined
+          ? { q: entry.equivalentPattern }
+          : {}),
+        ...(entry.countsAs !== undefined ? { m: entry.countsAs } : {}),
+      };
   }
 }
 
-function toV1(share: FourYearShare): FourYearShareV1 {
-  const t: Record<string, FourYearShareEntryV1[]> = {};
+function toV2(share: FourYearShare): FourYearShareV2 {
+  const t: Record<string, FourYearShareEntryV2[]> = {};
   for (const entry of share.entries) {
     const list = t[entry.term] ?? [];
-    list.push(entryToV1(entry));
+    list.push(entryToV2(entry));
     t[entry.term] = list;
   }
   return {
@@ -110,7 +120,7 @@ function toV1(share: FourYearShare): FourYearShareV1 {
 
 /** The `plan` value of a doc's share link. Grades are never read. */
 export function encodeFourYearShare(doc: FourYearDoc): string {
-  const json = JSON.stringify(toV1(fourYearShareOf(doc)));
+  const json = JSON.stringify(toV2(fourYearShareOf(doc)));
   return `${FOUR_YEAR_SHARE_VERSION}.${toBase64Url(deflateSync(strToU8(json), { level: 9 }))}`;
 }
 
@@ -121,13 +131,17 @@ export function fourYearShareUrl(origin: string, doc: FourYearDoc): string {
 
 // ---------- link → doc ----------
 
-function entryFromV1(term: FourYearTerm, e: FourYearShareEntryV1): SharedEntry {
+/** The most credits a doc's course or placeholder has: the wire allows more. */
+const MAX_COURSE_CREDITS = 20;
+
+/** An entry of either version: 1's is 2's without what credit counts as. */
+function entryFrom(term: FourYearTerm, e: FourYearShareEntryV2): SharedEntry {
   if ("c" in e)
     return {
       kind: "course",
       term,
       code: e.c,
-      credits: e.cr ?? null,
+      credits: e.cr === undefined ? null : Math.min(e.cr, MAX_COURSE_CREDITS),
       genEdChoices: e.g ?? {},
       source: e.s === "x" ? "transcript" : e.s === "p" ? "template" : "typed",
       transcript: e.x ? { title: e.x.t, via: e.x.v } : null,
@@ -138,7 +152,7 @@ function entryFromV1(term: FourYearTerm, e: FourYearShareEntryV1): SharedEntry {
       kind: "wildcard",
       term,
       wildcard: e.w,
-      credits: e.cr,
+      credits: Math.min(e.cr, MAX_COURSE_CREDITS),
       source: e.s === "p" ? "template" : "typed",
     };
   return {
@@ -148,6 +162,9 @@ function entryFromV1(term: FourYearTerm, e: FourYearShareEntryV1): SharedEntry {
     credits: e.cr,
     genEds: e.g,
     source: "transcript",
+    ...(e.v !== undefined ? { via: e.v } : {}),
+    ...(e.q !== undefined ? { equivalentPattern: e.q } : {}),
+    ...(e.m !== undefined ? { countsAs: e.m } : {}),
   };
 }
 
@@ -159,14 +176,14 @@ function compareTerms(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-function fromV1(v1: FourYearShareV1): FourYearShare {
-  const terms = Object.keys(v1.t).sort(compareTerms) as FourYearTerm[];
+function fromPayload(p: FourYearShareV2): FourYearShare {
+  const terms = Object.keys(p.t).sort(compareTerms) as FourYearTerm[];
   return {
-    name: v1.n,
-    firstTermId: v1.f,
-    template: v1.p ?? null,
+    name: p.n,
+    firstTermId: p.f,
+    template: p.p ?? null,
     entries: terms.flatMap((term) =>
-      (v1.t[term] ?? []).map((e) => entryFromV1(term, e)),
+      (p.t[term] ?? []).map((e) => entryFrom(term, e)),
     ),
   };
 }
@@ -180,7 +197,11 @@ const DECODERS: Readonly<
 > = {
   1: (json) => {
     const parsed = FourYearShareV1Schema.safeParse(json);
-    return parsed.success ? fromV1(parsed.data) : null;
+    return parsed.success ? fromPayload(parsed.data) : null;
+  },
+  2: (json) => {
+    const parsed = FourYearShareV2Schema.safeParse(json);
+    return parsed.success ? fromPayload(parsed.data) : null;
   },
 };
 
