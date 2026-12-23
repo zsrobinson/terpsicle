@@ -18,6 +18,30 @@ const COUNTS =
 // lists them, or over wherever it was opened from. Saving, adding and
 // removing go back there, where the change shows. Back is its Cancel.
 
+/** Longer than a double click takes, by any system's default. */
+const DOUBLE_CLICK_MS = 600;
+
+/**
+ * Drops the second click of a double one on the form's buttons. Once the
+ * first has gone back to Courses, it's on whatever row is there now, and
+ * opened a block, or the form again, empty.
+ */
+function dropSecondClick(): void {
+  const stop = () => {
+    window.removeEventListener("click", onClick, true);
+    clearTimeout(timer);
+  };
+  const onClick = (event: MouseEvent) => {
+    stop();
+    // The browser counts clicks by time and place, whatever they're on.
+    if (event.detail < 2) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const timer = setTimeout(stop, DOUBLE_CLICK_MS);
+  window.addEventListener("click", onClick, true);
+}
+
 /** The block drill-in (`/schedule/block/$blockId`, `new` to add one). */
 export function BlockDetails() {
   const { blockId } = useDrillEntry("block");
@@ -38,6 +62,7 @@ export function BlockDetails() {
 
   const leave = () => {
     leaving.current = true;
+    dropSecondClick();
     goBack();
   };
 
