@@ -2325,6 +2325,43 @@ describe("your own tasks", () => {
     );
   });
 
+  it("keeps the keyboard on the tasks when a menu moves or deletes one", async () => {
+    const task = (uid: string, title: string, dueDate: string) =>
+      anOwnTask({ uid, title, dueDate, dueAt: null });
+    fakeClient({
+      items: [
+        task("own-focus-0001", "Email advisor", "2026-09-29"),
+        task("own-focus-0002", "Buy goggles", "2026-09-29"),
+        task("own-focus-0003", "Do laundry", "2026-10-04"),
+      ],
+    });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const more = (title: string) =>
+      screen.findByRole("button", { name: `${title} options` });
+    const choose = async (title: string, name: string) => {
+      (await more(title)).focus();
+      await user.keyboard("{Enter}");
+      (await screen.findByRole("menuitem", { name })).focus();
+      await user.keyboard("{Enter}");
+    };
+    await choose("Buy goggles", "Move a day later");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    // Out of the week: the nearest one still in it.
+    await choose("Do laundry", "Move a day later");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    await choose("Email advisor", "Delete");
+    await waitFor(async () => expect(await more("Buy goggles")).toHaveFocus());
+    // The last one leaves its day's own way to add.
+    await choose("Buy goggles", "Delete");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Add a task on Wed, Sep 30" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("changes a task in the form that adds one, a click on it away", async () => {
     const client = fakeClient({ items: [office] });
     signedIn();

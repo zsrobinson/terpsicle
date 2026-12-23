@@ -23,7 +23,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { useArrival } from "./arrival";
 import { clearEdits } from "./composer";
 import { DetailsPopover, EditPopover } from "./item-details";
-import { TaskContextMenu, TaskMenu } from "./task-menu";
+import { TaskContextMenu, TaskMenu, taskRowId } from "./task-menu";
 import {
   CourseDot,
   CourseName,
@@ -277,6 +277,7 @@ export function TaskCard({
               type="button"
               aria-haspopup="dialog"
               data-item-open={item.uid}
+              data-row-of={taskRowId(item)}
               aria-describedby={factsId}
               onClick={() => sheet(item)}
               className={OPENER}
