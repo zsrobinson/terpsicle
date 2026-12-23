@@ -16,6 +16,7 @@ import { currentView, goTo, openDrill } from "~/features/schedule/schedule-nav";
 import type { ShellRoutes } from "~/features/schedule/test-utils";
 import { currentPath, renderShell } from "~/features/schedule/test-utils";
 import {
+  aBlock,
   aCourse,
   aFourYear,
   aFourYearEntry,
@@ -35,11 +36,12 @@ import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import {
   createInProcessGenerator,
+  type Generator,
   GeneratorUnavailable,
 } from "~/worker/generator";
 import { GeneratePanel } from "./generate-panel";
 import { ResultDetails } from "./result-details";
-import { setGenerator, useGenerateRun } from "./run-store";
+import { LIVE_RUN_DELAY_MS, setGenerator, useGenerateRun } from "./run-store";
 
 const panels: ShellRoutes = {
   tabs: { generate: GeneratePanel },
@@ -892,6 +894,87 @@ describe("Generate", () => {
     expect(cancelled).toBe(true);
     expect(courseField()).toBeVisible();
     expect(currentPath()).not.toMatch(/view=results/);
+  });
+
+  it("stays stopped when a filter changed just before Stop", async () => {
+    const run = vi.fn<Generator["run"]>(() => ({
+      result: new Promise(() => {}),
+      cancel: () => {},
+    }));
+    setGenerator({ run });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts.getState().setDraft(fixtureTermId, {
+          ...now,
+          rankBy: { preset: "later-starts" },
+        });
+    });
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    await act(() => new Promise((r) => setTimeout(r, LIVE_RUN_DELAY_MS + 100)));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(courseField()).toBeVisible();
+  });
+
+  it("waits for Generate when a filter changes on the form after a run failed", async () => {
+    const real = createInProcessGenerator();
+    const run = vi.fn<Generator["run"]>(() => ({
+      result: Promise.reject(new Error("boom")),
+      cancel: () => {},
+    }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setGenerator({ run });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByText("Couldn't generate schedules. Try again.");
+    run.mockImplementation(real.run);
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts.getState().setDraft(fixtureTermId, {
+          ...now,
+          rankBy: { preset: "later-starts" },
+        });
+    });
+    await act(() => new Promise((r) => setTimeout(r, LIVE_RUN_DELAY_MS + 100)));
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(courseField()).toBeVisible();
+    expect(currentPath()).not.toMatch(/view=results/);
+  });
+
+  it("generates again when a block was added since the results", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await screen.findByRole("list", { name: "Generated schedules" });
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    // Every weekday, all day: nothing can go beside it.
+    act(() =>
+      useWorkspace.setState({
+        blocks: [
+          aBlock({
+            days: ["M", "Tu", "W", "Th", "F"],
+            start: 7 * 60,
+            end: 22 * 60,
+          }),
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    expect(await screen.findByTestId("nothing-fits")).toBeVisible();
   });
 
   it("re-ranks the results in place when Prefer changes", async () => {

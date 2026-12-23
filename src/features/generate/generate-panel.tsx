@@ -62,6 +62,7 @@ import {
   type GenerateView,
   runGenerate,
   runLive,
+  sameSchedule,
   showGenerateView,
   stopGenerate,
   useGenerateRun,
@@ -198,12 +199,13 @@ export function GeneratePanel() {
       inputRef.current?.focus();
       return;
     }
-    // The same courses and filters: those results are still right.
+    // The same courses, filters and blocks: those results are still right.
     if (
       !missingOption &&
       done &&
       sameItems(done.request, draft) &&
-      sameChips(done.request, draft)
+      sameChips(done.request, draft) &&
+      sameSchedule(done.request, draft)
     )
       showGenerateView("results");
     else void runGenerate(termId, draft, client);

@@ -146,6 +146,24 @@ async function gatherInput(
   };
 }
 
+/**
+ * Whether a run's blocks and walking settings are still the term's, where it
+ * used them: the form doesn't hold those, so it can't say.
+ */
+export function sameSchedule(
+  request: GenerateRequest,
+  draft: GenerateDraft,
+): boolean {
+  const used = ({ mustHaves, blocks, travel }: GenerateRequest) =>
+    JSON.stringify([
+      mustHaves.respectBlocks
+        ? blocks.map(({ days, start, end }) => [days, start, end])
+        : null,
+      mustHaves.enoughTravelTime ? travel : null,
+    ]);
+  return used(request) === used(buildRequest(request.termId, draft));
+}
+
 /** The form the latest run was started from, so a filter change runs once. */
 let asked: { termId: TermId; draft: GenerateDraft } | null = null;
 
@@ -263,7 +281,8 @@ export function chipsChangedSinceRun(
 ): boolean {
   const run = useGenerateRun.getState();
   if (!asked || asked.termId !== termId || run.termId !== termId) return false;
-  if (run.status.kind === "idle") return false;
+  // Stopped or failed, the form is on screen: the next run is Generate's.
+  if (run.status.kind === "idle" || run.status.kind === "error") return false;
   const items = (d: GenerateDraft) => JSON.stringify(requestItems(d.items));
   return items(asked.draft) === items(draft) && !sameChips(asked.draft, draft);
 }
@@ -301,6 +320,8 @@ export function stopGenerate(): void {
   const running = current;
   if (!running) return;
   running.cancel();
+  // A filter changed a moment before would start it again.
+  cancelLiveRun();
   current = null;
   useGenerateRun.setState({
     status: { kind: "idle" },
