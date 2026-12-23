@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useId, useRef } from "react";
 import { Mark } from "~/components/brand/mark";
@@ -38,6 +39,7 @@ export function PushAskSheet({
   kind: "iphone-setup" | "home-screen";
 }) {
   const working = usePushAsk((s) => s.working);
+  const client = useQueryClient();
   const primary = useRef<HTMLButtonElement>(null);
   const lineId = useId();
   const setup = kind === "iphone-setup";
@@ -90,7 +92,7 @@ export function PushAskSheet({
                 size="lg"
                 className="flex-1"
                 disabled={working}
-                onClick={() => void turnOnFromAsk()}
+                onClick={() => void turnOnFromAsk(client)}
               >
                 {working ? "Turning on…" : "Turn on"}
               </Button>
