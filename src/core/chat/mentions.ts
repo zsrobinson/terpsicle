@@ -30,7 +30,8 @@ function memberAt(
   for (const m of members) {
     const name = fold(m.name.trim());
     if (!name || !lower.startsWith(name)) continue;
-    const after = rest[name.length];
+    // In the folded text: "İ" is two characters in lower case.
+    const after = lower[name.length];
     if (after !== undefined && WORD.test(after)) continue;
     if (!best || name.length > best.name.trim().length) best = m;
   }
