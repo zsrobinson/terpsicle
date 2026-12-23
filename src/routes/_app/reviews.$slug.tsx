@@ -6,15 +6,14 @@ import {
   notFoundHead,
   taughtOnlyHead,
 } from "~/core/seo";
-import { CoursePage } from "~/features/reviews/course-page";
-import { InstructorPage } from "~/features/reviews/instructor-page";
 import { ReviewsNotFound } from "~/features/reviews/not-found";
 import {
   courseSuggestions,
   instructorSuggestions,
   loadReviewsPage,
+  readerFor,
 } from "~/features/reviews/page-data";
-import { TaughtOnlyPage } from "~/features/reviews/taught-only-page";
+import { ReviewsPage } from "~/features/reviews/reviews-page";
 import { routeHead } from "~/lib/route-head";
 
 // An instructor's or a course's page (V2.md §1.1): /reviews/kruskal,
@@ -26,7 +25,12 @@ import { routeHead } from "~/lib/route-head";
 // unknown address is a real 404, with "Did you mean…".
 export const Route = createFileRoute("/_app/reviews/$slug")({
   validateSearch: ReviewsPageSearchSchema,
-  loaderDeps: ({ search }) => ({ course: search.course, sort: search.sort }),
+  // `?term=` picks between grades the page has: nothing to load.
+  loaderDeps: ({ search: { course, sort, rating } }) => ({
+    course,
+    sort,
+    rating,
+  }),
   // The loader's data code is its own chunk, like the page: nothing of
   // Reviews loads with other pages (scripts/check-bundle.ts).
   // Picking a course changes `?course=` and runs the loader again: the page
@@ -36,12 +40,8 @@ export const Route = createFileRoute("/_app/reviews/$slug")({
   pendingMs: Number.POSITIVE_INFINITY,
   codeSplitGroupings: [["loader"], ["component"], ["notFoundComponent"]],
   loader: async ({ params, deps, serverContext }) => {
-    const page = await loadReviewsPage(
-      params.slug,
-      deps.course,
-      serverContext,
-      deps.sort,
-    );
+    const reader = await readerFor(serverContext);
+    const page = await loadReviewsPage(params.slug, deps, reader);
     // One address per page: /reviews/CMSC351 and /reviews/goldman_aaron move.
     if (page.kind === "moved")
       throw redirect({
@@ -56,8 +56,8 @@ export const Route = createFileRoute("/_app/reviews/$slug")({
           what: page.what,
           suggestions:
             page.what === "course"
-              ? await courseSuggestions(params.slug, serverContext)
-              : await instructorSuggestions(params.slug, serverContext),
+              ? await courseSuggestions(params.slug, reader)
+              : await instructorSuggestions(params.slug, reader),
         },
       });
     return page;
@@ -77,29 +77,7 @@ export const Route = createFileRoute("/_app/reviews/$slug")({
 });
 
 function ReviewsSlugRoute() {
-  const page = Route.useLoaderData();
-  const { write, sort } = Route.useSearch();
-  return page.kind === "course" ? (
-    <CoursePage
-      key={page.course.code}
-      data={page.course}
-      reviews={page.reviews}
-      write={write ?? null}
-      sort={sort}
-    />
-  ) : page.kind === "taught" ? (
-    <TaughtOnlyPage
-      key={page.taught.slug}
-      data={page.taught}
-      write={write !== undefined}
-    />
-  ) : (
-    <InstructorPage
-      key={page.instructor.id}
-      data={page.instructor}
-      reviews={page.reviews}
-      write={write !== undefined}
-      sort={sort}
-    />
+  return (
+    <ReviewsPage page={Route.useLoaderData()} search={Route.useSearch()} />
   );
 }

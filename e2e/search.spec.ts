@@ -458,16 +458,27 @@ test.describe("desktop", () => {
       .toBe(true);
   });
 
-  // At the 320px sidebar "75 courses · 3 not offered this term" takes two
+  // At a 330px sidebar "75 courses · 3 not offered this term" takes two
   // lines beside Sort, and "2 credits" brings it to one: the bar keeps its
   // height until the menu closes, so the first result never rises beside
-  // the open menu.
+  // the open menu. (Not 320px, where the second fits by a third of a pixel,
+  // which one machine's fonts round up and another's down.)
   test("the results don't move under the open Filters menu when the count loses a line", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.getByRole("separator", { name: "Sidebar width" }).focus();
+    const edge = page.getByRole("separator", { name: "Sidebar width" });
+    await edge.focus();
     await page.keyboard.press("Home");
+    await expect(edge).toHaveAttribute("aria-valuenow", "320");
+    const at = await edge.boundingBox();
+    if (!at) throw new Error("No edge to drag");
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 10, y, { steps: 2 });
+    await page.mouse.up();
+    await expect(edge).toHaveAttribute("aria-valuenow", "330");
     await page.keyboard.press("/");
     await searchBox(page).fill("CMSC");
     await expect(results(page)).toBeVisible();

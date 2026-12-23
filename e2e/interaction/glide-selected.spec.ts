@@ -160,9 +160,9 @@ test("the fill slides under the open rail tab, in both directions", async ({
   expect(await selected.screenshot()).toEqual(alone);
 });
 
-// A done task wears the hover's own fill, so pointing at it changes nothing
-// (docs/RULES.md §8), in the gap beside it too; a task to do gives up its
-// paper to the list's fill at once.
+// A task, to do or done, is on paper of its own, and gives it up to the
+// list's fill at once: never the two stacked, and no gray left on a done one
+// that would read as a hover (docs/RULES.md §8).
 for (const colorScheme of ["light", "dark"] as const)
   test(`a done task has one fill, pointed at or not: ${colorScheme}`, async ({
     page,
@@ -194,18 +194,18 @@ for (const colorScheme of ["light", "dark"] as const)
       if (!box) throw new Error("not drawn");
       await page.mouse.move(box.x + box.width / 2, box.y + box.height + dy);
     };
-    const clear = "rgba(0, 0, 0, 0)";
-    await over(-6);
-    expect(await fills()).toEqual({ own: clear, list: true });
-
+    const pointed = { own: "rgba(0, 0, 0, 0)", list: true };
     await page.mouse.move(0, 0);
+    const paper = await fills();
+    expect(paper.own).not.toBe(pointed.own);
+    expect(paper.list).toBe(false);
+    await over(-6);
+    expect(await fills()).toEqual(pointed);
+
     await card.getByRole("checkbox").click();
     await expect(card.getByRole("checkbox")).toBeChecked();
     await page.mouse.move(0, 0);
-    const { own } = await fills();
-    expect(own).not.toBe(clear);
-    for (const dy of [-6, 2]) {
-      await over(dy);
-      await expect.poll(fills).toEqual({ own, list: false });
-    }
+    await expect.poll(fills).toEqual(paper);
+    await over(-6);
+    expect(await fills()).toEqual(pointed);
   });

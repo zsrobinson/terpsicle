@@ -1,21 +1,16 @@
 import type { ReactNode } from "react";
 import { GoogleSignIn } from "~/features/auth/sign-in-panel";
-import { Card } from "~/ui/card";
 
-/**
- * Why to sign in, then the Google (or test mode) button, in place: a `Card`,
- * since it's one thing that opens where you asked (under a review, in a
- * row) and one thing you press.
- */
-export function SignInPrompt({ children }: { children: ReactNode }) {
+/** Why to sign in, then the Google (or test mode) button, back to this page. */
+export function SignInHere({ children }: { children: ReactNode }) {
   const here =
     typeof window === "undefined"
       ? "/reviews"
       : `${window.location.pathname}${window.location.search}`;
   return (
-    <Card className="max-w-sm gap-3">
-      <p className="text-muted">{children}</p>
+    <div className="flex flex-col items-start gap-4">
+      <p className="text-fg text-sm">{children}</p>
       <GoogleSignIn returnTo={here} from="reviews" />
-    </Card>
+    </div>
   );
 }

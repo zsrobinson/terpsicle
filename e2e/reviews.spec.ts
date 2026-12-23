@@ -113,16 +113,16 @@ test("an instructor PlanetTerp doesn't know opens a page of what they taught", a
     page.getByRole("heading", { name: "Dario Castellano", level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByText("Nobody's reviewed Dario Castellano yet.", { exact: false }),
+    page.getByText("No one's reviewed Dario Castellano yet.", { exact: false }),
   ).toBeVisible();
   const taught = page.getByRole("list", { name: /^Taught in / }).first();
   await expect(taught.getByRole("link", { name: /CMSC426/ })).toHaveAttribute(
     "href",
     "/reviews/cmsc426",
   );
-  // Signed out, the box asks, as on anyone's page.
+  // You can still write the first, as on anyone's page.
   await expect(
-    page.getByRole("region", { name: "Took a class with Dario Castellano?" }),
+    page.getByRole("button", { name: "Write a review" }),
   ).toBeVisible();
 });
 
@@ -181,11 +181,13 @@ test("write, fix, edit and delete a review", { tag: "@critical" }, async ({
   ).toBeVisible();
   await expect(mine.getByText(HELD)).toBeVisible();
   await expect(
-    mine.getByText(/^Took it (Spring|Summer|Fall|Winter) \d{4}$/),
+    mine.getByText(/(Spring|Summer|Fall|Winter) \d{4}$/),
   ).toBeVisible();
 
   // Edit it while it waits.
-  await mine.getByRole("button", { name: "Edit" }).click();
+  const menu = page.getByRole("button", { name: "More for this review" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
   const edit = page.getByRole("form", { name: "Edit your review" });
   await expect(edit.getByLabel("Your review")).toHaveValue(BODY);
   await edit.getByLabel("Your review").fill(`${BODY} The curve was fair.`);
@@ -195,12 +197,14 @@ test("write, fix, edit and delete a review", { tag: "@critical" }, async ({
   });
 
   // Delete: gone at once, Undo brings it back, and nothing asks first.
-  await page.getByRole("button", { name: "Delete" }).click();
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(page.locator("article[data-review]")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator("article[data-review]")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Delete" }).click();
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(liveToasts(page).getByText("Review deleted")).toBeVisible();
   // Once the toast has gone, the server has it.
   await expect(liveToasts(page).getByText("Review deleted")).toHaveCount(0, {
@@ -250,16 +254,18 @@ test("reporting asks for a sign-in, then sends the reason", async ({
   await page.goto("/reviews/cmsc351");
   await hydrated(page);
   await openFromCourse();
-  await page.getByRole("button", { name: "Report" }).click();
+  const report = async () => {
+    await page.getByRole("button", { name: "More for this review" }).click();
+    await page.getByRole("menuitem", { name: "Report" }).click();
+  };
+  await report();
   await expect(
-    page.getByText("Sign in with your UMD account to report a review.", {
-      exact: false,
-    }),
+    page.getByText("Sign in with your UMD account to report it."),
   ).toBeVisible();
 
   await signInNewUser(page, "/reviews/cmsc351");
   await openFromCourse();
-  await page.getByRole("button", { name: "Report" }).click();
+  await report();
   const form = page.getByRole("form", { name: "Report this review" });
   await form.getByRole("radio", { name: "Names a student" }).click();
   await form.getByRole("button", { name: "Send report" }).click();

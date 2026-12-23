@@ -1,19 +1,26 @@
+import type { StoreApi } from "zustand";
 import type { ReviewId } from "~/core/schema";
 import { dismissToast, noteToast, undoToast } from "~/ui/toast";
-import { useReviews } from "./reviews-store";
+import { type ReviewsState, useReviewsStore } from "./reviews-store";
 
 // Deleting a review, with Undo instead of a confirmation (DESIGN §5). The
 // review disappears at once; the server hears only once the toast has gone
 // (V2 §7.4), or as the page closes, so Undo never has to un-delete anything.
 
-export function deleteWithUndo(id: ReviewId): void {
+/** Deletes one of yours, with Undo. */
+export function useDeleteReview(): (id: ReviewId) => void {
+  const store = useReviewsStore();
+  return (id) => deleteWithUndo(store, id);
+}
+
+function deleteWithUndo(store: StoreApi<ReviewsState>, id: ReviewId): void {
   const toastId = `review-delete-${id}`;
   let settled = false;
   const commit = (keepalive = false) => {
     if (settled) return;
     settled = true;
     window.removeEventListener("pagehide", onHide);
-    void useReviews
+    void store
       .getState()
       .commitDelete(id, { keepalive })
       .then((ok) => {
@@ -28,11 +35,11 @@ export function deleteWithUndo(id: ReviewId): void {
     if (settled) return;
     settled = true;
     window.removeEventListener("pagehide", onHide);
-    useReviews.getState().undoDelete(id);
+    store.getState().undoDelete(id);
     dismissToast(toastId);
   };
 
-  useReviews.getState().startDelete(id);
+  store.getState().startDelete(id);
   window.addEventListener("pagehide", onHide);
   undoToast({
     id: toastId,

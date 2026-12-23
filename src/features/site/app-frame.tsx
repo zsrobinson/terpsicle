@@ -135,10 +135,10 @@ function FrameBar({
 }
 
 /**
- * Past Reviews' front door (which has the big search box) the bar carries
- * the search: the small box from `md`, and a phone's magnifier, which opens
- * it in a sheet. A phone's bar leads with its title (the course's code), and
- * CSS decides which, not a media query in script. The demo has none.
+ * Past Reviews' front door, or its demo's (which have the big search box), the
+ * bar carries the search: the small box from `md`, and a phone's magnifier,
+ * which opens it in a sheet. A phone's bar leads with its title (the course's
+ * code), and CSS decides which, not a media query in script.
  */
 function searchesReviews(path: string): boolean {
   return (
@@ -154,7 +154,7 @@ function searchesReviews(path: string): boolean {
  * long for the bar). Before, and elsewhere, the bar names the product.
  */
 function phoneTitle(path: string): ReactNode | undefined {
-  const slug = /^\/reviews\/([^/]+)$/.exec(path)?.[1];
+  const slug = /^\/reviews\/(?:demo\/)?([^/]+)$/.exec(path)?.[1];
   const code = slug ? courseFromSlug(slug) : null;
   return code ? <span className="ident">{code}</span> : undefined;
 }
