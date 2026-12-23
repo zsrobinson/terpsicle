@@ -1,5 +1,6 @@
 import {
   type QueryClient,
+  type QueryKey,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -459,18 +460,21 @@ export function useChatReads(): void {
   }).data;
   const client = useQueryClient();
   useEffect(() => {
-    const onUploaded = async () => {
-      const reads = [chatSyncedQuery().queryKey, UNREAD_KEY];
+    const again = async (queryKey: QueryKey) => {
       // An ask that's still out may have left before the upload: after it.
       await Promise.allSettled(
-        reads.flatMap((queryKey) =>
-          client
-            .getQueryCache()
-            .findAll({ queryKey, fetchStatus: "fetching" })
-            .map((query) => query.promise),
-        ),
+        client
+          .getQueryCache()
+          .findAll({ queryKey, fetchStatus: "fetching" })
+          .map((query) => query.promise),
       );
-      for (const queryKey of reads) void client.invalidateQueries({ queryKey });
+      await client.invalidateQueries({ queryKey });
+    };
+    // Each on its own: slow counts would leave the old, empty plans current,
+    // and the list would say "no classes" from them.
+    const onUploaded = () => {
+      for (const queryKey of [chatSyncedQuery().queryKey, UNREAD_KEY])
+        void again(queryKey);
     };
     window.addEventListener(SYNC_UPLOADED_EVENT, onUploaded);
     return () => window.removeEventListener(SYNC_UPLOADED_EVENT, onUploaded);
