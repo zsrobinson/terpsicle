@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { accountArea, pageHydrated } from "./account";
+import { haveTextFace } from "./text-face";
 
 // The brand pieces (the owner, 2026-09-28): the "Beta" chip (first "Early
 // access") and its note, "Buy Terpsicle a coffee" in the account menu (at every width since
@@ -100,6 +101,8 @@ test("the bar's product marks sit in the same place on every product", async ({
   test.skip(isMobile, "a phone has the tab bar");
   // Eighteen page loads, each waited for till it's the app's.
   test.setTimeout(120_000);
+  // In one face throughout: the stand-in's words are wider.
+  await haveTextFace(page);
   const productsAt = async () => {
     const box = await bar(page)
       .getByRole("navigation", { name: "Products" })
