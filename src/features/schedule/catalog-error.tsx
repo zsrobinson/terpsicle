@@ -4,10 +4,10 @@ import { useActiveTerm } from "~/state/hooks";
 import { InlineError } from "~/ui/inline-error";
 
 /**
- * Why the catalog can't show, when there's nothing saved to fall back on:
- * the terms list, or the open term's manifest, failed with no cached copy.
- * Null otherwise (saved data on screen is never an error; the top bar says
- * "Offline · showing saved data" quietly instead).
+ * Why the catalog can't show, when there's nothing saved to fall back on: the
+ * terms list, or the open term's manifest, failed with no cached copy. Null
+ * otherwise (saved data on screen is never an error; the top bar says "Offline
+ * · showing saved data" instead).
  */
 export function useCatalogFailure(): string | null {
   const { termId } = useActiveTerm();

@@ -1,8 +1,7 @@
 // What a page offers to "Include what I was doing" beyond the activity log
-// (docs/FEEDBACK.md): the scheduler registers the open plan (the person's
-// own, never a shared link's) and a few settings. Getters, so nothing is
-// copied until someone sends feedback; plain values, so no schema loads
-// with the page (the lazy sheet shapes them with `buildFeedbackContext`).
+// (docs/FEEDBACK.md): the scheduler registers the open plan (the person's own,
+// never a shared link's) and a few settings. Getters, so nothing is copied
+// until someone sends feedback; plain values, so no schema loads with the page.
 import type { PropValue } from "~/core/feedback/props";
 import type { Block, Plan } from "~/core/schema";
 

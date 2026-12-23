@@ -1,10 +1,9 @@
-// What PlanetTerp's data holds in all (courses, professors, reviews and
-// course grades), for the numbers Reviews' front page counts up to (owner,
-// 2026-09-29, "PlanetTerp-style"). The nightly job counts them on PlanetTerp's
-// basis and writes them into the index (`PlanetTerpIndex.totals`, DATA.md
-// §4.1, "Totals"); only it sees the whole professor list, so nothing here
-// recounts. An index from before the job's first run with totals has none:
-// the front page then leaves its numbers out until the next run.
+// What PlanetTerp's data holds in all (courses, professors, reviews and course
+// grades), for the numbers Reviews' front page counts up to. The nightly job
+// counts them on PlanetTerp's basis and writes them into the index
+// (`PlanetTerpIndex.totals`, DATA.md §4.1, "Totals"); only it sees the whole
+// professor list, so nothing here recounts. An older index has none: the front
+// page then leaves its numbers out.
 import type { PublishedFiles } from "~/core/routing";
 import {
   PLANETTERP_MANIFEST_KEY,

@@ -1,12 +1,10 @@
 import { SCHEDULE_PATH } from "~/core/routing";
 
 /**
- * Whether the router puts scrolled things back where they were on arriving
- * at an entry, for its `scrollRestoration`. Yes, except between the
- * scheduler's own views: its week and its panels stay on screen and keep
- * their own place, and the week decides for itself what Back does to it
- * (~/features/calendar/calendar, `ScrollToGhosts`): the router would
- * put it back over a scroll someone made since.
+ * Whether the router puts scrolled things back where they were on arriving at
+ * an entry, for its `scrollRestoration`. Yes, except between the scheduler's
+ * own views: its week and its panels stay on screen, and the week decides for
+ * itself what Back does to it (~/features/calendar/calendar, `ScrollToGhosts`).
  */
 export function restoresScroll(): (opts: {
   location: { pathname: string };

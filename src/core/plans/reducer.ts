@@ -55,9 +55,9 @@ export type PlanAction =
       name?: string;
       courses?: readonly PlanCourse[];
       /**
-       * The hue each course is shown in, kept as is ("Save a copy" of a
-       * shared schedule keeps the hues the link showed, review round 12).
-       * A course without one gets its color as an add would.
+       * The hue each course is shown in, kept as is ("Save a copy" of a shared
+       * schedule keeps the hues the link showed). A course without one gets its
+       * color as an add would.
        */
       colors?: Readonly<Partial<Record<CourseCode, CourseColor>>>;
     }
@@ -236,10 +236,9 @@ function withPlanColor(
 /**
  * Stores `color` as a course's hue in a plan: as its global color if it has
  * none yet and no other plan holds it (its color on later schedules), else,
- * where its global color paints otherwise or another plan paints it from
- * none, as the plan's own. No other course on any schedule changes hue
- * (owner, round 12): a new global color would repaint a course another
- * plan holds without one.
+ * where its global color paints otherwise or another plan paints it from none,
+ * as the plan's own. No other course on any schedule changes hue: a new global
+ * color would repaint a course another plan holds without one.
  */
 function pinColor(
   state: PlansState,
@@ -277,13 +276,11 @@ function pinColor(
 }
 
 /**
- * Gives a course its hue as it joins a plan, once: `nextCourseColor`
- * against the plan's other courses as they paint, which is what its dot
- * and ghosts showed (`colorForNewCourse`). Its global color where that's
- * unused here while a hue is, and clear of its neighbours; else the hue
- * the owner's rule gives it, on this plan only (review round 12: CMSC131,
- * blue from another schedule, kept blue beside a blue course while amber
- * was unused). No other course's color moves.
+ * Gives a course its hue as it joins a plan, once: `nextCourseColor` against
+ * the plan's other courses as they paint, which is what its dot and ghosts
+ * showed (`colorForNewCourse`). Its global color where that's unused here while
+ * a hue is, and clear of its neighbours; else the hue `nextCourseColor` ranks
+ * best, on this plan only. No other course's color moves.
  */
 function withColor(
   state: PlansState,

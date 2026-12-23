@@ -2,10 +2,10 @@ import { create } from "zustand";
 import type { CourseCode, LocalId, PlanCourse } from "~/core/schema";
 import { useWorkspace } from "~/state/workspace-store";
 
-// Undo where it was (owner's pick 10C, 2026-12-07): a class taken off the
-// calendar leaves a dashed outline in its slot with Undo inside, instead of a
-// toast. It stays until the next change (any commit, undo or redo), so the
-// outline's Undo always undoes exactly this removal, as ⌘Z would.
+// Undo where it was: a class taken off the calendar leaves a dashed outline in
+// its slot with Undo inside, instead of a toast. It stays until the next change
+// (any commit, undo or redo), so the outline's Undo always undoes exactly this
+// removal, as ⌘Z would.
 
 export interface RemovedInPlace {
   planId: LocalId;

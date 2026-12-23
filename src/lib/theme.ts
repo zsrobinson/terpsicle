@@ -8,13 +8,13 @@ export const THEME_STORAGE_KEY = "terpsicle:theme";
 export type ThemePreference = "system" | "light" | "dark";
 
 /**
- * Points the browser's toolbar color, and an installed iPhone app's status
- * bar, at the picked theme. The head carries a `theme-color` tag per theme
- * (src/features/pwa/pwa-head.ts), each marked with its `data-scheme` and
- * ahead of the theme script. Under "System" each matches its system theme;
- * a picked theme's tag matches everywhere (`media="all"`) and the other
- * nowhere. Only `media` changes: React owns the tags and may move them
- * while it hydrates, so their order can't say which wins.
+ * Points the browser's toolbar color, and an installed iPhone app's status bar,
+ * at the picked theme. The head carries a `theme-color` tag per theme
+ * (src/features/pwa/pwa-head.ts), each marked with its `data-scheme` and ahead
+ * of the theme script. Under "System" each matches its system theme; a picked
+ * theme's tag matches everywhere and the other nowhere. Only `media` changes:
+ * React owns the tags and may move them while it hydrates, so their order can't
+ * say which wins.
  *
  * The head script runs it too, so it must be self-contained: no imports, no
  * references to anything else in this module.
@@ -77,10 +77,10 @@ export function readThemePreference(): ThemePreference {
 }
 
 /**
- * Applies a theme picked in the app, and mirrors it to localStorage so the
- * head script paints the right theme before the app loads next time.
- * `UiPrefs.theme` in IndexedDB follows it (~/features/schedule/app.tsx). The head script's media
- * listener keeps "system" following the OS.
+ * Applies a theme picked in the app, and mirrors it to localStorage so the head
+ * script paints the right theme next time. `UiPrefs.theme` in IndexedDB follows
+ * it (~/features/schedule/app.tsx). The head script's media listener keeps
+ * "system" following the OS.
  */
 export function applyThemePreference(pref: ThemePreference): void {
   try {

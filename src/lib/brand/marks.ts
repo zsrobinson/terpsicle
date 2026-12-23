@@ -1,15 +1,12 @@
-// The six marks (docs/DESIGN.md §7.5), as data: the owner's pixel drawings
-// (2026-09-28), each a 9×9 tile. Both the <Mark> component and
-// scripts/build-icons.ts (favicons, home-screen icons) draw from here, so
-// redrawing a mark is one edit: change its rows in PIXELS, then run
-// `pnpm tsx scripts/build-icons.ts`.
+// The six marks (docs/DESIGN.md §7.5), as data: pixel drawings, each a 9×9
+// tile. Both the <Mark> component and scripts/build-icons.ts (favicons,
+// home-screen icons) draw from here, so redrawing a mark is one edit: change
+// its rows in PIXELS, then run `pnpm tsx scripts/build-icons.ts`.
 //
-// The grid: the tile is 9 units square at (0,0). On a page it's softly
-// rounded and centered in a box 10 units across, half a unit all round, so
-// a page mark is crisp at 20, 30 or 40px: the glyph's every edge is on the
-// grid (no anti-aliasing), and only the tile's corners are drawn smooth. The
-// glyph is white at 100% and at 50%. (Ink set the tile on a 1-unit offset
-// down and to the right; the hybrid drops it, docs/DESIGN.md §7.5.)
+// The grid: the tile is 9 units square at (0,0). On a page it's softly rounded
+// and centered in a box 10 units across, half a unit all round, so a page mark
+// is crisp at 20, 30 or 40px: the glyph's every edge is on the grid, and only
+// the tile's corners are drawn smooth.
 
 /** The umbrella, then the products in color order: red to yellow. */
 export const MARK_IDS = [
@@ -29,8 +26,7 @@ export type MarkRole = "tile" | "glyph" | "keyline" | "offset";
 export const TILE = 9;
 
 /**
- * The drawings, row by row, exactly as the owner's export has them:
- * `.` the tile, `#` the glyph, `+` the glyph at 50%.
+ * The drawings, row by row: `.` the tile, `#` the glyph, `+` the glyph at 50%.
  */
 export const PIXELS: Record<MarkId, readonly string[]> = {
   // An umbrella: the canopy at 50%, its rim and handle at 100%.
@@ -116,11 +112,10 @@ const TONES = [
 export type MarkTheme = "light" | "dark";
 
 /**
- * The themes in which a tile needs a 1px line to stand off the page (3:1,
- * WCAG 1.4.11). Every tile clears it on paper. On the black page, the
- * umbrella's black tile, and Schedule's red, Reviews' purple and Chat's
- * blue 600s (2.99, 2.46 and 2.93:1) take the line; Plan's and Todo's clear
- * it on their own.
+ * The themes in which a tile needs a 1px line to stand off the page (3:1, WCAG
+ * 1.4.11). Every tile clears it on paper. On the black page, the umbrella's
+ * black tile and Schedule's, Reviews' and Chat's (2.99, 2.46 and 2.93:1) take
+ * the line.
  */
 const KEYLINE: Record<MarkId, readonly MarkTheme[]> = {
   umbrella: ["dark"],

@@ -1,26 +1,25 @@
 // What this browser last knew, marked on <html> by a head script before the
 // first paint (./inline-scripts.ts), so the frame draws in its final shape
-// (docs/PRODUCT-MODEL.md §2.2, the frame snapshot): the tab bar's Plan
-// where Plan is on, the account's "Sign in" or initials where each will go,
-// the initials themselves, the scheduler's term and whether its sidebar was
-// closed. The page's first render is anonymous (the server draws the same
-// HTML for everyone, but marks one asked for with a session signed in,
-// src/routes/__root.tsx), so these are CSS's to read, not React's:
-// `:root[data-boot-plan]`, `:root[data-boot-account="out"]`,
-// `:root[data-boot-signin="off"]`, `:root[data-boot-seat-alerts]`,
-// `:root[data-boot-term]` with
-// `var(--boot-term)` and `:root[data-boot-term-tag]`,
-// `:root[data-boot-sidebar="closed"]`, `:root[data-boot-phone-view="day"]`,
-// `:root[data-boot-four-year]` and
-// `var(--boot-initials)`; and the scheduler's term and tabs at the widths
-// they last held (`:root[data-boot-term-w]` with `var(--boot-w-term)`,
-// `var(--boot-w-plans)`). The bar's own form is CSS's alone, by the
-// window's width (~/components/app-bar). Once /api/me answers, `syncBootHints` keeps the
-// account's to its own answer. The theme and the sidebar's width are the
-// snapshot's too, in their own head scripts (./theme.ts, ./sidebar-width.ts).
+// (docs/PRODUCT-MODEL.md §2.2, the frame snapshot). The page's first render is
+// anonymous (the server draws the same HTML for everyone, but marks one asked
+// for with a session signed in, src/routes/__root.tsx), so these are CSS's to
+// read, not React's:
 //
-// This file is evaluated in Node at build time (scripts/inline-scripts.ts):
-// no browser globals at its top level.
+// - the account: `:root[data-boot-plan]`, `[data-boot-account="out"]`,
+//   `[data-boot-signin="off"]`, `[data-boot-seat-alerts]` and
+//   `var(--boot-initials)`;
+// - the scheduler: `[data-boot-term]` with `var(--boot-term)`,
+//   `[data-boot-term-tag]`, `[data-boot-sidebar="closed"]`,
+//   `[data-boot-phone-view="day"]`, `[data-boot-four-year]`;
+// - the widths its term and tabs last held: `[data-boot-term-w]` with
+//   `var(--boot-w-term)` and `var(--boot-w-plans)`.
+//
+// Once /api/me answers, `syncBootHints` corrects the account's. The theme and
+// the sidebar's width have their own head scripts (./theme.ts,
+// ./sidebar-width.ts).
+//
+// This file is evaluated in Node at build time (scripts/inline-scripts.ts): no
+// browser globals at its top level.
 
 import { ACCOUNT_MARK_ATTR, SIGNED_IN_PARAM } from "~/core/schema";
 
@@ -31,12 +30,11 @@ export const FLAGS_KEY = "terpsicle:flags";
 export const SIGNED_IN_KEY = "terpsicle:signed-in";
 
 /**
- * The frame snapshot's own record (docs/PRODUCT-MODEL.md §2.2): what the
- * bar and the workbench need to paint at their final widths before the app
- * has read anything. The account's initials (never the name or the
- * address), the scheduler's term as its switcher names it, and whether its
- * sidebar was closed. Written on every change (`rememberFrame`), read by
- * the head script below.
+ * The frame snapshot's own record: what the bar and the workbench need to paint
+ * at their final widths before the app has read anything. The account's
+ * initials (never the name or the address), the scheduler's term as its
+ * switcher names it, and whether its sidebar was closed. Written on every
+ * change (`rememberFrame`), read by the head script below.
  */
 export const FRAME_KEY = "terpsicle:frame";
 
@@ -44,10 +42,9 @@ export type FrameSnapshot = {
   /** The account's initials, while signed in (~/core/auth/initials). */
   initials?: string;
   /**
-   * The scheduler's term as its picker draws it: "Spring 2027", "Spring
-   * ’27" where the bar folds it, and its Now or Next tag, if it has one. The one
-   * picked, not the default, so a browser on another term paints that one
-   * from the first frame (review round 9).
+   * The scheduler's term as its picker draws it: "Spring 2027", "Spring ’27"
+   * where the bar folds it, and its Now or Next tag, if it has one. The one
+   * picked, not the default.
    */
   term?: { name: string; short: string; tag?: "now" | "next" };
   /** This browser has a four-year plan: Plan opens as its workbench. */
@@ -65,11 +62,9 @@ export type FrameSnapshot = {
   widths?: Partial<Record<SlotWidth, number>>;
   /**
    * The week's hours as the open schedule last fitted them, minutes on the
-   * hour: the loading week paints at these when the schedule isn't read
-   * yet, so its hour lines are where the loaded week keeps them
-   * (docs/RULES.md; review r11: 8am–5pm, then the plan's 8am–6pm).
-   * `untimed`: it had a section with no set time, so the loading week
-   * holds the No set time strip's room too (review round 18).
+   * hour: the loading week paints at these, so its hour lines are where the
+   * loaded week keeps them (docs/RULES.md). `untimed`: it had a section with no
+   * set time, so the loading week holds the No set time strip's room too.
    */
   hours?: { start: number; end: number; untimed?: true };
   /** A phone's calendar last opened on a day, not the week (~/features/calendar/phone-view). */
@@ -102,10 +97,10 @@ export function termWidthKey(width: number): SlotWidth {
 }
 
 /**
- * Words the head script may put in CSS's `content`: letters, digits,
- * spaces and the apostrophes a term's short name has, so the string can
- * never close itself. The snapshot is read back from storage, which
- * anything on this device can write, so it's checked going in and out.
+ * Words the head script may put in CSS's `content`: letters, digits, spaces and
+ * the apostrophes a term's short name has, so the string can never close
+ * itself. Checked going in and out, since anything on this device can write the
+ * storage it's read from.
  */
 export const SNAPSHOT_TEXT = /^[\p{L}\p{N} \u2019']{1,24}$/u;
 
@@ -143,10 +138,9 @@ export const BOOT_ATTRS = {
 } as const;
 
 /**
- * Whether this browser was signed in last time, as the head script marked
- * it before the first paint. A page that renders only in the browser reads
- * it on its first render, to draw a signed-in bar's shape while the account
- * answers rather than change it when it does (Todo's, Chat's).
+ * Whether this browser was signed in last time, as the head script marked it. A
+ * page that renders only in the browser (Todo, Chat) reads it on its first
+ * render, to draw a signed-in bar's shape while the account answers.
  */
 export function bootSignedIn(): boolean {
   return (
@@ -280,11 +274,9 @@ function applyBootHints(
 export const bootHintsInitScript = `(${applyBootHints.toString()})(${JSON.stringify(FLAGS_KEY)},${JSON.stringify(SIGNED_IN_KEY)},${JSON.stringify(FRAME_KEY)},${JSON.stringify(SIGNED_IN_PARAM)},${JSON.stringify(BOOT_ATTRS)},${JSON.stringify(SNAPSHOT_TEXT.source)},${TERM_WORDS_FROM},${markSemesters.toString()});`;
 
 /**
- * The account's answer, on <html> for the frame's CSS: Plan on or off,
- * signing in on or off, seat alerts on or off, signed in or out, and the
- * initials. The head script
- * set them from the last visit; this corrects them once /api/me answers,
- * and so does the next visit's.
+ * The account's answer, on <html> for the frame's CSS: Plan, signing in and
+ * seat alerts on or off, signed in or out, and the initials. The head script
+ * set them from the last visit; this corrects them once /api/me answers.
  */
 export function syncBootHints(answer: {
   plan: boolean;
@@ -393,10 +385,10 @@ export function rememberFrame(patch: Partial<FrameSnapshot>): void {
 }
 
 /**
- * Whether this browser has a four-year plan (its counts, or null for none),
- * for Plan's loading frame: past the rail, its cards as tall as the plan's
- * (~/components/workbench/semesters-skeleton). Marked on this page too, for
- * the next time Plan opens in it.
+ * Whether this browser has a four-year plan (its counts, or null for none), for
+ * Plan's loading frame: its cards as tall as the plan's
+ * (~/components/workbench/semesters-skeleton). Marked on this page too, for the
+ * next time Plan opens in it.
  */
 export function rememberFourYear(plan: SemesterCounts | null): void {
   const root = document.documentElement;

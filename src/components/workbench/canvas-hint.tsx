@@ -11,29 +11,25 @@ import { RADIUS } from "~/ui/radius";
 import { useToastUp } from "~/ui/toast";
 
 // What the canvas is saying right now (Schedule's "Showing every section of
-// CMSC351…"), as a small card floating over the foot of the canvas: never
-// a second bar under the top bar (docs/decisions.md, "One bar at the top").
-// It holds no room and moves nothing as it comes or goes; the calendar can
-// scroll its last hours clear of it (`data-canvas-hint`). The card is
-// as wide as what it says (review round 14: Search's 703px card held 220px
-// of words), centred in the room a hint may take (`data-canvas-room`, at
-// most 44rem), and that room, not the card, is what a hint's container
-// queries (`@xl:` and up) and its words (`HintWords`) measure: a box can't
-// take its width from its content and be a size container too, so the
-// card's content is never one. It isn't a control, so it's a card's
-// corner, not a pill (docs/RULES.md). It's one line at every
-// width: a hint says its words whole where they fit and a shorter form
-// where they don't (`HintWords`); two lines at 768px and on a phone read
-// as a banner (review rounds 11 and 12). While a toast is up the hint isn't:
-// one thing speaks at a time, and a toast says what you just did. A hint in
-// use is the exception (`useInHand`): its own color dot raises a toast.
+// CMSC351…"), as a small card floating over the foot of the canvas
+// (docs/decisions.md, "One bar at the top"). It holds no room and moves nothing
+// as it comes or goes; the calendar can scroll its last hours clear of it
+// (`data-canvas-hint`).
+//
+// The card is as wide as what it says, in the room a hint may take
+// (`data-canvas-room`, at most 44rem). That room, not the card, is what a
+// hint's container queries and its words (`HintWords`) measure: a box can't
+// take its width from its content and be a size container too.
+//
+// It's one line at every width. While a toast is up the hint isn't: one thing
+// speaks at a time. A hint in use is the exception (`useInHand`): its own color
+// dot raises a toast.
 
 /**
- * Whether the hint is being used: focus is on its button or in what that
- * opened (React's focus events come up through a popover's portal). Hidden
- * under the hand, the popover that closes would give its focus back to
- * nothing. Once a toast is up it stays as it was until that has gone, so
- * the hint doesn't blink out as you tab from it to Undo.
+ * Whether the hint is being used: focus is on its button or in what that opened
+ * (React's focus events come up through a popover's portal). Hidden under the
+ * hand, the popover that closes would give its focus back to nothing. Once a
+ * toast is up it stays as it was until that has gone.
  */
 function useInHand(toastUp: boolean) {
   const [held, setHeld] = useState(false);
@@ -82,8 +78,7 @@ export function CanvasHint({
         className={cn(
           // One line is 34px whatever it holds, words alone or words and a
           // small button: the room the calendar holds for it from its first
-          // paint (review r9: a hint with a button was 38px and moved the
-          // grid 4px down as it came).
+          // paint.
           "pointer-events-auto flex min-h-8.5 w-fit min-w-0 max-w-full items-center border border-hairline bg-popover px-3 py-1 text-xs shadow-pop max-md:px-2.5",
           RADIUS.container,
           // Gone at once as a toast comes, and back once the toast has left.
@@ -103,17 +98,12 @@ export function CanvasHint({
 }
 
 /**
- * A hint's words on one line: `words` where they fit whole, else `short`,
- * else `shortest`, never words cut to "…" while a shorter form would fit
- * (docs/RULES.md; review round 13: "Every section of CMSC351 · click
- * one …" at 320px). Measured, since what fits turns on the words (a
- * course's code, a plan's name) as much as on the width: each form is laid
- * out unseen at its own width, and the first that fits the row's room is
- * the one shown, decided before the first paint, so no other form flashes
- * and nothing waits to appear (no fade: owner, review round 13). Its room
- * is its own box and what its card could still grow by (`CanvasHint`, as
- * wide as what it says), so the room it measures doesn't change with what
- * it shows.
+ * A hint's words on one line: `words` where they fit whole, else `short`, else
+ * `shortest` (docs/RULES.md). Measured, since what fits turns on the words (a
+ * course's code, a plan's name) as much as on the width: each form is laid out
+ * unseen, and the first that fits is chosen before the first paint. Its room is
+ * its own box and what its card could still grow by, so the room it measures
+ * doesn't change with what it shows.
  */
 export function HintWords({
   words,

@@ -7,9 +7,9 @@ import { Skeleton } from "~/ui/skeleton";
 // frame loads on every route, where no scheduler module may (check-bundle).
 
 /**
- * The day while the plan loads, in the day's own shape: its day picker,
- * then classes' cards. A phone's first paint is the layout it
- * keeps, so the week's grid never draws first and gives way to this.
+ * The day while the plan loads: its day picker, then classes' cards. A phone's
+ * first paint is the layout it keeps, so the week's grid never draws first and
+ * gives way to this.
  */
 export function DayAgendaSkeleton() {
   return (

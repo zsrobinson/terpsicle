@@ -27,12 +27,11 @@ import type { TurnOnResult } from "./this-device";
 // "Asking"; the rules are `pushAskKind` in ~/core/pwa). A moment calls
 // `askForPush` right after it happens: your first post in a Chat room,
 // connecting ELMS, a seat watch starting. Where the browser can say yes, the
-// moment's own page shows a card in our words (`PushAskCard`, which it
-// places); Turn on is the tap the browser's prompt needs. On an iPhone tab
-// the ask is the three-step sheet to the Home Screen, and the Home Screen
-// app's first launch shows the Turn on step by itself (`PushAskHost`).
-// "Not now" is remembered in localStorage, "asked" for this tab in
-// sessionStorage (DATA.md §5.2).
+// moment's own page shows a card (`PushAskCard`); Turn on is the tap the
+// browser's prompt needs. On an iPhone tab the ask is the three-step sheet to
+// the Home Screen, and the Home Screen app's first launch shows the Turn on
+// step by itself (`PushAskHost`). "Not now" is remembered in localStorage,
+// "asked" for this tab in sessionStorage (DATA.md §5.2).
 
 /** sessionStorage: set once anything asked in this tab. */
 export const PUSH_ASKED_SESSION_KEY = "terpsicle:push-asked";

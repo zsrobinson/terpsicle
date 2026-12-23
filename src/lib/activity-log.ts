@@ -1,9 +1,8 @@
-// What "Include what I was doing" sends (docs/FEEDBACK.md): the page's last
-// ~50 app actions, kept in memory here and never sent anywhere until someone
-// sends feedback with the box checked. Fed by `track()` (even with PostHog
-// off), route changes (the pattern only), uncaught errors and failed API
-// calls (route and status, never a body). Nothing here holds other people's
-// words: events carry analytics' short values, and routes are scrubbed.
+// What "Include what I was doing" sends (docs/FEEDBACK.md): the page's last ~50
+// app actions, kept in memory here and never sent anywhere until someone sends
+// feedback with the box checked. Fed by `track()` (even with PostHog off),
+// route changes (the pattern only), uncaught errors and failed API calls (route
+// and status, never a body). Nothing here holds people's words.
 //
 // Loads with every page, so it imports no schemas (zod doesn't tree-shake).
 import { scrubUrl } from "~/core/analytics/scrub";

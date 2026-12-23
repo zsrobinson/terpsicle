@@ -1,20 +1,15 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-// "Which one of several" (docs/PRODUCT-MODEL.md §5, row 5): the one you're
-// on is a 40px pill holding its icon and its name; the others are their
-// icons alone, their names kept for screen readers and tooltips. Moving to
-// one opens its name from nothing to its width (--dur-slow; no width animation
-// under Reduce Motion), as the phone's tab bar has since 17B
-// (docs/decisions.md, "The tab bar's pill"). The tab bar (~/ui/tab-bar-item)
-// and the workbench drawer's tool strip (~/components/workbench/tool-strip)
-// both draw it, so the two rows read as one control at two depths. Its fill
-// is navigation's one current look, the hover's own (`bg-hover-weak`), and
-// its name medium: never a product's tint (docs/RULES.md; the owner,
-// review round 13).
+// "Which one of several" (docs/PRODUCT-MODEL.md §5): the one you're on is a
+// 40px pill holding its icon and its name; the others are their icons alone,
+// their names kept for screen readers and tooltips. The phone's tab bar
+// (~/ui/tab-bar-item) and the workbench drawer's tool strip
+// (~/components/workbench/tool-strip) both draw it. Its fill is the hover's
+// own, never a product's tint (docs/RULES.md).
 //
-// It's the inside of a control: the caller's link or button is the target
-// (44px at least), and its `group` lets a press show on the pill at once.
+// It's the inside of a control: the caller's link or button is the target (44px
+// at least), and its `group` lets a press show on the pill at once.
 
 export function SlidingPill({
   current,

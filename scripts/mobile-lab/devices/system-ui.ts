@@ -1,8 +1,7 @@
-// Whether an Android emulator has finished starting: booted, with SystemUI
-// up and drawing the status bar. A half-started one runs Chrome under a
-// status bar that isn't there (run 51016410562: a black band, and the page
-// saw a 24px top inset it never has on a phone), so every scenario's
-// measurements would be of the emulator, not the page.
+// Whether an Android emulator has finished starting: booted, with SystemUI up
+// and drawing the status bar. A half-started one runs Chrome under a status bar
+// that isn't there, and the page sees a top inset it never has on a phone, so
+// every measurement would be of the emulator, not the page.
 
 export interface SystemUiState {
   /** `getprop sys.boot_completed`. */

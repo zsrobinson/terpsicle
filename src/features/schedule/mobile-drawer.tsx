@@ -26,25 +26,21 @@ import { useSidebarStack } from "./sidebar-stack";
 import { CALENDAR_MAIN_ID } from "./skip-links";
 import { tabById } from "./tabs";
 
-// Phones (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the scheduler's sidebar in
-// the workbench's bottom drawer. It rests at peek as you arrive, whatever
-// the address, so the calendar is what you see and nothing moves as the
-// plan's rows come in. Its header is the tool strip; a drill-in's Back row
-// takes the strip's place. What moves it on its own is the scheduler's: a
-// tool or a drill-in opened from elsewhere (a shortcut, the calendar)
-// raises a resting drawer to half; reading a course on the calendar keeps
-// the calendar in view; Back returns each layer at the height it had, even
-// after a drag (../../components/workbench/drawer-return.ts); and a plan of
-// bookmarks alone shows them. A first
-// visit rests at peek: an empty plan's way in is on the canvas (the
-// calendar's empty state).
+// Phones (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the scheduler's sidebar in the
+// workbench's bottom drawer. It rests at peek as you arrive, whatever the
+// address, so nothing moves as the plan's rows come in. What moves it on its
+// own: a tool or a drill-in opened from elsewhere (a shortcut, the calendar)
+// raises a resting drawer to half; reading a course on the calendar keeps the
+// calendar in view; Back returns each layer at the height it had
+// (../../components/workbench/drawer-return.ts); and a plan of bookmarks alone
+// shows them.
 
 const getSnap = (): DrawerSnap => useUi.getState().drawerSnap;
 
 /**
- * Course details and a generated plan are read on the calendar: every
- * section as a ghost, or the plan previewed (docs/UX-REVIEW.md §3.6). Opening
- * one while the drawer is full lowers it to half, so the calendar shows.
+ * Course details and a generated plan are read on the calendar: every section
+ * as a ghost, or the plan previewed. Opening one while the drawer is full
+ * lowers it to half, so the calendar shows.
  */
 const READ_ON_THE_CALENDAR = new Set(["course", "generated-plan"]);
 const readOnTheCalendar = (pathname: string) =>
@@ -73,15 +69,13 @@ export function MobileDrawer() {
     if (useUi.getState().drawerSnap !== "peek") setSnap("peek");
   }, [setSnap]);
 
-  // A move to another tool, or deeper, that the drawer didn't make itself
-  // (a shortcut, ⌘K, the calendar's blocks, a link) raises a resting
-  // drawer to half, so what it opened shows; one read on the calendar brings
-  // a full drawer down to half. The strip's own taps happen at half or full,
-  // and leave it there: a tool is a tab, not a push. Back puts it back.
-  // Arriving isn't a move: the first view is where `last` starts, and what
-  // the app writes as the page arrives (a link's course over its tab, the
-  // saved course a plain `/schedule` opens, shown before the URL names it)
-  // is the arrival still, however much deeper it is. `snap` is where the
+  // A move to another tool, or deeper, that the drawer didn't make itself (a
+  // shortcut, ⌘K, the calendar's blocks, a link) raises a resting drawer to
+  // half; one read on the calendar brings a full drawer down to half. The
+  // strip's own taps leave it where it is: a tool is a tab, not a push.
+  // Arriving isn't a move: the first view is where `last` starts, and what the
+  // app writes as the page arrives (a link's course over its tab, the saved
+  // course a plain `/schedule` opens) is the arrival still. `snap` is where the
   // drawer was as the view changed: focus moving into the details may have
   // raised it since.
   const arrivalEntry = useEntryState(isArrival);
@@ -202,10 +196,9 @@ export function MobileDrawer() {
 
 /**
  * What the resting drawer says: the tool and its one line, or the object a
- * drill-in is about, with what the week is showing of it (`note`).
- * Courses counts the plan ("4 courses, 14 credits") once the catalog can add
- * its credits; other tools give their name alone, since their figures (the
- * problem count) have a home in the bar.
+ * drill-in is about, with what the week is showing of it (`note`). Courses
+ * counts the plan once the catalog can add its credits; other tools give their
+ * name alone, since their figures have a home in the bar.
  */
 function useSchedulePeek(note: string | null): DrawerPeek {
   const { view, stack } = useSidebarStack();

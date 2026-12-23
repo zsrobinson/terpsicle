@@ -5,17 +5,15 @@ import type { NotificationsReadInput } from "~/core/schema/notifications";
 import { useAccount } from "~/features/auth/account-store";
 import { setUnread } from "./queries";
 
-// Reading the thing itself reads its notifications (docs/V2.md §6.7): a
-// course in Schedule reads its seat openings, Todo's day reads that day's
-// "Due tomorrow" (Chat reads over its socket). The server marks them in one
-// cheap update; the answer's unread count goes to the bell and the app
-// badge. Signed in only, and the same place at most once a minute.
-// Framework note: this is a side effect of showing a page, not state, so
-// it's an effect rather than a loader (the course drill-in's term comes
-// from app state), and a write rather than a query. Query dedupes and
-// caches reads but has nothing for "this write at most once a minute", so
-// that stays a small map here; the count it answers goes into the query
-// cache (`setUnread`) like every other answer's.
+// Reading the thing itself reads its notifications (docs/V2.md §6.7): a course
+// in Schedule reads its seat openings, Todo's day reads that day's "Due
+// tomorrow" (Chat reads over its socket). Signed in only, and the same place at
+// most once a minute.
+//
+// An effect rather than a loader, since the course drill-in's term comes from
+// app state, and a small map here because Query has nothing for "this write at
+// most once a minute". The count it answers goes into the query cache
+// (`setUnread`).
 
 /** When each place was last read, this page load. */
 const readAt = new Map<string, number>();

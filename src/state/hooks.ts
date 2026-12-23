@@ -344,11 +344,10 @@ export function usePlacedSections(): readonly SectionRef[] {
 const NO_SECTIONS: readonly SectionRef[] = [];
 
 /**
- * Whether the term's catalog can say what each of `codes` is: every one
- * is in its index, or the catalog has settled (what it lacks, the term
- * doesn't have) or can't load. A panel whose rows turn on these draws
- * them once this is true, so they arrive at their final size and nothing
- * under them moves (review round 15: Register's and Generate's lists).
+ * Whether the term's catalog can say what each of `codes` is: every one is in
+ * its index, or the catalog has settled (what it lacks, the term doesn't have)
+ * or can't load. A panel whose rows turn on these draws them once this is true,
+ * so they arrive at their final size.
  */
 export function useCoursesKnown(
   termId: TermId | null,
@@ -375,7 +374,7 @@ export function useTravel(): { travel: TravelSettings; campus: CampusMap } {
  * Core's fit context for the plan on screen (fit labels, "Fits my plan",
  * ghosts), built once per plan state and shared. A placed course whose
  * department hasn't loaded counts as the plan remembers it, so nothing that
- * says a fit has to wait for the whole schedule. Null without a plan.
+ * says a fit has to wait. Null without a plan.
  */
 export function useFitContext(): FitContext | null {
   const current = useCurrentPlan();
@@ -407,10 +406,9 @@ export function usePlanConnections(): readonly Connection[] {
 }
 
 /**
- * The plan's credits in words ("16 credits"), or null while they'd be wrong:
- * no plan, or a placed course whose department hasn't loaded yet (it would
- * count as nothing, "0 credits" then "16"). An empty plan is "0 credits".
- * The top bar, the Courses panel and a phone's drawer all show this one.
+ * The plan's credits in words ("16 credits"), or null while they'd be wrong: no
+ * plan, or a placed course whose department hasn't loaded yet (it would count
+ * as nothing). An empty plan is "0 credits".
  */
 export function useCreditsLabel(): string | null {
   const current = useCurrentPlan();
@@ -425,10 +423,10 @@ export function useCreditsLabel(): string | null {
 }
 
 /**
- * Whether every placed course's department has loaded (or failed to, or
- * isn't listed any more), so what the plan shows from them is whole: its
- * credits, and its classes on the calendar. Before, a placed section draws
- * nothing and counts nothing ("Nothing on Thursday.", "0 credits").
+ * Whether every placed course's department has loaded (or failed to, or isn't
+ * listed any more), so what the plan shows from them is whole: its credits, and
+ * its classes on the calendar. Until then a placed section draws nothing and
+ * counts nothing.
  */
 export function placedDeptsLoaded(
   plan: Pick<Plan, "courses">,
@@ -468,16 +466,15 @@ const CHECKING: PlanProblemsState = { problems: NO_PROBLEMS, checking: true };
 
 /**
  * The current plan's problems, as soon as the plan's own departments have
- * loaded (the shell loads them first), not the whole term. A section missing
- * from a loaded department is cancelled; one in a department that failed to
- * load is left out rather than called cancelled.
+ * loaded, not the whole term. A section missing from a loaded department is
+ * cancelled; one in a department that failed to load is left out rather than
+ * called cancelled.
  */
 export function usePlanProblemsState(): PlanProblemsState {
   const current = useCurrentPlan();
-  // Before the plans (this browser's) or the terms have loaded, there's no
-  // plan yet to check: checking, never "no problems" (review round 6, a
-  // slow phone showed the no-problems check for 2.6s, then 13).
-  // With a plan, neither says anything, so neither renders anyone.
+  // Before the plans or the terms have loaded, there's no plan yet to check:
+  // checking, never "no problems". With a plan, neither says anything, so
+  // neither renders anyone.
   const plansLoaded = useWorkspace((s) => current !== null || s.hydrated);
   const termsLoaded = useCatalog(
     (s) => current !== null || s.terms !== null || s.termsState === "error",

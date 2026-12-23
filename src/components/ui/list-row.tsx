@@ -10,59 +10,52 @@ export { ROW_GAP, ROW_GAP_PX } from "./row-gap";
 
 // The one row (docs/RULES.md §8):
 //
-//   lead · primary and secondary · trail (meta) · menu · action
+//     lead · primary and secondary · trail (meta) · menu · action
 //
-// `lead` is a dot, a checkbox, a code or nothing; the children are the
-// primary line, with `secondary` muted at 12px under it; `trail` is
-// right-aligned tabular facts; `menu` is the row's ⋯, shown on hover and
-// focus, and on touch unless tapping the row opens the same actions; `action`
-// is the one control that always shows.
+// `lead` is a dot, a checkbox, a code or nothing; the children are the primary
+// line, with `secondary` muted under it; `trail` is right-aligned tabular
+// facts; `menu` is the row's ⋯; `action` is the one control that always shows.
 //
-// A list is a `RowList`: it gives its rows the one gliding hover, and, where
-// they run to two lines or more, hairlines between them (`divided`). The
-// current row wears the hover's own fill and a medium primary line; a picked
-// choice adds a check at its end.
+// A list is a `RowList`: it gives its rows the one gliding hover and, where
+// they run to two lines or more, hairlines between them (`divided`).
 
 /**
  * A section label's band (`SectionHeader` in ~/components/panel), and a
  * group's: on the panel's own surface, so a sticky one covers the rows that
- * scroll under it. 32px, 44px on phones (`--band-height`).
+ * scroll under it.
  */
 export const SECTION_BAND =
   "flex h-(--band-height) shrink-0 items-center gap-2 bg-bg px-4 text-xs";
 
 /**
- * On a row's one control (its button or link): it covers the row, so a
- * press lands wherever the fill shows, and focus on it draws the ring on the
- * row, the fill's own box and corners (styles.css `row-cover`). What else
- * can be pressed in the row sits above it (`relative z-10`).
+ * On a row's one control (its button or link): it covers the row, so a press
+ * lands wherever the fill shows, and focus on it draws the ring on the row
+ * (styles.css `row-cover`). What else can be pressed in the row sits above it
+ * (`relative z-10`).
  */
 export const ROW_COVER = "row-cover";
 
 /**
- * What shows while its row is in use (pointed at, holding the keyboard's
- * focus, or with its menu open), and always on touch. A row whose tap opens
- * the same actions leaves its ⋯ out on touch instead. The row is a
- * `group/row`, as `ListRow` is.
+ * What shows while its row is in use (pointed at, focused, or with its menu
+ * open), and always on touch. A row whose tap opens the same actions leaves its
+ * ⋯ out on touch instead. The row is a `group/row`, as `ListRow` is.
  */
 export const ROW_REVEAL =
   "pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:row-focus-visible:opacity-100 pointer-fine:group-data-menu-open/row:opacity-100 pointer-fine:row-popup-open:opacity-100";
 
 /**
  * A row's fact at its right edge (a count, a semester's credits) that makes
- * room for the row's ⋯, a `ROW_ENTER` laid over the same edge: at rest the
- * fact is at the edge with no empty slot beside it; in use it slides left by
- * the button's 24px, readable the whole way, as the button slides in. Only
- * transforms and opacity, so nothing reflows and no neighbour moves. For a
- * fact with 24px free to its left; one without takes `ROW_YIELD_FADE`.
+ * room for the row's ⋯, a `ROW_ENTER` laid over the same edge: in use, it
+ * slides left by the button's 24px. Only transforms and opacity, so nothing
+ * reflows. For a fact with 24px free to its left; one without takes
+ * `ROW_YIELD_FADE`.
  */
 export const ROW_YIELD =
   "pointer-fine:transition-[translate] pointer-fine:group-hover/row:-translate-x-6 pointer-fine:row-focus-visible:-translate-x-6 pointer-fine:group-data-menu-open/row:-translate-x-6 pointer-fine:row-popup-open:-translate-x-6";
 
 /**
- * `ROW_YIELD` where the fact has something right beside it (a course's
- * grade, a name that may run its whole width), which a slide would cover:
- * it fades out in place as the ⋯ comes in.
+ * `ROW_YIELD` where the fact has something right beside it that a slide would
+ * cover (a course's grade): it fades out in place as the ⋯ comes in.
  */
 export const ROW_YIELD_FADE =
   "pointer-fine:transition-opacity pointer-fine:group-hover/row:opacity-0 pointer-fine:row-focus-visible:opacity-0 pointer-fine:group-data-menu-open/row:opacity-0 pointer-fine:row-popup-open:opacity-0";
@@ -74,9 +67,9 @@ export const ROW_YIELD_FADE =
 export const ROW_ENTER = `${ROW_REVEAL} pointer-fine:transition-[opacity,translate] pointer-fine:translate-x-1 pointer-fine:group-hover/row:translate-x-0 pointer-fine:row-focus-visible:translate-x-0 pointer-fine:group-data-menu-open/row:translate-x-0 pointer-fine:row-popup-open:translate-x-0`;
 
 /**
- * A list of `ListRow`s: the one hover that follows the pointer from row to
- * row, the arrow keys between them, and, with `divided` (rows of two lines
- * or more), a hairline between each two, inset to the text's left edge.
+ * A list of `ListRow`s: the one hover that follows the pointer, the arrow keys
+ * between rows, and, with `divided` (rows of two lines or more), a hairline
+ * between each two, inset to the text's left edge.
  */
 export function RowList({
   divided = false,
@@ -90,22 +83,19 @@ export function RowList({
 }: Omit<ComponentProps<"div">, "children"> & {
   divided?: boolean;
   /**
-   * Where a divider starts: at the row's words (`row`), or, for rows that
-   * lead with a 32px tile (Settings' icons), past it and its gap, at the
-   * words beside it (`tile`).
+   * Where a divider starts: at the row's words (`row`), or, for rows that lead
+   * with a 32px tile (Settings' icons), at the words beside it (`tile`).
    */
   inset?: "row" | "tile";
   /**
-   * Where the rows' words start: 16px in, on a panel's gutter (`panel`), or
-   * on a page of words' column edge (`column`: the title's, as on Home,
-   * Settings and Reviews), with their fill 8px past it on either side.
+   * Where the rows' words start: 16px in, on a panel's gutter (`panel`), or on
+   * a page of words' column edge (`column`), with their fill 8px past it on
+   * either side.
    */
   edge?: "panel" | "column";
   /**
-   * False where the rows share an outer list's gliding fill (`GLIDE_GROUP`),
-   * or aren't one thing to press (a review, with its own Report and Edit):
-   * no fill of its own, so nothing lights up as though the whole row would
-   * answer.
+   * False where the rows share an outer list's gliding fill (`GLIDE_GROUP`), or
+   * aren't one thing to press (a review, with its own Report and Edit).
    */
   glide?: boolean;
   as?: "div" | "ul" | "ol";
@@ -151,11 +141,9 @@ export const READING_ROW_TEXT = "text-base";
 const RowSizeContext = createContext<RowSizeName>("panel");
 
 /**
- * The size of every `ListRow` inside, by where it is (docs/RULES.md §4): a
- * page of words (`ProductPage`'s text, wide and note columns) sets its rows
- * at the reading size, and a popup on it (a dialog, a popover, a sheet)
- * sets the panel's again, so a row takes its place's size wherever its
- * code lives (a seat watch in Settings or in Schedule's panel).
+ * The size of every `ListRow` inside, by where it is (docs/RULES.md §4): a page
+ * of words sets its rows at the reading size, and a popup on it (a dialog, a
+ * popover, a sheet) sets the panel's again.
  */
 export function RowSize({
   size,
@@ -199,20 +187,17 @@ export function ListRow({
   /** One small button or a word, in a fixed-width column (`w-14`). */
   action?: ReactNode;
   /**
-   * The row's other actions, a ⋯ button: shown on hover, on focus and while
-   * its menu is open, and on touch, unless tapping the row opens the same
-   * actions (leave it out there). Its room is always there, so
-   * nothing moves as it shows.
+   * The row's other actions, a ⋯ button: shown on hover, on focus and while its
+   * menu is open, and on touch, unless tapping the row opens the same actions
+   * (leave it out there). Its room is always there.
    */
   menu?: ReactNode;
   /** `compact`: one line, 32px; for long lists. */
   density?: "regular" | "compact";
   /**
-   * `reading`: a page of words' row (Home, Settings, Reviews): the main
-   * line at 16/24, its facts at 14/20 right under it, so two lines and
-   * their 8px over and under make 60px. `panel`: the dense size of a
-   * workbench's lists, 14px over 12px. Left out, the row takes its
-   * place's size (`RowSize`).
+   * `reading`: a page of words' row (Home, Settings, Reviews), the main line at
+   * 16/24 over facts at 14/20. `panel`: the dense size of a workbench's lists,
+   * 14px over 12px. Left out, the row takes its place's size (`RowSize`).
    */
   size?: RowSizeName;
   /** `start` for rows of two or more lines, so the columns share a top. */
@@ -235,9 +220,8 @@ export function ListRow({
   /** `li` inside a `ul`. */
   as?: "div" | "li";
   /**
-   * Settles in from 98% as it arrives (docs/PRODUCT-MODEL.md §5): pass the
-   * list's `useSettled()`, so the rows already there when the list first
-   * draws stay still and only a row added after that plays.
+   * Settles in as it arrives: pass the list's `useSettled()`, so only a row
+   * added after the list first draws plays.
    */
   arrive?: boolean;
 }) {
@@ -314,10 +298,9 @@ export function ListRow({
 }
 
 /**
- * A group's name over its rows (an instructor, a course, a day), a row's
- * primary line in size. With `onToggle`, its left part collapses the group;
- * `right` holds its own controls (never inside the toggle). `sticky` pins it
- * under a sticky SectionHeader.
+ * A group's name over its rows (an instructor, a course, a day). With
+ * `onToggle`, its left part collapses the group; `right` holds its own controls
+ * (never inside the toggle). `sticky` pins it under a sticky SectionHeader.
  */
 export function GroupHeader({
   open,
@@ -332,9 +315,9 @@ export function GroupHeader({
   className,
 }: {
   /**
-   * The group's words. A function places a collapsible group's chevron
-   * itself: right after a name whose facts sit beside or under it
-   * (course details' instructors), never after the facts.
+   * The group's words. A function places a collapsible group's chevron itself:
+   * right after a name whose facts sit beside or under it, never after the
+   * facts.
    */
   title: ReactNode | ((chevron: ReactNode) => ReactNode);
   /** Muted facts after the title: "★ 4.2 (61) · GPA 3.10". */

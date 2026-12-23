@@ -24,7 +24,7 @@ import {
  */
 export const ChatRoomSearchSchema = z.object({
   message: ChatMessageIdSchema.optional().catch(undefined),
-  /** An older link's thread (before 2026-12-07): its first message, shown in the room. */
+  /** An older link's thread: its first message, shown in the room. */
   thread: ChatMessageIdSchema.optional().catch(undefined),
   // The router may parse "1" as a number.
   join: z
@@ -169,9 +169,9 @@ export type ChatMembersResult = z.infer<typeof ChatMembersResultSchema>;
 export const CHAT_LATEST_MAX = 120;
 
 /**
- * Each room's newest message, for the chat list's second line (the owner,
- * 2026-09-29). It asks the course's object, since D1 never holds chat text,
- * and only for rooms whose `lastSeq` moved since it last asked.
+ * Each room's newest message, for the chat list's second line. It asks the
+ * course's object, since D1 never holds chat text, and only for rooms whose
+ * `lastSeq` moved since it last asked.
  */
 export const ChatLatestInputSchema = z
   .strictObject({

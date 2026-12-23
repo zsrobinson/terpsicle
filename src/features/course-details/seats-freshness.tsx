@@ -55,7 +55,7 @@ function seatsTip(
 /**
  * How recent Testudo's count must be for the live dot. Overnight and between
  * registration windows Testudo can go hours without a new count: still the
- * latest there is, but "Seats as of 7 hours ago" in green read as live.
+ * latest there is, but not live.
  */
 export const LIVE_DOT_MS = 60 * 60_000;
 
@@ -83,8 +83,8 @@ export function SeatsFreshness({
   dept?: DeptCode | null;
   /**
    * When the counts shown came from elsewhere (Plan's course facts): their
-   * time, said as the scheduler says its own while the term's catalog
-   * isn't loaded here (Plan's card ended in an empty row).
+   * time, said as the scheduler says its own while the term's catalog isn't
+   * loaded here.
    */
   asOf?: string | null;
 }) {
@@ -159,10 +159,9 @@ export function SeatsFreshnessRow({
 }
 
 /**
- * "Seats as of 2 minutes ago · Check Testudo": when Testudo's facts are
- * from, and its own page, the official one. While the course's details may
- * be behind too (its department couldn't be read, the crawl is late, or
- * this device is offline), it says both times: "Details Sep 25, seats Sep 24".
+ * "Seats as of 2 minutes ago · Check Testudo": when Testudo's facts are from,
+ * and its own page, the official one. While the course's details may be behind
+ * too, it says both times: "Details Sep 25, seats Sep 24".
  */
 export function Provenance({
   termId,

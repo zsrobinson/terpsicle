@@ -269,10 +269,9 @@ class SimulatorSafari implements Device {
     });
     if (exited) return video;
     // `simctl io recordVideo` can hang finalizing: a recorder left running
-    // holds the Simulator's screen, so no later scenario records, and keeps
-    // the run's process alive after its report (run 51024137952 sat until
-    // the job's time ran out). What it wrote before it hung is kept: in run
-    // 51060661122 that was the first 15 s of first-load, and it played.
+    // holds the Simulator's screen, so no later scenario records, and keeps the
+    // run's process alive after its report. What it wrote before it hung is
+    // kept, and plays.
     recorder.kill("SIGKILL");
     const wrote = existsSync(video) ? statSync(video).size : 0;
     console.error(
@@ -422,10 +421,9 @@ class SimulatorSafari implements Device {
 
   /**
    * A touch that moves from the instant it lands, as W3C pointer actions
-   * (WebDriverAgent replays them as one XCTest event path), for Safari's
-   * Back: a screen-edge pan. Sent as a drag (a press, then the move), Safari
-   * took it as Back in 1 of 4 runs (2026-09-29 to 10-03) and handed it to
-   * the page in the rest.
+   * (WebDriverAgent replays them as one XCTest event path), for Safari's Back:
+   * a screen-edge pan. Sent as a drag (a press, then the move), Safari mostly
+   * hands it to the page instead.
    */
   private async flick(from: Point, to: Point, ms: number): Promise<void> {
     await this.use("native");

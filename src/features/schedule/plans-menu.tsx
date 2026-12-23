@@ -55,11 +55,10 @@ import { RenameInput } from "./plan-tabs";
 import { TermItems, ViewFourYearItem } from "./term-switcher";
 
 // The phone's term and plan (docs/decisions.md, "One bar at the top"): one
-// control in the family bar, "Plan A  Spring ’27 Next", opening one sheet
-// (the kit's ActionMenu) with the term's plans, New plan and Generate,
-// what to do with the open plan (Rename, Duplicate, Make main plan,
-// Delete), and the terms. A desktop keeps the term switcher and the plan
-// tabs (./term-switcher, ./plan-tabs), which have the room.
+// control in the family bar, "Plan A Spring ’27 Next", opening one sheet (the
+// kit's ActionMenu) with the term's plans, New plan and Generate, what to do
+// with the open plan, and the terms. A desktop has the term switcher and the
+// plan tabs instead (./term-switcher, ./plan-tabs).
 
 export function PlansMenu({ termId }: { termId: TermId }) {
   const { term, terms } = useActiveTerm();
@@ -74,9 +73,8 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   const marked = useHasDrafts(termId) ? mainId : undefined;
   const catalog = useTermCatalog(termId);
   const [renaming, setRenaming] = useState(false);
-  // This browser's schedules aren't read yet: no name, as none is known
-  // (the owner, review round 16: "Never draw a wrong label"), its place
-  // held at the width it last had.
+  // This browser's schedules aren't read yet: no name, as none is known, its
+  // place held at the width it last had.
   const hydrated = useWorkspace((s) => s.hydrated);
   const button = useRef<HTMLButtonElement>(null);
   useFolds(button, `${hydrated}\n${active?.name}\n${term?.id}\n${marked}`);
@@ -161,8 +159,10 @@ export function PlansMenu({ termId }: { termId: TermId }) {
           ) : (
             <NameHold />
           )}
-          {/* The term, at every width (the owner, review round 14), 8px
-              from the name: in full, or short where the room runs out. */}
+          {/*
+           * The term, at every width, 8px from the name: in full, or short
+           * where the room runs out.
+           */}
           <span className="flex shrink-0 items-center gap-1">
             <span
               data-term-name=""
@@ -188,8 +188,10 @@ export function PlansMenu({ termId }: { termId: TermId }) {
         </button>
       }
     >
-      {/* Named as "Term" and "Past terms" below are (the owner, review
-          round 16); under a phone's sheet title, which says it, unseen. */}
+      {/*
+       * Named as "Term" and "Past terms" below are; under a phone's sheet
+       * title, which says it, unseen.
+       */}
       <ActionMenuRadioGroup
         label="Schedules"
         value={activeId ?? ""}
@@ -307,10 +309,10 @@ export function tinyTermName(name: string): string {
 }
 
 /**
- * The schedule's name's place while this browser's schedules are read: as
- * wide as it last was (the frame snapshot's `plan-name`), or on a first
- * visit as a new browser's "Schedule A", unseen, with a skeleton over it,
- * so the term after it never moves as the name comes.
+ * The schedule's name's place while this browser's schedules are read: as wide
+ * as it last was (the frame snapshot's `plan-name`), or on a first visit as
+ * "Schedule A", unseen, with a skeleton over it, so the term after it never
+ * moves as the name comes.
  */
 function NameHold() {
   return (
@@ -345,11 +347,9 @@ function useRememberedNameWidth(
 }
 
 /**
- * What the plans control gives up as its room shrinks, each step with the
- * ones before it: the term's tag (1), a shorter term (2), the main
- * schedule's mark (3), then the name cut short to fit (5). Never the name
- * whole: at 200% text it went, leaving a term and a chevron (the phone
- * audit).
+ * What the plans control gives up as its room shrinks, each step with the ones
+ * before it: the term's tag (1), a shorter term (2), the main schedule's mark
+ * (3), then the name cut short to fit (5). Never the name whole.
  */
 export const PLANS_FOLDS = ["", "1", "1 2", "1 2 3", "1 2 3 5"];
 

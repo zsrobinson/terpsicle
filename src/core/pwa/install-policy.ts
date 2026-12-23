@@ -1,11 +1,10 @@
 import type { InstallPromptState } from "../schema";
 import type { InstallMethod } from "./install";
 
-// When a key moment may open the install prompt (V2 §3.4, the owner's "not
-// too annoying"): only where installing works, never once installed, at most
-// once a session, not within 90 days of being dismissed, and never after
-// two dismissals. The "Install app" menu item skips everything but the first
-// two.
+// When a key moment may open the install prompt (V2 §3.4): only where
+// installing works, never once installed, at most once a session, not within 90
+// days of being dismissed, and never after two dismissals. The "Install app"
+// menu item skips everything but the first two.
 
 /** Days after a dismissal before a key moment may ask again. */
 export const INSTALL_COOLDOWN_DAYS = 90;

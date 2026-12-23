@@ -118,10 +118,9 @@ function PlanRoute() {
     return {
       search: here,
       go: (patch, options: PlanNavOptions = {}) => {
-        // One course's details for another takes its place in history, so
-        // Back closes to the view rather than walking every course you
-        // looked at (the owner, Dec 9: "a million things in the history to
-        // click back through"). Deeper moves still push.
+        // One course's details for another takes its place in history, so Back
+        // closes to the view rather than walking every course you looked at.
+        // Deeper moves still push.
         const sibling =
           options.drill === true &&
           (here.course !== undefined || here.credit !== undefined) &&

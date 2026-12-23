@@ -2,11 +2,9 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 
-// A state you set, confirmed in place (docs/PRODUCT-MODEL.md §5, row 4):
-// Watch to Watching, Copy link to Copied. The new word or icon arrives
-// through a soft blur on `--dur-quick` where the old one was; nothing moves
-// around it. The first one drawn is simply there: only a change plays.
-// Reduce Motion swaps at once (styles.css). It's how a thing looks: the
+// A state you set, confirmed in place (docs/PRODUCT-MODEL.md §5): Watch to
+// Watching, Copy link to Copied. The new word or icon arrives through a soft
+// blur; the first one drawn is simply there. It's only how a thing looks: the
 // control that holds it still names its state to a screen reader.
 
 function Swap({

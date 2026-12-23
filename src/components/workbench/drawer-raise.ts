@@ -5,12 +5,11 @@
 export const RAISE = "workbench-raise";
 
 /**
- * Focuses a text field in the drawer from code (Search opening on its box):
- * on a phone, the drawer goes all the way up first, with no slide. Safari
- * measures where a field is when it's focused and pans the page by that
- * when its keyboard opens. Focused at half, Plan's box was under the
- * keyboard to come, and the page panned 246px over a field the drawer had
- * since raised to the top, for a frame before the workbench put it back.
+ * Focuses a text field in the drawer from code (Search opening on its box): on
+ * a phone, the drawer goes all the way up first, with no slide. Safari measures
+ * where a field is when it's focused and pans the page by that when its
+ * keyboard opens, so focused at half, the page would pan over a field the
+ * drawer has since raised.
  */
 export function focusInDrawer(
   field: HTMLInputElement | null,

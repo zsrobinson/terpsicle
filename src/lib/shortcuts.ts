@@ -95,8 +95,7 @@ export function useShortcut(
 
 /**
  * ⌘K (Ctrl K): the search of the product you're in (docs/PRODUCT-MODEL.md
- * §2.4). Each product with a search binds it to its own box; products
- * without one bind nothing, so the key does nothing there. It works from a
+ * §2.4). Each product with a search binds it to its own box. It works from a
  * text field too, since a ⌘ chord types nothing.
  */
 export const SEARCH_KEY: Chord = { key: "k", mod: true, whileTyping: true };
@@ -105,10 +104,9 @@ export const SEARCH_KEY: Chord = { key: "k", mod: true, whileTyping: true };
 export const searchKeyWords = (): string => modKey("K");
 
 /**
- * Takes the keyboard to a search field, as the search key and `/` do: what's
- * in it is selected, so typing replaces it and → or End keeps it, like a
- * browser's address bar. Only for a shortcut: a click or Tab into the field
- * leaves the caret where it was.
+ * Takes the keyboard to a search field: what's in it is selected, so typing
+ * replaces it, like a browser's address bar. Only for a shortcut: a click or
+ * Tab into the field leaves the caret where it was.
  */
 export function focusToReplace(field: HTMLInputElement | null): void {
   field?.focus();

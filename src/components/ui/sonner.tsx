@@ -8,11 +8,9 @@ const toasterAt = (at: EventTarget | null) =>
 
 /**
  * A toast counts as hovered only once the pointer has moved over it. Sonner
- * holds every toast while the pointer is on one, and one that appears under
- * a pointer at rest (Undo's answer, where Undo was) is reported as the
- * pointer coming in: it stayed for good, over what was beneath it. As with
- * a tooltip (`movedSinceQuiet`, ./tooltip), a pointer that hasn't moved
- * didn't come for it.
+ * holds every toast while the pointer is on one, and one that appears under a
+ * pointer at rest is reported as the pointer coming in, so it would stay for
+ * good. Tooltips do the same (`movedSinceQuiet`, ./tooltip).
  */
 function useHoverByMoving() {
   useEffect(() => {
@@ -51,8 +49,7 @@ function useHoverByMoving() {
 
 /**
  * Tab goes to a toast's button, never to the toast. Sonner makes each one a
- * stop where no key does anything, and it can leave with the focus on it:
- * what it says is read out, and its Undo is the stop that holds it.
+ * stop where no key does anything, and it can leave with the focus on it.
  */
 function useNoStopOnToasts() {
   const section = useRef<HTMLElement>(null);
@@ -83,7 +80,7 @@ const restsAt = (least: string) =>
 // Pop-up messages (undo, errors). Themed from our tokens; `theme="system"`
 // only picks sonner's icon set, colors come from the CSS variables. Sonner's
 // own stylesheet sets a system font stack and roomy padding, so the app font
-// and the prototype's compact toast (12.5px, py-2 pr-2 pl-3) are forced here.
+// and a compact toast (12.5px, py-2 pr-2 pl-3) are forced here.
 function Toaster(props: ToasterProps) {
   useHoverByMoving();
   const section = useNoStopOnToasts();
@@ -96,10 +93,9 @@ function Toaster(props: ToasterProps) {
       // 2.2.1); hovering holds it. Undo toasts set their own (`~/ui/toast`).
       duration={NOTE_MS}
       // At the page's foot, clear of the home indicator and Safari's toolbar;
-      // on a phone, over a workbench's drawer or the tab bar's edge, never
-      // over its canvas (styles.css sets --toast-lift). Pages with the footer
-      // add its height, so a toast never covers its links on a short page
-      // (--toast-footer).
+      // on a phone, over a workbench's drawer or the tab bar's edge
+      // (--toast-lift, styles.css). Pages with the footer add its height
+      // (--toast-footer), so a toast never covers its links.
       offset={{ bottom: restsAt("24px") }}
       mobileOffset={{ bottom: restsAt("16px") }}
       // Wide enough for a sentence and its button on one line (sonner's 356px

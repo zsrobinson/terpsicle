@@ -1,9 +1,8 @@
 import { cn } from "cn";
 import type { WithTooltip } from "~/ui/tooltip";
 
-// "Beta" (the owner, 2026-12-21; "Early access" from 2026-09-28 until then):
-// Terpsicle is still changing. The menus' About group says it in words, and
-// the marketing page as a chip.
+// "Beta": Terpsicle is still changing. The menus' About group says it in words,
+// and the marketing page as a chip.
 
 export const BETA = "Beta";
 export const BETA_NOTE =
@@ -11,9 +10,8 @@ export const BETA_NOTE =
 
 /**
  * The chip. Not a control: the tooltip is for a pointer, and a screen reader
- * reads the note with the words. `Tooltip` is the kit's `WithTooltip`, or
- * the marketing page's stand-in that loads it on first use (so `/` doesn't
- * carry it up front).
+ * reads the note with the words. `Tooltip` is the kit's `WithTooltip`, or the
+ * marketing page's stand-in that loads it on first use.
  */
 export function BetaChip({
   className,

@@ -25,16 +25,12 @@ import { WithTooltip } from "~/ui/tooltip";
 import { instructorFor } from "./planetterp";
 import { instructorRating, ReadThem } from "./reviews";
 
-// A small Reviews, where you pick a section (owner, 2026-09-29: "a little
-// popover that's like a mini version/preview of the [reviews] tab, with the
-// option to open the full one up too"): their rating, their grades in the
+// A small Reviews, where you pick a section: their rating, their grades in the
 // course and the newest few reviews, all PlanetTerp's and credited to it
-// (docs/decisions.md, "Reviews link out to PlanetTerp"), then the way to
-// the rest: PlanetTerp, or View reviews while our pages are open. A popover
-// on a desktop, a sheet on a phone. It carries Reviews' mark, as every
-// product's part inside another does (docs/decisions.md). Nothing of
-// Reviews' pages loads with the scheduler: this asks `planetterp/reviews`
-// itself.
+// (docs/decisions.md, "Reviews link out to PlanetTerp"), then the way to the
+// rest: PlanetTerp, or View reviews while our pages are open. A popover on a
+// desktop, a sheet on a phone. Nothing of Reviews' pages loads with the
+// scheduler: this asks `planetterp/reviews` itself.
 
 /** Reviews the preview shows. */
 const SHOWN = PREVIEW_REVIEWS;

@@ -11,8 +11,8 @@ import type {
   Wildcard,
 } from "../schema";
 
-// Placeholder blocks (docs/V3.md §2.9) on the shared matcher from
-// `v2/wildcards` (`src/core/catalog/wildcard.ts`). Plan adds nothing to the
+// Placeholder blocks (docs/V3.md §2.9) on the shared matcher
+// (`src/core/catalog/wildcard.ts`). Plan adds nothing to the
 // matching: a conditional GenEd ("DSNL if taken with GEOL110") doesn't
 // resolve a DSNL placeholder, and a choice ("DSHS or DSHU") resolves either.
 

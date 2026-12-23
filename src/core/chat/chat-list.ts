@@ -14,12 +14,10 @@ import {
 } from "./rooms";
 
 // The chat list (V2.md §8.2, §8.6): your courses for a term, each with your
-// rooms and their unread counts. Your rooms come from your main plan (a
-// placed section's course, professor and section rooms; a saved course's
-// course room) and from course rooms you follow. Counts come from
-// chat/unread, which only lists rooms that have messages. Rooms that aren't
-// yours (another section's, another professor's) are never listed: to see
-// one, you'd add that section to a plan (the owner, 2026-09-28).
+// rooms and their unread counts. Your rooms come from your main plan (a placed
+// section's course, professor and section rooms; a saved course's course room)
+// and from course rooms you follow. Counts come from chat/unread, which only
+// lists rooms that have messages. Rooms that aren't yours are never listed.
 
 /**
  * Why a course is in your list. "viewing": a course you opened (from Find a

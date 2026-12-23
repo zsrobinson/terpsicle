@@ -55,10 +55,9 @@ function TooltipContent({
         collisionBoundary={collisionBoundary}
         anchor={anchor}
         {...POSITIONER}
-        // A chip's words take no pointer: opened instantly beside the pointer
-        // (another tooltip was showing), it covered the pointer's way to the
-        // next row, which then left the list and its fill hid (review round
-        // 14, Home's classes). A card can hold controls; it keeps them.
+        // A chip's words take no pointer: opened beside the pointer, it would
+        // cover the way to the next row. A card can hold controls; it keeps
+        // them.
         className={cn(POPUP_LAYER, !card && "pointer-events-none")}
       >
         <TooltipPrimitive.Popup
@@ -74,14 +73,12 @@ function TooltipContent({
               ? cn(POPUP_CARD, "w-72 max-w-(--available-width) p-3 text-xs")
               : cn(
                   "flex w-fit max-w-[min(var(--container-xs),var(--available-width))] items-center gap-1.5 rounded-md bg-fg px-2 py-1 text-bg text-xs has-data-[slot=kbd]:pr-1",
-                  // Lines of even length where it wraps: never one word
-                  // alone on the last (review round 14: the term menu's
-                  // "…in your four-year" over "plan").
+                  // Lines of even length where it wraps: never one word alone
+                  // on the last.
                   "text-balance",
-                  // Ink on paper in light. In dark, paper on ink glared
-                  // (a cream slab over the dark cards; the owner,
-                  // 2026-12-07): it takes the raised surface the app's other
-                  // popups use, with their keyline and shadow.
+                  // Ink on paper in light. In dark, that would be a glaring
+                  // cream slab, so it takes the raised surface the app's other
+                  // popups use.
                   "dark:bg-popover dark:text-fg dark:shadow-pop dark:ring-1 dark:ring-hairline",
                 ),
             // A fade in only (`--dur-quick`). No exit: a
@@ -105,8 +102,8 @@ let quietAt: { x: number; y: number } | null = null;
 
 /**
  * Keeps tooltips shut for a moment. Menus and popovers call it as they close:
- * they hand focus back to their trigger, and a tooltip opening on that focus
- * would cover what the person was looking at.
+ * they hand focus back to their trigger, and a tooltip would open on that
+ * focus.
  */
 function quietTooltips(ms = 400): void {
   quietUntil = performance.now() + ms;
@@ -115,9 +112,8 @@ function quietTooltips(ms = 400): void {
 
 /**
  * Whether the pointer has moved since the quiet moment began. A popup that
- * closes under a pointer at rest uncovers its trigger, and the browser
- * reports that as the pointer coming in: that one stays shut. A pointer
- * that travelled to a control came for it.
+ * closes under a pointer at rest uncovers its trigger, and the browser reports
+ * that as the pointer coming in.
  */
 function movedSinceQuiet(event: Event): boolean {
   if (!(event instanceof MouseEvent)) return false;
@@ -128,10 +124,9 @@ function movedSinceQuiet(event: Event): boolean {
   );
 }
 
-// When a finger last came down. A tap focuses what it lands on, and a
-// tooltip opening on that focus covered the tabs above a phone's search box
-// and stayed while you typed (QA S11). Base UI already ignores a finger's
-// hover; this ignores its focus.
+// When a finger last came down. A tap focuses what it lands on, and a tooltip
+// opening on that focus would stay while you type. Base UI already ignores a
+// finger's hover; this ignores its focus.
 let touchedAt = Number.NEGATIVE_INFINITY;
 // When Tab was last pressed, if it was the last key or press at all. A text
 // field opens its tooltip on focus only when the person tabbed to it: when
@@ -215,12 +210,10 @@ interface Box {
 }
 
 /**
- * A tooltip's gap from its trigger: 6px on whichever side keeps it clear,
- * every side tried at 6px first; 2px only where no side is clear at 6px
- * (Generate's course rows leave exactly a tooltip's height between one
- * row's chip and the next). Never less: it never touches or sits on its
- * trigger (the owner, review round 15). A row's one control is placed
- * beside its whole row (`anchorOf`).
+ * A tooltip's gap from its trigger: 6px on whichever side keeps it clear; 2px
+ * only where no side is clear at 6px (Generate's course rows leave exactly a
+ * tooltip's height between one row's chip and the next). It never touches its
+ * trigger. A row's one control is placed beside its whole row (`anchorOf`).
  */
 const OFFSETS = [6, 2] as const;
 /** From the region's edge: a sidebar's 4px, so one fits over its first row. */
@@ -228,9 +221,8 @@ const PADDING = 4;
 /** The narrowest a tooltip beside its control gets, wrapping its words. */
 const MIN_BESIDE = 160;
 /**
- * How far a tooltip may lie over a control it mustn't cover: half a pixel
- * of rounding, no more. Touching it is fine (the "Remove 0101" tooltip lay
- * 6px over "Switch to 0201"; review round 9).
+ * How far a tooltip may lie over a control it mustn't cover: half a pixel of
+ * rounding, no more. Touching it is fine.
  */
 const OVERLAP = 0.5;
 
@@ -248,10 +240,9 @@ function narrowedHeight(
 }
 
 /**
- * Where a tooltip of `size` would land beside `trigger` on `side`, centred
- * on it (or lined up by `align`) and then slid into `region` as Base UI's
- * collision handling slides it at the region's edge; null when it doesn't
- * fit on that side.
+ * Where a tooltip of `size` would land beside `trigger` on `side`, centred on
+ * it (or lined up by `align`) and then slid into `region` as Base UI's
+ * collision handling does; null when it doesn't fit on that side.
  */
 export function tooltipBox(
   trigger: Box,
@@ -311,16 +302,12 @@ function overlap(box: Box, c: Box): number {
 }
 
 /**
- * The first place, from the preferred side on, where a tooltip covers none
- * of `keep` (the controls and labels around its trigger); the one covering
- * fewest, then least of them, when every place covers one. Every place is
- * on one of its trigger's four sides and centred on it, moved only as far
- * as the region's edge makes it: never slid along its side to a gap, where
- * it pointed at a neighbour (Travel's "+5 min" sat 159px left of its
- * segment; review round 10). Always 6px from its trigger, 2px where no
- * side keeps 6: never moved off to the edge of the card or list around it
- * (review round 16: "Avg GPA"'s tooltip sat 71px below its row, over
- * Prerequisite).
+ * The first place, from the preferred side on, where a tooltip covers none of
+ * `keep` (the controls and labels around its trigger); the one covering fewest,
+ * then least of them, when every place covers one. Every place is on one of its
+ * trigger's four sides and centred on it, moved only as far as the region's
+ * edge makes it, never slid along its side to a gap, where it would point at a
+ * neighbour.
  */
 export function chooseTooltipPlace(
   trigger: Box,
@@ -340,9 +327,8 @@ export function chooseTooltipPlace(
     pref && beside(pref)
       ? [...sideways, ...vertical]
       : [...vertical, ...sideways];
-  // Every side at 6px, then every side at 2px: a closer gap only where no
-  // side keeps 6px (review round 15), never a side tried at 2px before
-  // another at 6px.
+  // Every side at 6px, then every side at 2px: a closer gap only where no side
+  // keeps 6px.
   const tiers: Place[][] = OFFSETS.map((offset) => [
     ...order
       .filter((s) => !beside(s) || (pref !== undefined && beside(pref)))
@@ -408,16 +394,15 @@ export function chooseTooltipPlace(
 const CONTROLS =
   "button, a[href], input, select, textarea, [role=button], [role=tab], [role=link], [role=checkbox], [role=radio], [role=switch]";
 /**
- * A control's name where it's written beside it: a form's label ("Days
- * off", under Generate's "Only open seats" switch; review round 10), or a
- * field's (`data-label`: Travel's "Extra time per trip").
+ * A control's name where it's written beside it: a form's label, or a field's
+ * (`data-label`: Travel's "Extra time per trip").
  */
 const LABELS = "label, legend, [data-label]";
 
 /**
- * The region a trigger's tooltip stays in (docs/RULES.md): the sidebar
- * it sits in. Its resize handle is the sidebar's edge, not its content: its
- * tooltip sits over the canvas as before.
+ * The region a trigger's tooltip stays in (docs/RULES.md): the sidebar it sits
+ * in. Its resize handle is the sidebar's edge, not its content: that tooltip
+ * sits over the canvas.
  */
 function regionOf(trigger: Element): HTMLElement | null {
   if (trigger.closest("[role=separator]")) return null;
@@ -433,9 +418,8 @@ function wordsBox(el: Element): Box | null {
 }
 
 /**
- * The row a trigger is in, when it's in a list: its list item, a grid row,
- * a gliding list's item, or the trigger itself where it is a list's child
- * (a fact of the facts card's `dl`).
+ * The row a trigger is in, when it's in a list: its list item, a grid row, a
+ * gliding list's item, or the trigger itself where it's a list's child.
  */
 function rowOf(trigger: Element): Element | null {
   return (
@@ -456,13 +440,11 @@ function siblingRows(trigger: Element): Box[] {
 }
 
 /**
- * What a tooltip mustn't cover: the region's controls and labels on screen
- * but its trigger (and its own label), and what its trigger acts on (`aria-controls`: the
- * description "More about this course" opens). Its own row's controls
- * count too (the "Remove 0101" tooltip lay over its row's bell; review
- * round 9), all but one that is the row (a control as big as half its
- * row): a row is one target, and its own tooltip may lie over the rest of
- * it.
+ * What a tooltip mustn't cover: the region's controls and labels on screen but
+ * its trigger (and its own label), and what its trigger acts on
+ * (`aria-controls`). Its own row's controls count too, all but one that is the
+ * row (a control as big as half its row): a row is one target, and its own
+ * tooltip may lie over the rest of it.
  */
 function keepBoxes(
   region: HTMLElement,
@@ -474,9 +456,8 @@ function keepBoxes(
   const rowBox = row?.getBoundingClientRect();
   const rowArea = rowBox ? rowBox.width * rowBox.height : 0;
   // The tooltip's own layer, where Base UI first put it: unseen, but its
-  // positioner still answers a hit test, and the controls under it (the
-  // course's Remove and Bookmark, under the facts' tooltips) went uncounted
-  // (review round 8).
+  // positioner still answers a hit test, so the controls under it would go
+  // uncounted.
   const layer = popup.closest("[data-floating]") ?? popup;
   const onScreen = (c: Element, b: Box) => {
     const hit = document
@@ -538,8 +519,7 @@ function WithTooltip({
   shortcut?: string;
   /**
    * false for a control whose own visible words already say what it is (a
-   * labeled rail tab): its tooltip opens for the keyboard only, so it never
-   * lands over the content the pointer is passing on its way to.
+   * labeled rail tab): its tooltip opens for the keyboard only.
    */
   hover?: boolean;
   side?: TooltipPrimitive.Positioner.Props["side"];
@@ -548,27 +528,25 @@ function WithTooltip({
    * region (a sidebar row's, under the row and within the sidebar).
    */
   /**
-   * Nothing to say for now: the trigger stays in place, so its control
-   * never remounts as a tooltip comes and goes (focus, a found node), and
-   * nothing opens.
+   * Nothing to say for now: the trigger stays in place, so its control never
+   * remounts (and loses focus) as a tooltip comes and goes, and nothing opens.
    */
   disabled?: boolean;
   /**
-   * The part of its trigger it sits beside, when the trigger is a whole
-   * row: Generate's "Only open seats" opens on the row's words too, and
-   * sits beside the switch, clear of the rows above and below it.
+   * The part of its trigger it sits beside, when the trigger is a whole row:
+   * Generate's "Only open seats" opens on the row's words too, and sits beside
+   * the switch.
    */
   anchor?: string;
   /**
-   * Opens only while its control shows no words of its own (an icon, where
-   * the panel is narrow) or they're cut short (docs/RULES.md): an
-   * instructor's "Reviews" says what it is wherever its word shows.
+   * Opens only while its control shows no words of its own (an icon, where the
+   * panel is narrow) or they're cut short.
    */
   wordless?: boolean;
   /**
    * A bar's own cut title: its whole words go right under the bar from the
-   * title's start, never over the button beside it. What has scrolled under
-   * a bar changes by the pixel, so the tooltip doesn't move to clear it.
+   * title's start, never over the button beside it. What has scrolled under a
+   * bar changes by the pixel, so the tooltip doesn't move to clear it.
    */
   under?: boolean;
   placement?: Pick<
@@ -576,10 +554,9 @@ function WithTooltip({
     "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
   >;
   /**
-   * Its words are what the control is for (a rating's math), so a finger,
-   * which has no hover, opens them with a tap, and a second tap or one
-   * elsewhere closes them: no text is readable only on hover. A mouse
-   * still hovers and a keyboard still focuses.
+   * Its words are what the control is for (a rating's math), so a finger, which
+   * has no hover, opens them with a tap, and a second tap or one elsewhere
+   * closes them.
    */
   tap?: boolean;
   /**
@@ -594,11 +571,9 @@ function WithTooltip({
   React.useEffect(listenForInput, []);
   const triggerRef = React.useRef<HTMLElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
-  // In a region (the sidebar), a tooltip stays inside it and sits where it
-  // covers none of its controls (docs/RULES.md): Base UI places it
-  // first, unseen, then it moves to the first place that covers nothing.
-  // The "Offered" fact's sat over the course's Remove and Bookmark and ran
-  // over the rail (review round 7).
+  // In a region (the sidebar), a tooltip stays inside it and covers none of its
+  // controls (docs/RULES.md): Base UI places it first, unseen, then it moves to
+  // the first place that covers nothing.
   const [region, setRegion] = React.useState<HTMLElement | null>(null);
   const [place, setPlace] = React.useState<Place | null>(null);
   const placing = open && region !== null && place === null;
@@ -642,10 +617,8 @@ function WithTooltip({
             r,
             keepBoxes(region, anchorOf(trigger, anchor), popup),
             { side: preferred },
-            // The other rows of its trigger's list: "Avg GPA"'s tooltip sat
-            // over the "Offered · Fall and spring" row above it (review
-            // round 15). It takes a side clear of them where one is clear
-            // of its controls too.
+            // The other rows of its trigger's list: it takes a side clear of
+            // them where one is clear of its controls too.
             siblingRows(anchorOf(trigger, anchor)),
           )) || { side: preferred, align: placement?.align ?? "center" },
       );
@@ -749,11 +722,12 @@ function WithTooltip({
         setOpen(next);
       }}
     >
-      {/* `data-tooltip`: its words, when they're words, so
-          e2e/tooltips.spec.ts can find an icon without one and a tooltip
-          that only repeats its control's own words (docs/RULES.md).
-          `data-shortcut`: holding ⌘ draws it over the control
-          (~/features/keys/key-badges). */}
+      {/*
+       * `data-tooltip`: its words, so e2e/tooltips.spec.ts can find an icon
+       * without one and a tooltip that only repeats its control's own words.
+       * `data-shortcut`: holding ⌘ draws it over the control
+       * (~/features/keys/key-badges).
+       */}
       <TooltipTrigger
         data-tooltip={
           disabled ? undefined : typeof label === "string" ? label : ""
@@ -834,10 +808,9 @@ function WithTooltip({
 }
 
 /**
- * A tooltip's words, wrapping only at spaces: a hyphenated word is kept on
- * one line ("four-year" never "four-" over "year", review round 13), in a
- * span that doesn't wrap, so the words read as typed and the page's text
- * keeps its own hyphen. Anything but a string is left as it is.
+ * A tooltip's words, wrapping only at spaces: a hyphenated word is kept on one
+ * line ("four-year"), in a span that doesn't wrap, so the words read as typed.
+ * Anything but a string is left as it is.
  */
 function wholeWords(label: React.ReactNode): React.ReactNode {
   if (typeof label !== "string" || !/\w-\w/.test(label)) return label;
@@ -860,10 +833,9 @@ function wholeWords(label: React.ReactNode): React.ReactNode {
 }
 
 /**
- * The part of `trigger` a tooltip sits beside: `anchor`; else what a click
- * on it takes, which for a row's one control is the row (its `::after`
- * covers the row: ~/ui/list-row `ROW_COVER`); else all of it. Beside the name alone, a room's tooltip lay
- * over the right 14px of its own row (review round 15).
+ * The part of `trigger` a tooltip sits beside: `anchor`; else what a click on
+ * it takes, which for a row's one control is the row (its `::after` covers it:
+ * ~/ui/list-row `ROW_COVER`); else all of it.
  */
 function anchorOf(trigger: HTMLElement, anchor: string | undefined): Element {
   if (anchor) return trigger.querySelector(anchor) || trigger;
@@ -891,7 +863,7 @@ function showsWords(el: HTMLElement): boolean {
   // A line saying a shorter form of itself (~/ui/fitting-line).
   if (el.querySelector('[data-fitting-form]:not([data-fitting-form="0"])'))
     return false;
-  // Cut across (an ellipsis) or down (a two-line clamp, review round 16).
+  // Cut across (an ellipsis) or down (a two-line clamp).
   return ![el, ...el.querySelectorAll<HTMLElement>("*")].some(
     (e) =>
       e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1,
@@ -904,8 +876,7 @@ const HOLD_SLOP_PX = 10;
 
 /**
  * Press and hold with a finger: `onHold` after a moment, and the tap that
- * lifting would make doesn't count, so holding a chip shows its card
- * without toggling it. Null for no hold (and no handlers).
+ * lifting would make doesn't count. Null for no hold (and no handlers).
  */
 function useLongPress(onHold: (() => void) | null) {
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);

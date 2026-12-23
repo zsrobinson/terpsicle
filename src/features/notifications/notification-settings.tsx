@@ -47,14 +47,11 @@ import {
   turnOnHere,
 } from "./this-device";
 
-// /settings/notifications (V2.md §6.2, §6.7): the switches grouped by
-// product (Schedule, Chat, Todo), then "When and how" (quiet hours, seats
-// through them, message text on the lock screen), then this device and
-// the devices with notifications on. Each type's switches sit in two
-// columns, Notification and Email, as the Settings artboard lays them out.
-// Loaded only for someone signed in. The settings and the devices are
-// queries, and saving and removing are mutations over them
-// (./settings-queries).
+// /settings/notifications (V2.md §6.2, §6.7): the switches grouped by product,
+// in two columns, Notification and Email, then "When and how", then this device
+// and the devices with notifications on. Loaded only for someone signed in. The
+// settings and the devices are queries, and saving and removing are mutations
+// over them (./settings-queries).
 
 type Product = Extract<MarkId, "schedule" | "chat" | "todo">;
 
@@ -212,10 +209,9 @@ export function NotificationSettingsSection() {
 }
 
 /**
- * The section while your settings are on their way: every row as it will
- * be, its switches still loading, so the values fill in without moving
- * anything (docs/PRODUCT-MODEL.md §8, PR 12). The words follow the
- * defaults, which most people keep.
+ * The section while your settings are on their way: every row as it will be,
+ * its switches still loading, so the values fill in without moving anything.
+ * The words follow the defaults, which most people keep.
  */
 export function NotificationSettingsLoading() {
   const pushOn = useAccount((s) => s.flags.push);

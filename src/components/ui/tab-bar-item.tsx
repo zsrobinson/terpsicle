@@ -6,17 +6,13 @@ import { OUTSIDE_TAB, OutsideArrow } from "./outside-link";
 import { SlidingPill } from "./sliding-pill";
 import { WithTooltip } from "./tooltip";
 
-// One tab of the phone's tab bar (CONTEXT.md, "Tab bar"; the shell's
-// ~/components/tab-bar puts six in a row; docs/decisions.md, "The tab bar's
-// pill"): a real link the router preloads on intent, at least 44px square,
-// pressing to the soft gray at once and ticking on an iPhone. The tab you're
-// on is `aria-current`, drawn as the kit's `SlidingPill` (~/ui/sliding-pill)
-// on the hover's own fill, its mark in color; the others are their marks
-// alone, in gray at half strength. The workbench drawer's tool strip draws
-// the same pill. Tapping the current tab again doesn't navigate, it
-// calls `onReselect` (back to the top, as iOS does). A tab that leaves
-// Terpsicle (`outside`) opens its site in a new tab, with the arrow after its
-// label.
+// One tab of the phone's tab bar (CONTEXT.md, "Tab bar"; docs/decisions.md,
+// "The tab bar's pill"): a real link the router preloads on intent, at least
+// 44px square. The tab you're on is `aria-current`, drawn as the kit's
+// `SlidingPill`, its mark in color; the others are their marks alone, in gray.
+// Tapping the current tab again doesn't navigate, it calls `onReselect` (back
+// to the top, as iOS does). A tab that leaves Terpsicle (`outside`) opens its
+// site in a new tab, with the arrow after its label.
 
 export function TabBarItem({
   to,
@@ -51,10 +47,9 @@ export function TabBarItem({
     "group relative flex min-h-11 min-w-11 select-none items-center justify-center rounded-full text-muted outline-offset-[-2px]",
     "[-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]",
     current && "text-fg",
-    // Six tabs from 320 points (docs/decisions.md, "Phones get a tab bar"):
-    // under 360, and sooner with large text, the pills' sides are 8px, the
-    // tabs at rest 36px wide (still 44px tall), and the current one's name
-    // stops at 64px (whole at normal text, cut short at 200%), so no two
+    // Six tabs from 320 points: under 360, and sooner with large text, the
+    // pills' sides are 8px, the tabs at rest 36px wide, and the current one's
+    // name stops at 64px (whole at normal text, cut short at 200%), so no two
     // overlap.
     "max-[22.5rem]:[&_[data-tab-pill]]:px-2",
     current

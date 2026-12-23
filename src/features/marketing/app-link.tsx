@@ -3,17 +3,14 @@ import { type ComponentProps, useCallback, useEffect } from "react";
 import { create } from "zustand";
 import { savesData } from "~/lib/saves-data";
 
-// The page's links into the app (docs/decisions.md, "The sample grows into
-// the app"). With the product here, the router opens it at once and the
-// sample grows into it. Without it, the link is the browser's own: the
-// server draws the product's loading screen in a round trip, while the router
-// would leave this page standing until the product came, seconds on a slow
-// phone. So its code comes early, whenever the page is idle, for the hero's
-// link and for the step the page is on; and when someone reaches for a link,
-// the router loads the page itself, data included. Only then: Reviews reads
-// data as it opens, and scrolling past it mustn't fetch any. The service
-// worker keeps every product's code from a first visit anyway
-// (scripts/pwa-precache.ts), so the code is fetched once.
+// The page's links into the app (docs/decisions.md, "The sample grows into the
+// app"). With the product's code here, the router opens it at once and the
+// sample grows into it. Without it, the link is the browser's own: the router
+// would leave this page standing until the code came, seconds on a slow phone.
+// So the code comes early, whenever the page is idle, for the hero's link and
+// for the step the page is on; and when someone reaches for a link, the router
+// loads the page itself, data included. Only then: Reviews reads data as it
+// opens, and scrolling past it mustn't fetch any.
 
 /**
  * The products the router can open at once. The page's, not one link's: all

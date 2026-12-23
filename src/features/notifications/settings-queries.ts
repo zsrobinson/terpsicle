@@ -17,16 +17,14 @@ import { notificationsApi } from "~/server/fns/notifications";
 import { noteToast } from "~/ui/toast";
 import { currentEndpoint } from "./this-device";
 
-// /settings/notifications' server data as TanStack Query (V2.md §6.2,
-// docs/decisions.md "TanStack Query for server data and its caching"): the
-// settings, with whether Todo has an ELMS feed, and the devices with
-// notifications on. Saving is an optimistic mutation over the settings,
-// and removing a device one over the list. Nothing is persisted, and
-// signing out forgets both.
+// /settings/notifications' server data (V2.md §6.2, docs/decisions.md "TanStack
+// Query for server data and its caching"): the settings, with whether Todo has
+// an ELMS feed, and the devices with notifications on. Nothing is persisted,
+// and signing out forgets both.
 //
 // Apart from the bell's keys (./queries): a read in the bell asks for
-// everything under `notifications` again, and that mustn't land over a
-// switch still saving.
+// everything under `notifications` again, and that mustn't land over a switch
+// still saving.
 
 export const settingsKeys = {
   /** Everything here: what signing out forgets. */
@@ -89,11 +87,10 @@ export function pushDevicesQuery() {
 }
 
 /**
- * Saving the settings: shown at once, and put back if the server didn't
- * take it. Each save sends every setting, so saves run one at a time, in
- * the order they were made (`scope`): an older one can't land after a
- * newer one. Once the last has settled, the settings are asked for again.
- * Offline, it fails at once, as it always has, rather than waiting.
+ * Saving the settings: shown at once, and put back if the server didn't take
+ * it. Each save sends every setting, so saves run one at a time, in the order
+ * they were made (`scope`). Once the last has settled, the settings are asked
+ * for again. Offline, it fails at once rather than waiting.
  */
 export function saveSettingsMutation() {
   return mutationOptions({
@@ -149,11 +146,10 @@ export interface RemoveDevice {
 }
 
 /**
- * Removing a device (no confirmation, DESIGN §5): pending from the click,
- * so the row is gone from every list at once (`useRemovingDevices`), over
- * whatever a refresh brings back. The server hears once Undo's toast has
- * gone, or as the page closes; Undo sends nothing, and the row comes back.
- * A failure brings it back too, and says so.
+ * Removing a device: pending from the click, so the row is gone from every list
+ * at once (`useRemovingDevices`), over whatever a refresh brings back. The
+ * server hears once Undo's toast has gone, or as the page closes; Undo sends
+ * nothing. A failure brings the row back, and says so.
  */
 export function removeDeviceMutation() {
   return mutationOptions({

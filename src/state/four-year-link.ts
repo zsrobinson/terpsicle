@@ -28,11 +28,10 @@ import { TerpsicleDb } from "./db";
 // in another tab (Plan open beside the scheduler) shows without a reload.
 
 /**
- * A Dexie query's latest answer, run again whenever a table it read changes,
- * in this tab or another. `key` names what's asked (a new key asks again);
- * null asks nothing. `undefined` until the first answer.
- * dexie-react-hooks' `useLiveQuery` is these few lines, so it isn't a
- * dependency.
+ * A Dexie query's latest answer, run again whenever a table it read changes, in
+ * this tab or another. `key` names what's asked (a new key asks again); null
+ * asks nothing. `undefined` until the first answer. `useLiveQuery` from
+ * dexie-react-hooks is these few lines, so it isn't a dependency.
  */
 export function useLiveQuery<T>(
   key: string | null,

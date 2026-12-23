@@ -28,9 +28,8 @@ function openScroller(drawer: HTMLElement): HTMLElement | null {
 
 /**
  * Where the headers pinned over `row` end, once the list has scrolled under
- * them: a section's bar, then its group's (~/components/panel). A header
- * pins for as long as what holds it is there, so only those whose holder
- * has the row in it.
+ * them: a section's bar, then its group's. A header pins for as long as what
+ * holds it is there, so only those whose holder has the row in it.
  */
 export function pinnedTop(scroller: HTMLElement, row: Element): number {
   const top = scroller.getBoundingClientRect().top;
@@ -47,10 +46,9 @@ export function pinnedTop(scroller: HTMLElement, row: Element): number {
 }
 
 /**
- * How far to scroll so `row` ends above what covers the last `cover` px of
- * its scroll area: 0 when it's clear already, or was out of sight anyway.
- * Never so far that its first line goes: with no room for both ends, that
- * one shows, scrolled back down to if it has to be.
+ * How far to scroll so `row` ends above what covers the last `cover` px of its
+ * scroll area: 0 when it's clear already, or was out of sight anyway. With no
+ * room for both ends, its first line is the one that shows.
  */
 export function scrollClear(
   row: { top: number; bottom: number },

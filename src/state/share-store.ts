@@ -47,9 +47,9 @@ export const useShare = create<ShareState>()((set, get) => ({
 }));
 
 /**
- * The colors a shared link's plan paints with: the link's own first, then
- * the reader's stored ones, and for a course with neither the color adding
- * it would give it. "Save a copy" keeps exactly these (review round 12).
+ * The colors a shared link's plan paints with: the link's own first, then the
+ * reader's stored ones, and for a course with neither the color adding it would
+ * give it. "Save a copy" keeps exactly these.
  */
 export function sharedPlanColors(
   plan: Plan,
@@ -68,11 +68,10 @@ export interface SavedCopy {
 
 /**
  * "Save a copy": a new plan in the payload's term, with fresh snapshots from
- * the current catalog (DATA.md §8). Every course keeps the hue the shared
- * view painted it (review round 12: the copy recolored all eight); blocks
- * aren't imported, the person's own being per term. Missing sections are
- * dropped and returned so the caller can name them. Opens the new plan and
- * its term.
+ * the current catalog (DATA.md §8). Every course keeps the hue the shared view
+ * painted it; blocks aren't imported, the person's own being per term. Missing
+ * sections are dropped and returned so the caller can name them. Opens the new
+ * plan and its term.
  */
 export async function saveSharedCopy(
   payload: SharePayload,

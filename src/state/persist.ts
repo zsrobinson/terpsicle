@@ -29,8 +29,8 @@ import { useWorkspace } from "./workspace-store";
  * Reads everything into the stores. Invalid rows are skipped, never fatal.
  * `hold` leaves the workspace's `hydrated` false, for a caller that has
  * something to do first (save what changes next, `?demo=1`) and sets it then.
- * `cancelled`: the page that asked has gone, so what was read is dropped. It
- * would land over the next page's stores, and anything done there since.
+ * `cancelled`: the page that asked has gone, so what was read is dropped rather
+ * than land over the next page's stores.
  */
 export async function hydrate(
   db: TerpsicleDb,
@@ -126,13 +126,11 @@ function sameRows<T extends { id: string }>(
 }
 
 /**
- * Once per device, the first load after review r10: every saved course's
- * color as round 9 painted it, stored (`freezeCourseColors`), so no
- * schedule changes color when colors stop being worked out on each paint.
- * Marked done only once there's a course to keep, so a device whose plans
- * arrive by sync after this load still freezes them on its next. `plans`
- * come in `freezeOrder`: a course two plans painted differently keeps the
- * color of the one open in its term.
+ * Once per device: every saved course's color as it was painted, stored
+ * (`freezeCourseColors`), so no schedule changes color. Marked done only once
+ * there's a course to keep, so a device whose plans arrive by sync after this
+ * load still freezes them on its next. `plans` come in `freezeOrder`: a course
+ * two plans painted differently keeps the color of the one open in its term.
  */
 async function frozenColors(
   db: TerpsicleDb,

@@ -10,9 +10,8 @@ import { QUERY_CACHE_DB_NAME } from "~/core/schema/query-cache";
 /**
  * How far the visual viewport is panned inside the layout viewport, which is
  * what separates an element's rect from its place on the screen. By the spec
- * that's `offsetTop`; iOS 26 Safari adds the page's own scroll to that once
- * the keyboard has scrolled it (the recordings of 2026-12-21), while
- * `pageTop - scrollY` stays right everywhere.
+ * that's `offsetTop`; iOS 26 Safari adds the page's own scroll to that once the
+ * keyboard has scrolled it, while `pageTop - scrollY` stays right everywhere.
  */
 const PAN =
   "(vv => ({ offsetTop: vv ? vv.pageTop - scrollY : 0, offsetLeft: vv ? vv.pageLeft - scrollX : 0 }))(window.visualViewport)";

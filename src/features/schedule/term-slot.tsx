@@ -10,12 +10,11 @@ import { Skeleton } from "~/ui/skeleton";
 // route-states) draws the same slot without the scheduler's stores.
 
 /**
- * The term switcher's place, its size from the first paint, so the
- * schedules beside it never move as the terms arrive: the width the frame
- * snapshot kept (~/lib/boot-hints, `data-boot-term-w`), or on a first visit
- * the default term's as the picker draws it (`TermSizer`), then the
- * picker's own once it's in (`filled`). It truncates when the bar runs out
- * of room, rather than run under the status.
+ * The term switcher's place, its size from the first paint, so the schedules
+ * beside it never move as the terms arrive: the width the frame snapshot kept
+ * (~/lib/boot-hints, `data-boot-term-w`), or on a first visit the default
+ * term's as the picker draws it (`TermSizer`), then the picker's own once it's
+ * in (`filled`). It truncates when the bar runs out of room.
  */
 export function TermSlot({
   className,
@@ -44,8 +43,10 @@ export function TermSlot({
       )}
     >
       <TermSizer />
-      {/* The slot's own height, whatever it holds: a skeleton's 16px box
-          growing to the picker's 28px moved it (round 12, Screens). */}
+      {/*
+       * The slot's own height, whatever it holds, so a skeleton's 16px box
+       * growing to the picker's 28px moves nothing.
+       */}
       <div className="flex h-7 min-w-0 items-center [grid-area:1/1]">
         {children}
       </div>
@@ -114,10 +115,9 @@ const DEFAULT_TERM = {
 
 /**
  * The term before the terms arrive: the frame snapshot's, drawn by CSS from
- * what the head script read before the first paint (~/lib/boot-hints), as
- * the switcher draws it: its name, its Now or Next tag and the chevron
- * (at every width), each where the switcher has them, so it's the picker's own size; or a
- * skeleton on a first visit. Nothing to press yet, so not a button.
+ * what the head script read (~/lib/boot-hints), with its tag and chevron where
+ * the switcher has them, so it's the picker's own size; or a skeleton on a
+ * first visit. Nothing to press yet, so not a button.
  */
 export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
   // The catalog didn't load (the canvas says so, with Try again): the slot
@@ -160,12 +160,11 @@ export function TermPlaceholder({ failed = false }: { failed?: boolean }) {
 }
 
 /**
- * The schedule tabs before this browser's schedules are read: one tab's
- * box, 28px tall and as wide as the tabs last were (the frame snapshot's
- * `--boot-w-plans`), or on a first visit as wide as its one new "Schedule
- * A" tab, so what replaces it is its own size (review round 9: a 64×16
- * bar, then a 117×28 tab). The scheduler's bar's (./plan-tabs) and the
- * router's loading bar's.
+ * The schedule tabs before this browser's schedules are read: one tab's box, as
+ * wide as the tabs last were (the frame snapshot's `--boot-w-plans`), or on a
+ * first visit as wide as its one new "Schedule A" tab, so what replaces it is
+ * its own size. The scheduler's bar's (./plan-tabs) and the router's loading
+ * bar's.
  */
 export function PlanTabsPlaceholder() {
   return (

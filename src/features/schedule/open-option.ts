@@ -6,11 +6,10 @@ import { useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { useInView } from "./schedule-view";
 
 // The generated option open in the drawer (`/schedule/result/$resultId`), as
-// the week and the drawer's note show it: worked out from the address, where
-// they're drawn, in the same render as the tap that opened it. The option's
-// details are a drill-in whose chunk and first render can come seconds later
-// on a slow phone, and the week waited for them to publish it: the plain
-// schedule's scale, then the option's, a layout shift with no tap near it.
+// the week and the drawer's note show it: worked out from the address, in the
+// same render as the tap that opened it. The option's details are a drill-in
+// whose chunk can come seconds later on a slow phone, so waiting for them would
+// shift the week with no tap near it.
 
 /** The open option, as a plan to preview; its label once its rank is known. */
 export interface OpenOption {

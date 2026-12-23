@@ -1,11 +1,8 @@
 import type { ChatAuthor } from "../schema";
 import { campusDay } from "./talk-words";
 
-// Joins in a room's timeline, the way GroupMe shows them (the owner,
-// 2026-09-29: "a small status thing like groupme when someone joins the
-// room, grouped up so it doesn't clog things up"): everyone who joined
-// between two messages on one day is one quiet line, "Alex, Sam and 3
-// others joined", instead of a list of people.
+// Joins in a room's timeline: everyone who joined between two messages on one
+// day is one quiet line, "Alex, Sam and 3 others joined".
 
 export type Join = { readonly author: ChatAuthor; readonly at: string };
 

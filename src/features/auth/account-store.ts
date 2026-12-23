@@ -22,15 +22,13 @@ import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 export { type AccountClient, setAccountClient } from "./me-query";
 
 // Who's signed in, as the app sees it (docs/AUTH.md); every account control
-// reads it. The answer is one query over POST /api/me (./me-query), asked
-// once per page by AccountBoot and retried by the query; this store
-// mirrors it, so its readers never need a query observer (`/` loads none).
-// Nothing is stored in the browser about who you are: the session is an
-// HttpOnly cookie. Each answer leaves a boot hint for the next page: the
-// product flags (`FLAGS_KEY`), so a failed check doesn't hide products,
-// and whether this browser was last signed in (`SIGNED_IN_KEY`, a yes or
-// no), so a page can draw the right state while /api/me answers instead
-// of flashing the signed-out one (owner, 2026-09-30).
+// reads it. The answer is one query over POST /api/me (./me-query), asked once
+// per page by AccountBoot; this store mirrors it, so its readers never need a
+// query observer (`/` loads none). Nothing is stored in the browser about who
+// you are: the session is an HttpOnly cookie. Each answer leaves a boot hint
+// for the next page: the product flags (`FLAGS_KEY`), so a failed check doesn't
+// hide products, and whether this browser was last signed in (`SIGNED_IN_KEY`),
+// so a page draws the right state while /api/me answers.
 
 export type AccountStatus = "loading" | "signed-out" | "signed-in";
 
@@ -46,10 +44,8 @@ export interface AccountState {
   flags: Flags;
   /**
    * Whether `flags` are an answer's, or this browser's last: false while
-   * they're only the default, on a first visit before /api/me has answered
-   * (its first ask failed). Then what they'd decide stays as the head
-   * script drew it (review round 18: Sign in went and came back, moving
-   * the bar's end, when a busy server failed the first ask).
+   * they're only the default, on a first visit before /api/me has answered.
+   * Then what they'd decide stays as the head script drew it.
    */
   flagsKnown: boolean;
   user: MeUser | null;
@@ -75,10 +71,10 @@ export interface AccountState {
 }
 
 /**
- * Everything off: until /api/me answers, or when it can't. Except our
- * Reviews pages in mock mode (dev and e2e), whose server opens them: the
- * purple tab would otherwise start as a way out to PlanetTerp and turn into
- * a tab under the pointer.
+ * Everything off: until /api/me answers, or when it can't. Except our Reviews
+ * pages in mock mode (dev and e2e), whose server opens them: the tab would
+ * otherwise start as a way out to PlanetTerp and turn into a tab under the
+ * pointer.
  */
 export const FLAGS_OFF: Flags = {
   signIn: false,
@@ -94,8 +90,8 @@ export const FLAGS_OFF: Flags = {
 
 /**
  * The flags /api/me last gave this browser. A page shows them while it asks
- * again, and keeps them when it can't get an answer: turning every product
- * off on a flaky connection hid Plan's tab and the account button.
+ * again, and keeps them when it can't get an answer, so a flaky connection
+ * doesn't turn every product off.
  */
 // FLAGS_KEY and SIGNED_IN_KEY: ~/lib/boot-hints, whose head script reads
 // them before the first paint.

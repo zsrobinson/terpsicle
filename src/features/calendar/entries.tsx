@@ -157,10 +157,10 @@ export function codeFace(code: string, width: number | null): BlockFace | null {
 }
 
 /**
- * A course code as a block writes it: whole on one line (`codeFace`), else,
- * in a lane narrowed by the sections being compared beside it, its
- * department over its number ("CMSC" / "330"; docs/decisions.md, "Rhea's own
- * type scale"), never the number alone. No lines where neither fits.
+ * A course code as a block writes it: whole on one line (`codeFace`), else, in
+ * a lane narrowed by the sections being compared beside it, its department over
+ * its number ("CMSC" / "330"), never the number alone. No lines where neither
+ * fits.
  */
 export function codeLines(
   code: string,
@@ -229,10 +229,10 @@ function textScale(): number {
 
 /**
  * How many whole lines of `line` px a block `height` px tall holds, and its
- * padding top and bottom: 6px where two lines fit inside that; a shorter
- * block gives its padding to its words before it drops one. A block draws
- * 2px shorter than its time (`laneStyle`), never under 8px. Half a pixel
- * short still counts (layout rounding).
+ * padding top and bottom: 6px where two lines fit inside that; a shorter block
+ * gives its padding to its words before it drops one. A block draws 2px shorter
+ * than its time (`laneStyle`), never under 8px. Half a pixel short still counts
+ * (layout rounding).
  */
 export function blockFit(
   height: number,
@@ -264,11 +264,10 @@ export function wholeLines<T>(
 }
 
 /**
- * Where a class's kind goes, whole ("'Dis': no cut
- * words anywhere"): beside its code where both fit one line ("CMSC330
- * Discussion"); else on its own line under the code where the block has
- * that line and the word fits it; else not at all, and its tooltip, label
- * and details say it. Never a short form or a piece of the word.
+ * Where a class's kind goes, whole: beside its code where both fit one line
+ * ("CMSC330 Discussion"); else on its own line under the code where the block
+ * has that line and the word fits it; else not at all, and its tooltip, label
+ * and details say it. Never a short form.
  */
 export function kindPlace(
   kind: keyof typeof KIND_WORDS,
@@ -287,8 +286,8 @@ export function kindPlace(
 }
 
 /**
- * A class just taken off the plan (owner's pick 10C): a dashed outline in
- * its slot, with Undo inside, until the next change. Undo here is ⌘Z.
+ * A class just taken off the plan: a dashed outline in its slot, with Undo
+ * inside, until the next change. Undo here is ⌘Z.
  */
 export function RemovedSlot({
   entry,
@@ -565,15 +564,13 @@ export function BusyBlock({
 }
 
 /**
- * What a "+N" block says, top to bottom, in a block this wide and `rows`
- * lines tall at each size: its first class named and the rest counted,
- * "MATH240 +1", or the count on its own line under the name. Where the
- * count fits neither way, the name alone (the block's label and tooltip
- * count them); where the name doesn't fit one line, it takes two ("CMSC"
- * over "351 +1"), as `codeLines` does.
- * Its words never start with "+". `code` null: no class in it (blocks
- * only), no words. `colors` is how many dots go after the count, kept only
- * where they fit beside it.
+ * What a "+N" block says, top to bottom, in a block this wide and `rows` lines
+ * tall at each size: its first class named and the rest counted, "MATH240 +1",
+ * or the count on its own line under the name. Where the count fits neither
+ * way, the name alone; where the name doesn't fit one line, it takes two
+ * ("CMSC" over "351 +1"), as `codeLines` does. Its words never start with "+".
+ * `code` null: no class in it (blocks only), no words. `colors` is how many
+ * dots go after the count, kept only where they fit beside it.
  */
 export function moreLines(
   code: string | null,
@@ -648,15 +645,12 @@ export function rowsAboveBadge(height: number, line: number): number {
 }
 
 /**
- * Whether a walk's badge fits a block's bottom-right corner without
- * moving or covering a word (a badge on the
- * first line pushed "STAT" / "400" down from "CMSC" / "351" beside it
- * at 1024px), and how many of the block's lines, top first, it keeps. The
- * text keeps its top; a line in the badge's band stays where it fits
- * beside the badge (`beside` px), else it and those under it go whole.
- * The badge needs its block's first line above it, and every line of the
- * code (the first `needed`); else it isn't drawn and every line stays:
- * the walk is in Problems.
+ * Whether a walk's badge fits a block's bottom-right corner without moving or
+ * covering a word, and how many of the block's lines, top first, it keeps. A
+ * line in the badge's band stays where it fits beside the badge (`beside` px),
+ * else it and those under it go whole. The badge needs its block's first line
+ * above it, and every line of the code (the first `needed`); else it isn't
+ * drawn and every line stays: the walk is in Problems.
  */
 export function fitBadge(
   widths: readonly number[],
@@ -792,10 +786,9 @@ function moreColors(entry: MoreEntry): ClassEntry["color"][] {
 
 /**
  * Side-by-side classes too narrow to name, as one block that counts them
- * ("ENGL393 +1"; `foldLanes`): never a blank lozenge. On the neutral
- * surface, since a tint says one course: each class it holds is a dot in its
- * own color, after the count.
- * A click lists them, each opening its course (a block, its form).
+ * ("ENGL393 +1"; `foldLanes`). On the neutral surface, since a tint says one
+ * course: each class it holds is a dot in its own color, after the count. A
+ * click lists them, each opening its course (a block, its form).
  */
 export function MoreBlock({
   entry,
@@ -935,10 +928,10 @@ function ghostWords(entry: GhostEntry): string {
 }
 
 /**
- * Another section of the open course (SPEC §3.3): a dashed outline on
- * paper, with its section number and the one thing that matters about it:
- * Full, what it overlaps, or who teaches it. Under the pointer it takes the
- * course's fill. The overlap mark stays in ink while weighing a choice.
+ * Another section of the open course (SPEC §3.3): a dashed outline on paper,
+ * with its section number and the one thing that matters about it: Full, what
+ * it overlaps, or who teaches it. The overlap mark stays in ink while weighing
+ * a choice.
  */
 export function Ghost({
   entry,
@@ -1137,12 +1130,9 @@ export function Ghost({
     );
 
   // Pointing at a ghost previews it, and so does focusing it: the keyboard
-  // compares sections the way the pointer does. Only a pointer that moves
-  // onto it, as Search's rows do: when the page moves under a still one (a
-  // phone's drawer coming down to half after a tap opened a course), the
-  // browser says the pointer entered whatever is under it now, which
-  // previewed a section and scrolled its row half under the panel's
-  // sticky band.
+  // compares sections the way the pointer does. Only a pointer that moves onto
+  // it: when the page moves under a still one (a phone's drawer coming down to
+  // half), the browser says the pointer entered whatever is under it now.
   const show = () => {
     if (useUi.getState().previewSection !== entry.sectionKey)
       setPreview(entry.sectionKey);
@@ -1318,15 +1308,12 @@ function WalkWords({
 }
 
 /**
- * The tight and not-enough walks into a class whose pills don't fit their
- * gap: one badge in the class's bottom-right corner, part of its block, the
- * worst walk's icon in the tone Problems gives it (docs/RULES.md,
- * T9; the 2px gap marks read as gridlines), filled
- * so it reads at 1920 (round 15), never on the class's words. Its
- * name and tooltip say every walk into the class; a click opens the walk's
- * details (a list of them, for several), and a tap (no hover on a touch
- * screen) shows the same words in a card, with the way to each one's
- * details.
+ * The tight and not-enough walks into a class whose pills don't fit their gap:
+ * one badge in the class's bottom-right corner, the worst walk's icon in the
+ * tone Problems gives it (docs/RULES.md), never on the class's words. Its name
+ * and tooltip say every walk into the class; a click opens the walk's details
+ * (a list of them, for several), and a tap shows the same words in a card, with
+ * the way to each one's details.
  */
 export function TravelBadge({
   walks,

@@ -1,8 +1,6 @@
-// Corners by role, a 4px ladder (docs/RULES.md §3): 4 for marks, 6 for
-// blocks and tags, 8 for controls and rows, 12 for containers, 16 for
-// dialogs and sheets. Features and routes take their corners from here or
-// from a kit component, never a `rounded-*` of their own
-// (src/components/design-tokens.test.ts).
+// Corners by role, a 4px ladder (docs/RULES.md §3). Features and routes take
+// their corners from here or from a kit component, never a `rounded-*` of their
+// own (src/components/design-tokens.test.ts).
 //
 // Each value is one class, so a caller can't half-apply it. Tailwind reads
 // these strings from this file, so a variant of one (`md:rounded-xl`) is its

@@ -7,10 +7,9 @@ import { TONE_TEXT } from "~/lib/emphasis";
 import { severityTone } from "./problem-words";
 
 // A placed course's problems, on one line of its row in Courses, and its
-// overlaps on its row in Register. Wrapped, the line took one to three lines
-// a row and broke inside a phrase ("Tight / connection from CMSC330"). So
-// each phrase is whole or not shown: the ones that don't fit give way to
-// "+2 more", and stay where a screen reader still reads them.
+// overlaps on its row in Register. Each phrase is whole or not shown: the ones
+// that don't fit give way to "+2 more", and stay where a screen reader still
+// reads them.
 
 export interface Phrase {
   words: Message;

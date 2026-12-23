@@ -11,14 +11,11 @@ import {
 } from "react";
 import { DUR_MS, durationToken, easeToken, reducedMotion } from "./motion";
 
-// Making room (docs/PRODUCT-MODEL.md §5, rows 2 and 10): a block that opens
-// and shuts by its rows, `grid-template-rows` 0fr to 1fr, so the things
-// around it glide rather than jump, and it fades as it goes. Rows making
-// room (a course added, a task, a watch, a message, a reaction row) take
-// `--dur-base`; an accordion's body takes `--dur-slow`, beside its chevron
-// turning. Shut, it's inert, and once it has shut its content goes, so a
-// closed body is never in the page (nothing in it is found, focused or read
-// out). Reduce Motion shows and hides it at once (styles.css).
+// Making room (docs/PRODUCT-MODEL.md §5): a block that opens and shuts by its
+// rows, `grid-template-rows` 0fr to 1fr, so the things around it glide rather
+// than jump. Added rows take `--dur-base`; an accordion's body takes
+// `--dur-slow`, beside its chevron turning. Shut, it's inert, and once it has
+// shut its content goes, so nothing in it is found, focused or read out.
 
 const SPEED = {
   base: "duration-(--dur-base)",
@@ -72,10 +69,9 @@ export function Collapse({
 }
 
 /**
- * An accordion whose shut state still shows some of it (a paragraph clamped
- * to four lines), so its rows can't fold to nothing: the block goes from the
- * one height to the other on the accordion's own timing. Call what it
- * returns just before `open` changes.
+ * An accordion whose shut state still shows some of it (a paragraph clamped to
+ * four lines), so its rows can't fold to nothing: the block animates between
+ * the two heights. Call what it returns just before `open` changes.
  */
 export function useGrow(
   ref: RefObject<HTMLElement | null>,
@@ -115,8 +111,7 @@ export function useGrow(
 /**
  * False on a list's first draw with its data, true after: a row given it
  * (`ListRow`'s `arrive`, `Collapse`'s `appear`) plays only when it's added
- * later, never when the page loads. `ready` is false while the list's data
- * is still loading, so the rows that loading brings stay still too.
+ * later. `ready` is false while the list's data is still loading.
  */
 export function useSettled(ready = true): boolean {
   const [settled, setSettled] = useState(false);

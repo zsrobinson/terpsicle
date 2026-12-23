@@ -46,11 +46,10 @@ export function TermSwitcher() {
   const plans = useWorkspace((s) => s.plans);
   const mainPlans = useWorkspace((s) => s.mainPlans);
   const failed = useCatalog((s) => s.termsState === "error");
-  // This browser's saved term is read with its prefs, which can come after
-  // the term list: until then the active term is the default one, which
-  // the picker must not draw, nor the snapshot keep (review round 9: on
-  // another term, "Spring 2027" for a moment, then "Fall 2026" 20px
-  // narrower). The snapshot's term holds the slot meanwhile.
+  // This browser's saved term is read with its prefs, which can come after the
+  // term list: until then the active term is the default one, which the picker
+  // must not draw, nor the snapshot keep. The snapshot's term holds the slot
+  // meanwhile.
   const restored = useUi((s) => s.restored);
 
   // The frame snapshot's term for the next first paint (~/lib/boot-hints),
@@ -72,9 +71,8 @@ export function TermSwitcher() {
 
   if (!terms || !term || !restored) return <TermPlaceholder failed={failed} />;
   // A shared plan's term, read-only: the picker's own shape without its
-  // chevron, so it lands at its slot's width (./term-slot, sized for a
-  // shared link's read-only term) and nothing beside it moves (review
-  // round 11: its full name and its own padding grew the slot 10px).
+  // chevron, so it lands at its slot's width (./term-slot) and nothing beside
+  // it moves.
   if (sharing)
     return (
       <span className={cn(TERM_TRIGGER, "pointer-events-none")}>
@@ -111,17 +109,14 @@ export function TermSwitcher() {
 }
 
 /**
- * Keeps the picker's width in the frame snapshot, for each of its shapes
- * (the short name or the long, its tag or not), so the next first paint
- * holds its slot at that width (./term-slot): no hole beside it, and
- * nothing moves as it arrives. Not while its slot cuts it short.
+ * Keeps the picker's width in the frame snapshot, for each of its shapes (the
+ * short name or the long, its tag or not), so the next first paint holds its
+ * slot at that width (./term-slot). Not while its slot cuts it short.
  */
 /**
  * The picker's width as it draws itself: its name, tag and chevron and its
- * padding. Not its box's: on a first visit the box fills the slot's fixed
- * width (./term-slot), wider than its words once the tag gives way, and
- * the snapshot kept that, so the next visit held the slot 25px too wide,
- * then let it go (review round 9, 3 schedules at 1100px).
+ * padding. Not its box's: on a first visit the box fills the slot's fixed width
+ * (./term-slot), wider than its words once the tag gives way.
  */
 function drawnWidth(button: HTMLElement): number {
   const shown = [...button.children]
@@ -222,12 +217,10 @@ export function TermItems({
 }
 
 /**
- * The term menu's last item: the way out to the same term at the farthest
- * zoom, the four-year plan (docs/PRODUCT-MODEL.md §1, "Zooming must be
- * visible and two-way"). A semester card there has "View schedule" back.
- * The term menu's and the phone's plans sheet's; as with the Courses tab's
- * four-year line, only for someone with a four-year plan in this browser,
- * or once Plan is listed.
+ * The term menu's last item: the way out to the same term in the four-year plan
+ * (docs/PRODUCT-MODEL.md §1). The term menu's and the phone's plans sheet's;
+ * only for someone with a four-year plan in this browser, or once Plan is
+ * listed.
  */
 export function ViewFourYearItem({ termId }: { termId: string }) {
   const listed = useAccount((s) => s.flags.plan);
@@ -325,10 +318,9 @@ function TermFace({
   return (
     <>
       {readOnly ? (
-        // Read-only, nothing names it (the picker's button has its name as
-        // its label): the full name, said once, its drawn words unseen to
-        // a screen reader (review round 12: "Summer 2026" was in the page
-        // only from 1536px, the short name being aria-hidden).
+        // Read-only, nothing names it (the picker's button has its name as its
+        // label): the full name, said once, its drawn words unseen to a screen
+        // reader.
         <>
           <span className="sr-only">{term.name}</span>
           <span

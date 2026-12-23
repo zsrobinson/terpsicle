@@ -46,12 +46,12 @@ export function chatMessageId(now: number, random: Uint8Array): ChatMessageId {
 }
 
 /**
- * What a decision from `moderate()` (or a later one, through the handler)
- * makes a message. Nobody reviews chat by hand (the owner, 2026-12-05), so:
+ * What a decision from `moderate()` (or a later one, through the handler) makes
+ * a message. Nobody reviews chat by hand, so:
  * - `publish`: visible to the room;
- * - `hold` or `remove` from the rules or the models: filtered. It isn't
- *   posted, and only its author sees it, with one plain line; they can edit
- *   or delete it;
+ * - `hold` or `remove` from the rules or the models: filtered. It isn't posted,
+ *   and only its author sees it, with one plain line; they can edit or delete
+ *   it;
  * - `remove` from the owner's own tools (`admin`): removed;
  * - `hold` from the owner's Undo: filtered again, as it was before.
  *

@@ -8,11 +8,11 @@ import { useWorkspace } from "~/state/workspace-store";
 // the calendar's.
 
 /**
- * What a phone's calendar opens on, Day or Week. Planning is about the week:
- * a term that isn't under way opens on it, so a section added on a Tuesday
- * shows where it landed. While a term's classes are on, the question is
- * what's next today, and it opens on the day. Whichever someone picks wins,
- * in every term, and is kept on this device (`UiPrefs.calendarView`).
+ * What a phone's calendar opens on, Day or Week. Planning is about the week, so
+ * a term that isn't under way opens on it. While a term's classes are on, the
+ * question is what's next today, and it opens on the day. Whichever someone
+ * picks wins, in every term, and is kept on this device
+ * (`UiPrefs.calendarView`).
  */
 export function phoneViewFor(
   picked: PhoneView | null,

@@ -12,15 +12,12 @@ import {
   type TermId,
 } from "../schema";
 
-// Every room's name and path, in one place (the owner, 2026-09-29: "make
-// sure that we clean up all the paths that name the rooms"). A room is
-// "Everyone", "Nelson's Sections" or "Section 0101", under its course's
-// code; its link is `/chat/<COURSE>/<room>`: `/chat/CMSC351/everyone`,
-// `/chat/CMSC351/0101`, `/chat/CMSC351/pedram-sadeghian`. Links name no
-// term: Chat is only ever on Chat's term (`chatTerm`), so a path and that
-// term make the room id. Everything that names a room or links to one
-// (the list, the room, Schedule, Home, Todo, notifications, pushes, the
-// digest, the inbox, admin) goes through here.
+// Every room's name and path, in one place. A room is "Everyone", "Nelson's
+// Sections" or "Section 0101", under its course's code; its link is
+// `/chat/<COURSE>/<room>`: `/chat/CMSC351/everyone`, `/chat/CMSC351/0101`,
+// `/chat/CMSC351/pedram-sadeghian`. Links name no term: Chat is only ever on
+// Chat's term (`chatTerm`), so a path and that term make the room id.
+// Everything that names a room or links to one goes through here.
 
 /** The course room's name, and its path segment. */
 export const EVERYONE_NAME = "Everyone";
@@ -157,8 +154,8 @@ export function roomPath(
 /**
  * A Chat link read back: `/chat/CMSC351/0101?message=…`, or an older
  * `/chat?term=…&course=…&room=…&thread=…` (which redirects to the new
- * one). A thread's link, from before replies replaced threads
- * (2026-12-07), shows its first message. Null for anything that isn't Chat.
+ * one). An old thread's link shows its first message. Null for anything that
+ * isn't Chat.
  */
 export function parseChatPath(
   pathname: string,

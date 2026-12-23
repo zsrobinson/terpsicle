@@ -10,21 +10,20 @@ import {
   type WildcardPattern,
 } from "../schema";
 
-// Wildcards (owner request, 2026-09-26): "you know you need to take some
-// number of upper levels but not which one". CMSC4XX is any CMSC 400-level,
-// ARTTXXX any ARTT course, and a gen-ed code any course that counts for it.
-// Generate treats one as "pick one course from this set"; the four-year
-// planner will reuse the same matching.
+// Wildcards: a requirement you know the shape of, not the course. CMSC4XX is
+// any CMSC 400-level, ARTTXXX any ARTT course, and a gen-ed code any course
+// that counts for it. Generate treats one as "pick one course from this set";
+// Plan matches the same way.
 //
 // Two rules the catalog forces a choice on:
 // - Suffix letters match. CMSC4XX includes CMSC498A and AAAS4XX includes
-//   AAAS400H: special topics and honors versions are 400-level courses, and
-//   an upper-level requirement counts them.
+//   AAAS400H: special topics and honors versions are 400-level courses, and an
+//   upper-level requirement counts them.
 // - A conditional gen-ed doesn't count by default. GEOL100 is "DSNL if taken
-//   with GEOL110, or DSNS": it's a DSNS course, but not a DSNL one unless
-//   the student also takes GEOL110, which a placeholder can't promise.
-//   `conditional: true` counts it (the planner may want to, with the note).
-//   A choice between codes ("DSHS or DSHU") counts for each of them.
+//   with GEOL110, or DSNS": it's a DSNS course, but not a DSNL one unless the
+//   student also takes GEOL110, which a placeholder can't promise.
+//   `conditional: true` counts it. A choice between codes ("DSHS or DSHU")
+//   counts for each of them.
 
 const DIGITS_THEN_XS = /^\d*X+$/;
 
@@ -79,7 +78,7 @@ export function parseWildcard(
         kind: "invalid",
         message: `Use three places for the number, as in ${example}.`,
       };
-    // A short one is a prefix ("cmsc4x", owner 2026-09-28): the rest is X.
+    // A short one is a prefix ("cmsc4x"): the rest is X.
     return {
       kind: "wildcard",
       wildcard: { kind: "pattern", pattern: example },

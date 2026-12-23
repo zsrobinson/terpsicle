@@ -85,10 +85,10 @@ export const PlanSchema = z.object({
    * dropped on the next change.
    */
   /**
-   * This plan's own hue for a course, where it isn't the course's global
-   * color: a course added beside its global color's wearer here, or one
-   * a shared link showed in another hue (review round 12). Painting reads
-   * it first. Absent when every course wears its global color.
+   * This plan's own hue for a course, where it isn't the course's global color:
+   * a course added beside its global color's wearer here, or one a shared link
+   * showed in another hue. Painting reads it first. Absent when every course
+   * wears its global color.
    */
   colors: z.record(CourseCodeSchema, CourseColorSchema).optional(),
   registered: z
@@ -168,8 +168,8 @@ export const CollapsedGroupKeySchema = z
   .regex(/^[A-Z]{4}\d{3}[A-Z]?\|/);
 
 /**
- * The desktop sidebar's width, in px (docs/UX-REVIEW.md §1.2, decision 3):
- * dragged between `min` and `max`, and back to `default` on double-click.
+ * The desktop sidebar's width, in px: dragged between `min` and `max`, and back
+ * to `default` on double-click.
  */
 export const SIDEBAR_WIDTH = { min: 320, max: 480, default: 360 } as const;
 

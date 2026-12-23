@@ -1,26 +1,24 @@
 import { PLAN_VIEW_PATHS } from "./plan-location";
 import { TAB_PATHS } from "./schedule-location";
 
-// Which view transition a navigation gets (docs/decisions.md, "Motion
-// through view transitions"; the iPhone plan §5). The router asks on every
-// navigation (src/lib/view-transition.ts) and the CSS draws each type
+// Which view transition a navigation gets (docs/decisions.md, "Motion through
+// view transitions"). The router asks on every navigation
+// (src/lib/view-transition.ts) and the CSS draws each type
 // (src/styles/transitions.css):
 //
-//   push  on a phone, going deeper: a list row to its details, a room
-//         from the list
-//   pop   on a phone, coming back out: Back, or a link up to the place a
-//         drill-in is over
-//   enter at any width, from the marketing page into a product: the page's
-//         sample of the app grows into the app
+// - `push`: on a phone, going deeper: a list row to its details, a room from
+//   the list.
+// - `pop`: on a phone, coming back out: Back, or a link up to the place a
+//   drill-in is over.
+// - `enter`: at any width, from the marketing page into a product: the page's
+//   sample of the app grows into the app.
 //
-// and null means no transition at all, so the new page is simply there:
-// every other navigation on a desktop, another product or another tab of one,
-// anything under Reduce Motion, the first render, search params that stay
-// on one screen (typing, chips, a drill-in's sub-tab), a replace (the app
-// correcting its place, like `/schedule` restoring the saved view), and a
-// Back the browser already animated (Safari's edge swipe). The owner
-// prefers instant navigation to a cross-fade (docs/decisions.md,
-// "Navigation is instant; only a phone's push and pop move").
+// Null means no transition, so the new page is simply there: every other
+// navigation on a desktop, another product or another tab of one, anything
+// under Reduce Motion, the first render, search params that stay on one screen
+// (typing, chips, a drill-in's sub-tab), a replace (the app correcting its
+// place, like `/schedule` restoring the saved view), and a Back the browser
+// already animated (Safari's edge swipe).
 
 export type ViewTransitionType = "push" | "pop" | "enter";
 

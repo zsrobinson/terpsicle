@@ -1,12 +1,11 @@
 // POST /api/reports/create (V2 §9.3), shared by Reviews and Chat: one report
 // per person per item.
 // - Reviews: every report puts the item in the owner's queue; 3 different
-//   people, or 1 report of a threat, personal info or a named student, take
-//   it down until a person decides.
-// - Chat needs no person (the owner, 2026-12-05): a report hides the message
-//   for its reporter at once, and 3 different people hide it from the room.
-//   Nothing is queued, and `reports/withdraw` (the report's Undo) takes one
-//   back.
+//   people, or 1 report of a threat, personal info or a named student, take it
+//   down until a person decides.
+// - Chat needs no person: a report hides the message for its reporter at once,
+//   and 3 different people hide it from the room. Nothing is queued, and
+//   `reports/withdraw` (the report's Undo) takes one back.
 import { reportReasons, reportsAreUrgent, shouldHide } from "~/core/moderation";
 import type {
   CourseCode,

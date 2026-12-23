@@ -43,10 +43,8 @@ export function CourseColorPicker({
       style={dotStyle(color)}
     />
   );
-  // A shared view's dot sits in the button's own box, so a shared row lays
-  // out as your own does: its dot on the code's line and its words at the
-  // same x (review round 13: a `p-1` box put the dot on the title's line
-  // and the words 4px further left).
+  // A shared view's dot sits in the button's own box, so a shared row lays out
+  // as your own does.
   if (readOnly) return <span className={cn(DOT_BOX, className)}>{dot}</span>;
   return (
     <Popover open={open} onOpenChange={setOpen}>

@@ -92,8 +92,8 @@ function nearestInTime(
 /**
  * The one item Tab lands on: the last one focused while it's still there;
  * otherwise, while a course's sections show, that course's class nearest to
- * where focus was (a ghost switched to becomes one), or its first (its
- * options are an arrow away); otherwise the week's first item.
+ * where focus was (a ghost switched to becomes one), or its first; otherwise
+ * the week's first item.
  */
 export function tabStop(
   items: readonly NavItem[],

@@ -39,7 +39,7 @@ export interface RefreshOptions {
   opened: boolean;
   /**
    * Whether the person has "Due tomorrow" on, which keeps the 20-minute
-   * cadence and stops pausing. False until `v3/todo-notify` adds the setting.
+   * cadence and stops pausing.
    */
   dueTomorrowOn: boolean;
 }

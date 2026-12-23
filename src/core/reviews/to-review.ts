@@ -11,12 +11,10 @@ import {
 } from "../schema";
 import { reviewTermChoices } from "./terms";
 
-// "Review your instructors" on /reviews (owner, 2026-09-28: "encourage
-// reviews of professors based on the information we know about the user").
-// From the schedules you made: the instructors of the sections you placed in
-// terms that are over, and in the term under way once it's nearly done. A
-// term's schedule is its main plan (docs/V2.md §5.5), the one you're taking;
-// the others were drafts.
+// "Review your instructors" on /reviews. From the schedules you made: the
+// instructors of the sections you placed in terms that are over, and in the
+// term under way once it's nearly done. A term's schedule is its main plan
+// (docs/V2.md §5.5), the one you're taking; the others were drafts.
 
 /** A term is "nearly done" for this many days before its usual end. */
 export const LATE_IN_TERM_DAYS = 42;

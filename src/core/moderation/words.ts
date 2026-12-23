@@ -1,12 +1,12 @@
 // A small blocklist. Llama Guard catches hate in context; this list catches
 // the unambiguous words without a model call, and catches them when the
-// model is down. Two tiers:
+// model is down. Three tiers:
 // - SLURS are removed outright: there is no honest use in a review or a
 //   class chat.
 // - BLOCKED words are held for a person in reviews: they're slurs too, but
 //   have reclaimed or non-slur uses ("a chink in the armor") that a person
-//   should judge. Nobody reviews chat by hand (2026-12-05), so in chat the
-//   models judge them in context, except CHAT_STOPS, which chat never posts.
+//   should judge. Nobody reviews chat by hand, so in chat the models judge
+//   them in context, except CHAT_STOPS, which chat never posts.
 // - INSULTS only flag: "that quiz was so stupid" is fine, "she's so stupid"
 //   isn't, and only reading it in context tells them apart. In chat, a flag
 //   is what asks the policy model to read a message at all.

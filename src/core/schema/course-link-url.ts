@@ -19,7 +19,7 @@ export type CourseLinkView = z.infer<typeof CourseLinkViewSchema>;
 export const CourseLinkSearchSchema = z.object({
   /** Where in the course to land; absent means its top (Sections). */
   view: CourseLinkViewSchema.optional().catch(undefined),
-  /** The same, as the course's own page (#390) spelled it. */
+  /** The same, as the course's old page spelled it. */
   tab: CourseLinkViewSchema.optional().catch(undefined),
 });
 export type CourseLinkSearch = z.infer<typeof CourseLinkSearchSchema>;

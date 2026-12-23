@@ -7,14 +7,11 @@ export const POPUP_CARD =
   "rounded-xl bg-popover text-fg shadow-pop outline-none ring-1 ring-hairline";
 
 /**
- * A floating layer's way in and out (docs/PRODUCT-MODEL.md §5, row 6): it
- * grows from the point it came out of (Base UI's `--transform-origin`),
- * from 96% with a fade on `--dur-base`, and leaves quicker than it came, on
- * `--dur-quick`. Base UI sets the starting and ending styles, and
- * `data-instant` when a close shouldn't animate (a pick, Esc). Under Reduce
- * Motion it only fades, as iOS does (the `!` beats styles.css's blanket
- * `transition: none`). ActionMenu's desktop menu uses these too, so every
- * menu looks and moves the same.
+ * A floating layer's way in and out (docs/PRODUCT-MODEL.md §5): it grows from
+ * the point it came out of (Base UI's `--transform-origin`) and leaves quicker
+ * than it came. Base UI sets the starting and ending styles, and `data-instant`
+ * when a close shouldn't animate (a pick, Esc). Under Reduce Motion it only
+ * fades (the `!` beats styles.css's blanket `transition: none`).
  */
 const LAYER_MOTION =
   "transition-[opacity,scale] duration-(--dur-base) ease-out data-ending-style:duration-(--dur-quick) data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:transition-none motion-reduce:transition-opacity! motion-reduce:duration-(--dur-quick)! motion-reduce:data-starting-style:scale-100 motion-reduce:data-ending-style:scale-100 motion-reduce:data-instant:transition-none!";
@@ -25,12 +22,11 @@ export const POPUP_MOTION = `origin-(--transform-origin) data-starting-style:sca
 export const DIALOG_MOTION = `data-starting-style:scale-97 data-ending-style:scale-97 ${LAYER_MOTION}`;
 
 /**
- * A list popup's height and scroll, menus' and selects' alike: as tall as
- * its rows, up to all the room there is on its side of the trigger (Base
- * UI's `--available-height`), and past that it scrolls with a shade at the
- * cut edge (`scroll-cue`, styles.css). The `!` keeps a caller from capping
- * it at a fixed height that cuts rows off with room to spare (review round
- * 7: Search's Gen-eds menu at 320px of its 448).
+ * A list popup's height and scroll, menus' and selects' alike: as tall as its
+ * rows, up to all the room there is on its side of the trigger (Base UI's
+ * `--available-height`), and past that it scrolls with a shade at the cut edge
+ * (`scroll-cue`, styles.css). The `!` keeps a caller from capping it at a fixed
+ * height that cuts rows off with room to spare.
  */
 export const POPUP_SCROLL =
   "max-h-(--available-height)! overflow-y-auto overflow-x-hidden scroll-cue";
@@ -66,11 +62,11 @@ export const MENU_SEPARATOR = "-mx-1 my-1 h-px bg-hairline";
 export const POPUP_LAYER = "z-50 outline-none";
 
 /**
- * Every positioner's: fixed to the viewport, as Radix placed them, so a
- * popup stays by its trigger inside a scrolling panel and axe measures it as
- * the floating layer it is rather than as page content covering the rows
- * under it; and `data-floating`, which marks a floating layer for e2e's axe
- * scan (outside any landmark on purpose).
+ * Every positioner's: fixed to the viewport, so a popup stays by its trigger
+ * inside a scrolling panel and axe measures it as the floating layer it is
+ * rather than as page content covering the rows under it; and `data-floating`,
+ * which marks a floating layer for e2e's axe scan (outside any landmark on
+ * purpose).
  */
 export const POSITIONER = {
   positionMethod: "fixed",
@@ -83,13 +79,11 @@ type Padding =
   | Partial<Record<"top" | "right" | "bottom" | "left", number>>;
 
 /**
- * `padding` with its top moved under the family bar: popovers and menus
- * never cover the top bar (the owner, review round 15: the reviews
- * popover started at y 27, over the bar's "/ Plan A"). The bar's bottom
- * edge is where their room starts, read as one opens. A popup that opens
- * from the bar opens under it anyway; on a page without the bar, the top
- * is the window's. It measures the page, so only a positioner calls it, in
- * a component that's there while its popup is (`MenuPositioner`).
+ * `padding` with its top moved under the family bar: popovers and menus never
+ * cover the top bar. The bar's bottom edge is read as one opens; on a page
+ * without the bar, the top is the window's. It measures the page, so only a
+ * positioner calls it, in a component that's there while its popup is
+ * (`MenuPositioner`).
  */
 export function underBar(padding: Padding = 8): Padding {
   const sides =

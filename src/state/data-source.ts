@@ -204,10 +204,9 @@ function mockDataOverHttp(): boolean {
 
 /**
  * Mock mode reads the fixtures' mock bucket, imported only here and only in
- * mock (and test) builds. Production builds drop the import, so no chunk of
- * theirs can reach the fixtures: this module is shared with pages that load
- * without the scheduler (Reviews), and a reachable fixtures chunk would
- * split the scheduler's own modules out of its chunk.
+ * mock (and test) builds. Production builds drop the import: this module is
+ * shared with pages that load without the scheduler (Reviews), and a reachable
+ * fixtures chunk would split the scheduler's own modules out of its chunk.
  */
 export async function createDataSource(
   config: DataSourceConfig,

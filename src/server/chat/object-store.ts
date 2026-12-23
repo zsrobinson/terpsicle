@@ -32,9 +32,8 @@ CREATE TABLE IF NOT EXISTS hides (
 CREATE INDEX IF NOT EXISTS hides_by_user ON hides (user_id);
 `;
 
-// `messages_by_thread` is named for the threads that replies replaced
-// (2026-12-07): objects already have it, and it still finds a message's
-// replies.
+// `messages_by_thread` is named for the threads Chat once had: objects already
+// have it, and it finds a message's replies.
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS rooms (
@@ -138,8 +137,7 @@ export class ObjectStore {
       this.sql.exec("ALTER TABLE messages ADD COLUMN deleted_at TEXT");
     // Objects made before reports hid messages per reader.
     this.sql.exec(HIDES);
-    // Reactions stored as the five words from before any emoji (23C) take
-    // their emoji. Where someone had both, the emoji row stays.
+    // Reactions stored as one of the old five words take their emoji. Where someone had both, the emoji row stays.
     for (const [word, emoji] of Object.entries(LEGACY_REACTIONS))
       this.sql.exec(
         "UPDATE OR IGNORE reactions SET reaction = ? WHERE reaction = ?",

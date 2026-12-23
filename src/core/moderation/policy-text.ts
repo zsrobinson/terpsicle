@@ -55,13 +55,10 @@ export const MODERATION_POLICY: Readonly<
     process:
       "Most reviews publish right away after an automatic check. A few wait for a person to read them first; that usually takes a day or two. Reviews are anonymous to readers.",
   },
-  // Chat is lighter than reviews (the owner, 2026-09-27): only real abuse
-  // is stopped, and nothing here says a bot reads every message. Nobody
-  // reviews chat by hand (2026-12-05), so reports act on their own. Neutral,
-  // not a lecture (2026-09-28): your name is on what you post, and that
-  // says what needs saying about answers. Reworked shorter and plainer
-  // (2026-09-29: "let's rework the language again on the 'what's allowed'
-  // thing").
+  // Chat is lighter than reviews: only real abuse is stopped, and nothing here
+  // says a bot reads every message. Nobody reviews chat by hand, so reports act
+  // on their own. Neutral, not a lecture: your name is on what you post, and
+  // that says what needs saying about answers.
   chat: {
     title: "What's allowed",
     intro:

@@ -4,10 +4,10 @@ import { RADIUS } from "~/ui/radius";
 
 // What a Generate chip's card shows under its words (SPEC §3.9): a small
 // histogram of the plans on screen, or what a filter took out. Drawn as the
-// course page's grade bars are (course-details/grades.tsx): Ink's ink at a
-// few strengths, no hue, words before the chart (DESIGN §5). The card is a
-// tooltip, so nothing in it is interactive; a bar's count shows while the
-// pointer is over it, and the screen reader gets the same numbers in words.
+// course page's grade bars are (course-details/grades.tsx): ink at a few
+// strengths, no hue. The card is a tooltip, so nothing in it is interactive; a
+// bar's count shows while the pointer is over it, and the screen reader gets
+// the same numbers in words.
 
 const PLOT_HEIGHT = 56;
 /** Room over the tallest bar for its count. */

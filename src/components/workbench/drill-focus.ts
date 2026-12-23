@@ -2,10 +2,9 @@ import { useRouter } from "@tanstack/react-router";
 import { type RefObject, useEffect, useRef } from "react";
 
 // Keyboard focus follows a workbench's drill-ins (docs/RULES.md §8): opening
-// one moves focus into it, and going back (Esc, Back, the browser's) returns
-// focus to whatever opened it: a search result, a section, a block on the
-// canvas. Opening with nothing focused (a restored or deep-linked drill-in)
-// leaves focus alone.
+// one moves focus into it, and going back returns focus to whatever opened it.
+// Opening with nothing focused (a restored or deep-linked drill-in) leaves
+// focus alone.
 
 /**
  * Marks what opens a drill-in, for a sidebar that unmounts the view under
