@@ -56,7 +56,6 @@ export const DISALLOWED_PATHS: readonly string[] = [
   "/home",
   "/chat",
   "/data/",
-  "/ingest/",
 ];
 
 function escapeXml(text: string): string {
