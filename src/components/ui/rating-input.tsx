@@ -5,7 +5,7 @@ import { StarPart, starsWords } from "./stars";
 
 // A rating in half stars, 1 to 5. One control, a slider over five stars:
 // pointing at a star's left half previews a half, its right half the whole
-// star, and a tap or click sets it; the arrow keys move by a half, Page Up/Down
+// star, and a tap, click or drag sets it; the arrow keys move by a half, Page Up/Down
 // by a whole star, Home and End to 1 and 5. Nine separate half-star buttons
 // would each be too narrow to tap.
 
@@ -31,6 +31,8 @@ export function RatingInput({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const stars = useRef<HTMLDivElement>(null);
+  // Whether the press now under way began on the stars.
+  const pressed = useRef(false);
   const shown = hover ?? value ?? 0;
 
   const at = (event: PointerEvent<HTMLDivElement>) => {
@@ -68,9 +70,21 @@ export function RatingInput({
           aria-valuenow={value ?? undefined}
           aria-valuetext={value === null ? "Not rated yet" : starsWords(value)}
           onKeyDown={onKeyDown}
-          onPointerMove={(e) => setHover(at(e))}
-          onPointerLeave={() => setHover(null)}
+          onPointerMove={(e) => {
+            const over = at(e);
+            setHover(over);
+            // Pressed, it's a drag: the stars under the finger are the
+            // rating, so lifting it keeps what they show.
+            if (e.buttons === 0) pressed.current = false;
+            if (pressed.current && over !== null && over !== value)
+              onChange(over);
+          }}
+          onPointerLeave={() => {
+            pressed.current = false;
+            setHover(null);
+          }}
           onPointerDown={(e) => {
+            pressed.current = true;
             const picked = at(e);
             if (picked !== null) onChange(picked);
           }}

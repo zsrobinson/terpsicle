@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -31,6 +31,23 @@ describe("RatingInput", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "5");
     await user.keyboard("{Home}{ArrowDown}");
     expect(slider).toHaveAttribute("aria-valuenow", "1");
+  });
+
+  it("keeps the rating a press is dragged to", () => {
+    render(<Rated />);
+    const slider = screen.getByRole("slider", { name: "Rating" });
+    const stars = slider.firstElementChild;
+    if (!stars) throw new Error("no stars");
+    stars.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
+    fireEvent.pointerDown(slider, { clientX: 15, buttons: 1 });
+    expect(slider).toHaveAttribute("aria-valuenow", "1");
+    fireEvent.pointerMove(slider, { clientX: 75, buttons: 1 });
+    fireEvent.pointerUp(slider, { clientX: 75 });
+    fireEvent.pointerLeave(slider);
+    expect(slider).toHaveAttribute("aria-valuenow", "4");
+    // Pointing, with nothing pressed, only previews.
+    fireEvent.pointerMove(slider, { clientX: 35, buttons: 0 });
+    expect(slider).toHaveAttribute("aria-valuenow", "4");
   });
 
   it("takes a star's left half as a half star", () => {
