@@ -26,6 +26,10 @@ describe("safeReturnPath", () => {
     ["/api/me"],
     ["/api"],
     ["javascript:alert(1)"],
+    // Dot segments that normalize to a protocol-relative URL.
+    ["/.//evil.example/"],
+    ["/a/..//evil.example/"],
+    ["/%2e//evil.example/"],
     [`/${"a".repeat(512)}`],
   ])("falls back for %j", (raw) => {
     expect(safeReturnPath(raw)).toBe(DEFAULT_RETURN);
