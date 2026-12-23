@@ -409,6 +409,46 @@ describe("Search tab", () => {
     });
   });
 
+  it("keeps the cursor on its course when new seats reorder the list", async () => {
+    const { user, box } = await renderSearch();
+    act(() => useSearchStore.getState().setSort(TEST_TERM_ID, "seats"));
+    await searchFor(user, box, "cmsc4");
+    await screen.findByRole("listbox");
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    const [first, second] = results();
+    const selected = () =>
+      screen
+        .getByRole("option", { selected: true })
+        .getAttribute("data-course-result");
+    expect(selected()).toBe(second);
+
+    // A poll: the first course's sections fill, so it goes to the end.
+    act(() =>
+      useCatalog.setState(({ byTerm }) => {
+        const term = byTerm[TEST_TERM_ID];
+        if (!term?.seats) throw new Error("No seats yet");
+        const seats = Object.fromEntries(
+          Object.entries(term.seats.seats).map(([key, tuple]) => [
+            key,
+            key.startsWith(`${first}-`)
+              ? ([0, tuple[1], tuple[2], tuple[3]] as typeof tuple)
+              : tuple,
+          ]),
+        );
+        return {
+          byTerm: {
+            ...byTerm,
+            [TEST_TERM_ID]: { ...term, seats: { ...term.seats, seats } },
+          },
+        };
+      }),
+    );
+    await waitFor(() => expect(results()[0]).toBe(second));
+    expect(selected()).toBe(second);
+    await user.keyboard("{Enter}");
+    expect(currentView().drill).toMatchObject({ courseCode: second });
+  });
+
   it("↓ reaches a greyed row too, with no ghosts, and ↵ opens it", async () => {
     const { user, box } = await renderSearch();
     await searchFor(user, box, "cmsc473");
