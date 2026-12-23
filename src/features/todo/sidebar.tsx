@@ -21,6 +21,7 @@ import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, SectionHeader } from "~/components/panel";
 import { EVERYONE_SLUG } from "~/core/chat/room-paths";
 import { courseColorTokens } from "~/core/color";
+import { scheduleCourseLocation } from "~/core/routing/course-link";
 import type { CourseColor, IsoDate, TermId } from "~/core/schema";
 import { formatShortDate } from "~/core/time";
 import {
@@ -77,8 +78,10 @@ const NOTIFICATION_SETTINGS_PATH = "/settings/notifications";
 export interface CourseRow extends CourseWeek {
   color: CourseColor | null | undefined;
   hidden: boolean;
-  /** Its chat room's term, when it has a code and Chat is on. */
-  chatTerm: TermId | null;
+  /** The term its work is in, when it has a code: where its links lead. */
+  term: TermId | null;
+  /** Its room is open to you: Chat is on. */
+  chat: boolean;
 }
 
 /** "3 of 5 done", or "All 5 done". */
@@ -303,11 +306,23 @@ function CourseMenu(props: CourseMenuProps) {
   );
 }
 
-/** What you can do with a course in Todo: its chat room, and hiding it. */
+/** What you can do with a course in Todo: see it in Schedule, its chat room, and hiding it. */
 function CourseMenuItems({ row, name, onHide }: CourseMenuProps) {
   return (
     <>
-      {row.chatTerm && row.code && !row.hidden ? (
+      {row.term && row.code && !row.hidden ? (
+        <ActionMenuLinkItem
+          render={
+            <Link
+              {...scheduleCourseLocation(row.code, row.term)}
+              onClick={() => crossLinkClicked("todo", "schedule")}
+            />
+          }
+        >
+          <IntegrationLabel product="schedule" />
+        </ActionMenuLinkItem>
+      ) : null}
+      {row.chat && row.term && row.code && !row.hidden ? (
         <ActionMenuLinkItem
           render={
             <Link
