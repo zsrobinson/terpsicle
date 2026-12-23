@@ -113,6 +113,8 @@ export interface GhostEntry extends Timed {
   overlapsWith: string | null;
   /** All the clashes for each section, including its other meetings. */
   conflicts: Readonly<Record<SectionCode, readonly string[]>>;
+  /** The plan has another section of the course: picking this one switches to it. False when picking it adds the course. */
+  switches: boolean;
   /** Drawn solid: it's being previewed. */
   previewed: boolean;
   /** Which of its sections is previewed, so the label can name it. */
@@ -341,6 +343,7 @@ function ghostEntries(input: CalendarInput): {
         overlaps: names.length > 0,
         overlapsWith: clashes[i]?.[0] ?? names[0] ?? null,
         conflicts,
+        switches: placedCode !== null,
         previewed: group === previewGroup,
         previewCode: group === previewGroup ? previewCode : null,
         when,
