@@ -27,6 +27,7 @@ import {
   ActionMenuItem,
   ActionMenuRadioGroup,
   ActionMenuRadioItem,
+  ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { BAR_PICKER, buttonVariants } from "~/ui/button";
 import { FIELD_CLASS } from "~/ui/input";
@@ -494,6 +495,7 @@ export function ScheduleActions({
         </ActionMenuItem>
       ) : null}
       {children}
+      <ActionMenuSeparator />
       <ActionMenuItem
         icon={<Trash2 aria-hidden="true" />}
         variant="destructive"

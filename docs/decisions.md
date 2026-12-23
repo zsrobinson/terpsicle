@@ -1167,7 +1167,7 @@ Revisit if: people want to search instructors who aren't on PlanetTerp, or secti
 
 ### Press twice for big deletes
 2026-12-07 · owner (14B) · app-wide
-"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`.
+"just do everything", taking 14B: deleting a whole thing (a schedule plan, a four-year plan, your account) takes two presses on the same spot. The first turns the item a soft red and asks "Delete Main plan?" in place; the second deletes, with Undo as before. It calms down after four seconds or when the menu closes. Still no dialog (DESIGN.md §5). Smaller things (a section, a to-do, a message) stay one press with Undo. In menus it is `ActionMenuItem`'s `confirm`. (added 2026-12-23, agent, from the owner's pointer to Apple's 1992 Human Interface Guidelines: warnings are for loss that can't be undone, and safe buttons are kept "apart from buttons that could cause data loss". So disconnecting an app, the one action with no Undo, takes two presses too, and every menu's Delete comes last of its actions with a divider over it.)
 Revisit if: people report deleting by accident anyway, or find the second press a chore.
 
 ### The tab bar's pill

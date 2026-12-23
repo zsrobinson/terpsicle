@@ -278,6 +278,7 @@ export function PlansMenu({ termId }: { termId: TermId }) {
               Make main schedule
             </ActionMenuItem>
           ) : null}
+          <ActionMenuSeparator />
           <ActionMenuItem
             variant="destructive"
             icon={<Trash2 aria-hidden="true" />}
