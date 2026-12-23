@@ -889,3 +889,39 @@ test("a 320px phone's bar names its schedule beside the problem count", {
     bar(page).locator("[data-plan-name]").filter({ visible: true }),
   ).toHaveText("Schedule A");
 });
+
+test("on a phone's shared schedule, Save a copy and close take their own taps", {
+  tag: "@phone",
+}, async ({ page }) => {
+  test.setTimeout(120_000);
+  const save = bar(page).getByRole("button", { name: "Save a copy" });
+  const close = bar(page).getByRole("button", {
+    name: "Close shared schedule",
+  });
+  await page.goto(SHARED);
+  await expect(save).toBeEnabled({ timeout: LOAD });
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [430, 390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    // The problem count drew over Close, so a tap on it opened Problems;
+    // at 320px Share did too.
+    for (const button of [close, save])
+      await expect
+        .poll(
+          () =>
+            button.evaluate((el) => {
+              const { left, right, top, height } = el.getBoundingClientRect();
+              return [left + 2, (left + right) / 2, right - 2].flatMap((x) => {
+                const hit = document.elementFromPoint(x, top + height / 2);
+                return el.contains(hit)
+                  ? []
+                  : [`${x}: ${hit?.outerHTML.slice(0, 120)}`];
+              });
+            }),
+          { message: `${width}px` },
+        )
+        .toEqual([]);
+  }
+  await close.click();
+  await expect(save).toHaveCount(0);
+});

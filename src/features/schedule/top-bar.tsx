@@ -35,12 +35,13 @@ import { TermSlot } from "./term-slot";
 // the phone's one control for both (./plans-menu), by CSS.
 
 /**
- * Gone on a tablet while a shared link is open: there's no room for "Save"
- * and Close beside them, which they drew over. The rail's Problems button
- * has the same count, and a shared schedule has nothing of yours to save.
+ * Gone below `lg` while a shared link is open: there's no room for "Save"
+ * and Close beside them, which they drew over (on a phone, a tap on Close
+ * opened Problems). The Problems tool has the same count, and a shared
+ * schedule has nothing of yours to save.
  * By the head script's mark, so the first paint is the last.
  */
-const SHARED_FOLD = "contents md:max-lg:[:root[data-boot-shared]_&]:hidden";
+const SHARED_FOLD = "contents max-lg:[:root[data-boot-shared]_&]:hidden";
 
 export function TopBar({
   term,
