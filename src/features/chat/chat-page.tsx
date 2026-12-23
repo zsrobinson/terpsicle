@@ -311,9 +311,15 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
 
   // On a desktop the room's pane is never blank (docs/PRODUCT-MODEL.md §3):
   // `/chat` opens the room you were last in, or the newest, in place of the
-  // list's own path, so Back skips it.
+  // list's own path, so Back skips it. On the way to a past term or back
+  // the list is still the one you're leaving: opening its room would undo
+  // the press that got you here.
   const toOpen =
-    !mobile && !view.course && !view.join && homeStatus === "ready"
+    !mobile &&
+    !view.course &&
+    !view.join &&
+    !switching &&
+    homeStatus === "ready"
       ? latestRoom(list, readLastRoom())
       : null;
   useEffect(() => {

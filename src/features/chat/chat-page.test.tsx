@@ -77,7 +77,7 @@ import {
   useChatHome,
 } from "./chat-home";
 import { ChatPage } from "./chat-page";
-import type { ChatView } from "./nav";
+import { type ChatTarget, type ChatView, targetLocation } from "./nav";
 import { chatUnreadQuery } from "./unread-query";
 import { forgetUnsent } from "./unsent";
 
@@ -1276,6 +1276,16 @@ describe("ChatPage, a past term's rooms", () => {
         ...files,
         [TERMS_KEY]: aTermsFile({ terms: [fall2027, aTerm()] }),
         [calendarKey(fixtureTermId)]: aPublishedCalendar(),
+        [manifestKey(fall2027.id)]: aManifest({
+          termId: fall2027.id,
+          departments: [
+            aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH }),
+          ],
+        }),
+        [deptChunkKey(fall2027.id, "CMSC", FIXTURE_HASH)]: aDeptChunk({
+          termId: fall2027.id,
+          courses: [cmsc351],
+        }),
       }),
     );
   });
@@ -1345,6 +1355,64 @@ describe("ChatPage, a past term's rooms", () => {
       room: section0101,
       term: fixtureTermId,
     });
+  });
+
+  // A desktop always has a room open beside the list, so with classes in
+  // both terms the page picks one itself, of the term being gone to.
+  it("goes to a past term and back when you have classes in both", async () => {
+    signedIn();
+    const client = fakeClient();
+    const plan = (id: string, termId: string) => ({
+      kind: "plan" as const,
+      id,
+      rev: 1,
+      updatedAt: FIXTURE_NOW,
+      body: aPlan({
+        id,
+        termId,
+        courses: [aPlanCourse({ courseCode: "CMSC351", sectionCode: "0101" })],
+      }),
+    });
+    client.sync.pull.mockResolvedValue({
+      status: "ok" as const,
+      cursor: 2,
+      more: false,
+      docs: [
+        plan("plan_fixture_a", fixtureTermId),
+        plan("plan_fixture_b", fall2027.id),
+      ],
+    });
+    quietSockets();
+    const { go, open, user } = await page();
+    const at: ChatView[] = [];
+    go.mockImplementation((next: ChatTarget) => {
+      at.push(targetLocation(next));
+      open(targetLocation(next));
+    });
+    const row = await screen.findByRole("button", {
+      name: "Spring 2027 · read-only until Jul 20",
+    });
+    // `/chat` has opened a room of Chat's own term, as it does.
+    await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
+    at.length = 0;
+    await user.click(row);
+    const list = screen.getByRole("navigation", { name: "Rooms" });
+    expect(
+      await within(list).findByRole("heading", { name: "Spring 2027" }),
+    ).toBeVisible();
+    await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
+    // Each step names the term: nothing went by way of Chat's own.
+    expect(at.every((view) => view.term === fixtureTermId)).toBe(true);
+
+    // "Your classes", which is `/chat`: back to Chat's own term, to stay.
+    at.length = 0;
+    open({});
+    expect(
+      await within(list).findByRole("heading", { name: "Your classes" }),
+    ).toBeVisible();
+    await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
+    expect(at.every((view) => view.term === undefined)).toBe(true);
+    expect(useChatHome.getState().reading).toBeNull();
   });
 
   it("shows a past term's room read-only, saying until when, with nothing to join", async () => {
