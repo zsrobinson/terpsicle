@@ -234,7 +234,7 @@ describe("a read that answers while a change is on its way", () => {
     expect(await setTodoDone(queries, task.uid, true)).toBe(true);
     loading.resolve(old);
     await next;
-    expect(list().done.has(task.uid)).toBe(true);
+    expect(week(NEXT)?.done).toEqual([task.uid]);
   });
 });
 
