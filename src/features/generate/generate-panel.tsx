@@ -234,6 +234,8 @@ export function GeneratePanel() {
       r.patch,
     );
     update(() => next);
+    // The address has the filters: a reload would bring this one back.
+    showGenerateView("results");
     track("generate_relaxation_applied", { constraint: r.constraint });
     void runGenerate(termId, next, client, { relaxed: true });
   };

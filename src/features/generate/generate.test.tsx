@@ -791,8 +791,12 @@ describe("Generate", () => {
     const relax = within(nothing).getByRole("button", {
       name: /^Allow classes before 9pm/,
     });
+    // The address names the filter, so a reload or a copied link keeps it.
+    expect(currentPath()).toMatch(/start=1260/);
     await user.click(relax);
     expect(draft()?.mustHaves.earliestStart).toBeNull();
+    // ...and stops naming it, or a reload would bring the filter back.
+    await waitFor(() => expect(currentPath()).not.toMatch(/start=/));
     expect(track).toHaveBeenCalledWith("generate_relaxation_applied", {
       constraint: "earliest-start",
     });
