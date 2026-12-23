@@ -1012,6 +1012,63 @@ test("a course from a term that isn't Chat's has no Join, and the server won't j
   expect(await response.json()).toEqual({ status: "other-term" });
 });
 
+/** Opens a long room: the real socket, with 100 messages in place of its own. */
+async function openLongRoom(page: Page) {
+  const course = "GEOL204";
+  const room = `${TERM}:${course}:0101`;
+  await signInNewUser(page, "/chat");
+  await syncPlan(page, "tstudent", [course]);
+  // The real socket, with a long room's pages in place of this one's.
+  const start = Date.now() - 86_400_000;
+  const message = (n: number): ChatMessage => ({
+    id: `long${String(n).padStart(4, "0")}`,
+    room,
+    author: { directoryId: "tlong", name: "Long Room" },
+    text: `Message ${n} ${"goes on for a while ".repeat(n % 7)}`.trim(),
+    createdAt: new Date(start + n * 600_000).toISOString(),
+    editedAt: null,
+    replyTo: null,
+    replyPreview: null,
+    reactions: {},
+    moderation: { state: "visible" },
+    deleted: false,
+  });
+  let arrive: (text: string) => void = () => {};
+  await page.routeWebSocket(/\/api\/chat\/socket/, (ws) => {
+    const server = ws.connectToServer();
+    arrive = (text) =>
+      ws.send(
+        JSON.stringify({
+          type: "message",
+          message: {
+            ...message(100),
+            text,
+            createdAt: new Date().toISOString(),
+          },
+        } satisfies ChatServerFrame),
+      );
+    ws.onMessage((data) => {
+      if (data === "ping") return server.send(data);
+      const frame = ChatClientFrameSchema.parse(JSON.parse(String(data)));
+      if (frame.type !== "history") return server.send(data);
+      const from = frame.before === null ? 50 : 0;
+      ws.send(
+        JSON.stringify({
+          type: "page",
+          req: frame.req,
+          room,
+          messages: Array.from({ length: 50 }, (_, i) => message(from + i)),
+          more: frame.before === null,
+        } satisfies ChatServerFrame),
+      );
+    });
+  });
+  await page.goto(roomUrl(course, "0101"));
+  const log = page.getByRole("log", { name: "Messages" });
+  await expect(log.getByText(/^Message 99/)).toBeVisible({ timeout: 15_000 });
+  return { log, arrive: (text: string) => arrive(text) };
+}
+
 // Where the button is whole, and where it's half off the top: browsers that
 // keep your place themselves do it in one and not the other.
 for (const [where, top] of [
@@ -1021,48 +1078,7 @@ for (const [where, top] of [
   test(`loading older messages leaves the one you're reading where it is, ${where}`, async ({
     page,
   }) => {
-    const course = "GEOL204";
-    const room = `${TERM}:${course}:0101`;
-    await signInNewUser(page, "/chat");
-    await syncPlan(page, "tstudent", [course]);
-    // The real socket, with a long room's pages in place of this one's.
-    const start = Date.now() - 86_400_000;
-    const message = (n: number): ChatMessage => ({
-      id: `long${String(n).padStart(4, "0")}`,
-      room,
-      author: { directoryId: "tlong", name: "Long Room" },
-      text: `Message ${n} ${"goes on for a while ".repeat(n % 7)}`.trim(),
-      createdAt: new Date(start + n * 600_000).toISOString(),
-      editedAt: null,
-      replyTo: null,
-      replyPreview: null,
-      reactions: {},
-      moderation: { state: "visible" },
-      deleted: false,
-    });
-    await page.routeWebSocket(/\/api\/chat\/socket/, (ws) => {
-      const server = ws.connectToServer();
-      ws.onMessage((data) => {
-        if (data === "ping") return server.send(data);
-        const frame = ChatClientFrameSchema.parse(JSON.parse(String(data)));
-        if (frame.type !== "history") return server.send(data);
-        const from = frame.before === null ? 50 : 0;
-        ws.send(
-          JSON.stringify({
-            type: "page",
-            req: frame.req,
-            room,
-            messages: Array.from({ length: 50 }, (_, i) => message(from + i)),
-            more: frame.before === null,
-          } satisfies ChatServerFrame),
-        );
-      });
-    });
-    await page.goto(roomUrl(course, "0101"));
-    const log = page.getByRole("log", { name: "Messages" });
-    await expect(log.getByText(/^Message 99/)).toBeVisible({
-      timeout: 15_000,
-    });
+    const { log } = await openLongRoom(page);
     const reading = log.locator('[data-message-id="long0052"]');
     const older = log.getByRole("button", { name: "Load older messages" });
     const at = async () => Math.round((await reading.boundingBox())?.y ?? -1);
@@ -1087,6 +1103,34 @@ for (const [where, top] of [
     expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
   });
 }
+
+test("a message coming in doesn't move the menu you have open", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's menu is a sheet, which the list can't move");
+  const { log, arrive } = await openLongRoom(page);
+  await messageAction(
+    log.locator('[data-message-id="long0099"]'),
+    "More",
+    isMobile,
+  );
+  const report = page.getByRole("menuitem", { name: "Report" });
+  await report.click();
+  const threat = page.getByRole("menuitem", { name: "A threat" });
+  await expect(threat).toBeVisible();
+  const before = await report.boundingBox();
+  arrive("one more while you choose");
+  const latest = log.getByText("one more while you choose");
+  await expect(latest).toBeAttached();
+  await expect(latest).not.toBeInViewport({ ratio: 1 });
+  expect(await report.boundingBox()).toEqual(before);
+  await expect(threat).toBeVisible();
+  // Closed, the list catches up.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(latest).toBeInViewport({ ratio: 1 });
+});
 
 test("the list resizes like the other workbenches' sidebars, and keeps its width", async ({
   page,

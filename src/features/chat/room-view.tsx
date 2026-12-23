@@ -821,6 +821,16 @@ function Connecting({
   return <MessagesSkeleton />;
 }
 
+/**
+ * Whether a message's menu (or its emoji) is open: the list holds still under
+ * it. It would move with its message as a new one came in, and leave another
+ * choice under the pointer. As styles.css's `menu-open` tells it.
+ */
+const menuOpenIn = (log: HTMLElement) =>
+  log.querySelector(
+    '[data-menu-open], [aria-haspopup][aria-expanded="true"]',
+  ) !== null;
+
 function Messages({
   room,
   people,
@@ -916,6 +926,7 @@ function Messages({
       lastAt.current !== null &&
       last.createdAt > lastAt.current;
     if (last) lastAt.current = last.createdAt;
+    if (atBottom.current && menuOpenIn(el)) return;
     if (atBottom.current || sentByYou) {
       el.scrollTop = el.scrollHeight;
       atBottom.current = true;
@@ -975,13 +986,24 @@ function Messages({
     const el = scroller.current;
     const inner = content.current;
     if (!el || !inner || typeof ResizeObserver === "undefined") return;
-    const stick = new ResizeObserver(() => {
+    const follow = () => {
+      if (menuOpenIn(el)) return;
       if (atBottom.current) el.scrollTop = el.scrollHeight;
       height.current = el.scrollHeight;
-    });
+    };
+    const stick = new ResizeObserver(follow);
     stick.observe(el);
     stick.observe(inner);
-    return () => stick.disconnect();
+    // A menu closed: what came in meanwhile comes into view.
+    const closed = new MutationObserver(follow);
+    closed.observe(inner, {
+      subtree: true,
+      attributeFilter: ["data-menu-open", "aria-expanded"],
+    });
+    return () => {
+      stick.disconnect();
+      closed.disconnect();
+    };
   }, []);
 
   // Seen: the room is on screen, you're at the bottom, and the tab is visible.
