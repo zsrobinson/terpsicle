@@ -19,6 +19,7 @@
 // it in the middle.
 
 import { BOOTED_EVENT } from "./booted";
+import { CHUNK_MISSING } from "./chunk-load-error";
 
 export const LOAD_RECOVERY_KEY = "terpsicle:reloaded-for-assets";
 /** Within this long of the last automatic reload, don't reload again. */
@@ -33,6 +34,7 @@ function recoverFromMissingAssets(
   windowMs: number,
   bootedEvent: string,
   bootWaitMs: number,
+  missingWords: string,
 ) {
   let booted = false;
   let handled = false;
@@ -164,14 +166,21 @@ function recoverFromMissingAssets(
     },
     true,
   );
-  // Vite's lazy-chunk loader: a chunk or its CSS failed. Taken here, so the
-  // import settles on nothing rather than throwing into the app, which
-  // retries it.
+  // Vite's lazy-chunk loader: a chunk or its CSS failed. A script's failure
+  // goes on to whoever asked for it, so a route's is asked for again on the
+  // next visit: settling on nothing instead, the router took it for loaded and
+  // the page stayed broken until a reload. It goes in our words, since the
+  // router reloads the page at once for the browser's, and a file the network
+  // dropped doesn't need that (nor would one offline). CSS is taken here: the
+  // module still loads without it.
   window.addEventListener("vite:preloadError", (event) => {
-    event.preventDefault();
     const payload = (event as Event & { payload?: { message?: unknown } })
       .payload;
     const url = assetIn(String(payload?.message ?? ""));
+    // Safari's words for a script name no file; a stylesheet's always do.
+    if (payload && !url?.endsWith(".css"))
+      payload.message = url ? `${missingWords} (${url})` : missingWords;
+    else event.preventDefault();
     if (url) probe(url, false);
     else watchBoot();
   });
@@ -179,6 +188,11 @@ function recoverFromMissingAssets(
   window.addEventListener("unhandledrejection", (event) => {
     const reason = event.reason as { message?: unknown } | undefined;
     const message = String(reason?.message ?? reason ?? "");
+    // Asked about already, above, by an import nobody waits on.
+    if (message.startsWith(missingWords)) {
+      event.preventDefault();
+      return;
+    }
     if (
       /dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
         message,
@@ -191,4 +205,4 @@ function recoverFromMissingAssets(
   });
 }
 
-export const loadRecoveryScript = `(${recoverFromMissingAssets.toString()})(${JSON.stringify(LOAD_RECOVERY_KEY)}, ${LOAD_RECOVERY_WINDOW_MS}, ${JSON.stringify(BOOTED_EVENT)}, ${BOOT_WAIT_MS});`;
+export const loadRecoveryScript = `(${recoverFromMissingAssets.toString()})(${JSON.stringify(LOAD_RECOVERY_KEY)}, ${LOAD_RECOVERY_WINDOW_MS}, ${JSON.stringify(BOOTED_EVENT)}, ${BOOT_WAIT_MS}, ${JSON.stringify(CHUNK_MISSING)});`;

@@ -8,6 +8,11 @@ import { listWords } from "~/core/words";
 import { addFromFourYear } from "~/features/plan-handoff/handoff";
 import { tabById } from "~/features/schedule/tabs";
 import {
+  UNREAD_ACCOUNT,
+  useSyncStatus,
+  useUnreadAccount,
+} from "~/features/sync/status";
+import {
   fourYearLinkDb,
   readFourYearColumn,
   useLiveQuery,
@@ -43,7 +48,15 @@ const GENERATE: EmptyAction = {
 const CODES_SHOWN = 3;
 
 export function FirstVisit({ plan }: { plan: Plan }) {
-  const { courses: fromFourYear, ready } = useFourYearCourses(plan);
+  const { courses: fromFourYear, ready: planRead } = useFourYearCourses(plan);
+  const unread = useUnreadAccount();
+  const syncNow = useSyncStatus((s) => s.syncNow);
+  const ready = planRead && unread !== "reading";
+  // Empty here isn't empty in the account: say so before "search for one".
+  const failed: EmptyAction | null =
+    unread === "failed" && syncNow
+      ? { label: "Try again", hint: "Load them again", onClick: syncNow }
+      : null;
   const add: EmptyAction | null =
     fromFourYear.length > 0
       ? {
@@ -70,12 +83,14 @@ export function FirstVisit({ plan }: { plan: Plan }) {
         mark={<Mark id="schedule" size={40} />}
         title={`${plan.name} is empty`}
         line={
-          add
-            ? "From your four-year plan"
-            : "Search for a course, or tell Generate what you need."
+          failed
+            ? UNREAD_ACCOUNT
+            : add
+              ? "From your four-year plan"
+              : "Search for a course, or tell Generate what you need."
         }
-        primary={add ?? SEARCH}
-        secondary={add ? SEARCH : GENERATE}
+        primary={failed ?? add ?? SEARCH}
+        secondary={failed || add ? SEARCH : GENERATE}
       />
     </Card>
   );

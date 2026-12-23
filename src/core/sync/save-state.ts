@@ -45,6 +45,11 @@ export type SaveInput = {
   /** When the account last took a save, if this page saw it. */
   savedAt: number | null;
   now: number;
+  /**
+   * Changes made offline wait in the page, not on the device (Todo's), so
+   * closing it would lose them.
+   */
+  heldInPage?: boolean;
 };
 
 export type SaveState = {
@@ -60,6 +65,8 @@ export type SaveState = {
 
 const OFFLINE =
   "Offline. Changes stay on this device and save when you're back.";
+const OFFLINE_IN_PAGE =
+  "Offline. Keep this page open and your changes save when you're back.";
 
 function state(
   shape: SaveShape,
@@ -91,7 +98,11 @@ export function saveState(input: SaveInput): SaveState {
       input.account === "signed-out" ? "sign-in" : null,
     );
   if (!input.online || input.sync === "offline")
-    return state("unsaved", "offline", OFFLINE);
+    return state(
+      "unsaved",
+      "offline",
+      input.heldInPage ? OFFLINE_IN_PAGE : OFFLINE,
+    );
   switch (input.sync) {
     case "error":
       return state(

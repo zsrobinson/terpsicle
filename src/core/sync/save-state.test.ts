@@ -67,6 +67,10 @@ describe("saveState", () => {
       );
     }
     expect(saveState({ ...base, sync: "offline" }).shape).toBe("unsaved");
+    // Todo's wait in the page: closing it would lose them.
+    expect(saveState({ ...base, online: false, heldInPage: true }).line).toBe(
+      "Offline. Keep this page open and your changes save when you're back.",
+    );
   });
 
   it("asks to try again when a save failed", () => {

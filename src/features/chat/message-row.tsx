@@ -52,6 +52,7 @@ import {
 import { Avatar } from "~/features/auth/avatar";
 import { copyText } from "~/features/share/clipboard";
 import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
+import { useOnline } from "~/hooks/use-online";
 import { lazyComponent } from "~/lib/lazy-component";
 import {
   ActionContextMenu,
@@ -115,7 +116,12 @@ export interface MessageActions {
   reply: (item: ChatItem) => void;
   /** Scrolls to a message (a reply's original) and lights it briefly. */
   jumpTo: (id: ChatMessageId) => void;
-  edit: (item: ChatItem, text: string) => Promise<boolean>;
+  /** `signal` is Cancel after Save, offline: the waiting edit is taken back. */
+  edit: (
+    item: ChatItem,
+    text: string,
+    signal?: AbortSignal,
+  ) => Promise<boolean>;
   remove: (item: ChatItem) => void;
   react: (item: ChatItem, reaction: Reaction, on: boolean) => void;
   retry: (item: ChatItem) => void;
@@ -268,8 +274,8 @@ export const MessageRow = memo(function MessageRow({
             <EditBox
               text={item.text}
               onCancel={() => setMode("read")}
-              onSave={async (text) => {
-                if (await actions.edit(item, text)) setMode("read");
+              onSave={async (text, signal) => {
+                if (await actions.edit(item, text, signal)) setMode("read");
               }}
             />
           ) : (
@@ -603,9 +609,14 @@ function LocalState({
   held: string | null;
   actions: MessageActions;
 }) {
+  const online = useOnline();
   const slow = useAfter(item.local?.state === "sending", SENDING_NOTE_AFTER_MS);
   if (item.local?.state === "sending")
-    return slow ? <p className="text-muted text-xs">Sending…</p> : null;
+    return slow || !online ? (
+      <p className="text-muted text-xs">
+        {online ? "Sending…" : "Sends when you're back online"}
+      </p>
+    ) : null;
   if (item.local?.state === "failed")
     return (
       <div className="flex flex-wrap items-center gap-x-2 text-xs">
@@ -1024,25 +1035,39 @@ function EditBox({
   onCancel,
 }: {
   text: string;
-  onSave: (text: string) => Promise<void>;
+  onSave: (text: string, signal: AbortSignal) => Promise<void>;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(text);
   const [busy, setBusy] = useState(false);
+  const online = useOnline();
+  /** The save on its way, for Cancel to take back: this box's own, not Undo's. */
+  const saving = useRef<AbortController>(null);
+  const cancel = () => {
+    saving.current?.abort();
+    onCancel();
+  };
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+  // The words are gone on from their end: a phone put the caret before them.
+  useEffect(() => {
+    const el = field.current;
+    el?.setSelectionRange(el.value.length, el.value.length);
+  }, []);
   const save = async () => {
     const trimmed = draft.trim();
     if (!saysSomething(trimmed) || busy) return;
     // Nothing changed, so there's nothing to call edited.
-    if (trimmed === text) return onCancel();
+    if (trimmed === text) return cancel();
     setBusy(true);
-    await onSave(trimmed);
+    saving.current = new AbortController();
+    await onSave(trimmed, saving.current.signal);
     setBusy(false);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Escape") {
       e.stopPropagation();
-      onCancel();
+      cancel();
     } else if (e.key === "Enter" && !e.shiftKey && !isComposing(e)) {
       e.preventDefault();
       void save();
@@ -1056,6 +1081,7 @@ function EditBox({
       <WithTooltip label="Shift+Enter starts a new line. Esc stops editing.">
         <Textarea
           id={id}
+          ref={field}
           autoFocus
           value={draft}
           maxLength={CHAT_TEXT_MAX}
@@ -1066,7 +1092,7 @@ function EditBox({
           className="resize-none text-base leading-6"
         />
       </WithTooltip>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <WithTooltip label="Save the edit" shortcut="↵">
           <Button
             size="sm"
@@ -1077,10 +1103,15 @@ function EditBox({
           </Button>
         </WithTooltip>
         <WithTooltip label="Keep it as it was" shortcut="Esc">
-          <Button variant="ghost" size="sm" onClick={onCancel}>
+          <Button variant="ghost" size="sm" onClick={cancel}>
             Cancel
           </Button>
         </WithTooltip>
+        {busy && !online ? (
+          <p role="status" className="text-muted text-xs">
+            Saves when you're back online
+          </p>
+        ) : null}
       </div>
     </div>
   );

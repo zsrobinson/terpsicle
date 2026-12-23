@@ -8,8 +8,9 @@ import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import { EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
+import { useSyncStatus, useUnreadAccount } from "~/features/sync/status";
 import { PageHeader } from "~/ui/page-header";
-import { PhraseLine } from "~/ui/phrase-line";
+import { PhraseLine, WrappingPhrase } from "~/ui/phrase-line";
 import { ProductPage } from "~/ui/product-page";
 import { SplitLayout } from "~/ui/split-layout";
 import { SetupGroup, useDismissedCallouts } from "./callouts";
@@ -56,6 +57,7 @@ const NO_CODES: ReadonlySet<CourseCode> = new Set();
 export function HomePage() {
   const clock = useHomeClock();
   const local = useHomeLocal();
+  const unread = useUnreadAccount();
   const {
     tags,
     calendars,
@@ -203,7 +205,8 @@ export function HomePage() {
           ? { active: rooms.isSuccess ? rooms.data.length > 0 : null }
           : null,
       plan:
-        flags.plan && local !== null
+        // Not offered where the account may have one (`useUnreadAccount`).
+        flags.plan && local !== null && unread === null
           ? { hasPlan: local.fourYear !== null }
           : null,
       nextTerm: tags.next ? { termId: tags.next, planned: nextPlanned } : null,
@@ -231,6 +234,16 @@ export function HomePage() {
   // snapshot) and paints at once; a first visit waits for them, never
   // longer than its hold.
   const holdTerms = useHoldBelow(!termsKnown);
+  // A device with nothing of yours on it, whose account may have plenty: what
+  // Home leads with and offers to set up both wait for the account's answer.
+  const syncOff = useSyncStatus((s) => s.status === "off");
+  const holdAccount = useHoldBelow(
+    live &&
+      local !== null &&
+      local.plans.length === 0 &&
+      local.fourYear === null &&
+      (syncOff || unread === "reading"),
+  );
 
   const startOf = (termId: TermId) => {
     const calendar = calendars.find((c) => c.termId === termId);
@@ -250,6 +263,7 @@ export function HomePage() {
       />
     ) : lead.kind === "start" ? (
       <StartSection
+        unread={unread}
         termId={lead.termId}
         next={lead.termId !== null && lead.termId === tags.next}
       />
@@ -272,22 +286,25 @@ export function HomePage() {
         status={
           // It waits with the parts for the plans and the terms; a blank
           // line keeps its height meanwhile.
-          day === null || holdTerms ? (
+          day === null || holdTerms || holdAccount ? (
             "\u00a0"
           ) : (
             <PhraseLine
               phrases={[
-                homeStatusLine(clock.today, day.statusTerm, calendars),
+                // Wraps on a phone with large text, not off its side.
+                <WrappingPhrase key="status">
+                  {homeStatusLine(clock.today, day.statusTerm, calendars)}
+                </WrappingPhrase>,
                 ...(day.note ? [day.note] : []),
               ]}
             />
           )
         }
       />
-      {/* The device's plans come first, and Testudo's terms: until
-          they're read, nothing is drawn below the date, so nothing moves
-          when they arrive (the lead needs both). */}
-      {local === null || holdTerms ? null : (
+      {/* The device's plans come first (the account's, on a new device), and
+          Testudo's terms: until they're read, nothing is drawn below the
+          date, so nothing moves when they arrive (the lead needs both). */}
+      {local === null || holdTerms || holdAccount ? null : (
         <SplitLayout
           size="reading"
           mainProps={{ "data-home-column": "now" } as ComponentProps<"div">}

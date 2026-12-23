@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { create } from "zustand";
+import { signInPagePath } from "~/core/auth/return-path";
 import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
 import {
   comingTime,
@@ -183,6 +184,15 @@ const useEdits = create<Record<string, Typed | undefined>>()(() => ({}));
 
 export function clearEdits(uid: string): void {
   useEdits.setState({ [uid]: undefined });
+}
+
+/**
+ * Signs in again in a tab of its own, so what's typed here stays: it's in this
+ * page's memory only, and Todo keeps nothing of yours in the browser's storage
+ * (docs/V3.md §3.8). Back here, the same Add or Save goes through.
+ */
+export function signInElsewhere(): void {
+  window.open(signInPagePath(TODO_PATH), "_blank");
 }
 
 /** The task being added, for the week to show where it will be (./calendar). */
@@ -394,7 +404,7 @@ export function TaskForm({
     if (!fields) return;
     // Said here, with the words still in the field, to change the date.
     if (!taskDateInWindow(fields.dueDate, today)) {
-      saveFailedNote("out-of-range", send);
+      saveFailedNote("out-of-range", send, signInElsewhere);
       return;
     }
     onSubmit(fields, parse.parts.length > 0);
@@ -562,7 +572,7 @@ export function useSendTask(week: ComposerWeek) {
       void saveTask(uid, fields).then((status) => {
         if (status === "saved") return;
         if (status !== "failed") onRefused?.();
-        saveFailedNote(status, save);
+        saveFailedNote(status, save, signInElsewhere);
       });
     save();
     const { dueDate, dueTime, courseCode } = fields;
@@ -708,7 +718,14 @@ export function EditTask({
       onCancel={() => clearEdits(uid)}
       onSubmit={(fields) => {
         clearEdits(uid);
-        send(uid, fields, { was: task });
+        send(uid, fields, {
+          was: task,
+          // The task keeps the change for its form to bring back.
+          onRefused: () => {
+            if (!useEdits.getState()[uid])
+              useEdits.setState({ [uid]: kept ?? asIs });
+          },
+        });
         onClose();
       }}
     />

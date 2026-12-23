@@ -198,8 +198,8 @@ export function lazyDrawer<P extends object>(
   const get = () => {
     pending ??= load()
       .then((component) => {
-        // Vite's loader resolves a failed chunk to nothing once
-        // load-recovery has taken the error (to reload the page).
+        // A failed chunk rejects, or is nothing where its failure was taken
+        // on the way (a canceled `vite:preloadError`).
         if (!component) throw new Error("empty module");
         return component;
       })

@@ -15,6 +15,7 @@ import { WeekSkeleton } from "~/components/workbench/week-skeleton";
 import { tabTitle } from "~/core/seo/tab-title";
 import { BACK_TO_LIST, ROOM_OPENING } from "~/features/chat/room-bar";
 import { useLiveTitle } from "~/hooks/use-live-title";
+import { useOnline } from "~/hooks/use-online";
 import { logError } from "~/lib/activity-log";
 import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
@@ -207,7 +208,7 @@ export function routeErrorLine(error: unknown, online: boolean): string {
   // A failed import() stays failed until the page reloads. load-recovery.ts
   // usually reloads first; this is when it already has, a moment ago.
   if (isChunkLoadError(error))
-    return "Part of Terpsicle didn't arrive, likely because a new version just went out. Try again to get it.";
+    return "Part of Terpsicle didn't arrive. Try again to get it.";
   return "Something went wrong on our side. Try again, and if it keeps happening, send us feedback.";
 }
 
@@ -217,14 +218,15 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   const { id, column } = useRouteMatch();
   const place = usePlaceIn(id);
   const isPage = place !== "inner";
-  const online = typeof navigator === "undefined" || navigator.onLine;
+  const online = useOnline();
   const chunk = isChunkLoadError(error);
   useLiveTitle(isPage ? tabTitle("This page didn't load") : null);
   // So "Send feedback" can include what went wrong: the router catches it
   // before it reaches the window's error handler.
   useEffect(() => logError(error), [error]);
   const retry = () => {
-    if (chunk) window.location.reload();
+    // Offline, a reload could lose the page, and what's waiting to save.
+    if (chunk && navigator.onLine) window.location.reload();
     // Run the loaders again, then show the route in place of this.
     else void router.invalidate().then(reset);
   };

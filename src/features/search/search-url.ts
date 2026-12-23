@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { TAB_PATHS } from "~/core/routing/schedule-location";
 import type { TermId } from "~/core/schema";
@@ -6,7 +6,7 @@ import {
   ScheduleSearchSchema,
   SearchTabSearchSchema,
 } from "~/core/schema/schedule-url";
-import type { SearchFilters } from "~/core/search/filters";
+import { NO_FILTERS, type SearchFilters } from "~/core/search/filters";
 import type { SearchSort } from "~/core/search/sort";
 import { filtersFromParams, sameFilters } from "~/core/search/url";
 import {
@@ -73,6 +73,19 @@ export function pickSort(termId: TermId, sort: SearchSort): void {
     return;
   useSearchStore.getState().setSort(termId, sort);
   write(termId, false);
+}
+
+/** The address asks Search for something (words or a chip), not just for Search. */
+export function asksSearch(router: AnyRouter): boolean {
+  const { pathname, search } = router.history.location;
+  if (routeAt(router, pathname).path !== TAB_PATHS.search) return false;
+  const params = SearchTabSearchSchema.parse(
+    router.options.parseSearch(search),
+  );
+  return (
+    (params.q ?? "").trim() !== "" ||
+    !sameFilters(filtersFromParams(params), NO_FILTERS)
+  );
 }
 
 /**

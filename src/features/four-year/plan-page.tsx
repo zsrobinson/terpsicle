@@ -36,11 +36,13 @@ import { type IsoDate, type PlanTab, SIDEBAR_WIDTH } from "~/core/schema";
 import { changedFourYearKeys, type DocKey } from "~/core/sync";
 import { newYorkClock } from "~/core/todo/list";
 import { useAccount } from "~/features/auth/account-store";
+import { UnreadAccount } from "~/features/auth/unread-account";
 import {
   claimAccountSync,
   useAccountPrefsSettled,
 } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
+import { useUnreadAccount } from "~/features/sync/status";
 import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
@@ -565,9 +567,13 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   }, []);
   const calendars = useFourYearFacts((s) => s.calendars);
   const hasPlan = doc !== null;
-  const coming = useAccountPlanComing(hasPlan);
+  const settling = useAccountPlanComing(hasPlan);
+  const unread = useUnreadAccount();
+  const coming = settling || (!hasPlan && unread === "reading");
+  // Not the first visit's page, which says there's no plan.
+  const missing = !hasPlan && unread === "failed";
   const read = loaded && phase === "ready";
-  const known = read && !coming;
+  const known = read && !coming && !missing;
   const statusOf = useMemo(
     () => statusResolver(today, calendars),
     [today, calendars],
@@ -607,6 +613,11 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           <PageBar heading={loading ? "Plan" : undefined} loading={loading} />
           {loading ? (
             <PlansLoading importing={nav.search.tab === "import"} />
+          ) : missing ? (
+            <ProductPage width="note">
+              <PageHeader title="Your plan didn't load" />
+              <UnreadAccount />
+            </ProductPage>
           ) : (
             <PlanFirstVisit today={today} nav={nav} />
           )}

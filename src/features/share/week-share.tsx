@@ -15,6 +15,7 @@ import { Button } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { prefersPictureShareSheet } from "./native-share";
 import { copyPicture, downloadPicture, sharePicture } from "./picture";
+import { useShareSaid } from "./share-button";
 import { paintWeekPicture } from "./week-picture-canvas";
 
 // Schedule's Share, under the link: the week's preview, a picture of it and
@@ -25,6 +26,7 @@ import { paintWeekPicture } from "./week-picture-canvas";
 /** The week under the link: its preview, Copy picture and Add to calendar. */
 export function WeekShare({ current }: { current: CurrentPlan }) {
   const { plan, termId, colors } = current;
+  const said = useShareSaid();
   const { term } = useActiveTerm();
   const termName = term?.name ?? "This term";
   const sections = usePlacedSections();
@@ -104,12 +106,15 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
     if (!hasClasses) return;
     const drawing = png ?? paintWeekPicture(layout);
     if (viaSheet) {
-      if (ready) void sharePicture(ready, fileName, plan.name);
+      if (ready)
+        void sharePicture(ready, fileName, plan.name).then((toasted) => {
+          if (toasted) said();
+        });
       // Not drawn yet: the sheet can't wait, so save the file instead.
-      else void downloadPicture(drawing, fileName);
+      else void downloadPicture(drawing, fileName).then(said);
       return;
     }
-    void copyPicture(drawing, fileName);
+    void copyPicture(drawing, fileName).then(said);
   };
 
   return (
@@ -158,6 +163,7 @@ export function WeekShare({ current }: { current: CurrentPlan }) {
               sections,
               calendar: calendar.calendar,
             });
+            said();
           }}
         >
           <CalendarDays aria-hidden="true" />

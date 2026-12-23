@@ -343,13 +343,13 @@ test.describe("phone", () => {
   test("a link straight to a tool rests the drawer at peek, naming the tool", async ({
     page,
   }) => {
-    await arrive(page, "/schedule/search?demo=1&q=CMSC330", { spring: false });
+    await arrive(page, "/schedule/search?demo=1", { spring: false });
     const drawer = page.locator("[data-snap]");
     await expect(drawer).toHaveAttribute("data-snap", "peek");
     await page.getByRole("button", { name: "Search. Raise the panel" }).tap();
     await expect(drawer).toHaveAttribute("data-snap", "half");
     await expect(
-      page.getByRole("option", { name: /^CMSC330/ }).first(),
+      page.getByRole("combobox", { name: "Search courses" }),
     ).toBeInViewport();
 
     await arrive(page, "/schedule/problems?demo=1", { spring: false });
@@ -358,6 +358,17 @@ test.describe("phone", () => {
     // A plan with classes on Courses: the calendar is what you came for.
     await arrive(page, "/schedule/courses?demo=1");
     await expect(drawer).toHaveAttribute("data-snap", "peek");
+  });
+
+  test("a link to a search opens on its results", async ({ page }) => {
+    await arrive(page, "/schedule/search?demo=1&q=CMSC330", { spring: false });
+    await expect(page.locator("[data-snap]")).toHaveAttribute(
+      "data-snap",
+      "half",
+    );
+    await expect(
+      page.getByRole("option", { name: /^CMSC330/ }).first(),
+    ).toBeInViewport();
   });
 
   test("a link straight to a course rests at peek with its name", async ({
