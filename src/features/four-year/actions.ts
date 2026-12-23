@@ -16,6 +16,7 @@ import type {
   Wildcard,
 } from "~/core/schema";
 import {
+  FOUR_YEAR_MAX_ENTRIES,
   type FourYearCourseDetails,
   type FourYearCreditEntry,
   type FourYearDoc,
@@ -29,6 +30,7 @@ import { track } from "~/lib/analytics";
 import { newLocalId, nowIso } from "~/state/ids";
 import { loadIndexEntry } from "./data";
 import { activeDoc, useFourYear } from "./store";
+import { showPlanNote } from "./toasts";
 
 // Plan's actions as people name them: each one dispatches to the core
 // reducer with an id and the time, says what happened for the undo toast,
@@ -112,7 +114,15 @@ export function setFirstTerm(doc: FourYearDoc, firstTermId: TermId): void {
   );
 }
 
-/** Adds a course to a semester; the new entry's id, or null when it didn't. */
+/** A full plan takes no more: Add says why, as Import does. */
+function planFull(): null {
+  showPlanNote(
+    `A four-year plan holds up to ${FOUR_YEAR_MAX_ENTRIES} courses. Remove one to add another.`,
+  );
+  return null;
+}
+
+/** Adds a course to a semester; the new entry's id, or null when it's full. */
 export function addCourse(
   doc: FourYearDoc,
   code: string,
@@ -135,12 +145,12 @@ export function addCourse(
       `Added ${code} to ${fourYearTermLabel(term)}`,
     )
   )
-    return null;
+    return planFull();
   track("four_year_course_added", { via });
   return entry.id;
 }
 
-/** Adds a placeholder to a semester; the new entry's id, or null. */
+/** Adds a placeholder to a semester; the new entry's id, or null when it's full. */
 export function addPlaceholder(
   doc: FourYearDoc,
   wildcard: Wildcard,
@@ -160,7 +170,7 @@ export function addPlaceholder(
       `Added ${entryName(entry)} to ${fourYearTermLabel(term)}`,
     )
   )
-    return null;
+    return planFull();
   track("four_year_wildcard_added", { kind: wildcard.kind });
   return entry.id;
 }

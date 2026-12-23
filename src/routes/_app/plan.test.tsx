@@ -17,6 +17,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
+import { toast } from "sonner";
 import {
   afterEach,
   beforeAll,
@@ -696,13 +697,36 @@ describe("a saved plan", () => {
       "A four-year plan holds up to 150 courses. Remove one to add another.";
     await search(user, box, "cmsc 42");
     await user.click(
-      await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
+      await screen.findByRole(
+        "button",
+        { name: "Add CMSC420 to Fall 2026" },
+        // Alone, this test is the first to load the search engine.
+        { timeout: 10_000 },
+      ),
     );
     expect(await screen.findByText(full)).toBeVisible();
     // A placeholder's no different, and what was typed stays.
     await search(user, box, "cmsc4xx");
     await user.keyboard("{Enter}");
     expect(box).toHaveValue("cmsc4xx");
+    // Nor is Add in a course's details.
+    act(() => void toast.dismiss());
+    await waitFor(() => expect(screen.queryByText(full)).toBeNull());
+    await act(() =>
+      router.navigate({
+        to: "/plan/course/$code",
+        params: { code: "CMSC351" },
+        search: { semester: "202608" },
+      } as never),
+    );
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Add to Fall 2026" },
+        { timeout: 10_000 },
+      ),
+    );
+    expect(await screen.findByText(full)).toBeVisible();
     expect((await saved())[0]?.entries).toHaveLength(150);
   });
 
