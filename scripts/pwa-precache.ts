@@ -39,7 +39,7 @@ export const ON_DEMAND_SHELL: readonly RegExp[] = [
   /^src\/components\/ui\/(sonner|toast|tooltip)\.tsx$/,
   /^src\/components\/(app-bar|product-menu-rows)\.tsx$/,
   /^src\/features\/auth\/account-(button|menu)\.tsx$/,
-  /^src\/features\/sync\/save-detail\.tsx$/,
+  /^src\/features\/sync\/save-action\.tsx$/,
 ];
 
 const holds = (graph: BundleGraph, file: string, patterns: readonly RegExp[]) =>

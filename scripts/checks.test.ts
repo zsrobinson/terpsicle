@@ -68,13 +68,6 @@ describe("findImportProblems", () => {
     expect(findImportProblems("src/features/x/y.test.tsx", text)).toEqual([]);
   });
 
-  it("flags imports from reference/", () => {
-    const text = 'import { x } from "../../reference/prototype/src/core";';
-    expect(findImportProblems("src/lib/x.ts", text)[0]).toContain(
-      "never import from reference/",
-    );
-  });
-
   it("flags clock reads in core but not in its tests", () => {
     const text =
       "const t = Date.now();\nconst d = new Date();\nconst ok = new Date(0);";
@@ -223,7 +216,7 @@ describe("findTrackedFileProblems", () => {
       findTrackedFileProblems([
         { rel: "src/core/time.ts", bytes: 4_000 },
         { rel: "src/ingest/__fixtures__/soc/CMSC.html", bytes: 900_000 },
-        { rel: "reference/prototype/screenshots/week.png", bytes: 480_000 },
+        { rel: "docs/screenshots/week.png", bytes: 480_000 },
       ]),
     ).toEqual([]);
   });

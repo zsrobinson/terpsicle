@@ -1,5 +1,11 @@
 import { cn } from "cn";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   type SaveShape,
   type SaveState,
@@ -14,7 +20,7 @@ import { ActionMenuText } from "~/ui/action-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import type { SaveDetail as Detail } from "./save-detail";
+import type { SaveAction as Action } from "./save-action";
 import { useSyncStatus } from "./status";
 
 // The save dot (docs/PRODUCT-MODEL.md §6.1; CONTEXT.md): where a workbench's
@@ -108,14 +114,74 @@ function Dot({ shape }: { shape: SaveShape }) {
   );
 }
 
-// The popover's words, once the page is up: nothing in it shows until the dot
-// is pressed, and signed out it brings the Google button.
-const SaveDetail = lazyComponent<ComponentProps<typeof Detail>>(
-  () => import("./save-detail").then((m) => m.SaveDetail),
-  // Its code didn't arrive: the sentence alone.
-  ({ state }) => <p>{state.detail}</p>,
-  { Loading: ({ state }) => <p>{state.detail}</p> },
+/** What a save on its way ends as: the saving box's width is this one's. */
+const JUST_SAVED = saveState({
+  account: "signed-in",
+  sync: "saved",
+  online: true,
+  savedAt: 0,
+  now: 0,
+}).detail;
+
+// What the popover offers under its sentence, once the page is up: signed out
+// it brings the Google button. Without its code, the sentence alone.
+const SaveAction = lazyComponent<ComponentProps<typeof Action>>(
+  () => import("./save-action").then((m) => m.SaveAction),
+  () => null,
+  { Loading: null },
 );
+
+/**
+ * The popover's words and what to do about them. Open, its box holds still
+ * while the state under it changes: it never gets smaller than it's been (a
+ * retry's button going as the save starts), a save on its way has the room its
+ * answer needs, and "2 minutes ago" is as of opening, until there's a new
+ * sentence to say. All of it here, so it holds before the action's code is in.
+ */
+function SaveBox({
+  state,
+  onRetry,
+  onSignIn,
+}: {
+  state: SaveState;
+  onRetry?: (() => void) | null;
+  onSignIn: () => void;
+}) {
+  const [shown, setShown] = useState(state);
+  if (shown.reason !== state.reason || shown.action !== state.action)
+    setShown(state);
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // Laid-out sizes: the popup is still growing into place.
+    const hold = () => {
+      el.style.minWidth = `${el.offsetWidth}px`;
+      el.style.minHeight = `${el.offsetHeight}px`;
+    };
+    hold();
+    const grown = new ResizeObserver(hold);
+    grown.observe(el);
+    return () => grown.disconnect();
+  }, []);
+  return (
+    <div ref={box}>
+      <p>{shown.detail}</p>
+      {shown.reason === "saving" ? (
+        <p aria-hidden="true" className="invisible h-0 overflow-hidden">
+          {JUST_SAVED}
+        </p>
+      ) : null}
+      {shown.action ? (
+        <SaveAction
+          action={shown.action}
+          onRetry={onRetry}
+          onSignIn={onSignIn}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * The bar's save dot. `quietWhenSaved` is a phone's: there it sits beside the
@@ -140,7 +206,7 @@ export function SaveDot({
   const [open, setOpen] = useState(false);
   const spoken = useAnnouncement(state);
   useEffect(() => {
-    void SaveDetail.preload();
+    void SaveAction.preload();
   }, []);
   // Unseen where a phone's dot has nothing to change to: signed out.
   const quiet = quietWhenSaved && state.shape !== "unsaved";
@@ -184,7 +250,7 @@ export function SaveDot({
             // As wide as its sentence, up to the kit's 288px.
             className="w-fit max-w-72"
           >
-            <SaveDetail
+            <SaveBox
               state={state}
               onRetry={onRetry}
               onSignIn={() => setOpen(false)}

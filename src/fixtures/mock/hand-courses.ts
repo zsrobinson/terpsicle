@@ -1,7 +1,7 @@
 // Courses the recon didn't capture (their departments' pages weren't saved),
-// taken from the prototype (reference/prototype/src/data.ts): real UMD codes,
-// titles, gen-eds and buildings, with invented instructors. The sections are
-// arranged so the demo plans show the states the UI must handle; see plans.ts.
+// first made for the prototype: real UMD codes, titles, gen-eds and buildings,
+// with invented instructors. The sections are arranged so the demo plans show
+// the states the UI must handle; see plans.ts.
 import type { Course, Section, TimedMeeting } from "~/core/schema";
 import {
   aCourse,
