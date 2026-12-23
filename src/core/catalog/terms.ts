@@ -44,6 +44,14 @@ export function seasonSpan(termId: TermId): { start: IsoDate; end: IsoDate } {
   return { start: `${year}-${start}`, end: `${year}-${end}` };
 }
 
+/**
+ * Whether a term's usual months are behind us: what Schedule reopens on
+ * doesn't wait for a calendar to load to know.
+ */
+export function isTermPast(termId: TermId, today: IsoDate): boolean {
+  return today > seasonSpan(termId).end;
+}
+
 /** Grades post and finals end within two weeks of the last day of classes. */
 export const GRADES_GRACE_DAYS = 14;
 
