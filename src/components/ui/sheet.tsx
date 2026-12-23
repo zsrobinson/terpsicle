@@ -9,6 +9,7 @@ import {
 } from "react";
 import { HapticTap } from "./haptic";
 import { RowSize } from "./list-row";
+import { focusQuietly } from "./popup-focus";
 import { RADIUS } from "./radius";
 import { usePageIndent } from "./sheet-indent";
 import { WithTooltip } from "./tooltip";
@@ -92,6 +93,7 @@ function Sheet({
   children,
   className,
   onFocus,
+  finalFocus,
   ...props
 }: {
   open: boolean;
@@ -164,6 +166,8 @@ function Sheet({
               data-slot="sheet"
               data-detent={steps ? (large ? "large" : "medium") : undefined}
               {...props}
+              // No tooltip over the button it hands focus back to.
+              finalFocus={focusQuietly(finalFocus)}
               onFocus={(event) => {
                 onFocus?.(event);
                 // The keyboard would cover half a medium sheet: a field

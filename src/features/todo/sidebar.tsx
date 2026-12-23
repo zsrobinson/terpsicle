@@ -685,9 +685,7 @@ export function TodoSidebar({
         {phone ? null : (
           <PushAskCard moment="todo-connected" className="mx-4 mt-4" />
         )}
-        {phone ? null : (
-          <PanelComposer week={week} className="mx-4 mt-4 mb-6" />
-        )}
+        {phone ? null : <PanelComposer week={week} className="mx-4 my-4" />}
         <WeekSection
           rows={rows}
           weekFirst={weekFirst}

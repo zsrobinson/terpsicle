@@ -259,7 +259,7 @@ As built in `v3/hybrid-plan`: the page is the credits card (earned solid, in pro
 
 ## Todo
 
-As built (since 2026-12-18): the week is the page, and the panel is the workbench's bottom drawer, as Schedule's and Four-year's. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. The week is a list of its days with something due, and today, today first, each listed day with its +, then what has no date, then "Earlier this week". The drawer at rest says "Your tasks · 3 of 10 done" with a +; raised, it's the desktop's panel: the composer, the week by course (a press shows that course alone; its ⋯ has View chat and Hide), ELMS's link while it's missing or broken, and the evening reminder. An item's tap opens its details in a sheet: Mark done, Open in ELMS, Hide its course, and for your own task Edit, A day earlier, A day later and Delete.
+As built (since 2026-12-18): the week is the page, and the panel is the workbench's bottom drawer, as Schedule's and Four-year's. The bar keeps Back, Today and Ahead, the week's dates (the page's title) with how ELMS is under them, the sync slot and the account; at large text, where every control grows too, the bar keeps the dates and Back, Today and Ahead lead the page. The week is a list of its days with something due, and today, what's overdue first and then today, each listed day with its +, then what has no date, then "Earlier this week". The drawer at rest says "Your tasks · 3 of 10 done" with a +; its + opens the composer in a sheet; raised, it's the desktop's panel: the week by course (a press shows that course alone; its ⋯ has View chat and Hide), ELMS's link while it's missing or broken, and the evening reminder. An item's tap opens its details in a sheet: Mark done, Open in ELMS, Hide its course, and for your own task Edit, A day earlier, A day later and Delete.
 
 ### Week
 - [x] **Week page with `?date=`, `?day=` and `?course=`** — both — `routes/todo.index.tsx` (390 ✓ 360 ✓)
@@ -272,10 +272,10 @@ As built (since 2026-12-18): the week is the page, and the panel is the workbenc
 - [ ] **Signed-out front door and sample week; Todo-off page** — both — `todo-page.tsx:118-155`, `sample.tsx`
 
 ### Adding a task
-- [x] **Composer with natural-language parsing, read back under the field** — desktop: sidebar — phone: the drawer — `composer.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
-- [x] **Date, time and course** — both: typed with the task, each put back in the title with a press; pickers are in an own task's Edit — `composer.tsx`, `task-form.tsx` (390 ✓ 360 ✓)
-- [x] **"What you can type"** — both: the field's example, and its description for a screen reader; desktop: its tooltip too — `composer.tsx` (390 ✓ 360 ✓)
-- [ ] **Add with Enter or the button; Esc clears; "Added for Friday" toast; save errors** — both — `composer.tsx:204-238`, `task-form.tsx:52`
+- [x] **Composer with natural-language parsing, marked in the words and shown under them** — desktop: the panel's field — phone: a sheet over the keyboard — `composer.tsx`, `item-sheet.tsx` (390 ✓ 360 ✓)
+- [x] **Date, time and course** — both: typed with the task or picked, in an own task's Edit too — `composer.tsx`, `when-picker.tsx` (390 ✓ 360 ✓)
+- [x] **"What you can type"** — both: the field's example, and its description for a screen reader — `composer.tsx` (390 ✓ 360 ✓)
+- [x] **Add with Enter or the button; Esc clears; "Added for Friday" toast with Show; save errors** — both — `composer.tsx`, `task-notes.ts` (390 ✓)
 - [x] **Start a task (Q)** — desktop: Q — phone: the drawer's + — `todo-page.tsx`, `todo-drawer.tsx` (390 ✓ 360 ✓)
 - [x] **Start a task on a day** — desktop: click a day — phone: "+" on each listed day's heading (a day with something due, today, and the day a link opened) — `calendar.tsx` (390 ✓ 360 ✓)
 

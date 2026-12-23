@@ -1,6 +1,12 @@
 import { cn } from "cn";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { addDays } from "~/core/ics/dates";
 import type { IsoDate } from "~/core/schema";
 import { formatMonthYear, formatTime } from "~/core/time";
@@ -37,10 +43,13 @@ const STEPS: Record<string, number> = {
 function Month({
   selected,
   today,
+  day,
   onPick,
 }: {
   selected: IsoDate | null;
   today: IsoDate;
+  /** The day the keyboard is on. */
+  day: RefObject<HTMLButtonElement | null>;
   onPick: (date: IsoDate) => void;
 }) {
   // Where the keyboard is; its month is the one shown.
@@ -113,6 +122,7 @@ function Month({
         {dates.map((date) => (
           <button
             key={date}
+            ref={date === at ? day : undefined}
             type="button"
             data-date={date}
             tabIndex={date === at ? 0 : -1}
@@ -184,6 +194,7 @@ export function WhenPicker({
   const eastern = useEasternLabel();
   const phone = useIsMobile();
   const timeId = useId();
+  const day = useRef<HTMLButtonElement>(null);
   const done = () => setOpen(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -207,12 +218,15 @@ export function WhenPicker({
       <PopoverContent
         aria-label="Due"
         className="w-68 p-2 max-md:w-80 max-md:max-w-[calc(100vw-16px)]"
+        // On its day, so the arrows go from there.
+        initialFocus={day}
         // A phone's keyboard stays down until it's asked for.
         finalFocus={() => (phone ? null : field())}
       >
         <Month
           selected={date}
           today={today}
+          day={day}
           onPick={(picked) => {
             onDate(picked);
             done();

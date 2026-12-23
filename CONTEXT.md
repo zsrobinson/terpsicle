@@ -725,7 +725,7 @@ Todo's workbench sidebar, beside the week: Add a task, No date, and This week (a
 _Avoid_: side panel
 
 **Composer**:
-Todo's "Add a task…" field, which reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351") and says under the field how it read them, before adding. In copy it's just "Add a task".
+The form that adds and changes a task in Todo. It reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351"), marks them, and shows them under the field in controls that change them. It's in the panel, on a day or a task pressed on the week, and in a sheet on a phone. In copy it's just "Add a task".
 _Avoid_: quick add, natural-language input (in the UI)
 
 **Hidden course**:
@@ -736,7 +736,7 @@ _Avoid_: muted, archived
 What leaves a bar's filling end in Todo's sidebar when a check finishes it: a few in the course's color for a course, the most for the whole week. Only a check sends it; under Reduce Motion the row flashes instead. Code says `burstConfetti`, `useCelebrate`.
 
 **This week**:
-The week by course in Todo's panel: "All courses" and then each course, with what's done of what's due in the week shown ("3 of 5") over a thin bar. A press shows that course's items alone.
+The week by course in Todo's panel: the whole week's count and bar, then each course's ("3 of 5"). A press shows that course's items alone, and "Show all" brings the rest back.
 
 **Own task**:
 A task the student types in Todo's composer, with an optional due date, time and course. It says "Yours" where the feed's items say "From ELMS", is kept on our server, and never goes to ELMS. Copy calls it a **task**.

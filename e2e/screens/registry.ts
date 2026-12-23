@@ -2043,6 +2043,27 @@ export const SCREENS: readonly ScreenState[] = [
   },
   {
     route: "/todo",
+    state: "adding a task",
+    kind: "filled",
+    path: `/todo?date=${tomorrow()}`,
+    signedIn: true,
+    setup: connectElms,
+    // What was typed, how it was read, and on a desktop its card on the week.
+    ready: async (page) => {
+      await expect(
+        page.getByRole("checkbox", { name: "Done: Project 2" }),
+      ).toBeVisible(LOAD);
+      await page.keyboard.press("q");
+      const field = page.getByRole("textbox", { name: "New task" });
+      await expect(field).toBeFocused();
+      await field.fill("Buy a calculator tomorrow 3pm");
+      await expect(page.getByRole("button", { name: /^Due: / })).toHaveText(
+        /3pm/,
+      );
+    },
+  },
+  {
+    route: "/todo",
     state: "long task title",
     kind: "long names",
     path: `/todo?date=${inTwoWeeks()}`,
