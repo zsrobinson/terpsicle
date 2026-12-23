@@ -1761,7 +1761,7 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page) => {
       await page
         .getByRole("region", { name: "Week calendar" })
-        .getByRole("button", { name: /^Switch to 0101/ })
+        .getByRole("button", { name: /^Add 0101/ })
         .first()
         .click(LOAD);
       const undo = page
