@@ -18,8 +18,18 @@ export function holdWaitingWrite(send: SendWaiting): () => void {
   return () => waiting.delete(send);
 }
 
+/** The sending under way: a second press waits for it too. */
+let sending: Promise<void> | null = null;
+
 /** Sends every write still waiting on an Undo, while there's a session to send it with. */
-export async function sendWaitingWrites(): Promise<void> {
+export function sendWaitingWrites(): Promise<void> {
+  sending ??= sendAll().finally(() => {
+    sending = null;
+  });
+  return sending;
+}
+
+async function sendAll(): Promise<void> {
   if (waiting.size === 0) return;
   const sends = [...waiting];
   waiting.clear();

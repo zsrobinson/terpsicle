@@ -295,6 +295,37 @@ describe("signing out", () => {
     },
   );
 
+  it("waits for them on a second press too", async () => {
+    const { signOut } = client(signedIn);
+    await useAccount.getState().load();
+    const { answer } = waitingWrite();
+    const presses = [
+      useAccount.getState().signOut(),
+      useAccount.getState().signOut(),
+    ];
+    await vi.advanceTimersByTimeAsync(0);
+    expect(signOut).not.toHaveBeenCalled();
+    answer();
+    await Promise.all(presses);
+  });
+
+  it("saves the plans it removes last, with what changed while they were sent", async () => {
+    client(signedIn);
+    await useAccount.getState().load();
+    const { answer } = waitingWrite();
+    const beforeSignOut = vi.fn(async () => {});
+    setSignOutHooks(async () => ({
+      beforeSignOut,
+      afterSignOut: async () => {},
+    }));
+    const ending = useAccount.getState().signOut({ removeLocal: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(beforeSignOut).not.toHaveBeenCalled();
+    answer();
+    await ending;
+    expect(beforeSignOut).toHaveBeenCalledTimes(1);
+  });
+
   it("doesn't wait forever for one that never answers", async () => {
     const { signOut } = client(signedIn);
     await useAccount.getState().load();

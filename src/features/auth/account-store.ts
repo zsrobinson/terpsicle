@@ -354,8 +354,9 @@ export const useAccount = create<AccountState>()((set, get) => ({
     // Removing needs the sync steps first; a plain sign-out doesn't wait on
     // loading them (or fail when that fails offline).
     const hooks = removeLocal ? await signOutHooks() : null;
-    await hooks?.beforeSignOut({ removeLocal, userId });
+    // First: a change made while these are answered still reaches the account.
     await sendWaitingWrites();
+    await hooks?.beforeSignOut({ removeLocal, userId });
     const endpoint = await pushEndpoint();
     await accountClient().auth.signOut({
       removeLocal,
