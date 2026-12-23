@@ -19,7 +19,7 @@ import { useWorkspace } from "~/state/workspace-store";
 import { startSync, stopSync } from "./boot";
 import { openChannel } from "./options";
 import type { SyncHost } from "./running";
-import { SYNC_RESET_KEY, useSyncStatus } from "./status";
+import { SYNC_RESET_KEY, SYNC_UPLOADED_EVENT, useSyncStatus } from "./status";
 
 // The scheduler's side of plan sync: the workspace store, IndexedDB and the
 // page wired to the engine, against a server in memory standing in for
@@ -119,6 +119,40 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     expect(await db.settings.get("sync")).toMatchObject({
       value: { userId: "tstudent" },
     });
+  });
+
+  it("doesn't say so over the answer to what they signed in to do", async () => {
+    seedDemoWorkspace();
+    await persistence.flushed();
+    host.answering = () => true;
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    expect(fake.plans().size).toBe(3);
+    expect(host.trackFirstSignIn).toHaveBeenCalled();
+    expect(host.toast).not.toHaveBeenCalled();
+  });
+
+  it("tells the page once the account has this device's plans, and not when it hasn't", async () => {
+    const uploaded = vi.fn();
+    window.addEventListener(SYNC_UPLOADED_EVENT, uploaded);
+    try {
+      seedDemoWorkspace();
+      await persistence.flushed();
+      server.current = null;
+      startSync(host, "tstudent");
+      await vi.waitFor(() => expect(status()).toBe("offline"), WAIT);
+      // The first step is over all the same, so nothing waits on it forever.
+      await vi.waitFor(() => expect(host.settled).toHaveBeenCalled(), WAIT);
+      expect(uploaded).not.toHaveBeenCalled();
+
+      server.current = fake;
+      uploaded.mockImplementation(() => expect(fake.plans().size).toBe(3));
+      useSyncStatus.getState().syncNow?.();
+      await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+      expect(uploaded).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener(SYNC_UPLOADED_EVENT, uploaded);
+    }
   });
 
   it("remembers the account's four-year plan for Plan to open (QA P4)", async () => {

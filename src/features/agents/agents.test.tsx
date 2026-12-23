@@ -180,7 +180,7 @@ describe("ConnectedAppsSection", () => {
     lastUsedAt: "2026-12-07T12:00:00.000Z",
   };
 
-  it("lists each app with what it may do, and disconnects one at once", async () => {
+  it("lists each app with what it may do, and disconnects one on a second press", async () => {
     vi.spyOn(agentsApi, "list").mockResolvedValue({ grants: [grant] });
     const off = vi
       .spyOn(agentsApi, "disconnect")
@@ -191,7 +191,10 @@ describe("ConnectedAppsSection", () => {
     expect(
       screen.getByText(/claude\.ai · Read and Seat alerts · Last used Dec 7/),
     ).toBeVisible();
+    // Only the app can ask again, so one stray press doesn't end it.
     await user.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(off).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect?" }));
     expect(off).toHaveBeenCalledWith("grant1");
     await waitFor(() => expect(screen.queryByText("Claude")).toBeNull());
   });

@@ -25,7 +25,6 @@
     "interaction/panel-buttons.spec.ts": 1,
     "interaction/segment-hover.spec.ts": 1,
     "interaction/selected-looks.spec.ts": 2,
-    "interaction/touch-press.spec.ts": 1,
     "keyboard.spec.ts": 2,
     "kit-sheet.spec.ts": 2,
     "kit.spec.ts": 1,

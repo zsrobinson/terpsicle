@@ -739,7 +739,7 @@ export function PanelComposer({
     };
   }, [open]);
   return (
-    <div className={cn("relative h-8 finger:h-11", className)}>
+    <div data-add-task="" className={cn("relative h-8 finger:h-11", className)}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: watches presses and focus come and go; its controls are its own */}
       <div
         ref={box}

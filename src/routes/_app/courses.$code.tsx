@@ -8,7 +8,7 @@ import { registeringTermId } from "~/lib/registering-term";
 // An old course link (`/courses/CMSC351?view=grades`; docs/PRODUCT-MODEL.md
 // §2.6): a course opens in the workbench that can act on it, so this is
 // no page, only a redirect to Schedule's drill-in, in the term students are
-// registering for, over Search so Back stays in Schedule. Where the link
+// registering for, over Courses so Back stays in Schedule. Where the link
 // pointed (`?view=`, or the old page's `?tab=`) becomes a hash, which the
 // scheduler turns into its jump on arrival.
 //

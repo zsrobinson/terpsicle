@@ -1,7 +1,12 @@
 import { useCallback } from "react";
 import { detectProblems, sortProblems } from "~/core/problems";
 import type { PlanCourse, TermId } from "~/core/schema";
-import { useCurrentPlan, useTermCatalog, useTravel } from "~/state/hooks";
+import {
+  useCurrentPlan,
+  useTermArchived,
+  useTermCatalog,
+  useTravel,
+} from "~/state/hooks";
 
 /** The same verdict in the list and the preview. Neither offers fixes, so
  * don't search for replacement sections for every option. A new schedule
@@ -10,6 +15,7 @@ export function useOptionProblems(termId: TermId | null) {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(termId);
   const { travel, campus } = useTravel();
+  const seatsFrozen = useTermArchived(termId);
   return useCallback(
     (courses: PlanCourse[]) => {
       if (!current || !catalog) return [];
@@ -21,10 +27,11 @@ export function useOptionProblems(termId: TermId | null) {
           travel,
           campus,
           seats: catalog.seats?.seats ?? null,
+          seatsFrozen,
           changes: catalog.changes?.changes ?? [],
         }).filter((p) => p.severity !== "info"),
       );
     },
-    [current, catalog, travel, campus],
+    [current, catalog, travel, campus, seatsFrozen],
   );
 }

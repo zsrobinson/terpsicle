@@ -480,14 +480,29 @@ test.describe("desktop", () => {
     // Saving takes fresh snapshots from the plan's departments, which a cold
     // page may still be loading: waited for as a navigation would.
     await page.waitForURL((url) => !url.searchParams.has("plan"));
-    // The pill and the heading, not the toast ("Saved a copy of the shared schedule").
-    await expect(
-      page.getByText("Shared schedule", { exact: true }),
-    ).toHaveCount(0);
+    // The pill and the heading, not the toast ("Saved a copy of the shared
+    // schedule"), nor a tool drawn ahead and not opened yet, which catches up
+    // as it opens (below).
+    const shared = page
+      .getByText("Shared schedule", { exact: true })
+      .filter({ visible: true });
+    await expect(shared).toHaveCount(0);
     await expect(planTabs(page)).toHaveText(["Alex's summer"]);
     await expect(
       page.getByRole("button", { name: /Summer 2026/ }),
     ).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Sidebar tabs" })
+      .getByRole("button", { name: "Register" })
+      .click();
+    const panel = page.locator("[data-workbench-panel] [data-active]");
+    await expect(
+      panel.getByRole("heading", { name: "Register", exact: true }),
+    ).toBeVisible();
+    await expect(
+      panel.getByText("Alex's summer", { exact: true }),
+    ).toBeVisible();
+    await expect(shared).toHaveCount(0);
   });
 
   test("✕ on a shared link goes back to your own plans", async ({ page }) => {

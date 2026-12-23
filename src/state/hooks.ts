@@ -89,6 +89,13 @@ export function useActiveTerm(): ActiveTerm {
   }, [terms, lastTermId, sharedTermId]);
 }
 
+/** Testudo has dropped the term: it still opens, but its seats never change. */
+export function useTermArchived(termId: TermId | null): boolean {
+  return useCatalog(
+    (s) => s.terms?.find((t) => t.id === termId)?.status === "archived",
+  );
+}
+
 /** The person's plans in a term, in tab order. */
 export function useTermPlans(termId: TermId | null): readonly Plan[] {
   const plans = useWorkspace((s) => s.plans);
@@ -302,6 +309,7 @@ const problemsFor = lastResult(
     travel: TravelSettings,
     campus: CampusMap,
     seats: SeatsFile | null,
+    seatsFrozen: boolean,
     changes: ChangesFile | null,
     pendingDepts: ReadonlySet<DeptCode>,
   ): readonly Problem[] =>
@@ -312,6 +320,7 @@ const problemsFor = lastResult(
       travel,
       campus,
       seats: seats?.seats ?? null,
+      seatsFrozen,
       changes: changes?.changes ?? [],
       pendingDepts,
     }),
@@ -481,6 +490,7 @@ export function usePlanProblemsState(): PlanProblemsState {
   );
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();
+  const seatsFrozen = useTermArchived(current?.termId ?? null);
   // A watched full section is a note, not a problem (withWatches).
   const watched = useWatchedSections(current?.termId ?? null);
   // Memoized on the result's inputs, so consumers get a stable object.
@@ -508,6 +518,7 @@ export function usePlanProblemsState(): PlanProblemsState {
           travel,
           campus,
           catalog.seats,
+          seatsFrozen,
           catalog.changes,
           inputs,
         )

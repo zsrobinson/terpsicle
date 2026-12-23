@@ -386,7 +386,7 @@ describe("one engine for every search box", () => {
   });
 
   it("finds the same from an index built in steps", async () => {
-    const inSteps = await buildSearch(titled.map(courseSearchDoc));
+    const inSteps = await buildSearch(titled.map((c) => courseSearchDoc(c)));
     const atOnce = createCourseSearch(titled);
     for (const q of ["intro psych", "cmsc 351", "algoritms", "kruskal", "stat"])
       expect(searchCourses(inSteps, q)).toEqual(searchCourses(atOnce, q));
@@ -412,5 +412,140 @@ describe("one engine for every search box", () => {
     // Instructors aside ("kruskal"), the rows find what the term does.
     for (const q of ["intro psych", "cmsc 351", "algoritms", "cmsc4xx", "stat"])
       expect(rowFind(q)).toEqual(find(q));
+  });
+});
+
+// What students type, over real codes, titles and department names (Spring
+// 2027's, cut to the courses these are about).
+describe("the words students use for a course", () => {
+  const names = new Map([
+    ["ARTH", "Art History & Archaeology"],
+    ["ARTT", "Art Studio"],
+    ["CHEM", "Chemistry"],
+    ["CMSC", "Computer Science"],
+    ["COMM", "Communication"],
+    ["ECON", "Economics"],
+    ["ENGL", "English"],
+    ["HIST", "History"],
+    ["MATH", "Mathematics"],
+    ["PHYS", "Physics"],
+    ["PSYC", "Psychology"],
+    ["UMEI", "Maryland English Institute"],
+  ]);
+  const titles: Record<string, string> = {
+    AAST201: "Asian American History",
+    ARTH200: "Art and Society in Ancient and Medieval Europe",
+    ARTT150: "Introduction to Art Theory",
+    CHEM131: "Chemistry I - Fundamentals of General Chemistry",
+    CHEM231: "Organic Chemistry I",
+    CHEM241: "Organic Chemistry II",
+    CMSC131: "Object-Oriented Programming I",
+    CMSC132: "Object-Oriented Programming II",
+    CMSC298A: "Special Topics in Computer Science",
+    CMSC351: "Algorithms",
+    COMM302: "Communication Science Theories",
+    ECON200: "Principles of Microeconomics",
+    ENGL101: "Academic Writing",
+    ENGL101A: "Academic Writing",
+    ENGL388P: "English Careers Internship",
+    ENGL393: "Technical Writing",
+    HIST111: "The Medieval World",
+    HIST200: "Interpreting American History",
+    KNES463: "Type 2 Diabetes and Physical Activity Seminar",
+    MATH120: "Elementary Calculus I",
+    MATH121: "Elementary Calculus II",
+    MATH140: "Calculus I",
+    MATH141: "Calculus II",
+    MATH241: "Calculus III",
+    MATH341:
+      "Multivariable Calculus, Linear Algebra and Differential Equations",
+    PHYS121: "Fundamentals of Physics I",
+    PHYS122: "Fundamentals of Physics II",
+    PHYS402: "Quantum Physics II",
+    PHYS272: "Introductory Physics: Fields",
+    PSYC100: "Introduction to Psychology",
+    UMEI506: "English Pronunciation",
+  };
+  const term = Object.entries(titles).map(([code, title]) =>
+    aCourse({ code, title, sections: [aSection({ instructors: [] })] }),
+  );
+  const named = createCourseSearch(term, names);
+  const plain = createCourseSearch(term);
+  const rows = createRowSearch(
+    term.map((c): CourseSearchRow => [c.code, c.title, 3, 3, []]),
+  );
+
+  it.each([
+    // A department by its name, which no title or code says.
+    ["english 101", "ENGL101"],
+    ["comp sci 132", "CMSC132"],
+    ["computer science 131", "CMSC131"],
+    ["economics 200", "ECON200"],
+    ["chemistry 241", "CHEM241"],
+    ["psycology 100", "PSYC100"],
+    // The number a title writes as a numeral.
+    ["calc 1", "MATH140"],
+    ["calc 2", "MATH141"],
+    ["calc 3", "MATH241"],
+    ["calculus i", "MATH140"],
+    ["calculus ii", "MATH141"],
+    ["calculus iii", "MATH241"],
+    ["physics 2", "PHYS122"],
+    ["programming 2", "CMSC132"],
+    ["organic chemistry 1", "CHEM231"],
+    // What found its course before still does.
+    ["econ 200", "ECON200"],
+    ["cmsc 131", "CMSC131"],
+    ["cmsc131", "CMSC131"],
+    ["math 1", "MATH120"],
+    ["math 2", "MATH241"],
+    ["type 2 diabetes", "KNES463"],
+    ["intro psych", "PSYC100"],
+    ["algoritms", "CMSC351"],
+    ["microeconomics", "ECON200"],
+  ])("%s → %s", (query, first) => {
+    expect(searchCourses(named, query)[0]).toBe(first);
+  });
+
+  it.each(["calc 1", "calc 2", "calc 3", "calculus ii", "physics 2"])(
+    "%s finds the same in the course index's rows, which have no names",
+    (query) => {
+      expect(searchCourses(rows, query)).toEqual(searchCourses(plain, query));
+      expect(searchCourses(rows, query)[0]).toBe(
+        searchCourses(named, query)[0],
+      );
+    },
+  );
+
+  it("keeps a department's name under every code and title match", () => {
+    for (const query of [
+      "history",
+      "art",
+      "english",
+      "comp sci",
+      "computer science",
+      "history 2",
+      "psychology",
+    ]) {
+      const before = searchCourses(plain, query);
+      const after = searchCourses(named, query);
+      expect(after.slice(0, before.length), query).toEqual(before);
+    }
+    expect(searchCourses(named, "history")).toEqual([
+      "AAST201",
+      "HIST200",
+      "HIST111",
+      "ARTH200",
+    ]);
+  });
+
+  it("reads a department's code as its code, not as another's name", () => {
+    const applied = createCourseSearch(
+      [...term, aCourse({ code: "AMSC460", title: "Computational Methods" })],
+      new Map([...names, ["AMSC", "Applied Mathematics"]]),
+    );
+    for (const query of ["math", "math 4", "MATH140"])
+      expect(searchCourses(applied, query)).not.toContain("AMSC460");
+    expect(searchCourses(applied, "mathematics")).toContain("AMSC460");
   });
 });

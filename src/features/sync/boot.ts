@@ -6,12 +6,12 @@ import {
 } from "~/core/sync";
 import type { WorkspaceState } from "~/state/workspace-store";
 import { SyncEngine, type SyncNotice } from "./engine";
-import { syncToast } from "./messages";
+import { onlySaved, syncToast } from "./messages";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
 import { runningEngine, type SyncHost, setRunning } from "./running";
 import type { SyncStatus } from "./status";
-import { SYNC_CHANGED_EVENT } from "./status";
+import { SYNC_CHANGED_EVENT, SYNC_UPLOADED_EVENT } from "./status";
 import { dexieSyncStorage, type SyncStorage } from "./storage";
 
 // Plan sync on a page: the lazy chunk the scheduler (and Plan, for its
@@ -61,7 +61,8 @@ function notifier(host: SyncHost) {
     if (notice.kind === "first-sign-in" && notice.fourYear.open)
       openFourYear(host, notice.fourYear.open.id);
     const message = syncToast(notice);
-    if (message) host.toast(message.title, message.description);
+    if (!message || (onlySaved(notice) && host.answering?.())) return;
+    host.toast(message.title, message.description);
   };
 }
 
@@ -140,6 +141,7 @@ export function startSync(host: SyncHost, userId: string): void {
       } satisfies SyncMessage);
       window.dispatchEvent(new Event(SYNC_CHANGED_EVENT));
     },
+    uploaded: () => window.dispatchEvent(new Event(SYNC_UPLOADED_EVENT)),
     isVisible: () => document.visibilityState === "visible",
   });
 
