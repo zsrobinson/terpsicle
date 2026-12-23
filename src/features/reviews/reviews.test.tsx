@@ -910,6 +910,21 @@ describe("a course's page", () => {
     expect(before).toHaveTextContent(/average GPA \d\.\d\d.*\d+% A, \d+% B/);
   });
 
+  it("counts our reviews in the course's rating, reached from a link in the app too", async () => {
+    setAccount({ reviews: "on" });
+    fakeReviewsClient({
+      page: async () => ({
+        terpsicle: [],
+        planetTerp: [],
+        next: null,
+        planetTerpCourse: { rating: 3, reviewCount: 2 },
+        terpsicleCourse: { rating: 5, reviewCount: 2 },
+      }),
+    });
+    await course();
+    expect(await screen.findByText("from 4 reviews")).toBeVisible();
+  });
+
   it("names the course in its heading, code and title as words apart", async () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();

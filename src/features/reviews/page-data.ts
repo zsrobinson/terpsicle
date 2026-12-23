@@ -72,6 +72,8 @@ export function parseCourseParam(code: string): CourseCode | null {
 export async function loadCoursePage(
   code: CourseCode,
   reader: Reader,
+  /** The page's reviews: they carry ours' numbers, on the server and here. */
+  reviews: Promise<PageReviews>,
 ): Promise<CoursePageData | null> {
   const dept = code.slice(0, 4);
   const [entry, current, planetTerp, terpsicle, history, gradesByTerm] =
@@ -79,7 +81,7 @@ export async function loadCoursePage(
       loadCourseEntry(reader, code),
       loadCurrentCourse(reader, code),
       loadPlanetTerp(reader, dept),
-      reader.reviews?.courseNumbers(code) ?? null,
+      reviews.then((r) => r.terpsicleCourse ?? null),
       // Without it, "Last taught" falls back to PlanetTerp's newest terms.
       loadHistoryDept(reader, dept).catch(() => null),
       reader.gradesByTerm(code),
@@ -244,9 +246,15 @@ export async function loadReviewsPage(
   if (code) {
     if (slug !== courseSlug(code))
       return { kind: "moved", slug: courseSlug(code) };
+    const first = reader.pageReviews({
+      instructorId: null,
+      course: code,
+      sort,
+      rating,
+    });
     const [data, reviews] = await Promise.all([
-      loadCoursePage(code, reader),
-      reader.pageReviews({ instructorId: null, course: code, sort, rating }),
+      loadCoursePage(code, reader, first),
+      first,
     ]);
     return data
       ? { kind: "course", course: data, reviews }

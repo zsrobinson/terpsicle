@@ -427,6 +427,11 @@ export const ReviewsPageInputSchema = z
   .refine(hasTarget, "Name an instructor or a course");
 export type ReviewsPageInput = z.infer<typeof ReviewsPageInputSchema>;
 
+const CourseNumbersSchema = z.strictObject({
+  rating: z.number().min(1).max(5),
+  reviewCount: z.number().int().min(1),
+});
+
 export const PageReviewsSchema = z.strictObject({
   /** Ours, newest first; null while REVIEWS_ENABLED is off. */
   terpsicle: z.array(PageReviewSchema).nullable(),
@@ -439,13 +444,9 @@ export const PageReviewsSchema = z.strictObject({
    * of the course, for its rating box. Null when there are none; absent on
    * an instructor's page, whose numbers are PlanetTerp's own.
    */
-  planetTerpCourse: z
-    .strictObject({
-      rating: z.number().min(1).max(5),
-      reviewCount: z.number().int().min(1),
-    })
-    .nullable()
-    .optional(),
+  planetTerpCourse: CourseNumbersSchema.nullable().optional(),
+  /** The same for ours, whatever the filter. Null while Reviews is off too. */
+  terpsicleCourse: CourseNumbersSchema.nullable().optional(),
   /**
    * One instructor in one course: how many PlanetTerp reviews there are in
    * all (the page loads them a page at a time), for "Reviews in CMSC351 42".

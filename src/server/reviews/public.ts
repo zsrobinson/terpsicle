@@ -47,7 +47,7 @@ export async function pageReviews(
   // A course's page rates the course from PlanetTerp's reviews of it; an
   // instructor's uses PlanetTerp's own numbers for them.
   const coursePage = input.instructorId === null ? input.course : null;
-  const [ours, theirs, courseNumbers, count] = await Promise.all([
+  const [ours, theirs, theirNumbers, ourNumbers, count] = await Promise.all([
     off
       ? null
       : listPublishedForPage(env.DB, { ...input, limit: PAGE_REVIEWS_MAX }),
@@ -57,6 +57,9 @@ export async function pageReviews(
       limit: PLANETTERP_PAGE_MAX,
     }),
     coursePage ? planetTerpCourseNumbers(env.DB, coursePage) : undefined,
+    coursePage && !off
+      ? publishedNumbersForCourse(env.DB, coursePage)
+      : undefined,
     input.instructorId !== null && input.course !== null
       ? planetTerpReviewCount(env.DB, input.instructorId, input.course)
       : undefined,
@@ -72,7 +75,12 @@ export async function pageReviews(
         .sort(byMonthThenId) ?? null,
     planetTerp: theirs.reviews,
     next: theirs.next,
-    ...(courseNumbers === undefined ? {} : { planetTerpCourse: courseNumbers }),
+    ...(coursePage === null
+      ? {}
+      : {
+          planetTerpCourse: theirNumbers ?? null,
+          terpsicleCourse: ourNumbers ? numbers(ourNumbers) : null,
+        }),
     ...(count === undefined ? {} : { planetTerpCount: count }),
   };
 }
@@ -122,10 +130,6 @@ export function reviewsServerData(db: D1Database): ReviewsServerData {
     async instructorNumbers(ids) {
       const rows = await publishedNumbersByInstructor(db, ids);
       return Object.fromEntries(rows.map((r) => [r.id, numbers(r)]));
-    },
-    async courseNumbers(code) {
-      const row = await publishedNumbersForCourse(db, code);
-      return row ? numbers(row) : null;
     },
     instructor: (id) => instructorWithDepts(db, id),
   };
