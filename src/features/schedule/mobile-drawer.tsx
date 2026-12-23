@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   type DrawerPeek,
   snapNextAtOnce,
@@ -12,6 +13,7 @@ import {
 import { termLabel } from "~/core/catalog/terms";
 import { COURSE_PATH, RESULT_PATH } from "~/core/routing/schedule-location";
 import { CalendarViewSwitch } from "~/features/calendar/view-switch";
+import { asksSearch } from "~/features/search/search-url";
 import { indexOf } from "~/lib/history-index";
 import { holdTransitions, takeBrowserAnimatedPop } from "~/lib/view-transition";
 import { useCatalog } from "~/state/catalog-store";
@@ -29,9 +31,9 @@ import { CALENDAR_MAIN_ID } from "./skip-links";
 import { tabById } from "./tabs";
 
 // Phones (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the scheduler's sidebar in the
-// workbench's bottom drawer. It rests at peek as you arrive, whatever the
-// address, so nothing moves as the plan's rows come in. What moves it on its
-// own: a tool or a drill-in opened from elsewhere (a shortcut, the calendar)
+// workbench's bottom drawer. It rests at peek as you arrive (at half on a link
+// to a search's results), so nothing moves as the plan's rows come in. What
+// moves it on its own: a tool or a drill-in opened from elsewhere (a shortcut, the calendar)
 // raises a resting drawer to half; reading a course on the calendar keeps the
 // calendar in view; Back returns each layer at the height it had
 // (../../components/workbench/drawer-return.ts); and a plan of bookmarks alone
@@ -60,16 +62,22 @@ export function MobileDrawer() {
   const top = stack.at(-1)?.kind;
   const drawer = useRef(createDrawerReturn()).current;
 
-  // Every arrival rests at peek, whatever the address and wherever the
-  // drawer was when you left: the calendar is what you see, and nothing
-  // moves as the plan loads. Once per mount (StrictMode's second run in
-  // dev keeps the ref).
+  // An arrival rests at peek, wherever the drawer was when you left: the
+  // calendar is what you see, and nothing moves as the plan loads. Only an
+  // address that asks Search for something opens to half, at once: its answer
+  // is the results, and the calendar has none of it. Once per mount
+  // (StrictMode's second run in dev keeps the ref).
+  const router = useRouter();
   const arrived = useRef(false);
-  useEffect(() => {
+  // Before it's painted, so it's never seen at the other height.
+  useLayoutEffect(() => {
     if (arrived.current) return;
     arrived.current = true;
-    if (useUi.getState().drawerSnap !== "peek") setSnap("peek");
-  }, [setSnap]);
+    const rest = asksSearch(router) ? "half" : "peek";
+    if (getSnap() === rest) return;
+    if (rest === "half") snapNextAtOnce();
+    setSnap(rest);
+  }, [router, setSnap]);
 
   // A move to another tool, or deeper, that the drawer didn't make itself (a
   // shortcut, ⌘K, the calendar's blocks, a link) raises a resting drawer to

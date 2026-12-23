@@ -19,6 +19,7 @@ import {
   chatErrorWords,
   chatMessageRef,
   classmatesWords,
+  continuesRun,
   dayWords,
   HELP_LINE_TEXT,
   type Join,
@@ -33,7 +34,6 @@ import {
   peopleWords,
   ROOM_STARTERS,
   type Room,
-  RUN_GAP_MS,
   replyQuote,
   roomForWords,
   stillThere,
@@ -528,7 +528,7 @@ export function RoomView({
     welcomed && status === "offline"
       ? compact
         ? "Offline"
-        : "Offline. What you send goes when you're back."
+        : "Offline. Keep this page open and what you send goes when you're back."
       : welcomed && status === "connecting"
         ? "Reconnecting…"
         : welcomed && status === "signed-out"
@@ -1169,14 +1169,10 @@ function Messages({
               const newDay =
                 !prev ||
                 campusDay(prev.createdAt) !== campusDay(item.createdAt);
-              // A reply starts its own group, with its quote over it.
               const run =
-                !newDay &&
-                item.replyTo === null &&
-                prev?.author.directoryId === item.author.directoryId &&
-                Date.parse(item.createdAt) - Date.parse(prev.createdAt) <
-                  RUN_GAP_MS &&
-                item.id !== firstUnread;
+                item.id !== firstUnread &&
+                !joinsBefore.has(item.id) &&
+                continuesRun(prev, item);
               return (
                 <Fragment key={item.id}>
                   {/* Joins from an earlier day, the day's divider, then
@@ -1524,14 +1520,15 @@ function useMessageActions(
     () => ({
       reply,
       jumpTo: (id) => void jumpTo(id),
-      edit: async (item, text) => {
+      edit: async (item, text, signal) => {
         if (!session) return false;
         const before = item.text;
-        const result = await session.edit(room.id, item.id, text);
+        const result = await session.edit(room.id, item.id, text, signal);
         if (!result.ok) {
-          showNote(
-            chatErrorWords(result.code, result.retryAfter, result.until),
-          );
+          if (!result.canceled)
+            showNote(
+              chatErrorWords(result.code, result.retryAfter, result.until),
+            );
           return false;
         }
         showUndo("Message edited", () => {

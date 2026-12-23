@@ -247,7 +247,6 @@ test("a course with no times opens on its Add, and says why the week is empty", 
 }) => {
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto("/schedule/search?demo=1&q=agnr388");
-  if (isMobile) await page.locator("[data-drawer-peek]").tap();
   const result = page.getByRole("option", { name: /AGNR388/ });
   await (isMobile
     ? result.tap({ timeout: 20_000 })

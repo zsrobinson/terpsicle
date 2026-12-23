@@ -82,7 +82,12 @@ function Room({
   ));
 }
 
-function row(item: ChatItem, a = actions(), writable = true, help = false) {
+function row<A extends MessageActions = ReturnType<typeof actions>>(
+  item: ChatItem,
+  a: A = actions() as unknown as A,
+  writable = true,
+  help = false,
+) {
   wrap(<Room items={[item]} a={a} writable={writable} help={help} />);
   return { a, user: userEvent.setup() };
 }
@@ -315,6 +320,16 @@ describe("MessageRow", () => {
     ).not.toHaveClass("text-muted");
   });
 
+  it("says a message offline waits, at once", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    row({
+      ...aChatMessage({ id: "local-q3", author: me }),
+      local: { req: "q3", state: "sending" },
+    });
+    expect(screen.getByText("Sends when you're back online")).toBeVisible();
+    vi.restoreAllMocks();
+  });
+
   it("says Sending… only when a send is slow", () => {
     vi.useFakeTimers();
     try {
@@ -525,6 +540,29 @@ describe("MessageRow", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("says an edit saved offline is waiting, and Cancel takes that one back", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    let signal: AbortSignal | undefined;
+    const acts = {
+      ...actions(),
+      edit: vi.fn((_item: ChatItem, _text: string, given?: AbortSignal) => {
+        signal = given;
+        return new Promise<boolean>(() => {});
+      }),
+    };
+    const { user } = row(aChatMessage({ author: me }), acts);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Edit your message" }),
+      " and more{Enter}",
+    );
+    expect(screen.getByText("Saves when you're back online")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(signal?.aborted).toBe(true);
+    vi.restoreAllMocks();
+  });
+
   it("offers no Edit on your message once reports hid it", async () => {
     const { user } = row(
       aChatMessage({
@@ -555,10 +593,18 @@ describe("MessageRow", () => {
     expect(a.edit).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    const field = screen.getByRole("textbox", { name: "Edit your message" });
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Edit your message",
+    });
+    // Gone on from the end: a phone put new words before the old ones.
+    expect(field.selectionStart).toBe("see you at 6".length);
     await user.clear(field);
     await user.type(field, "see you at 7{Enter}");
-    expect(a.edit).toHaveBeenCalledWith(expect.anything(), "see you at 7");
+    expect(a.edit).toHaveBeenCalledWith(
+      expect.anything(),
+      "see you at 7",
+      expect.any(AbortSignal),
+    );
 
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));

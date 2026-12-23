@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { aChatAuthor, aChatMessage } from "~/fixtures";
 import { ChatReportReasonSchema } from "../schema";
 import {
   CHAT_REPORT_REASON_WORDS,
   chatErrorWords,
   clockWords,
+  continuesRun,
   dayWords,
   heldWords,
   messageTimeWords,
@@ -151,5 +153,39 @@ describe("words", () => {
     expect(
       chatErrorWords("slow-down", 604_800, "2027-10-05T01:00:00.000Z"),
     ).toBe("You can't post in Chat until Oct 4.");
+  });
+});
+
+describe("continuesRun", () => {
+  const ada = aChatAuthor({ directoryId: "ada" });
+  const first = aChatMessage({
+    author: ada,
+    createdAt: "2026-09-25T16:00:00.000Z",
+  });
+  const next = { ...first, createdAt: "2026-09-25T16:04:00.000Z" };
+
+  it("keeps one person's messages under one name for five minutes", () => {
+    expect(continuesRun(first, next)).toBe(true);
+    expect(
+      continuesRun(first, { ...next, createdAt: "2026-09-25T16:05:00.000Z" }),
+    ).toBe(false);
+  });
+
+  it("starts again for someone else, a reply, a new day or the first message", () => {
+    expect(continuesRun(undefined, next)).toBe(false);
+    expect(
+      continuesRun(first, {
+        ...next,
+        author: aChatAuthor({ directoryId: "bo" }),
+      }),
+    ).toBe(false);
+    expect(continuesRun(first, { ...next, replyTo: first.id })).toBe(false);
+    // Midnight in College Park between them.
+    expect(
+      continuesRun(
+        { ...first, createdAt: "2026-09-25T03:59:00.000Z" },
+        { ...next, createdAt: "2026-09-25T04:01:00.000Z" },
+      ),
+    ).toBe(false);
   });
 });

@@ -1,6 +1,15 @@
 import { cn } from "cn";
 import { Link2, Share2 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { create } from "zustand";
 import { lazySurface } from "~/components/lazy-surface";
 import { useIsMobile } from "~/hooks/use-media-query";
@@ -39,6 +48,14 @@ const LazySheet = lazySurface(
 
 /** Share opened from a menu, on a phone. */
 const requests = create<{ count: number }>(() => ({ count: 0 }));
+
+/**
+ * Tells Share that what it did was said in a toast. A phone's sheet closes
+ * then: toasts go under an open sheet (styles.css), so "Downloaded …" was
+ * said where nobody could read it. A popover stays open beside its toast.
+ */
+const ShareSaid = createContext<() => void>(() => {});
+export const useShareSaid = () => useContext(ShareSaid);
 
 /** Opens the page's Share, from its menu's row (a phone's). */
 export function openShare(): void {
@@ -85,9 +102,15 @@ export function ShareButton({
   const fieldId = useId();
   const noteId = useId();
 
+  const inSheet = mobile && !phone;
+  const said = useCallback(() => {
+    if (inSheet) setOpen(false);
+  }, [inSheet]);
+
   const copy = async () => {
     const worked = await copyText(url);
     if (worked) onCopied?.();
+    else said();
     return worked;
   };
 
@@ -95,8 +118,10 @@ export function ShareButton({
     // Still inside the press, which the share sheet needs.
     void openShareSheet({ url }).then(async (result) => {
       if (result === "shared") onShared?.();
-      else if (result === "failed" && (await copy()))
+      else if (result === "failed" && (await copy())) {
         noteToast("Copied link", { id: "share" });
+        said();
+      }
     });
   };
 
@@ -153,11 +178,11 @@ export function ShareButton({
       <p id={noteId} className="text-muted text-xs">
         {note}
       </p>
-      {children}
+      <ShareSaid value={said}>{children}</ShareSaid>
     </>
   );
 
-  if (mobile && !phone)
+  if (inSheet)
     return used ? (
       <LazySheet
         open={open}

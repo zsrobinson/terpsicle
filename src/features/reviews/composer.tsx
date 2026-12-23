@@ -95,8 +95,12 @@ export interface ReviewFields {
   body: string;
 }
 
-/** Words kept while the form is closed, for the page's visit. */
-export type ReviewDraft = Partial<ReviewFields>;
+/** What's typed and picked so far, kept while the form is closed (./unsent). */
+export type ReviewDraft = Partial<ReviewFields> & {
+  /** Who and what you picked it to be about, where the form asks. */
+  who?: string | null;
+  course?: CourseCode | null;
+};
 
 /**
  * Writes a review through the server, or edits the one you have: `editing`
@@ -125,10 +129,11 @@ export function Composer({
   const edit = useReviews((s) => s.edit);
   // The only choice there is goes without asking.
   const [name, setName] = useState(
-    subject.instructor ?? only(subject.instructors)?.name ?? null,
+    // What you picked wins over what your plans say.
+    draft?.who ?? subject.instructor ?? only(subject.instructors)?.name ?? null,
   );
   const [course, setCourse] = useState(
-    subject.course ?? only(subject.courses) ?? null,
+    draft?.course ?? subject.course ?? only(subject.courses) ?? null,
   );
   const existing =
     editing ??
@@ -200,6 +205,15 @@ export function Composer({
 
   const asksWho = editing === null && subject.instructors.length > 1;
   const asksCourse = editing === null && subject.courses.length > 1;
+  const keepDraft = useCallback(
+    (fields: ReviewDraft) =>
+      onDraft({
+        ...fields,
+        who: asksWho ? name : null,
+        course: asksCourse ? course : null,
+      }),
+    [onDraft, asksWho, name, asksCourse, course],
+  );
   const about = editing
     ? { name: editing.instructorName, course: editing.course }
     : {
@@ -236,7 +250,7 @@ export function Composer({
             draft ?? { termId: subject.termId ?? null }
           }
           editing={existing !== null}
-          onDraft={existing ? undefined : onDraft}
+          onDraft={existing ? undefined : keepDraft}
           who={
             asksWho ? (
               <Pick

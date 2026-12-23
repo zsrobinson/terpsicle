@@ -1436,7 +1436,7 @@ describe("offline", () => {
     // The save dot's hollow ring, and its sentence (§6.1): no word in the bar.
     expect(
       await within(bar).findByRole("button", {
-        name: "Offline. Changes stay on this device and save when you're back.",
+        name: "Offline. Keep this page open and your changes save when you're back.",
       }),
     ).toHaveAttribute("data-save-shape", "unsaved");
     expect(within(bar).queryByText("Offline")).toBeNull();
@@ -2391,6 +2391,73 @@ describe("the composer", () => {
     );
     expect(await screen.findByText("That task didn't save")).toBeVisible();
     expect(screen.queryByText("Buy a lab coat")).toBeNull();
+  });
+
+  it("puts the words back when you've been signed out, and doesn't blame the connection", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    client.saveTask.mockRejectedValueOnce(new ApiCallError("unauthorized"));
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Buy a lab coat tomorrow{Enter}");
+    expect(
+      await screen.findByText("You're signed out, so that task didn't save"),
+    ).toBeVisible();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    expect(field).toHaveValue("Buy a lab coat tomorrow");
+
+    // In its own tab: this page's words are in its memory, and nowhere else.
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(open).toHaveBeenCalledWith("/signin?return=%2Ftodo", "_blank");
+    open.mockRestore();
+    expect(field).toHaveValue("Buy a lab coat tomorrow");
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("keeps a change to a task when you've been signed out", async () => {
+    const lab = anOwnTask();
+    const client = fakeClient({ items: [lab] });
+    client.saveTask.mockRejectedValueOnce(new ApiCallError("unauthorized"));
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const open = async () => {
+      await user.click(await screen.findByRole("button", { name: lab.title }));
+      return screen.findByRole("textbox", { name: "Title" });
+    };
+    await user.type(await open(), ", room 2{Enter}");
+    await screen.findByText("You're signed out, so that task didn't save");
+    const title = await open();
+    expect(title).toHaveValue(`${lab.title}, room 2`);
+    await user.keyboard("{Escape}");
+  });
+
+  it("says no more than it knows of an empty week in a phone's panel", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+      })),
+    );
+    try {
+      fakeClient({ feed: aTodoFeedState({ status: "broken" }) });
+      signedIn();
+      renderTodo();
+      act(() => setTodoDrawerSnap("half"));
+      const panel = await screen.findByText("No tasks this week.");
+      expect(panel).toBeInTheDocument();
+      expect(screen.queryByText("Nothing due this week.")).toBeNull();
+    } finally {
+      act(() => setTodoDrawerSnap("peek"));
+      vi.unstubAllGlobals();
+    }
   });
 });
 

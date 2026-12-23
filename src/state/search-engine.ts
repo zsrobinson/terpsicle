@@ -115,6 +115,17 @@ export function useTermSearchIndex(
   return useSearchIndex(index, termDocs, index?.termId);
 }
 
+/**
+ * The index of a term that isn't all in yet: `index` while it's still short,
+ * then its last one until the whole term's is built. Kept apart from the whole
+ * term's, which must never answer with less than the term.
+ */
+export function usePartTermSearchIndex(
+  index: CatalogIndex | null | undefined,
+): ReadySearch | null {
+  return useSearchIndex(index, termDocs, index ? `${index.termId} part` : "");
+}
+
 /** The course index's rows (Plan): codes and titles, every term. */
 export const rowDocs = (
   engine: SearchEngine,

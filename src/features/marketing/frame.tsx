@@ -40,17 +40,19 @@ const SignedIn = lazyComponent<object>(
 export function MarketingHeader() {
   const status = useAccount((s) => s.status);
   return (
-    <header className="mk-wrap flex h-14 items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-2">
+    // Large text, or 320px signed in: "Beta" goes first (it wraps out of its
+    // one line), then the account goes under the name.
+    <header className="mk-wrap flex min-h-14 flex-wrap items-center justify-between gap-x-2">
+      <div className="flex h-7 min-w-0 shrink-0 grow basis-28 flex-wrap content-start items-center gap-2 overflow-clip [overflow-clip-margin:4px]">
         <LazyTooltip label="About Terpsicle">
           {/* ?stay: returning visitors would otherwise skip to the scheduler. */}
-          <a href={`/?${STAY_PARAM}`} className="flex">
+          <a href={`/?${STAY_PARAM}`} className="flex h-7 items-center">
             <Logo />
           </a>
         </LazyTooltip>
         <BetaChip Tooltip={LazyTooltip} />
       </div>
-      <nav aria-label="Account" className="flex items-center gap-1">
+      <nav aria-label="Account" className="flex shrink-0 items-center gap-1">
         {status === "signed-in" ? (
           <SignedIn />
         ) : (

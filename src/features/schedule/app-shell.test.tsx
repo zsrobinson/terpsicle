@@ -550,7 +550,7 @@ describe("Tabs whose route loads on first use", () => {
         ),
     ],
     [
-      // What Vite's loader does once load-recovery has taken the error.
+      // What Vite's loader does with an error something else took.
       "the import resolves to nothing",
       () => Promise.resolve(undefined as unknown as PanelModule),
     ],

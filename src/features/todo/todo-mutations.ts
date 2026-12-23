@@ -408,7 +408,12 @@ export function hideTodoCourse(
   );
 }
 
-export type SaveTaskStatus = "saved" | "too-many" | "out-of-range" | "failed";
+export type SaveTaskStatus =
+  | "saved"
+  | "too-many"
+  | "out-of-range"
+  | "signed-out"
+  | "failed";
 
 /** Adds or changes an own task (see `saveTaskMutation`), and says how that went. */
 export function saveTodoTask(
@@ -418,8 +423,12 @@ export function saveTodoTask(
 ): Promise<SaveTaskStatus> {
   return run(client, saveTaskMutation(uid), fields).then(
     () => "saved" as const,
-    (error: unknown) =>
-      error instanceof TaskRefused ? error.status : "failed",
+    (error: unknown) => {
+      if (error instanceof TaskRefused) return error.status;
+      return error instanceof ApiCallError && error.reason === "unauthorized"
+        ? "signed-out"
+        : "failed";
+    },
   );
 }
 

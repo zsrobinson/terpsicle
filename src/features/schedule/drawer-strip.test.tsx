@@ -84,6 +84,18 @@ describe("a phone's schedule strip", () => {
     ).toBeVisible();
   });
 
+  it("arrives with the results showing on a link to a search", async () => {
+    await renderShell({ path: "/schedule/search?q=cmsc" });
+    await settle();
+    expect(snap()).toBe("half");
+  });
+
+  it("arrives with the results showing on a link to a filter", async () => {
+    await renderShell({ path: "/schedule/search?gened=DSHU" });
+    await settle();
+    expect(snap()).toBe("half");
+  });
+
   it("arrives at peek on a plain /schedule that reopens the saved course", async () => {
     const { router } = await renderShell({ path: "/schedule" });
     await settle();

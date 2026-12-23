@@ -5,6 +5,7 @@ import { openShareSheet } from "./native-share";
 // What Share's picture buttons do with the PNG: copy it, hand it to a
 // phone's share sheet, or save it as a file where neither works. Each ends
 // in one quiet toast, like Copy link.
+// `sharePicture` says whether it did: a phone's share sheet says its own.
 
 /** Saves the picture as a file, as the .ics download does. */
 export async function downloadPicture(
@@ -64,12 +65,13 @@ export async function sharePicture(
   png: Blob,
   fileName: string,
   title: string,
-): Promise<void> {
+): Promise<boolean> {
   const file = new File([png], fileName, { type: "image/png" });
   const result = await openShareSheet({ files: [file], title });
   if (result === "shared") track("share_picture_made", { via: "share-sheet" });
-  else if (result === "failed")
-    await downloadPicture(Promise.resolve(png), fileName);
+  if (result !== "failed") return false;
+  await downloadPicture(Promise.resolve(png), fileName);
+  return true;
 }
 
 function couldNotDraw() {

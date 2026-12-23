@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
@@ -175,6 +175,23 @@ describe("RouteError", () => {
     ).toBeInTheDocument();
   });
 
+  it("says when you're back online, and never reloads a page while you're not", async () => {
+    const reload = vi.fn();
+    vi.spyOn(window, "location", "get").mockReturnValue(
+      locationWith({ reload }),
+    );
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    renderRoutes("/chunk");
+    await screen.findByText("You're offline. Try again once you're connected.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(reload).not.toHaveBeenCalled();
+    onLine.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(
+      await screen.findByText(/^Part of Terpsicle didn't arrive/),
+    ).toBeInTheDocument();
+  });
+
   it("reloads for a chunk that didn't arrive, since a failed import stays failed", async () => {
     const reload = vi.fn();
     vi.spyOn(window, "location", "get").mockReturnValue(
@@ -182,7 +199,7 @@ describe("RouteError", () => {
     );
     renderRoutes("/chunk");
     expect(
-      await screen.findByText(/a new version just went out/),
+      await screen.findByText(/^Part of Terpsicle didn't arrive/),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reload).toHaveBeenCalledOnce();

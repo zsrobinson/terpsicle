@@ -410,6 +410,51 @@ describe("CourseChatSession", () => {
     ]);
   });
 
+  it("takes back an edit you canceled while it waited for the connection", async () => {
+    const socket = start();
+    socket.serve({
+      type: "message",
+      message: aChatMessage({ id: "message01", author: me }),
+    });
+    socket.drop();
+    const cancel = new AbortController();
+    const edited = session.edit(
+      room,
+      "message01",
+      "Edited offline",
+      cancel.signal,
+    );
+    // Another edit of it, Undo's: canceling the first leaves it waiting.
+    const undone = session.edit(room, "message01", "As it was");
+    cancel.abort();
+    expect(await edited).toMatchObject({ ok: false, canceled: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const back = sockets.at(-1) as FakeSocket;
+    back.open();
+    back.serve(welcome);
+    const [undo, ...others] = back.sent.filter((f) => f.type === "edit");
+    expect(undo).toMatchObject({ text: "As it was" });
+    expect(others).toEqual([]);
+    back.serve({
+      type: "ack",
+      req: undo && "req" in undo ? undo.req : "",
+      message: aChatMessage({ id: "message01", text: "As it was" }),
+    });
+    expect(await undone).toMatchObject({ ok: true });
+
+    // One that left stands: the room has it, and answers.
+    const late = new AbortController();
+    const sent = session.edit(room, "message01", "Edited online", late.signal);
+    late.abort();
+    const frame = back.sent.findLast((f) => f.type === "edit");
+    back.serve({
+      type: "ack",
+      req: frame && "req" in frame ? frame.req : "",
+      message: aChatMessage({ id: "message01", text: "Edited online" }),
+    });
+    expect(await sent).toMatchObject({ ok: true });
+  });
+
   it("marks what you read while it was away read once it's back", async () => {
     const socket = start();
     socket.serve({

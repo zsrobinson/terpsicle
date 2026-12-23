@@ -23,6 +23,7 @@ import {
 } from "~/ui/action-menu";
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { signInElsewhere } from "./composer";
 import { ItemFacts } from "./item-facts";
 import { saveFailedNote, TASK_TOAST_ID } from "./task-notes";
 import type { CheckedVia, ViewProps } from "./todo-lists";
@@ -52,7 +53,7 @@ export function useMoveTask(item: TodoItem): ((by: -1 | 1) => void) | null {
       void saveTask(item.uid, fields).then((status) => {
         if (status === "saved") return;
         onFailed?.();
-        saveFailedNote(status, send);
+        saveFailedNote(status, send, signInElsewhere);
       });
     send();
   };

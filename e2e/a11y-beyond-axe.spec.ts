@@ -494,8 +494,7 @@ test.describe("reflow", () => {
     const first = page.locator("#search-results [data-course-result]").first();
     await first.waitFor({ state: "attached", timeout: 20_000 });
     const press = (el: Locator) => (isMobile ? el.tap() : el.click());
-    // Raised as a person does: the resting row, then the handle.
-    await press(page.locator("[data-drawer-peek]"));
+    // A link to a search opens on its results; the handle takes it up.
     await expect(drawer).toHaveAttribute("data-snap", "half");
     await press(page.locator("[data-drawer-grabber]"));
     await expect(drawer).toHaveAttribute("data-snap", "full");

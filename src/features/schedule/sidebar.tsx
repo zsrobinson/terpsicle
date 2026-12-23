@@ -69,9 +69,8 @@ type RouteView = ComponentType & { preload?: () => Promise<unknown> };
 
 /**
  * A route component whose import has settled. The router's lazy component throws
- * the error it recorded when its chunk didn't arrive (or resolved to nothing,
- * as Vite's loader does once load-recovery has taken the error). It's called
- * here, inside a render, since a loaded one reads its import with React's `use`.
+ * the error it recorded when its chunk didn't arrive. It's called here, inside a
+ * render, since a loaded one reads its import with React's `use`.
  */
 function settledView(component: RouteView): ComponentType {
   const Settled = component as (props: object) => ReactNode;
