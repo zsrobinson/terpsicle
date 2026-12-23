@@ -176,7 +176,8 @@ function NearMissRow({
       <ul className="flex flex-col gap-1 text-sm">
         {shown.map((c, i) => (
           <li
-            key={`${c.kind}:${c.sectionKeys.join(",")}:${c.day ?? ""}`}
+            // The words tell apart two must-haves one section breaks.
+            key={messageToText(c.message)}
             className="min-w-0"
           >
             <MessageText message={c.message} />

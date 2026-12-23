@@ -15,9 +15,12 @@ import type {
 
 /** A section's weekly times, ignoring rooms. */
 export function sectionTimesKey(section: Section): string {
+  // Day by day: Testudo lists TuTh as one row, or as two when the rooms differ.
   const parts = section.meetings.flatMap((m) =>
     m.timed
-      ? [`${m.days.join("")}@${m.start}-${m.end}${m.online ? "@online" : ""}`]
+      ? m.days.map(
+          (d) => `${d}@${m.start}-${m.end}${m.online ? "@online" : ""}`,
+        )
       : [],
   );
   const dates = section.dates

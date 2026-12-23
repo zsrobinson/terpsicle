@@ -746,6 +746,51 @@ describe("revalidating", () => {
   });
 });
 
+describe("a department that didn't load", () => {
+  const t = () => useCatalog.getState().byTerm[ACTIVE];
+  const engl = deptChunkKey(ACTIVE, "ENGL", hash(3));
+
+  beforeEach(async () => {
+    open(server);
+    const chunk = server.files.get(engl);
+    server.files.delete(engl);
+    await useCatalog.getState().ensureTerm(ACTIVE);
+    await settle();
+    expect(t()?.depts.ENGL).toBe("error");
+    server.files.set(engl, chunk);
+  });
+
+  it("is asked for again with the next poll, so Search finds its courses", async () => {
+    await useCatalog.getState().refreshTerm(ACTIVE);
+
+    await vi.waitFor(() => expect(t()?.depts.ENGL).toBe("ready"));
+    expect(titles(ACTIVE)).toEqual(["CMSC v1", "ENGL v3", "MATH v2"]);
+    expect(t()?.complete).toBe(true);
+  });
+
+  it("loads at its new hash when the term's manifest moves on", async () => {
+    server.publish(ACTIVE, { CMSC: 1, MATH: 2, ENGL: 4 });
+    await useCatalog.getState().refreshTerm(ACTIVE);
+
+    await vi.waitFor(() =>
+      expect(titles(ACTIVE)).toEqual(["CMSC v1", "ENGL v4", "MATH v2"]),
+    );
+    expect(t()?.complete).toBe(true);
+  });
+
+  it("is asked for once a poll, not again and again, while it's still broken", async () => {
+    server.files.set(engl, { nope: true });
+    server.take();
+    await useCatalog.getState().refreshTerm(ACTIVE);
+    await settle();
+    await settle();
+
+    expect(server.take()).toEqual([manifestKey(ACTIVE), engl]);
+    expect(t()?.depts.ENGL).toBe("error");
+    expect(t()?.settled).toBe(true);
+  });
+});
+
 describe("a schema version bump in this build", () => {
   it("drops the saved files of that family and fetches everything again", async () => {
     open(server);
