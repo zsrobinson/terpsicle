@@ -1076,6 +1076,59 @@ describe("ChatPage", () => {
     );
   });
 
+  it("says it couldn't load a course, not that it has no chat, and tries again", async () => {
+    // MATH's file doesn't answer: that says nothing about MATH140.
+    const withMath = {
+      ...files,
+      [manifestKey(fixtureTermId)]: aManifest({
+        departments: [
+          aManifestDepartment({ code: "CMSC", hash: FIXTURE_HASH }),
+          aManifestDepartment({ code: "MATH", hash: FIXTURE_HASH }),
+        ],
+      }),
+      [courseSearchKey(FIXTURE_HASH)]: aCourseSearchFile({
+        courses: [["MATH140", "Calculus I", 4, 4, []]],
+      }),
+    };
+    const math = {
+      ...withMath,
+      [deptChunkKey(fixtureTermId, "MATH", FIXTURE_HASH)]: aDeptChunk({
+        dept: "MATH",
+        courses: [aCourse({ code: "MATH140", title: "Calculus I" })],
+      }),
+    };
+    connectPublished(createMemoryDataSource(withMath));
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    const { go, open, user } = await page();
+    await user.type(
+      await screen.findByRole("searchbox", { name: "Find a course's chat" }),
+      "math140",
+    );
+    await user.click(await screen.findByRole("button", { name: /^MATH140/ }));
+    await screen.findByText(/^We couldn't load MATH140\./);
+    expect(screen.queryByText(/isn't offered/)).toBeNull();
+    expect(go).not.toHaveBeenCalled();
+
+    // Its room, by a link, says the same, until the file answers.
+    open({ course: "MATH140", room: "everyone" });
+    await screen.findByText(/^We couldn't load MATH140's rooms\./);
+    expect(screen.queryByText(/has no chat this term/)).toBeNull();
+    connectPublished(createMemoryDataSource(math));
+    for (const retry of screen.getAllByRole("button", { name: "Try again" }))
+      if (retry.isConnected) await user.click(retry);
+    await waitFor(() =>
+      expect(useChatHome.getState().courses.has("MATH140")).toBe(true),
+    );
+    expect(screen.queryByText(/We couldn't load MATH140's/)).toBeNull();
+  });
+
   it("says so when a course found has no rooms this term", async () => {
     signedIn();
     const client = fakeClient();
@@ -1617,6 +1670,37 @@ describe("ChatPage, live", () => {
     expect(within(log).getByText("New messages")).toBeVisible();
     expect(served.histories()).toBe(asked);
     expect(served.sockets()).toBe(2);
+  });
+
+  it("counts what lands in the open room while you're on another tab", async () => {
+    const served = servedSockets([]);
+    joinedRoom({ following: true });
+    signedIn();
+    fakeClient(rows(0), newest);
+    const shown = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("visible");
+    await page({ course: "CMSC351", room: "everyone" });
+    await waitFor(() => expect(served.looks()).toEqual([everyone]));
+    const unread = () =>
+      chatQueryClient()
+        ?.getQueryData(chatUnreadQuery(fixtureTermId).queryKey)
+        ?.find((r) => r.room === everyone)?.unread;
+    const land = (id: string) =>
+      served.serve({
+        type: "message",
+        message: aChatMessage({ id, room: everyone, author: alex, text: id }),
+        fresh: true,
+      });
+    land("msg_seen_0001");
+    expect(unread()).toBe(0);
+    shown.mockReturnValue("hidden");
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    land("msg_away_0001");
+    expect(unread()).toBe(1);
+    await waitFor(() =>
+      expect(document.title).toBe("(1) CMSC351 chat · Terpsicle"),
+    );
   });
 
   it("says it's being looked at only for the room on screen, while the tab shows", async () => {
