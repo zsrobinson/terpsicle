@@ -2325,6 +2325,20 @@ describe("your own tasks", () => {
     );
   });
 
+  it("lets a checked task with no date go when you leave the week", async () => {
+    fakeClient({ items: [anOwnTask()] });
+    signedIn();
+    renderTodoRoute();
+    const user = userEvent.setup();
+    const name = "Done: Email Dr. Kim about the lab";
+    await user.click(await screen.findByRole("checkbox", { name }));
+    expect(screen.getByRole("checkbox", { name })).toBeChecked();
+    await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("checkbox", { name })).toBeNull(),
+    );
+  });
+
   it("keeps the keyboard on the tasks when a menu moves or deletes one", async () => {
     const task = (uid: string, title: string, dueDate: string) =>
       anOwnTask({ uid, title, dueDate, dueAt: null });

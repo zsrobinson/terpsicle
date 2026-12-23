@@ -4,7 +4,6 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -43,7 +42,7 @@ import {
 } from "./composer";
 import { TaskCard, TaskCardSkeleton, TaskFace } from "./task-card";
 import type { ViewProps } from "./todo-lists";
-import { settleChecked, useJustChecked } from "./todo-undo";
+import { useJustChecked } from "./todo-undo";
 
 // Todo's week (docs/V3.md §3.9): seven days side by side, under the same row
 // of day names as Schedule's. Where seven columns don't fit (a phone, a
@@ -479,9 +478,6 @@ export function WeekAgenda({
   // What you check off stays put until you leave this week, so the rows under
   // it hold still while you check down the list.
   const held = useJustChecked((s) => s.held);
-  const week = weekStartOf(anchor);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: as this week goes
-  useEffect(() => settleChecked, [week]);
   const isLate = (item: TodoItem) =>
     item.dueDate !== null &&
     item.dueDate < today &&
