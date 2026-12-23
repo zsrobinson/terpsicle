@@ -328,6 +328,14 @@ describe("ELMS", () => {
     expect(list().items).toEqual([task]);
   });
 
+  it("sends a waiting disconnect as the tab closes, from any page", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    disconnectElms(queries);
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.waitFor(() => expect(client.disconnect).toHaveBeenCalledTimes(1));
+  });
+
   it("sends nothing on Undo", async () => {
     const client = fakeClient();
     await twoWeeks();

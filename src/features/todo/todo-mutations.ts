@@ -458,6 +458,9 @@ export function disconnectElms(client: QueryClient): void {
     () => undefined,
   );
   waiting = { decide, settled };
+  // Closing the tab ends Undo's window, on whichever page it finds it: the
+  // toast goes with you from /todo/connect.
+  window.addEventListener("pagehide", flushDisconnect);
 }
 
 /** Ends Undo's window: the first word counts. */
@@ -465,6 +468,7 @@ function decideDisconnect(decision: DisconnectDecision): Promise<unknown> {
   if (!waiting) return Promise.resolve();
   const { decide, settled } = waiting;
   waiting = null;
+  window.removeEventListener("pagehide", flushDisconnect);
   decide(decision);
   return settled;
 }
@@ -479,8 +483,8 @@ export function confirmDisconnect(): void {
   void decideDisconnect("remove");
 }
 
-/** Sends a waiting disconnect at once (leaving the page). */
-export function flushDisconnect(): void {
+/** Sends a waiting disconnect at once (the tab is closing). */
+function flushDisconnect(): void {
   void decideDisconnect("closing");
 }
 

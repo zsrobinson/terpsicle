@@ -24,7 +24,6 @@ import { FileDrop } from "./file-drop";
 import {
   confirmDisconnect,
   disconnectElms,
-  flushDisconnect,
   undoDisconnect,
 } from "./todo-mutations";
 import {
@@ -160,12 +159,6 @@ function useConnection(on: boolean) {
 }
 
 function SignedIn({ phase, retry }: { phase: TodoPhase; retry: () => void }) {
-  // Leaving the page ends Undo's window: send the disconnect now.
-  useEffect(() => {
-    window.addEventListener("pagehide", flushDisconnect);
-    return () => window.removeEventListener("pagehide", flushDisconnect);
-  }, []);
-
   return (
     <>
       {phase === "ready" ? (
