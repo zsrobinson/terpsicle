@@ -160,6 +160,29 @@ describe("Generate", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps the plan's courses when a link's filter is there before the plan is", async () => {
+    const { router } = await renderShell({ routes: [panels] });
+    await act(async () => {
+      await router.navigate({
+        to: "/schedule/generate",
+        search: { start: 1260 },
+      });
+      await useCatalog.getState().ensureTerm(fixtureTermId);
+    });
+    // The page is up and the plan isn't in yet: nothing saved.
+    expect(draft()).toBeUndefined();
+    act(() => {
+      useWorkspace.setState({
+        plans: [...demoPlans],
+        blocks: [...demoBlocks],
+        activePlanByTerm: { [fixtureTermId]: demoPlan.id },
+      });
+      useUi.setState({ restored: true });
+    });
+    await waitFor(() => expect(draft()?.mustHaves.earliestStart).toBe(1260));
+    expect(draft()?.items).toHaveLength(demoPlan.courses.length);
+  });
+
   it("waits for saved inputs and respects an intentionally empty draft when restoring an option", async () => {
     await renderGenerate();
     act(() =>
