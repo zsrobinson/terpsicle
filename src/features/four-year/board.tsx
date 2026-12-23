@@ -69,6 +69,7 @@ import { useTermListSettled } from "./data";
 import { type DropState, useDrag, useDrop } from "./drag";
 import { GradePicker } from "./grade-picker";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
+import { ScheduleLine, useGaps } from "./schedule-line";
 import { focusSearch } from "./search-focus";
 
 // The four-year grid, the workbench's canvas: "Before UMD", then a group per
@@ -434,6 +435,7 @@ export function TermColumn({
     next: tag === "next",
   });
   const links = readOnly ? NO_LINKS : found;
+  const gap = useGaps().get(term);
   const graded = (termGpas.get(term)?.gpa ?? null) !== null;
   const now = statusOf(term) === "in-progress";
   const id = `term-${term}`;
@@ -518,6 +520,7 @@ export function TermColumn({
         </ActionContextMenu>
       )}
       <TermList term={term} drop={readOnly ? null : over} />
+      {gap ? <ScheduleLine term={term} gap={gap} /> : null}
     </section>
   );
 }
@@ -675,10 +678,13 @@ export const Board = memo(function Board() {
   // wait for it, a moment, as their own cards loading, rather than draw a
   // guess and take it back.
   const termsSettled = useTermListSettled();
+  const gaps = useGaps();
   if (!termsSettled) {
-    // A shared semester with no courses says so, in one row.
+    // A shared semester with no courses says so, in one row; the line about
+    // a semester's schedule is one more.
     const rows = (term: FourYearTerm) =>
-      Math.max(entriesInTerm(doc, term).length, readOnly ? 1 : 0);
+      Math.max(entriesInTerm(doc, term).length, readOnly ? 1 : 0) +
+      (gaps.has(term) ? 1 : 0);
     return (
       <div
         role="status"

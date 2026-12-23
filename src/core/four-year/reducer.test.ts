@@ -300,6 +300,21 @@ describe("entries", () => {
     ).toBe(removed);
   });
 
+  it("adds several entries at the end of their column in one step", () => {
+    const added = run(filled, {
+      type: "add-entries",
+      docId: doc.id,
+      entries: [
+        aFourYearEntry({ id: "entry_x", term: "202608" }),
+        aFourYearEntry({ id: "entry_y", term: "202608" }),
+      ],
+      now: LATER,
+    });
+    const column = only(added).entries.filter((e) => e.term === "202608");
+    expect(column.slice(-2).map((e) => e.id)).toEqual(["entry_x", "entry_y"]);
+    expect(only(added).entries).toHaveLength(only(filled).entries.length + 2);
+  });
+
   it("removes several entries in one step, and nothing when none are there", () => {
     const graded = {
       docs: [{ ...only(filled), grades: { entry_a: "A" as const } }],
