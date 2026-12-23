@@ -29,3 +29,18 @@ export function restoresScroll(
     return !placed && !within;
   };
 }
+
+/**
+ * Leaving the page notes how far it's scrolled, for Back. The router saves
+ * only what it has heard scroll since it last drew a page, so a scroll from
+ * before the first one was lost when a link was tapped before then.
+ *
+ * Call it before making the router, which saves on `pagehide` too: listeners
+ * there run in the order they were added, capturing or not.
+ */
+export function notePlaceOnLeaving(): void {
+  if (typeof window === "undefined") return;
+  window.addEventListener("pagehide", () => {
+    if (window.scrollY > 0) document.dispatchEvent(new Event("scroll"));
+  });
+}
