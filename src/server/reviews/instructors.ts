@@ -52,11 +52,18 @@ export async function resolveInstructor(
   if (query.instructorId !== null) {
     const known = await getInstructor(db, query.instructorId);
     if (known) return known;
-    if ((await planetTerpFile())?.instructors[query.instructorId]) {
+    const file = await planetTerpFile();
+    const theirs = file?.instructors[query.instructorId];
+    if (theirs) {
       const added = await ensurePlanetTerpInstructor(
         db,
         query.instructorId,
-        query.reviewedName,
+        // Testudo's spelling when it's known to be theirs. Every reader sees
+        // this name, so it's never just what the request says.
+        file?.names[instructorNameKey(query.reviewedName)] ===
+          query.instructorId
+          ? query.reviewedName
+          : theirs.name,
         now,
       );
       if (added) return added;

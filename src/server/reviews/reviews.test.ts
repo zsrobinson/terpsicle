@@ -498,6 +498,19 @@ describe("the instructor registry", () => {
     expect(math?.instructorId).not.toBe(a?.instructorId);
   });
 
+  it("names a PlanetTerp instructor as PlanetTerp does, not as a request says", async () => {
+    await author.submit(
+      aReviewSubmitInput({
+        instructorId: "kruskal",
+        reviewedName: "Somebody Else",
+      }),
+    );
+    expect((await mine(author))[0]).toMatchObject({
+      instructorId: "kruskal",
+      instructorName: "Clyde Kruskal",
+    });
+  });
+
   it("trusts a given id only if it's known, and lets a manual fix beat PlanetTerp", async () => {
     await author.submit(
       aReviewSubmitInput({
