@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+  type ComponentProps,
   memo,
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -54,6 +55,7 @@ import {
   tabBarHeight,
   topBarHeight,
 } from "~/lib/drawer-heights";
+import { lazyComponent } from "~/lib/lazy-component";
 import { useShortcut } from "~/lib/shortcuts";
 import {
   placedDeptsLoaded,
@@ -105,9 +107,9 @@ import {
   type BlockDraft,
   DraftOutline,
   daysBetween,
-  NewBlockPopover,
   snapMinute,
 } from "./new-block";
+import type { NewBlockPopover as Popup } from "./new-block-popover";
 import { finishHints, OneHint, OneHintAnnouncer, useOneHint } from "./one-hint";
 import { usePhoneView, useRememberPhoneView } from "./phone-view";
 import {
@@ -133,7 +135,17 @@ import {
 const WEEKDAYS: readonly Day[] = ["M", "Tu", "W", "Th", "F"];
 const EMPTY_WEEK = "Empty week: nothing on the calendar yet";
 
+// The popup a drag ends with, after the page rather than with it.
+const NewBlockPopover = lazyComponent<ComponentProps<typeof Popup>>(
+  () => import("./new-block-popover").then((m) => m.NewBlockPopover),
+  () => null,
+  { Loading: null },
+);
+
 export function Calendar() {
+  useEffect(() => {
+    void NewBlockPopover.preload();
+  }, []);
   const view = useCalendarModel();
   const { model, current } = view;
   const shown = useOpenedWith(current);
