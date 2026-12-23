@@ -420,7 +420,7 @@ describe("numbers and the newest reviews", () => {
         new Date("2026-09-26T05:17:00.000Z"),
       ),
     );
-    const read = async (sort: string) => {
+    const read = async (sort: string, rating?: string) => {
       const ids: string[] = [];
       let cursor: string | null = null;
       do {
@@ -431,6 +431,7 @@ describe("numbers and the newest reviews", () => {
               course: null,
               cursor,
               sort,
+              rating,
               limit: 2,
             })
           ).json(),
@@ -445,6 +446,11 @@ describe("numbers and the newest reviews", () => {
     // The two 3s, newest first.
     expect(await read("highest")).toBe("54321");
     expect(await read("lowest")).toBe("13245");
+    // Only one band of ratings, in the order asked for.
+    expect(await read("latest", "high")).toBe("54");
+    expect(await read("lowest", "high")).toBe("45");
+    expect(await read("latest", "middle")).toBe("32");
+    expect(await read("latest", "low")).toBe("1");
   });
 });
 

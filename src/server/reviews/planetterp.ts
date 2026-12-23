@@ -2,7 +2,7 @@
 // written by the nightly PlanetTerp job, an instructor at a time, and read
 // by Reviews' pages, newest first. Nothing here has an author: PlanetTerp
 // publishes none.
-import { createdMonth } from "~/core/reviews";
+import { BAND_RANGE, createdMonth } from "~/core/reviews";
 import {
   type CourseCode,
   CourseCodeSchema,
@@ -11,6 +11,7 @@ import {
   type PlanetTerpReview,
   type PlanetTerpReviewRow,
   PlanetTerpReviewRowSchema,
+  type ReviewBand,
   ReviewGradeSchema,
   type ReviewSort,
 } from "~/core/schema";
@@ -24,6 +25,8 @@ export interface PlanetTerpQuery {
   cursor: PlanetTerpCursor | null;
   /** Absent: `latest`. */
   sort?: ReviewSort;
+  /** Only this band's; absent for every rating. */
+  rating?: ReviewBand;
   limit: number;
 }
 
@@ -95,6 +98,7 @@ export async function planetTerpReviews(
     created !== null &&
     (rating !== null || sort === "latest" || sort === "oldest");
   const { order, after } = ORDERS[sort];
+  const band = query.rating ? BAND_RANGE[query.rating] : null;
   // One extra row says whether there's another page.
   const { results } = await db
     .prepare(
@@ -103,6 +107,7 @@ export async function planetTerpReviews(
        WHERE (?1 IS NULL OR instructor_id = ?1)
          AND (?2 IS NULL OR course = ?2)
          AND (?6 = 0 OR ${after})
+         AND (?8 IS NULL OR (rating >= ?8 AND rating < ?9))
        ORDER BY ${order}
        LIMIT ?7`,
     )
@@ -114,6 +119,8 @@ export async function planetTerpReviews(
       id,
       from ? 1 : 0,
       query.limit + 1,
+      band?.from ?? null,
+      band?.below ?? null,
     )
     .all();
   const rows = results.map((r) => PlanetTerpReviewRowSchema.parse(r));
