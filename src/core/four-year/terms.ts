@@ -182,8 +182,11 @@ export function defaultFirstTerm(today: IsoDate): TermId {
  * (a fifth year, or a return after time off) to the coming fall.
  */
 export function firstTermChoices(today: IsoDate): TermId[] {
-  const newest = defaultFirstTerm(today);
-  const oldest = `${Number(newest.slice(0, 4)) - 6}08`;
+  const fall = defaultFirstTerm(today);
+  const year = Number(today.slice(0, 4));
+  // From August this year's fall has come: the next is what's coming.
+  const newest = `${Number(today.slice(5, 7)) >= 8 ? year + 1 : year}08`;
+  const oldest = `${Number(fall.slice(0, 4)) - 6}08`;
   const out: TermId[] = [];
   for (let term: TermId = oldest; term <= newest; term = nextSemester(term))
     out.push(term);

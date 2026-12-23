@@ -172,6 +172,30 @@ describe("creditTotals", () => {
     );
   });
 
+  it("keeps a course you passed over a finished retake that earned nothing", () => {
+    for (const grade of ["F", "AUD"] as const) {
+      const doc = aFourYear({
+        entries: [
+          aFourYearEntry({ id: "entry_d", term: "202508", code: "CMSC131" }),
+          aFourYearEntry({ id: "entry_re", term: "202601", code: "CMSC131" }),
+        ],
+        grades: { entry_d: "D", entry_re: grade },
+      });
+      expect(supersededAttempts(doc, lookup, statusOf)).toEqual(
+        new Set(["entry_re"]),
+      );
+      expect(creditTotals(doc, lookup, statusOf).earned).toBe(4);
+      // A retake that earned credit still replaces the first attempt.
+      const passed = {
+        ...doc,
+        grades: { entry_d: "D", entry_re: "B" } as const,
+      };
+      expect(supersededAttempts(passed, lookup, statusOf)).toEqual(
+        new Set(["entry_d"]),
+      );
+    }
+  });
+
   it("counts credit that counts as a course once, when the course is taken again", () => {
     const ap = aFourYearCreditEntry({ id: "entry_ap", countsAs: "CMSC131" });
     const doc = aFourYear({

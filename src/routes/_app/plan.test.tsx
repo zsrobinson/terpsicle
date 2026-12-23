@@ -348,6 +348,55 @@ describe("a link straight to a view, with no plan yet", () => {
   });
 });
 
+describe("the demo's link", () => {
+  it("goes from the address of a view tapped while the demo opens", async () => {
+    // The plans are read, then Search's own code comes, when the test says.
+    const gate = () => {
+      let open = () => {};
+      const held = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return { held, open };
+    };
+    const plans = gate();
+    const view = gate();
+    const { start } = useFourYear.getState();
+    const { loader } = SearchRoute.options;
+    useFourYear.setState({
+      start: async (db) => {
+        await plans.held;
+        await start(db);
+      },
+    });
+    SearchRoute.options.loader = (() => view.held) as never;
+    try {
+      renderPlan("/plan?demo=1");
+      await screen.findByText("Loading your four-year plans", {
+        selector: "[role=status]",
+      });
+      act(() => {
+        void router.navigate({
+          to: "/plan/search",
+          search: (prev: Record<string, unknown>) => prev,
+        } as never);
+      });
+      plans.open();
+      await waitFor(() =>
+        expect(useFourYear.getState().history.present.docs).toHaveLength(1),
+      );
+      view.open();
+      expect(
+        await screen.findByRole("searchbox", { name: "Search courses" }),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe("/plan/search");
+      expect(router.state.location.search).not.toHaveProperty("demo");
+    } finally {
+      SearchRoute.options.loader = loader as never;
+      useFourYear.setState({ start });
+    }
+  });
+});
+
 describe("a saved plan", () => {
   it("shows its blocks with credits and titles from the course index", async () => {
     await seed(PLAN);
@@ -602,6 +651,59 @@ describe("a saved plan", () => {
     expect(
       await screen.findByText("Added CMSC420 to Spring 2028"),
     ).toBeVisible();
+  });
+
+  it("doesn't empty Search's box once what's typed is long", async () => {
+    await seed(PLAN);
+    const user = renderPlan("/plan/search");
+    const box = await screen.findByRole("searchbox", {
+      name: "Search courses",
+    });
+    const words = "algorithms and data structures ".repeat(5);
+    await user.click(box);
+    await user.paste(words.slice(0, 90));
+    await waitFor(() =>
+      expect(router.state.location.search).toHaveProperty("q"),
+    );
+    await user.paste(words.slice(90));
+    // Past what the address keeps, the rest is left off.
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        q: words.slice(0, 100),
+      }),
+    );
+    expect(box).toHaveValue(words.slice(0, 100));
+  });
+
+  it("says why a full plan takes no more", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: Array.from({ length: 150 }, (_, i) =>
+          aFourYearEntry({
+            id: `entry_full_${i}`,
+            term: "202708",
+            code: `CMSC${100 + i}`,
+          }),
+        ),
+      }),
+    );
+    const user = renderPlan("/plan/search?semester=202608");
+    const box = await screen.findByRole("searchbox", {
+      name: "Search courses",
+    });
+    const full =
+      "A four-year plan holds up to 150 courses. Remove one to add another.";
+    await search(user, box, "cmsc 42");
+    await user.click(
+      await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
+    );
+    expect(await screen.findByText(full)).toBeVisible();
+    // A placeholder's no different, and what was typed stays.
+    await search(user, box, "cmsc4xx");
+    await user.keyboard("{Enter}");
+    expect(box).toHaveValue("cmsc4xx");
+    expect((await saved())[0]?.entries).toHaveLength(150);
   });
 
   it("offers no second copy in the semester a course is already in", async () => {
@@ -1010,6 +1112,27 @@ describe("a saved plan", () => {
       await screen.findByRole("menuitemradio", { name: /^DSNL/ }),
     );
     expect(entries()[1]).toMatchObject({ genEdChoices: { "0": "DSNL" } });
+  });
+
+  it("gives focus back to the plan's name after a rename", async () => {
+    await seed(PLAN);
+    const user = renderPlan();
+    for (const [keys, name] of [
+      ["Next year{Enter}", "Next year"],
+      ["Never mind{Escape}", "Next year"],
+    ] as const) {
+      await user.click(
+        await screen.findByRole("button", { name: /^(My plan|Next year)$/ }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+      const field = await screen.findByRole("textbox", {
+        name: "Four-year plan name",
+      });
+      await waitFor(() => expect(field).toHaveFocus());
+      await user.clear(field);
+      await user.keyboard(keys);
+      expect(screen.getByRole("button", { name })).toHaveFocus();
+    }
   });
 
   it("deletes the plan on a second press, no dialog, and Undo brings it back", async () => {

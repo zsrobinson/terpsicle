@@ -823,12 +823,12 @@ Version 1's JSON, with short keys and defaults left out:
 
 ```
 { "n": "Computer Science", "f": "202608", "p": {id, department, year}?,
-  "t": { "before": [{"a": "CHEM 1XX", "cr": 4, "g": ["DSNL"]}],
+  "t": { "before": [{"a": "AP CHEMISTRY", "cr": 4, "g": ["DSNL"], "v": "ap", "q": "CHEM1XX", "m": "CHEM131"}],
          "202608": [{"c": "CMSC131", "s": "p"}, {"c": "HIST200", "g": {"0": "DSHS"}}],
          "202701": [{"w": {"kind": "gen-ed", "code": "DSHU"}, "cr": 3}] } }
 ```
 
-- `t` holds each term's entries in column order; a course is `c` (code) with `cr` (credits, only when the doc sets them), `g` (its "or" GenEd picks), `d` (course info for a code Testudo doesn't list), `x` (the transcript's `{t: title, v: via}`) and `s` (`x` transcript, `p` sample plan; typed when absent); a placeholder is `w` and `cr`; AP or transfer credit is `a`, `cr` and `g`, before UMD only.
+- `t` holds each term's entries in column order; a course is `c` (code) with `cr` (credits, only when the doc sets them), `g` (its "or" GenEd picks), `d` (course info for a code Testudo doesn't list), `x` (the transcript's `{t: title, v: via}`) and `s` (`x` transcript, `p` sample plan; typed when absent); a placeholder is `w` and `cr`; AP or transfer credit is `a`, `cr` and `g`, before UMD only, with `v` (its kind), `q` (Testudo's placeholder for it) and `m` (the course it counts as; null when the person said none).
 - **Never in a link:** grades (V3 §2.5), entry ids and timestamps. Opening one makes a read-only doc with ids for that page; Save a copy makes a new doc with fresh ids.
 - At most 150 entries (a doc's limit) and 12,000 characters; a typical eight-semester plan is about 450.
 - Errors are the scheduler's: damaged ("This share link is incomplete or damaged. Ask for the link again.") or newer (with Reload).

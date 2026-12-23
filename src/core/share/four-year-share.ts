@@ -89,7 +89,16 @@ function entryToV1(entry: SharedEntry): FourYearShareEntryV1 {
         ...(entry.source === "template" ? { s: "p" as const } : {}),
       };
     case "credit":
-      return { a: entry.title, cr: entry.credits, g: [...entry.genEds] };
+      return {
+        a: entry.title,
+        cr: entry.credits,
+        g: [...entry.genEds],
+        ...(entry.via !== undefined ? { v: entry.via } : {}),
+        ...(entry.equivalentPattern !== undefined
+          ? { q: entry.equivalentPattern }
+          : {}),
+        ...(entry.countsAs !== undefined ? { m: entry.countsAs } : {}),
+      };
   }
 }
 
@@ -121,13 +130,16 @@ export function fourYearShareUrl(origin: string, doc: FourYearDoc): string {
 
 // ---------- link → doc ----------
 
+/** The most credits a doc's course or placeholder has: the wire allows more. */
+const MAX_COURSE_CREDITS = 20;
+
 function entryFromV1(term: FourYearTerm, e: FourYearShareEntryV1): SharedEntry {
   if ("c" in e)
     return {
       kind: "course",
       term,
       code: e.c,
-      credits: e.cr ?? null,
+      credits: e.cr === undefined ? null : Math.min(e.cr, MAX_COURSE_CREDITS),
       genEdChoices: e.g ?? {},
       source: e.s === "x" ? "transcript" : e.s === "p" ? "template" : "typed",
       transcript: e.x ? { title: e.x.t, via: e.x.v } : null,
@@ -138,7 +150,7 @@ function entryFromV1(term: FourYearTerm, e: FourYearShareEntryV1): SharedEntry {
       kind: "wildcard",
       term,
       wildcard: e.w,
-      credits: e.cr,
+      credits: Math.min(e.cr, MAX_COURSE_CREDITS),
       source: e.s === "p" ? "template" : "typed",
     };
   return {
@@ -148,6 +160,9 @@ function entryFromV1(term: FourYearTerm, e: FourYearShareEntryV1): SharedEntry {
     credits: e.cr,
     genEds: e.g,
     source: "transcript",
+    ...(e.v !== undefined ? { via: e.v } : {}),
+    ...(e.q !== undefined ? { equivalentPattern: e.q } : {}),
+    ...(e.m !== undefined ? { countsAs: e.m } : {}),
   };
 }
 

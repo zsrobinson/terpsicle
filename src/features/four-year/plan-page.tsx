@@ -43,7 +43,7 @@ import {
   useAccountPrefsSettled,
 } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
-import { useIsMobile } from "~/hooks/use-media-query";
+import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
@@ -83,6 +83,7 @@ import {
   PLAN_SIDEBAR_ID,
   planDrawerReturn,
   planDrawerSnap,
+  scrollToTerm,
   usePlanWorkbench,
 } from "./workbench-store";
 
@@ -216,7 +217,10 @@ function Shortcuts({ nav }: { nav: PlanNav }) {
  */
 function useWorkbenchFollowsUrl(nav: PlanNav) {
   const router = useRouter();
-  const { tab, course, credit } = nav.search;
+  const { tab, course, credit, semester } = nav.search;
+  // Where a link lands (Schedule's "View four-year plan"), read as it arrives.
+  const arrival = useRef(semester);
+  arrival.current = semester;
   const place = `${tab} ${course ?? ""} ${credit ?? ""}`;
   const last = useRef<string | null>(null);
   const drill = course !== undefined || credit !== undefined;
@@ -247,6 +251,8 @@ function useWorkbenchFollowsUrl(nav: PlanNav) {
           ? {}
           : { drawerSnap: INITIAL_PLAN_WORKBENCH.drawerSnap }),
       });
+      if (arrival.current && window.matchMedia(MOBILE_QUERY).matches)
+        scrollToTerm(arrival.current);
       return;
     }
     if (!moved) return;
@@ -451,6 +457,7 @@ function useArrivalWithoutPlan(
   nav: PlanNav,
   today: IsoDate,
 ) {
+  const router = useRouter();
   const checked = useRef(false);
   const tab = nav.search.tab;
   const demo = nav.search.demo === "1";
@@ -459,13 +466,23 @@ function useArrivalWithoutPlan(
     checked.current = true;
     if (demo) {
       // The param goes either way, so a reload is the plan, not the demo.
-      nav.go({ demo: undefined }, { replace: true });
+      // From the address as it is now, not this view's (`nav`): a view tapped
+      // while the plans were read may still be loading, and carries it along.
+      void router.navigate({
+        to: ".",
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          demo: undefined,
+        }),
+        state: (prev: Record<string, unknown>) => prev,
+        replace: true,
+      } as never);
       if (!hasPlan) void openDemoPlan(defaultFirstTerm(today));
       return;
     }
     if (hasPlan) return;
     if (tab === "import") createDocForImport(defaultFirstTerm(today));
-  }, [ready, hasPlan, tab, today, demo, nav]);
+  }, [ready, hasPlan, tab, today, demo, router]);
 }
 
 /**

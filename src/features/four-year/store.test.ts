@@ -140,6 +140,36 @@ describe("Plan's store with another tab", () => {
     SLOW,
   );
 
+  it("keeps a change that couldn't be saved, and saves it with the next", async () => {
+    const full = vi
+      .spyOn(here, "transaction")
+      .mockRejectedValueOnce(new DOMException("Full", "QuotaExceededError"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    useFourYear.getState().dispatch({
+      type: "add",
+      docId: DOC,
+      entry: aFourYearEntry({ id: "entry_here", code: "MATH140" }),
+      now: NOW,
+    });
+    await whenSaved();
+    expect(full).toHaveBeenCalled();
+    full.mockRestore();
+    expect(useFourYear.getState().storageFailed).toBe(true);
+
+    // Coming back to Plan reads the table again: the change is only here.
+    await useFourYear.getState().refresh();
+    expect(codes(present()[0])).toEqual(["MATH140"]);
+
+    // Another plan's change is saved, and this one's with it.
+    useFourYear.getState().dispatch({
+      type: "add-doc",
+      doc: aFourYear({ id: "fouryear_two_tabs_02" }),
+    });
+    await whenSaved();
+    expect(codes(await there.fourYear.get(DOC))).toEqual(["MATH140"]);
+    expect(useFourYear.getState().storageFailed).toBe(false);
+  });
+
   it("stops watching once it stops saving (signing out and removing plans)", async () => {
     useFourYear.getState().stopSaving();
     await there.fourYear.clear();
