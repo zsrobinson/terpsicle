@@ -113,6 +113,17 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     });
   });
 
+  it("doesn't say so over the answer to what they signed in to do", async () => {
+    seedDemoWorkspace();
+    await persistence.flushed();
+    host.answering = () => true;
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    expect(fake.plans().size).toBe(3);
+    expect(host.trackFirstSignIn).toHaveBeenCalled();
+    expect(host.toast).not.toHaveBeenCalled();
+  });
+
   it("remembers the account's four-year plan for Plan to open (QA P4)", async () => {
     const theirs = aFourYear({ id: "fouryear_acct_01", name: "My plan" });
     fake.push({
