@@ -21,10 +21,12 @@ export function TodoSyncPlaceholder() {
   return (
     <span
       aria-hidden="true"
+      // A phone's 44px, as the button is (styles.css, "Touch targets").
+      data-bar-target=""
       data-testid="todo-sync-placeholder"
       className={cn(
         SYNC_SLOT_CLASS,
-        "pointer-events-none invisible hidden max-md:w-11 [:root[data-boot-account=in]_&]:flex",
+        "pointer-events-none invisible hidden [:root[data-boot-account=in]_&]:flex",
       )}
     >
       <SyncSlotFace
