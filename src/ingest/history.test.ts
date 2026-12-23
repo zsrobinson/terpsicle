@@ -14,6 +14,8 @@ import {
   historyTermKey,
   ManifestSchema,
   manifestKey,
+  TERMS_KEY,
+  TermsFileSchema,
 } from "~/core/schema";
 import {
   HistoryDeptSchema,
@@ -366,6 +368,51 @@ describe("the job state", () => {
     const forced = await snapshotHistory({ store, now, log, force: true });
     expect(forced.chunks).toBe(1);
     expect(await cmsc351(store)).toEqual(before);
+  });
+
+  it("copies a held chunk once two days of crawls agree, while its term is active", async () => {
+    const store = await catalogStore();
+    await snapshotHistory({ store, now, log });
+    await recrawl(store, "CMSC", (chunk) => ({
+      ...chunk,
+      courses: chunk.courses.map((c) => ({
+        ...c,
+        sections: c.sections.slice(0, 1),
+      })),
+    }));
+    const later = (hours: number) =>
+      new Date(now.getTime() + hours * 3_600_000);
+    const at = (hours: number) =>
+      snapshotHistory({ store, now: later(hours), log });
+    expect(await at(6)).toMatchObject({ held: 1, chunks: 0 });
+    expect(await at(48)).toMatchObject({ held: 1, chunks: 0 });
+    expect(await at(54)).toMatchObject({ held: 0, chunks: 1, errors: [] });
+    expect((await cmsc351(store))?.sections).toHaveLength(1);
+    // Copied and settled: nothing's left to say.
+    expect(await at(60)).toMatchObject({ held: 0, chunks: 0 });
+  });
+
+  it("keeps an archived term's shrunken chunk held: no later crawl can agree", async () => {
+    const store = await catalogStore();
+    await snapshotHistory({ store, now, log });
+    await recrawl(store, "CMSC", (chunk) => ({
+      ...chunk,
+      courses: chunk.courses.map((c) => ({ ...c, sections: [] })),
+    }));
+    const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
+    if (!terms) throw new Error("no terms file");
+    await writeJson(store, TERMS_KEY, {
+      ...terms,
+      terms: terms.terms.map((t) => ({ ...t, status: "archived" })),
+    });
+    for (const hours of [6, 54, 240])
+      expect(
+        await snapshotHistory({
+          store,
+          now: new Date(now.getTime() + hours * 3_600_000),
+          log,
+        }),
+      ).toMatchObject({ held: 1, chunks: 0 });
   });
 
   it("copies a smaller drop, a few cancelled sections", async () => {

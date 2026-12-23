@@ -60,11 +60,15 @@ import agnrSections from "~/ingest/__fixtures__/soc/202701/sections/AGNR.html?ra
 import cmscSections from "~/ingest/__fixtures__/soc/202701/sections/CMSC.html?raw";
 import buildingPopup from "~/ingest/__fixtures__/soc/buildings/SHM-2102.html?raw";
 import socIndex from "~/ingest/__fixtures__/soc/index.html?raw";
+import { createHttpClient } from "~/ingest/http";
+import { runPlanetTerp } from "~/ingest/planetterp/planetterp";
+import { silentLogger } from "~/ingest/publish";
 import { planetTerpReviews } from "~/server/reviews/planetterp";
 import { runCalendarBuildingsJob } from "./calendar-buildings";
 import { runCatalogJob } from "./catalog";
 import { runHistoryJob } from "./history";
 import { runPlanetTerpJob } from "./planetterp";
+import { createR2BlobStore } from "./r2-blob-store";
 import { runSeatsJob } from "./seats";
 
 // Cron handlers against a fake internet built from the saved pages in
@@ -945,6 +949,39 @@ describe("planetterp job", () => {
     expect(
       events.find((e) => e.event === "cron_job_failed")?.properties.firstError,
     ).toMatch(/the floor is 154/);
+  });
+
+  it("leaves the courses it had no time for to the next night, and publishes", async () => {
+    const fake = fakeInternet();
+    await runCatalogJob({
+      env,
+      now: at("2026-09-25T12:00:00Z"),
+      fetch: fake.fetch,
+    });
+    // PlanetTerp has had enough of us, for longer than the night's run.
+    let asked = 0;
+    fake.grades = () => {
+      asked++;
+      return new Response("error code: 1015", {
+        status: 429,
+        headers: { "Retry-After": "90" },
+      });
+    };
+    const result = await runPlanetTerp({
+      http: createHttpClient({
+        fetch: fake.fetch,
+        budgetMs: 60_000,
+        sleep: async () => {},
+      }),
+      store: createR2BlobStore(env.DATA),
+      now: at("2026-09-26T05:17:00Z"),
+      log: silentLogger,
+    });
+    // The ones on their way when it said so, and no more.
+    expect(asked).toBeLessThanOrEqual(3);
+    expect(result).toMatchObject({ gradeRequests: 0, errors: [] });
+    expect(result.gradesLeft).toBeGreaterThan(0);
+    expect(result.departments).toBeGreaterThan(0);
   });
 
   it("never replaces stored grades with an empty answer", async () => {

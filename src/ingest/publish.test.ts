@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createMemoryBlobStore } from "./blob-store";
 import { contentHash } from "./hash";
-import { createHttpClient, HttpError, mapLimit } from "./http";
+import { createHttpClient, HttpError, mapLimit, OutOfTimeError } from "./http";
 import { ManifestConflictError, updatePointer, writeHashed } from "./publish";
 import { parseClock, parseLongDate, parseSeatsStamp } from "./time";
 
@@ -118,6 +118,60 @@ describe("http client", () => {
     ).toBe("Terpsicle/2 (+https://terpsicle.com)");
     expect(sleep).toHaveBeenCalledWith(500);
     expect(http.stats).toEqual({ requests: 2, retries: 1 });
+  });
+
+  it("stops every request to a host that says 429, for as long as it asks", async () => {
+    vi.useFakeTimers();
+    try {
+      const at: [string, number][] = [];
+      let busy = true;
+      const start = Date.now();
+      const http = createHttpClient({
+        fetch: async (input) => {
+          const url = new URL(String(input));
+          at.push([url.host + url.pathname, Date.now() - start]);
+          if (busy && url.host === "busy.test") {
+            busy = false;
+            return new Response("error code: 1015", {
+              status: 429,
+              headers: { "Retry-After": "30" },
+            });
+          }
+          return new Response("ok");
+        },
+      });
+      const first = http.text("https://busy.test/a");
+      await vi.advanceTimersByTimeAsync(100);
+      const rest = [
+        http.text("https://busy.test/b"),
+        http.text("https://other.test/c"),
+      ];
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(await Promise.all([first, ...rest])).toEqual(["ok", "ok", "ok"]);
+      expect(at[0]).toEqual(["busy.test/a", 0]);
+      expect(at[1]).toEqual(["other.test/c", 100]);
+      for (const [, ms] of at.slice(2))
+        expect(ms).toBeGreaterThanOrEqual(30_000);
+      expect(at).toHaveLength(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up at once when a 429's wait would outlast the job", async () => {
+    const http = createHttpClient({
+      fetch: async () =>
+        new Response("", { status: 429, headers: { "Retry-After": "60" } }),
+      budgetMs: 5_000,
+      sleep: async () => {},
+    });
+    await expect(http.text("https://busy.test/a")).rejects.toBeInstanceOf(
+      OutOfTimeError,
+    );
+    await expect(http.text("https://busy.test/b")).rejects.toBeInstanceOf(
+      OutOfTimeError,
+    );
+    expect(http.stats.requests).toBe(1);
   });
 
   it("doesn't retry a 404 and says which URL failed", async () => {

@@ -34,7 +34,7 @@ import {
   HistoryManifestSchema,
 } from "~/core/schema/history";
 import type { BlobStore } from "../blob-store";
-import { type HttpClient, HttpError, mapLimit } from "../http";
+import { type HttpClient, HttpError, mapLimit, OutOfTimeError } from "../http";
 import {
   type Logger,
   readJson,
@@ -166,6 +166,8 @@ export interface PlanetTerpResult {
   departments: number;
   written: number;
   gradeRequests: number;
+  /** Courses this run had no time left to ask about: next run's first. */
+  gradesLeft: number;
   /** Courses whose fetch came back empty, so their stored grades were kept. */
   gradesKept: number;
   coursesWithGrades: number;
@@ -308,7 +310,14 @@ export async function runPlanetTerp(
     .slice(0, options.gradeRequests ?? 700);
   let gradeRequests = 0;
   let gradesKept = 0;
+  // Out of time, the rest wait: they're the stalest, so they go first next
+  // run. That's a slow night, not an error a course.
+  let gradesLeft = 0;
   await mapLimit(queue, CONCURRENCY, async ({ code }) => {
+    if (gradesLeft > 0) {
+      gradesLeft++;
+      return;
+    }
     gradeRequests++;
     try {
       const next = mergeCourseGrades(
@@ -319,6 +328,11 @@ export async function runPlanetTerp(
       if (next.kept) gradesKept++;
       grades.courses[code] = next.state;
     } catch (error) {
+      if (error instanceof OutOfTimeError) {
+        gradeRequests--;
+        gradesLeft++;
+        return;
+      }
       errors.push(
         `grades ${code}: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -506,6 +520,7 @@ export async function runPlanetTerp(
     departments: departments.length,
     written,
     gradeRequests,
+    gradesLeft,
     gradesKept,
     coursesWithGrades,
     testudoNames: slugForTestudo.size,

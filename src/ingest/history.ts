@@ -290,6 +290,10 @@ const HistoryStateSchema = z.object({
       z.object({ hash: z.string(), sections: z.number().int().min(0) }),
     ),
   ),
+  /** When each held-back chunk was first held (`HELD_FOR_MS`). */
+  held: z
+    .record(TermIdSchema, z.record(DeptCodeSchema, IsoDateTimeSchema))
+    .default({}),
 });
 type HistoryState = z.infer<typeof HistoryStateSchema>;
 
@@ -305,9 +309,18 @@ export const MAX_HISTORY_CHUNKS = 600;
  * copied is held back, not copied: a truncated sections answer publishes
  * courses with no sections, and if that were a term's last crawl its
  * instructors would be lost (DATA.md §4.1). It stays held, and reported,
- * until its count recovers or someone runs the job with `force`.
+ * until its count recovers, it's been so for `HELD_FOR_MS`, or someone runs
+ * the job with `force`.
  */
 export const MIN_SECTION_SHARE = 0.75;
+
+/**
+ * How long a smaller chunk is held while its term is still being crawled. A
+ * truncated answer is put right by a later crawl (every 2 hours), so two days
+ * of them agreeing means the sections were cancelled. An archived term's
+ * last crawl has none after it to agree, so it stays held.
+ */
+export const HELD_FOR_MS = 48 * 3_600_000;
 
 /** Only the fields the history keeps; the rest of a chunk is stripped unvalidated. */
 const HistoryChunkSchema = z.object({
@@ -367,7 +380,11 @@ export async function snapshotHistory(options: {
     HISTORY_STATE_KEY,
     HistoryStateSchema,
     log,
-  )) ?? { copied: {} };
+  )) ?? { copied: {}, held: {} };
+  const active = new Set(
+    termsFile.terms.filter((t) => t.status === "active").map((t) => t.id),
+  );
+  const held: HistoryState["held"] = {};
 
   const order = [
     ...termsFile.terms.filter((t) => t.status === "active"),
@@ -399,6 +416,20 @@ export async function snapshotHistory(options: {
         !options.force &&
         d.sectionCount < last.sections * MIN_SECTION_SHARE
       ) {
+        const since = state.held[termId]?.[d.code] ?? now.toISOString();
+        held[termId] = { ...held[termId], [d.code]: since };
+        if (
+          active.has(termId) &&
+          now.getTime() - Date.parse(since) >= HELD_FOR_MS
+        ) {
+          todo.push({
+            termId,
+            dept: d.code,
+            hash: d.hash,
+            sections: d.sectionCount,
+          });
+          continue;
+        }
         result.held++;
         result.errors.push(
           `history ${termId} ${d.code}: held back, ${d.sectionCount} sections where the last copy had ${last.sections}`,
@@ -415,7 +446,11 @@ export async function snapshotHistory(options: {
   }
   const batch = todo.slice(0, maxChunks);
   result.pending = todo.length - batch.length;
-  if (batch.length === 0) return result;
+  if (batch.length === 0) {
+    if (JSON.stringify(held) !== JSON.stringify(state.held))
+      await writeJson(store, HISTORY_STATE_KEY, { ...state, held });
+    return result;
+  }
 
   const read = await mapLimit(batch, MAX_CONCURRENCY, async (chunk) => {
     const key = deptChunkKey(chunk.termId, chunk.dept, chunk.hash);
@@ -446,7 +481,7 @@ export async function snapshotHistory(options: {
   // anything that failed is copied again next run.
   const failedTerms = new Set(published.failedTerms);
   const failedDepts = new Set(published.failedDepts);
-  const next: HistoryState = { copied: {} };
+  const next: HistoryState = { copied: {}, held };
   const live = new Set(order);
   for (const [termId, depts] of Object.entries(state.copied))
     if (live.has(termId)) next.copied[termId] = { ...depts };
@@ -456,6 +491,7 @@ export async function snapshotHistory(options: {
       ...next.copied[r.termId],
       [r.dept]: { hash: r.hash, sections: r.sections },
     };
+    delete held[r.termId]?.[r.dept];
   }
   await writeJson(store, HISTORY_STATE_KEY, next);
   return result;
