@@ -35,8 +35,8 @@ export const PERSONAL_SCHEDULE_ROUTES: readonly string[] = [
 
 /** Where in the scheduler a request is, as the router matched it. */
 export interface ScheduleAt {
-  /** The deepest matched route's id: "/schedule/result/$resultId". */
-  routeId: string | undefined;
+  /** The deepest matched route's full path: "/schedule/result/$resultId". */
+  route: string | undefined;
   /** `?plan=`: a shared schedule is in the URL. */
   shared: boolean;
 }
@@ -59,7 +59,7 @@ export function scheduleHead(at: ScheduleAt): PageHead {
       noindex: true,
     });
   const personal =
-    at.routeId !== undefined && PERSONAL_SCHEDULE_ROUTES.includes(at.routeId);
+    at.route !== undefined && PERSONAL_SCHEDULE_ROUTES.includes(at.route);
   return pageHead({
     title: SCHEDULE_TITLE,
     description:

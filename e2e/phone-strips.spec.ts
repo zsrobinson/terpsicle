@@ -7,6 +7,8 @@ import { openScheduleTool, raiseDrawer, scheduleTools } from "./sidebar";
 // Problems' count sat on its name's last letter, and in dark the drawer's
 // panes were a step darker than the drawer, its scrim a light wash).
 
+test.skip(({ isMobile }) => !isMobile, "a phone's rows and sheets");
+
 const TOOLS = ["Courses", "Search", "Generate", "Problems", "Register"];
 
 /**

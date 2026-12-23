@@ -141,9 +141,9 @@ export const STATE_WAIVERS: StateWaivers = {
   "/plan": { "signed out": NO_ACCOUNT },
   "/reviews/demo": {
     "signed out": NO_ACCOUNT,
-    loading: "it loads no data: everything on it comes with the page",
-    error: "it loads no data, so nothing on it can fail to load",
-    full: "its one course and its samples are fixed, and shown whole",
+    loading: "its data is in the app: a page shows once it's read",
+    error: "its data is in the app, so nothing on it can fail to load",
+    full: "its courses and its samples are fixed, and shown whole",
   },
 };
 
@@ -267,6 +267,23 @@ async function scheduleView(page: Page, viewport: Viewport) {
   await expect(layer).toBeVisible(LOAD);
   await expect(layer.locator("[data-testid=panel-skeleton]")).toHaveCount(
     0,
+    LOAD,
+  );
+}
+
+/** CMSC351's first section, at the foot of the panel. */
+async function sectionRow(page: Page) {
+  const row = page.locator('[data-section="0101"]');
+  await expect(row).toBeVisible(LOAD);
+  await row.evaluate((el) => el.scrollIntoView({ block: "end" }));
+  return row;
+}
+
+/** That section's actions, the sheet a phone's tap opens. */
+async function sectionActions(page: Page) {
+  const row = await sectionRow(page);
+  await row.getByRole("button", { name: "Actions for 0101" }).tap();
+  await expect(page.getByRole("dialog", { name: "CMSC351 0101" })).toBeVisible(
     LOAD,
   );
 }
@@ -409,7 +426,14 @@ async function reactionPicker(page: Page, viewport: Viewport) {
     .last();
   await expect(mine).toBeVisible(LOAD);
   const react = mine.getByRole("button", { name: "React", exact: true });
+  const menu = page.getByRole("dialog", { name: "Your message" });
   await expect(async () => {
+    // A tap on a busy page can land as a long press, which opens the menu
+    // over the message.
+    if (await menu.isVisible()) {
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden({ timeout: 1_000 });
+    }
     if (!(await react.isVisible())) {
       if (viewport === "phone") await mine.locator("[data-message-body]").tap();
       else await mine.hover();
@@ -1204,6 +1228,38 @@ export const SCREENS: readonly ScreenState[] = [
       ready: scheduleView,
     }),
   ),
+  // The menus over it: the schedules (a phone's sheet, a tab's menu) and a
+  // course's color.
+  {
+    route: "/schedule/courses",
+    state: "schedules menu",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page
+        .getByRole("banner")
+        .getByRole("button", {
+          name: viewport === "phone" ? /Schedule A/ : "Schedule A options",
+        })
+        .filter({ visible: true })
+        .click();
+      await expect(page.getByRole("menu").first()).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/schedule/courses",
+    state: "color picker",
+    kind: "filled",
+    path: "/schedule/courses?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page.getByRole("button", { name: /^CMSC351 color/ }).click();
+      await expect(
+        page.getByRole("button", { name: "Green", exact: true }),
+      ).toBeVisible(LOAD);
+    },
+  },
   // What Blocks and Travel, its tabs until December 2026, left in Courses
   // and Problems: each group in sight, and the views that drill in.
   {
@@ -1374,6 +1430,26 @@ export const SCREENS: readonly ScreenState[] = [
       await pressGenerate(page, viewport);
       await expect(page.getByTestId("nothing-fits")).toBeVisible(LOAD);
       await text(/^No schedule fits/)(page);
+    },
+  },
+  // A wildcard among the suggestions.
+  {
+    route: "/schedule/generate",
+    state: "suggestions",
+    kind: "filled",
+    path: "/schedule/generate?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      const field = page.getByRole("combobox", { name: "Add a course" });
+      // Pressed first, as a person does: a phone's drawer rises for it.
+      await field.click();
+      await field.fill("CMSC4XX");
+      await expect(
+        page
+          .getByRole("listbox", { name: "Suggested courses" })
+          .getByRole("option")
+          .first(),
+      ).toContainText("Any CMSC 400-level", LOAD);
     },
   },
   // The term's manifest failing, with nothing saved: the run says so in
@@ -1574,6 +1650,79 @@ export const SCREENS: readonly ScreenState[] = [
     ready: async (page, viewport) => {
       await scheduleView(page, viewport);
       await expect(page.getByTestId("sections")).toBeVisible(LOAD);
+    },
+  },
+  // A section's actions and its watch, which open over the course: on a
+  // phone the kit's sheet, then the watch in the sheet's place.
+  {
+    route: "/schedule/course/$code",
+    state: "a section's actions",
+    kind: "filled",
+    path: "/schedule/course/CMSC351?demo=1",
+    only: "phone",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await sectionActions(page);
+    },
+  },
+  {
+    route: "/schedule/course/$code",
+    state: "watch for a seat, signed out",
+    kind: "signed out",
+    path: "/schedule/course/CMSC351?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      const phone = viewport === "phone";
+      if (phone) await sectionActions(page);
+      else await sectionRow(page);
+      await page
+        .getByRole(phone ? "menuitem" : "button", { name: /^Watch for a seat/ })
+        .first()
+        .click();
+      await expect(
+        page
+          .getByRole(phone ? "menuitem" : "link", { name: /^Sign in/ })
+          .last(),
+      ).toBeVisible(LOAD);
+    },
+  },
+  // On the calendar, the course's other sections as ghosts: the one
+  // the keyboard is on.
+  {
+    route: "/schedule/course/$code",
+    state: "a ghost focused",
+    kind: "filled",
+    path: "/schedule/course/CMSC351?demo=1",
+    only: "desktop",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page
+        .getByRole("region", { name: "Week calendar" })
+        .locator("[data-nav-key][tabindex='0']")
+        .focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(page.locator(":focus")).toHaveAttribute(
+        "data-ghost",
+        /.+/,
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/schedule/course/$code",
+    state: "description and grades open",
+    kind: "filled",
+    path: "/schedule/course/CMSC351?demo=1",
+    ready: async (page, viewport) => {
+      await scheduleView(page, viewport);
+      await page.getByRole("button", { name: "Show more" }).click();
+      await page.getByRole("button", { name: "Grades ↓" }).click();
+      await expect(page.getByTestId("grade-bars")).toBeVisible(LOAD);
+      // Back at the top: mid-scroll a row slides under the sticky Sections
+      // bar, and axe counts its half-covered button as a small target.
+      await page
+        .locator("[data-layer][data-active] [data-panel-body]")
+        .evaluate((el) => el.scrollTo(0, 0));
     },
   },
   // Not on the schedule: a phone's drawer says what tapping the week does.
@@ -2328,67 +2477,113 @@ export const SCREENS: readonly ScreenState[] = [
       ).toBeVisible(LOAD);
     },
   },
+  // The demo, up whatever the flags say: the same pages over its own data.
   {
     route: "/reviews/demo",
-    state: "course",
+    state: "front page",
     kind: "filled",
     path: "/reviews/demo",
-    ready: heading("Algorithms", 1),
+    ready: heading("Reviews", 1),
   },
   {
-    route: "/reviews/demo",
-    state: "one instructor's grades",
+    route: "/reviews/demo/$slug",
+    state: "a course",
     kind: "filled",
-    path: "/reviews/demo?instructor=kruskal&term=202508",
-    ready: text("Everyone in CMSC351, all terms"),
+    path: "/reviews/demo/cmsc351",
+    ready: heading(/Algorithms$/, 1),
   },
   {
-    route: "/reviews/demo",
-    state: "instructor open",
+    route: "/reviews/demo/$slug",
+    state: "one term's grades",
     kind: "filled",
-    path: "/reviews/demo",
-    // Opened here, not by the address: a phone's sheet scales the page.
-    ready: async (page) => {
-      await page
-        .getByRole("list", { name: "Who's taught it" })
-        .getByRole("button", { name: "Clyde Kruskal" })
-        .click();
-      await heading("Clyde Kruskal", 2)(page);
-    },
+    path: "/reviews/demo/cmsc351?term=202508",
+    ready: heading(/Algorithms$/, 1),
   },
   {
-    route: "/reviews/demo",
+    route: "/reviews/demo/$slug",
+    state: "an instructor",
+    kind: "filled",
+    path: "/reviews/demo/kruskal",
+    ready: heading("Clyde Kruskal", 1),
+  },
+  {
+    route: "/reviews/demo/$slug",
+    state: "an instructor in a course",
+    kind: "filled",
+    path: "/reviews/demo/kruskal?course=CMSC351",
+    ready: text("Everyone in CMSC351"),
+  },
+  {
+    route: "/reviews/demo/$slug",
     state: "writing",
     kind: "filled",
-    path: "/reviews/demo",
+    path: "/reviews/demo/cmsc351",
     ready: async (page) => {
       await page.getByRole("button", { name: "Write a review" }).click();
-      await heading("Write a review", 2)(page);
-    },
-  },
-  {
-    route: "/reviews/demo",
-    state: "yours",
-    kind: "filled",
-    path: "/reviews/demo?yours=1",
-    ready: async (page) => {
       await expect(
-        page.getByRole("list", { name: "Your reviews" }),
+        page.getByRole("form", { name: "Write a review" }),
       ).toBeVisible(LOAD);
     },
   },
   {
-    route: "/reviews/demo",
-    state: "no matches",
+    route: "/reviews/demo/$slug",
+    state: "reporting",
+    kind: "filled",
+    path: "/reviews/demo/cmsc351",
+    ready: async (page) => {
+      await page
+        .getByRole("button", { name: "More for this review" })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "Report" }).click();
+      await expect(
+        page.getByRole("form", { name: "Report this review" }),
+      ).toBeVisible(LOAD);
+    },
+  },
+  {
+    route: "/reviews/demo/$slug",
+    state: "no reviews at this rating",
     kind: "empty",
-    path: "/reviews/demo?rating=low",
-    ready: heading("No sample reviews match", 3),
+    path: "/reviews/demo/cmsc351?rating=low",
+    ready: text("No reviews rated under 3 stars."),
+  },
+  {
+    route: "/reviews/demo/mine",
+    state: "yours",
+    kind: "filled",
+    path: "/reviews/demo/mine",
+    ready: async (page) => {
+      await expect(page.locator("article[data-review]").first()).toBeVisible(
+        LOAD,
+      );
+    },
+  },
+  {
+    route: "/reviews/demo/policy",
+    state: "filled",
+    kind: "filled",
+    path: "/reviews/demo/policy",
   },
   {
     route: "/reviews/$slug",
     state: "CMSC351",
     kind: "filled",
     path: "/reviews/cmsc351",
+  },
+  {
+    route: "/reviews/$slug",
+    state: "an instructor",
+    kind: "filled",
+    path: "/reviews/ashdown-keiko",
+    ready: heading("Keiko Ashdown", 1),
+  },
+  {
+    route: "/reviews/$slug",
+    state: "an instructor nobody's reviewed",
+    kind: "empty",
+    path: "/reviews/dario-castellano?course=CMSC426",
+    ready: heading("Dario Castellano", 1),
   },
   {
     route: "/reviews/mine",

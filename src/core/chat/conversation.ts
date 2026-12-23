@@ -59,7 +59,7 @@ export type Conversation = {
   /** By room. */
   readonly lists: Readonly<Record<RoomId, ChatList>>;
   readonly typing: Readonly<Record<RoomId, readonly Typist[]>>;
-  /** The first message you hadn't read when the room first loaded ("New"). */
+  /** The first message you hadn't read when you opened the room ("New"). */
   readonly firstUnread: Readonly<Record<RoomId, ChatMessageId>>;
   /** Messages you deleted that can still be undone: hidden, not yet sent. */
   readonly hidden: ReadonlySet<ChatMessageId>;
@@ -88,6 +88,10 @@ export type ConversationAction =
       readonly frame: Extract<ChatServerFrame, { type: "page" }>;
       readonly older: boolean;
     }
+  /** You opened the room: "New" starts at what came since you last read it. */
+  | { readonly type: "opened"; readonly room: RoomId }
+  /** You've seen the room's newest message. */
+  | { readonly type: "read"; readonly room: RoomId }
   /** A message or its new version, from an ack. */
   | { readonly type: "upsert"; readonly message: ChatMessage }
   | {
@@ -233,6 +237,37 @@ function isYours(state: Conversation, m: ChatMessage): boolean {
   return state.you !== null && m.author.directoryId === state.you.directoryId;
 }
 
+/** Sets how many messages you haven't read in a room you follow. */
+function withUnread(
+  state: Conversation,
+  room: RoomId,
+  unread: number,
+): Conversation {
+  const had = state.rooms[room];
+  if (!had || had.unread === unread) return state;
+  return { ...state, rooms: { ...state.rooms, [room]: { ...had, unread } } };
+}
+
+/** A classmate's message just sent is one more you haven't read, until `read`. */
+function counted(state: Conversation, m: ChatMessage): Conversation {
+  const sent = !(m.id in state.byId) && m.editedAt === null && !m.deleted;
+  if (!sent || isYours(state, m)) return state;
+  return withUnread(state, m.room, (state.rooms[m.room]?.unread ?? 0) + 1);
+}
+
+/** Puts "New" where what you haven't read in a room starts, or takes it away. */
+function markNew(state: Conversation, room: RoomId): Conversation {
+  const unread = state.rooms[room]?.unread ?? 0;
+  const ids = state.lists[room]?.ids ?? [];
+  const first = unread > 0 ? ids[Math.max(0, ids.length - unread)] : undefined;
+  if (state.firstUnread[room] === first) return state;
+  const { [room]: _was, ...others } = state.firstUnread;
+  return {
+    ...state,
+    firstUnread: first ? { ...others, [room]: first } : others,
+  };
+}
+
 function applyFrame(
   state: Conversation,
   frame: ChatServerFrame,
@@ -246,7 +281,10 @@ function applyFrame(
         rooms: Object.fromEntries(frame.rooms.map((r) => [r.room, r])),
       };
     case "message":
-      return stoppedTyping(upsert(state, frame.message), frame.message);
+      return stoppedTyping(
+        upsert(counted(state, frame.message), frame.message),
+        frame.message,
+      );
     case "deleted":
       return withdraw(state, frame.id);
     case "reactions": {
@@ -331,14 +369,8 @@ function applyPage(
       loaded: true,
     }),
   };
-  if (list.loaded) return next;
   // The room's first page: mark where what you hadn't read starts.
-  const unread = state.rooms[frame.room]?.unread ?? 0;
-  const ids = next.lists[key]?.ids ?? [];
-  const first = unread > 0 ? ids[Math.max(0, ids.length - unread)] : undefined;
-  return first
-    ? { ...next, firstUnread: { ...next.firstUnread, [frame.room]: first } }
-    : next;
+  return list.loaded ? next : markNew(next, frame.room);
 }
 
 export function conversationReducer(
@@ -360,6 +392,13 @@ export function conversationReducer(
     }
     case "page":
       return applyPage(state, action.frame, action.older);
+    case "opened":
+      // Until its first page is in, that marks it.
+      return state.lists[action.room]?.loaded
+        ? markNew(state, action.room)
+        : state;
+    case "read":
+      return withUnread(state, action.room, 0);
     case "upsert":
       return upsert(state, action.message);
     case "sending": {
