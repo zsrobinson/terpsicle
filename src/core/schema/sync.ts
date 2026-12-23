@@ -152,6 +152,7 @@ export const DocKeySchema = z.union([
  * A `syncDocs` row: one doc's sync flags on this device (`DocSync` in
  * ~/core/sync). The settings doc's row also keeps `base`, its body as last
  * saved or pulled, which settles a conflict per key (V2 §5.4).
+ * `sent` may hold a four-year plan's grades, so a row never goes in a log.
  */
 export const LocalSyncDocSchema = z.object({
   key: DocKeySchema,
@@ -160,6 +161,8 @@ export const LocalSyncDocSchema = z.object({
   dirty: z.boolean(),
   /** Made dirty again on load: a push the page never heard back from. */
   inFlight: z.boolean(),
+  /** Bodies sent and never answered: only compared, so their shape isn't checked. */
+  sent: z.array(z.unknown()).readonly().optional(),
   base: SettingsDocSchema.nullable().optional(),
 });
 export type LocalSyncDoc = z.infer<typeof LocalSyncDocSchema>;

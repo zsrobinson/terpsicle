@@ -7,7 +7,7 @@ import {
   fixtureTermId,
 } from "~/fixtures";
 import { buildCatalogIndex } from "../catalog/catalog-index";
-import { creditsLabel, planCredits } from "./credits";
+import { creditsLabel, creditsRange, planCredits } from "./credits";
 
 describe("planCredits", () => {
   const index = buildCatalogIndex(fixtureTermId, [
@@ -45,5 +45,11 @@ describe("creditsLabel", () => {
     expect(creditsLabel({ min: 0, max: 0 })).toBe("0 credits");
     expect(creditsLabel({ min: 15, max: 17 })).toBe("15–17 credits");
     expect(creditsLabel({ min: 1.5, max: 1.5 })).toBe("1.5 credits");
+    expect(creditsLabel({ min: 0, max: 1 })).toBe("0–1 credits");
+  });
+
+  it("gives the number alone for a row labeled Credits", () => {
+    expect(creditsRange({ min: 4, max: 4 })).toBe("4");
+    expect(creditsRange({ min: 4, max: 9 })).toBe("4–9");
   });
 });

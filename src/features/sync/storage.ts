@@ -12,7 +12,7 @@ import {
   TravelSettingsSchema,
   validRows,
 } from "~/core/schema";
-import { type FourYearDoc, FourYearDocSchema } from "~/core/schema/four-year";
+import { FourYearDocSchema } from "~/core/schema/four-year";
 import {
   type DocKey,
   type DocSync,
@@ -28,11 +28,11 @@ import {
 import type { TerpsicleDb } from "~/state/db";
 
 // Where plan sync keeps its state on the device (Dexie v2, DATA.md §5): the
-// synced tables themselves (with Terpsicle Plan's `fourYear`, V3 §2.4), each doc's flags (`syncDocs`), the settings doc's
-// `base`, and the `sync` row (account and cursor). The engine reads and
-// writes all of it in one transaction per step, so two tabs never act on a
-// stale view: IndexedDB runs read-write transactions over the same tables
-// one at a time, across tabs too.
+// synced tables themselves (with Terpsicle Plan's `fourYear`, V3 §2.4), each
+// doc's flags (`syncDocs`), the settings doc's `base`, and the `sync` row
+// (account and cursor). The engine reads and writes all of it in one
+// transaction per step, so two tabs never act on a stale view: IndexedDB runs
+// read-write transactions over the same tables one at a time, across tabs too.
 
 /** Everything plan sync knows on this device, at one moment. */
 export interface SyncSnapshot {
@@ -105,18 +105,28 @@ function rowChanges<T extends { id: string }>(
 }
 
 /**
- * Four-year rows that validate, the rest skipped and logged by id only:
- * `validRows` logs the row, and these hold grades (V3 §2.5).
+ * Rows that validate, the rest skipped and logged by their key only:
+ * `validRows` logs the row, and these can hold grades (V3 §2.5): a four-year
+ * doc, or one sent and not answered in its `syncDocs` row.
  */
-function validFourYearRows(rows: readonly unknown[]): FourYearDoc[] {
-  const out: FourYearDoc[] = [];
+function validPrivateRows<T>(
+  table: string,
+  keyPath: string,
+  schema: {
+    safeParse(row: unknown): { success: true; data: T } | { success: false };
+  },
+  rows: readonly unknown[],
+): T[] {
+  const out: T[] = [];
   for (const row of rows) {
-    const parsed = FourYearDocSchema.safeParse(row);
+    const parsed = schema.safeParse(row);
     if (parsed.success) out.push(parsed.data);
     else
       console.warn(
-        "Skipped an invalid fourYear row",
-        typeof row === "object" && row !== null && "id" in row ? row.id : null,
+        `Skipped an invalid ${table} row`,
+        typeof row === "object" && row !== null
+          ? Reflect.get(row, keyPath)
+          : null,
       );
   }
   return out;
@@ -124,7 +134,10 @@ function validFourYearRows(rows: readonly unknown[]): FourYearDoc[] {
 
 function sameFlags(a: DocSync | undefined, b: DocSync | undefined): boolean {
   return (
-    a?.rev === b?.rev && a?.dirty === b?.dirty && a?.inFlight === b?.inFlight
+    a?.rev === b?.rev &&
+    a?.dirty === b?.dirty &&
+    a?.inFlight === b?.inFlight &&
+    a?.sent === b?.sent
   );
 }
 
@@ -175,11 +188,17 @@ export function dexieSyncStorage(db: TerpsicleDb): SyncStorage {
     const meta = LocalSyncMetaSchema.safeParse(syncRow?.value);
     const flags: Partial<Record<DocKey, DocSync>> = {};
     let base: SettingsDoc | null = null;
-    for (const row of validRows("syncDocs", LocalSyncDocSchema, docs)) {
+    for (const row of validPrivateRows(
+      "syncDocs",
+      "key",
+      LocalSyncDocSchema,
+      docs,
+    )) {
       flags[row.key] = {
         rev: row.rev,
         dirty: row.dirty,
         inFlight: row.inFlight,
+        ...(row.sent ? { sent: row.sent } : {}),
       };
       if (row.key === SETTINGS_DOC_KEY) base = row.base ?? null;
     }
@@ -198,7 +217,12 @@ export function dexieSyncStorage(db: TerpsicleDb): SyncStorage {
         ),
         travel: travel.success ? travel.data : DEFAULT_TRAVEL_SETTINGS,
         mainPlans: mainPlans.success ? mainPlans.data : {},
-        fourYear: validFourYearRows(fourYear),
+        fourYear: validPrivateRows(
+          "fourYear",
+          "id",
+          FourYearDocSchema,
+          fourYear,
+        ),
         prefs: prefs.success ? prefs.data : {},
       },
     };

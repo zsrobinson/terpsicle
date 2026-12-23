@@ -337,6 +337,20 @@ export function RoomView({
     if (session && readable) session.opened(room.id);
   }, [session, readable, room.id]);
 
+  // On screen, in a tab you can see: only then does the room need no push.
+  // Other rooms' sockets, and this one's once the tab is hidden, don't count.
+  useEffect(() => {
+    if (!session) return;
+    const look = () =>
+      session.looking(document.visibilityState === "visible" ? room.id : null);
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      session.looking(null);
+    };
+  }, [session, room.id]);
+
   const items = useMemo(
     () => (conversation ? listed(conversation, room.id) : []),
     [conversation, room.id],

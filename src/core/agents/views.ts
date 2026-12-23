@@ -7,7 +7,8 @@
 // map already gone (src/server/sync/store.ts drops it as it opens the body),
 // and its type says so, so no view can reach for one (docs/V3.md §2.5).
 import { termLabel } from "~/core/catalog/terms";
-import type { Plan, SettingsDoc } from "~/core/schema";
+import { byTab, isMainPlan, mainPlanFor } from "~/core/plans/main-plan";
+import type { MainPlans, Plan, SettingsDoc } from "~/core/schema";
 import type { FourYearDoc, FourYearTerm } from "~/core/schema/four-year";
 import { formatDays, formatTimeRange } from "~/core/time/format";
 
@@ -18,13 +19,21 @@ function term(id: string) {
   return { id, name: termLabel(id) };
 }
 
-export function planView(plan: Plan, mainPlanId: string | null) {
+/**
+ * One plan. `plans` and `mainPlans` decide whether it's main, as the app
+ * does: a term with no choice, or whose choice is gone, has its first tab.
+ */
+export function planView(
+  plan: Plan,
+  plans: readonly Plan[],
+  mainPlans: Readonly<MainPlans>,
+) {
   const registered = new Set(plan.registered ?? []);
   return {
     id: plan.id,
     name: plan.name,
     term: term(plan.termId),
-    main: plan.id === mainPlanId,
+    main: isMainPlan(plan, plans, mainPlans),
     updatedAt: plan.updatedAt,
     courses: plan.courses.map((c) => {
       const section = c.sectionCode ? `${c.courseCode}-${c.sectionCode}` : null;
@@ -41,13 +50,13 @@ export function planView(plan: Plan, mainPlanId: string | null) {
 /** Every plan, newest term first, then in tab order. */
 export function plansView(
   plans: readonly Plan[],
-  mainPlans: Readonly<Record<string, string>>,
+  mainPlans: Readonly<MainPlans>,
 ) {
   return [...plans]
     .sort((a, b) =>
-      a.termId === b.termId ? a.order - b.order : b.termId < a.termId ? -1 : 1,
+      a.termId === b.termId ? byTab(a, b) : b.termId < a.termId ? -1 : 1,
     )
-    .map((p) => planView(p, mainPlans[p.termId] ?? null));
+    .map((p) => planView(p, plans, mainPlans));
 }
 
 function columnName(t: FourYearTerm): string {
@@ -109,12 +118,20 @@ export function fourYearView(doc: FourYearWithoutGrades) {
 }
 
 /** The settings that change what an agent should suggest. */
-export function settingsView(settings: SettingsDoc | null) {
-  if (!settings) return { saved: false as const };
+export function settingsView(
+  settings: SettingsDoc | null,
+  plans: readonly Plan[],
+) {
+  const mainPlans: MainPlans = {};
+  for (const { termId } of plans) {
+    const main = mainPlanFor(termId, plans, settings?.mainPlans ?? {});
+    if (main) mainPlans[termId] = main.id;
+  }
+  if (!settings) return { saved: false as const, mainPlans };
   return {
     saved: true as const,
     travel: settings.travel,
-    mainPlans: { ...settings.mainPlans },
+    mainPlans,
     blocks: settings.blocks.map((b) => ({
       term: term(b.termId),
       label: b.label,

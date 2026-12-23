@@ -7,7 +7,7 @@ import {
   type SectionKey,
   sectionKey,
 } from "../schema";
-import { type SeatsMap, seatCounts } from "../seats/seats";
+import { mayBeOpen, type SeatsMap, seatCounts } from "../seats/seats";
 import { dayIndex } from "../time/format";
 import {
   type SparseMask,
@@ -84,11 +84,11 @@ export function sectionViolations(
   if (latestEnd !== null && items.some((i) => i.end > latestEnd))
     out.push("latest-end");
   if (meetsOnAny(course.code, section, daysOff)) out.push("days-off");
-  if (mustHaves.openSeatsOnly) {
-    // Unknown counts pass: we can't say the section is full.
-    const counts = seatCounts(seats, sectionKey(course.code, section.code));
-    if (counts !== null && counts.open === 0) out.push("open-seats-only");
-  }
+  if (
+    mustHaves.openSeatsOnly &&
+    !mayBeOpen(seats, sectionKey(course.code, section.code))
+  )
+    out.push("open-seats-only");
   if (mustHaves.respectBlocks && blockItems.length > 0) {
     if (items.some((i) => blockItems.some((b) => itemsOverlap(i, b))))
       out.push("respect-blocks");

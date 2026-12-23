@@ -45,9 +45,11 @@ import {
   docsToPush,
   hasUnsaved,
   INITIAL_PLAN_SYNC_STATE,
+  MAX_SENT,
   type PlanSyncEvent,
   type PlanSyncState,
   planSyncReducer,
+  sentByThisDevice,
   shouldApplyPulled,
 } from "./state";
 
@@ -380,6 +382,24 @@ describe("resolvePlanConflict", () => {
     expect(
       resolvePlanConflict({ ...input, local: null, server: null }),
     ).toEqual({ kind: "take-server", plan: null });
+  });
+
+  it("keeps this device's version over one it sent itself, a delete too", () => {
+    const local = { ...planA, name: "Now" };
+    const ours = { ...input, server: planA, ours: true };
+    expect(resolvePlanConflict({ ...ours, local })).toEqual({
+      kind: "keep-local",
+      plan: local,
+    });
+    expect(resolvePlanConflict({ ...ours, local: null })).toEqual({
+      kind: "keep-local",
+      plan: null,
+    });
+    // Nothing left to say: it's saved as it is here.
+    expect(resolvePlanConflict({ ...ours, local: planA })).toEqual({
+      kind: "take-server",
+      plan: planA,
+    });
   });
 
   it("updates the plans for each outcome", () => {
@@ -850,6 +870,36 @@ describe("planSyncReducer", () => {
     ]);
     expect(s.docs[a]).toEqual({ rev: 0, dirty: true, inFlight: false });
     expect(s.docs[b]).toBeUndefined();
+  });
+
+  it("remembers each body sent until the server answers", () => {
+    const send = (body: unknown): PlanSyncEvent[] => [
+      { type: "edited", keys: [a] },
+      { type: "push-started", keys: [a], bodies: { [a]: body } },
+      { type: "push-failed", keys: [a] },
+    ];
+    const s = run([...send(planA), ...send({ ...planA }), ...send(planB)]);
+    expect(s.docs[a]?.sent).toEqual([planA, planB]);
+    expect(sentByThisDevice(s, a, { ...planA })).toBe(true);
+    expect(sentByThisDevice(s, a, { ...planA, order: 7 })).toBe(false);
+    expect(sentByThisDevice(s, b, planA)).toBe(false);
+    // A delete isn't one: a tombstone never makes a copy.
+    expect(run(send(null)).docs[a]?.sent).toBeUndefined();
+
+    const answers: PlanSyncEvent[] = [
+      { type: "push-accepted", key: a, rev: 3 },
+      { type: "push-refused", key: a },
+      { type: "push-conflict", key: a, rev: 3, pushAgain: true },
+    ];
+    for (const answer of answers)
+      expect(sentByThisDevice(run([answer], s), a, planA)).toBe(false);
+
+    const many = Array.from({ length: MAX_SENT + 3 }, (_, i) => ({
+      ...planA,
+      order: i,
+    }));
+    const full = run(many.flatMap(send));
+    expect(full.docs[a]?.sent).toEqual([many[0], ...many.slice(4)]);
   });
 
   it("moves a conflicted doc onto the server's rev, and queues the copy", () => {

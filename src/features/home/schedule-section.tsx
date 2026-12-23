@@ -58,8 +58,14 @@ const WatchedRows = lazyComponent<PlanRowsProps>(
   () =>
     import("./seat-watches").then(({ WithSeatWatches }) => (props) => (
       <WithSeatWatches termId={props.plan.termId}>
-        {(watches) => (
-          <PlanList {...props} watches={watches ?? undefined} watching />
+        {(watches, loading) => (
+          // Not here and not on their way: as with none, so no row is held
+          // for them for good.
+          <PlanList
+            {...props}
+            watches={watches ?? (loading ? undefined : null)}
+            watching={watches !== null || loading}
+          />
         )}
       </WithSeatWatches>
     )),

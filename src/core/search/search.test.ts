@@ -22,7 +22,6 @@ import {
   courseFilter,
   courseLevel,
   coversGenEds,
-  hasOpenSeats,
   isFiltering,
   matchesCredits,
   NO_FILTERS,
@@ -245,19 +244,22 @@ describe("filters", () => {
     expect(courseLevel("CMSC789A")).toBe(700);
   });
 
-  it("finds open seats in any section", () => {
+  it("open seats passes counts it doesn't know, as Generate does", () => {
     const c = aCourse({
       sections: [aSection({ code: "0101" }), aSection({ code: "0201" })],
     });
-    const full: Record<string, SeatTuple> = {
-      "CMSC351-0101": aSeatTuple({ open: 0 }),
-      "CMSC351-0301": aSeatTuple({ open: 5 }),
-    };
-    expect(hasOpenSeats(c, full)).toBe(false);
-    expect(hasOpenSeats(c, { "CMSC351-0201": aSeatTuple({ open: 1 }) })).toBe(
-      true,
-    );
-    expect(hasOpenSeats(c, null)).toBe(false);
+    const keeps = (seats: Record<string, SeatTuple> | null) =>
+      courseFilter({ ...NO_FILTERS, openSeats: true }, { seats, fit: null })(c);
+    // The term's counts haven't loaded.
+    expect(keeps(null)).toBe(true);
+    const none = aCourse({ sections: [] });
+    const open = { ...NO_FILTERS, openSeats: true };
+    expect(courseFilter(open, { seats: null, fit: null })(none)).toBe(true);
+    expect(courseFilter(open, { seats: {}, fit: null })(none)).toBe(false);
+    // They have, without one of its sections.
+    const full = aSeatTuple({ open: 0 });
+    expect(keeps({ "CMSC351-0101": full })).toBe(true);
+    expect(keeps({ "CMSC351-0101": full, "CMSC351-0201": full })).toBe(false);
   });
 
   it("combines everything into one predicate", () => {

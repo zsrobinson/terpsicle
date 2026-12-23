@@ -44,7 +44,6 @@ import {
   currentTheme,
   feedbackPagePath,
   sendDraft,
-  sendFailure,
   TOO_BIG,
 } from "./send";
 
@@ -455,14 +454,15 @@ export function FeedbackForm({
       includeShot: s.includeShot,
       reply: s.reply,
       shotStatus: s.shot.status,
+      sending: s.sending,
+      error: s.error,
       set: s.set,
     })),
   );
   const ready = useDraft((s) => s.text.trim().length > 0);
   const signedIn = useAccount((s) => s.status === "signed-in");
   const admin = useAccount((s) => s.user?.isAdmin === true);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { sending, error } = draft;
   // Send pressed while the screenshot's taken: it goes once the picture's
   // in, never dropped.
   const [queued, setQueued] = useState(false);
@@ -473,7 +473,7 @@ export function FeedbackForm({
   const mode = !admin && draft.mode === "pin" ? "bug" : draft.mode;
   const shotBusy = draft.includeShot && draft.shotStatus === "taking";
 
-  const send = async () => {
+  const send = () => {
     if (!ready || sending || mode === "pin") return;
     if (shotBusy) {
       setQueued(true);
@@ -481,34 +481,7 @@ export function FeedbackForm({
       return;
     }
     setQueued(false);
-    setSending(true);
-    setError(null);
-    try {
-      const now = useDraft.getState();
-      await sendDraft(
-        {
-          mode,
-          text: now.text,
-          expected: now.expected,
-          includeContext: now.includeContext,
-          includeShot: now.includeShot,
-          reply: now.reply,
-          shot: now.shot,
-        },
-        product,
-        signedIn,
-      );
-      onSent();
-    } catch (e) {
-      setError(
-        sendFailure(
-          e,
-          draft.includeShot && useDraft.getState().shot.status === "ready",
-        ),
-      );
-    } finally {
-      setSending(false);
-    }
+    void sendDraft(mode, product, signedIn, onSent);
   };
 
   const latestSend = useRef(send);
@@ -518,8 +491,23 @@ export function FeedbackForm({
     // Its words cleared, or turned into a pin, while it waited: nothing to
     // send any more, and words typed next wait for their own press.
     if (!ready || mode === "pin") setQueued(false);
-    else if (!shotBusy) void latestSend.current();
+    else if (!shotBusy) latestSend.current();
   }, [queued, ready, mode, shotBusy]);
+
+  // Closed while a pressed Send waits for the picture: it goes without one.
+  // The button said "Sending…", so it can't just stay a draft.
+  const sendWaiting = useRef(() => {});
+  sendWaiting.current = () => {
+    if (queued && ready && mode !== "pin")
+      void sendDraft(mode, product, signedIn, onSent);
+  };
+  useEffect(() => {
+    useDraft.setState({ open: true });
+    return () => {
+      useDraft.setState({ open: false });
+      sendWaiting.current();
+    };
+  }, []);
 
   // Whole phrases, wrapping only between them, no line starting or ending on
   // "·" (docs/RULES.md §12), and the build id kept with the theme, never alone.
@@ -535,12 +523,12 @@ export function FeedbackForm({
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        void send();
+        send();
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" && (isApple ? e.metaKey : e.ctrlKey)) {
           e.preventDefault();
-          void send();
+          send();
         }
       }}
     >

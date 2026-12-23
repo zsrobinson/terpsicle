@@ -56,6 +56,10 @@ function blockedWords(device: ThisDevice | null): string | null {
   return null;
 }
 
+/** The account didn't take the change: the switch went back. */
+const NOT_SAVED =
+  "That didn't go through. Check your connection and try again.";
+
 /**
  * The switch as it stands, the line under it, if it needs one, and whether
  * to offer this device: the switch is on for another already, so pressing
@@ -139,6 +143,7 @@ export function Reminder() {
   const here = devices.data.some((d) => d.current);
   const change = async (next: boolean) => {
     setProblem(null);
+    save.reset();
     if (next !== on)
       save.mutate(withChannel(current, "todo-due", "push", next));
     // The browser's prompt needs this very press.
@@ -152,7 +157,7 @@ export function Reminder() {
       setWorking(false);
     }
   };
-  const words = problem ?? line;
+  const words = problem ?? (save.isError ? NOT_SAVED : line);
   return (
     <div className="px-4 py-3">
       <Switch

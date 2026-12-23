@@ -6,11 +6,20 @@ import {
   type PushAskDevice,
 } from "~/core/pwa";
 import { isStandalone } from "~/features/pwa/install-state";
+import {
+  endpointsHere,
+  savedEndpoint,
+  saveEndpoint,
+} from "~/lib/push-endpoint";
 import { notificationsApi } from "~/server/fns/notifications";
 
 // Web push on this browser (V2.md §3.3): whether it can, the permission, and
 // turning it on (subscribe with our VAPID key, then save the subscription)
-// or off. Asking for permission happens only here, on a person's own tap.
+// or off, and keeping it on from one load to the next. Asking for permission
+// happens only here, on a person's own tap.
+
+/** Presses of Turn on and Turn off: `keepPushHere` gives way to one. */
+let presses = 0;
 
 /**
  * What this browser can do: `ok`; `ios-home-screen` (iPhone and iPad allow
@@ -82,12 +91,23 @@ export type TurnOnResult =
  * another key (the pair was rotated) is replaced.
  */
 export async function turnOnHere(publicKey: string): Promise<TurnOnResult> {
-  const key = fromBase64url(publicKey);
-  if (!key || pushSupport() !== "ok") return "unsupported";
+  presses += 1;
+  if (!fromBase64url(publicKey) || pushSupport() !== "ok") return "unsupported";
   try {
     const permission = await Notification.requestPermission();
     if (permission === "denied") return "denied";
     if (permission !== "granted") return "dismissed";
+  } catch {
+    return "failed";
+  }
+  return subscribeHere(publicKey);
+}
+
+/** `turnOnHere` once notifications are allowed: subscribes, and saves it. */
+async function subscribeHere(publicKey: string): Promise<TurnOnResult> {
+  const key = fromBase64url(publicKey);
+  if (!key) return "unsupported";
+  try {
     const reg = await registration();
     if (!reg) return "no-service-worker";
     let subscription = await reg.pushManager.getSubscription();
@@ -109,7 +129,10 @@ export async function turnOnHere(publicKey: string): Promise<TurnOnResult> {
       keys: { p256dh: keys.p256dh, auth: keys.auth },
       label: deviceLabel(navigator.userAgent, navigator.maxTouchPoints),
     });
-    if (saved.status === "ok") return "on";
+    if (saved.status === "ok") {
+      saveEndpoint(endpoint);
+      return "on";
+    }
     // Nothing on our side will use it: don't leave it behind.
     await subscription.unsubscribe();
     return saved.status === "off" ? "off-here" : "unsupported";
@@ -154,8 +177,69 @@ export async function pushAskDevice(
 
 /** Stops push here: forgets it on the account, then in the browser. */
 export async function turnOffHere(): Promise<void> {
+  presses += 1;
   const subscription = await currentSubscription();
-  if (!subscription) return;
-  await notificationsApi.unsubscribe({ endpoint: subscription.endpoint });
-  await subscription.unsubscribe().catch(() => false);
+  // One the browser has since replaced or dropped counts too: left on the
+  // account, it would turn this browser on again (`keepPushHere`).
+  for (const endpoint of endpointsHere(subscription))
+    await notificationsApi.unsubscribe({ endpoint });
+  saveEndpoint(null);
+  await subscription?.unsubscribe().catch(() => false);
+}
+
+/** Whether the account signed in now has the device with this endpoint. */
+async function isOurs(endpoint: string): Promise<boolean> {
+  const { devices } = await notificationsApi.devices({ endpoint });
+  return devices.some((d) => d.current);
+}
+
+/**
+ * On a signed-in load, makes this browser and the account agree about push,
+ * without asking anyone anything:
+ *
+ * - The account has this subscription: nothing to do, unless our key pair
+ *   was rotated since. Then a new one takes its place.
+ * - The browser replaced or dropped the one the account has: the new one is
+ *   saved in its place.
+ * - The account has neither. It was turned off or removed, here or from
+ *   another device, or it's another account's: the browser's goes too, so
+ *   nothing takes notifications for on here, and a moment can ask again.
+ *
+ * Returns whether the account's devices changed. Throws when the server
+ * can't say, having changed nothing.
+ */
+export async function keepPushHere(publicKey: string): Promise<boolean> {
+  if (pushSupport() !== "ok" || notificationPermission() !== "granted")
+    return false;
+  const before = presses;
+  const subscription = await currentSubscription();
+  const last = savedEndpoint();
+  const key = fromBase64url(publicKey);
+  let old = last;
+  let replaced = false;
+  if (subscription && (await isOurs(subscription.endpoint))) {
+    const { applicationServerKey } = subscription.options;
+    if (!key || sameKey(applicationServerKey, key)) {
+      saveEndpoint(subscription.endpoint);
+      return false;
+    }
+    old = subscription.endpoint;
+    replaced = true;
+  } else if (last !== null && last !== subscription?.endpoint)
+    replaced = await isOurs(last);
+  // Turned on or off while we asked, or another tab settled it first (a
+  // browser restoring its tabs loads them together): that's the answer now.
+  if (presses !== before || savedEndpoint() !== last) return false;
+  if (!replaced || old === null) {
+    saveEndpoint(null);
+    await subscription?.unsubscribe().catch(() => false);
+    return false;
+  }
+  // Known here until a new one is saved: if this stops partway, the next load
+  // finds it on the account and tries again.
+  saveEndpoint(old);
+  if ((await subscribeHere(publicKey)) !== "on") return false;
+  // Nothing reaches the old one. Left behind, the next push finds it gone.
+  await notificationsApi.unsubscribe({ endpoint: old }).catch(() => {});
+  return true;
 }

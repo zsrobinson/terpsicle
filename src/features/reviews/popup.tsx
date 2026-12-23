@@ -7,7 +7,6 @@ import {
   DialogTitle,
 } from "~/ui/dialog";
 import { Sheet, SheetTitle } from "~/ui/sheet";
-import { useBackCloses } from "~/ui/use-back-closes";
 
 // Writing and reporting both open here: the kit's dialog over the page, its
 // sheet on a phone. What you were reading stays where it was, under it.
@@ -25,7 +24,6 @@ export function ReviewsPopup({
   children: ReactNode;
 }) {
   const phone = useIsMobile();
-  useBackCloses(phone, onClose);
   const change = (open: boolean) => {
     if (!open) onClose();
   };

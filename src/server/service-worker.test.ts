@@ -63,9 +63,13 @@ function aWindow(url: string, { controlled = true } = {}): SwWindowClient {
 }
 
 /** Installs the service worker on a fake scope; `fetchWith` swaps the network. */
-function setUp(over: Partial<ServiceWorkerConfig> = {}) {
+function setUp(
+  over: Partial<ServiceWorkerConfig> = {},
+  /** The device's caches: another version's, to update from it. */
+  caches = fakeCaches(),
+) {
   const listeners = new Map<string, Listener>();
-  const caches = fakeCaches();
+  const claim = vi.fn(async () => {});
   let network: (request: Request) => Promise<Response> = async () =>
     new Response("");
   const shown: { title: string; options: SwNotificationOptions }[] = [];
@@ -120,7 +124,7 @@ function setUp(over: Partial<ServiceWorkerConfig> = {}) {
       pushManager: { subscribe },
     },
     clients: {
-      claim: async () => {},
+      claim,
       matchAll: async () => windows,
       openWindow: async (url) => {
         opened.push(url);
@@ -216,6 +220,7 @@ function setUp(over: Partial<ServiceWorkerConfig> = {}) {
     badges,
     opened,
     skipWaiting,
+    claim,
     setWindows: (list: SwWindowClient[]) => {
       windows = list;
     },
@@ -482,6 +487,99 @@ describe("service worker: pages and files", () => {
       "terpsicle-assets-v2",
       "someone-else",
     ]);
+  });
+});
+
+describe("service worker: offline after an update", () => {
+  /** A build: its page names its files, and its shell has them. */
+  const build = (name: string) => ({
+    build: name,
+    precache: [`/assets/index-${name}.js`, `/assets/app-${name}.css`],
+    page: `<link rel="stylesheet" href="/assets/app-${name}.css"><script type="module">import("/assets/index-${name}.js")</script>`,
+  });
+  const A = build("aaaa");
+  const B = build("bbbb");
+
+  /** The site as `now` deploys it: its pages, and only its own files. */
+  const serves = (now: typeof A) => async (request: Request) => {
+    const { pathname } = new URL(request.url);
+    if (!pathname.startsWith("/assets/")) return html(now.page);
+    return now.precache.includes(pathname)
+      ? new Response(`file ${pathname}`)
+      : new Response("Not found", { status: 404 });
+  };
+
+  const version = (
+    { build, precache }: typeof A,
+    caches?: ReturnType<typeof fakeCaches>,
+  ) => setUp({ build, precache, startUrl: "/home" }, caches);
+
+  /** What `path` opens offline, having checked that its build's files load. */
+  async function opensOffline(sw: ReturnType<typeof setUp>, path: string) {
+    sw.fetchWith(offline);
+    const page = await (await sw.request(path, { navigate: true }))?.text();
+    const { precache } = page === A.page ? A : B;
+    for (const file of precache)
+      expect(await (await sw.request(file))?.text()).toBe(`file ${file}`);
+    return page;
+  }
+
+  /** Build A, with `paths` opened on it. */
+  async function onBuildA(...paths: string[]) {
+    const sw = version(A);
+    sw.fetchWith(serves(A));
+    await sw.install();
+    await sw.activate();
+    for (const path of paths) await sw.request(path, { navigate: true });
+    return sw;
+  }
+
+  it("opens a page last kept on the old build with one from this build, whose files are here", async () => {
+    const old = await onBuildA("/plan", "/home");
+    // The deploy: /schedule loads the new page, which brings the update.
+    old.fetchWith(serves(B));
+    await old.request("/schedule", { navigate: true });
+    const sw = version(B, old.caches);
+    sw.fetchWith(serves(B));
+    await sw.install();
+    await sw.activate();
+    expect(await opensOffline(sw, "/plan")).toBe(B.page);
+    expect(await opensOffline(sw, "/never-opened")).toBe(B.page);
+    expect(await sw.caches.keys()).not.toContain("terpsicle-shell-v1-aaaa");
+  });
+
+  it("keeps the old build's files while its pages are all there is", async () => {
+    // A tab open since before the deploy: no page of the new build yet.
+    const old = await onBuildA("/plan");
+    const sw = version(B, old.caches);
+    sw.fetchWith(serves(B));
+    await sw.install();
+    await sw.activate();
+    expect(await opensOffline(sw, "/plan")).toBe(A.page);
+
+    // A page of the new build loads; the next version drops them.
+    sw.fetchWith(serves(B));
+    await sw.request("/schedule", { navigate: true });
+    const C = build("cccc");
+    const next = version(C, sw.caches);
+    next.fetchWith(serves(C));
+    await next.install();
+    await next.activate();
+    const kept = await next.caches.keys();
+    expect(kept).not.toContain("terpsicle-shell-v1-aaaa");
+    // Now it's the new build's page that's all there is.
+    expect(kept).toContain("terpsicle-shell-v1-bbbb");
+    expect(await opensOffline(next, "/plan")).toBe(B.page);
+  });
+
+  it("takes over even when its caches can't be read", async () => {
+    const old = await onBuildA("/plan");
+    const sw = version(B, old.caches);
+    sw.caches.open = async () => {
+      throw new DOMException("Broken", "UnknownError");
+    };
+    await sw.activate().catch(() => {});
+    expect(sw.claim).toHaveBeenCalledOnce();
   });
 });
 

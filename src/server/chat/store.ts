@@ -13,6 +13,7 @@ import {
   DirectoryIdSchema,
   type MainPlans,
   type Plan,
+  parseRoomId,
   type RoomId,
   type RoomKind,
   type SectionCode,
@@ -458,6 +459,32 @@ export async function recordVisible(
 }
 
 /**
+ * Puts the section codes of a course's `chat_rooms` rows as the catalog has
+ * them now, and leaves none on a room it no longer lists. A row otherwise
+ * keeps the ones of its last message, so a professor's old room would go on
+ * counting as unread for a section that has someone else now.
+ */
+export async function recordRoomSections(
+  db: D1Database,
+  termId: TermId,
+  courseCode: CourseCode,
+  rooms: readonly { id: RoomId; sectionCodes: readonly SectionCode[] }[],
+): Promise<void> {
+  const byRoom = Object.fromEntries(rooms.map((r) => [r.id, r.sectionCodes]));
+  const now = `COALESCE(
+    (SELECT j.value FROM json_each(?3) AS j WHERE j.key = chat_rooms.room_id),
+    '[]')`;
+  await db
+    .prepare(
+      `UPDATE chat_rooms SET sections = ${now}
+       WHERE term_id = ?1 AND course_code = ?2 AND kind <> 'course'
+         AND sections <> ${now}`,
+    )
+    .bind(termId, courseCode, JSON.stringify(byRoom))
+    .run();
+}
+
+/**
  * Records that someone left something in a course's object, so account
  * deletion reaches it (V2.md §8.5): at every first send, not only when a
  * message shows (a held one is theirs too), and at a report, since the
@@ -755,6 +782,42 @@ export async function readNotifications(
          AND seq <= ?5 AND read_at IS NULL`,
     )
     .bind(userId, termId, courseCode, roomId, seq, at)
+    .run();
+}
+
+/**
+ * Reads a message's notification for those of `userIds` who have read the room
+ * past it: theirs may have been written after their `read` came, which is all
+ * that would have cleared it.
+ */
+export async function readSeenNotifications(
+  db: D1Database,
+  message: { id: string; room_id: RoomId; seq: number },
+  userIds: readonly string[],
+  now: Date,
+): Promise<void> {
+  const room = parseRoomId(message.room_id);
+  if (!room || userIds.length === 0) return;
+  await db
+    .prepare(
+      `UPDATE notifications SET read_at = ?6
+       WHERE term_id = ?1 AND course_code = ?2 AND message_id = ?3
+         AND read_at IS NULL
+         AND user_id IN (
+           SELECT k.user_id FROM chat_read_markers k
+           JOIN json_each(?4) AS j ON j.value = k.user_id
+           WHERE k.term_id = ?1 AND k.course_code = ?2 AND k.room_id = ?7
+             AND k.seq >= ?5)`,
+    )
+    .bind(
+      room.termId,
+      room.courseCode,
+      message.id,
+      JSON.stringify(userIds),
+      message.seq,
+      now.toISOString(),
+      message.room_id,
+    )
     .run();
 }
 

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useId } from "react";
 import { PUSH_ASK_WORDS } from "~/core/pwa";
@@ -25,6 +26,7 @@ export function PushAskCard({
 }) {
   const shown = usePushAskCard(moment);
   const working = usePushAsk((s) => s.working);
+  const client = useQueryClient();
   const titleId = useId();
   const lineId = useId();
   if (!shown) return null;
@@ -52,7 +54,7 @@ export function PushAskCard({
             // Halves on a phone, as the design; their own width on a desktop.
             className="flex-1 md:flex-none"
             disabled={working}
-            onClick={() => void turnOnFromAsk()}
+            onClick={() => void turnOnFromAsk(client)}
           >
             {working ? "Turning on…" : "Turn on"}
           </Button>

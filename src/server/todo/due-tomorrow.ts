@@ -19,6 +19,7 @@ import {
 } from "~/core/todo";
 import { type NotifyEnv, notify } from "../notifications/notify";
 import { readSettings, writeSettings } from "../notifications/store";
+import { MAX_PUSH_FAILURES } from "../push/store";
 import { userDataForJob } from "../security/user-keys";
 import {
   doneAmong,
@@ -87,7 +88,8 @@ async function candidates(
        -- The people a push reaches first, so an inbox-only row never
        -- crowds out a push in a full batch (the next run takes the rest).
        ORDER BY (COALESCE(json_extract(s.settings, '$.todoDue.push'), 0) = 1
-                 AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = due.user_id)) DESC,
+                 AND EXISTS (SELECT 1 FROM push_subscriptions p
+                             WHERE p.user_id = due.user_id AND p.failure_count < ?5)) DESC,
                 due.user_id
        LIMIT ?4`,
     )
@@ -96,6 +98,7 @@ async function candidates(
       today,
       tomorrow,
       batch,
+      MAX_PUSH_FAILURES,
     )
     .all<{ user_id: unknown }>();
   return results.flatMap((r) =>

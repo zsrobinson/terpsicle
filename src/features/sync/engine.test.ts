@@ -69,6 +69,11 @@ class Device {
   signedOut = false;
   /** Makes the next call answer 401, as after a session ends elsewhere. */
   sessionGone = false;
+  /**
+   * What goes wrong with the next pushes, one each: it never arrives, its
+   * reply is lost, or the page closes before the reply (it never comes).
+   */
+  lose: ("request" | "reply" | "page closed")[] = [];
   engine: SyncEngine;
   private ids = 0;
 
@@ -91,7 +96,14 @@ class Device {
     this.engine = new SyncEngine({
       userId: USER,
       client: {
-        push: (input: SyncPushInput) => call(() => server.push(clone(input))),
+        push: async (input: SyncPushInput) => {
+          const lost = this.lose.shift();
+          if (lost === "request") throw new ApiCallError("network");
+          const answer = await call(() => server.push(clone(input)));
+          if (lost === "reply") throw new ApiCallError("network");
+          if (lost === "page closed") await new Promise(() => {});
+          return answer;
+        },
         pull: (input: SyncPullInput) => call(() => server.pull(input)),
       },
       storage: this.storage,
@@ -743,6 +755,212 @@ describe("the first sign-in on a device", () => {
     await a.engine.sync();
     expect(a.names()).toEqual(b.names());
     expect(a.names().some((name) => name.includes("(copy)"))).toBe(false);
+  });
+});
+
+describe("a push whose reply is lost", () => {
+  const withCourses = (...codes: string[]) =>
+    codes.map((code) => aSavedCourse(code));
+  const codes = (plan: Plan | undefined) =>
+    plan?.courses.map((c) => c.courseCode);
+
+  /** In step with the server, which holds `planA`. */
+  async function saved(name = "a"): Promise<Device> {
+    const device = track(await syncedDevice(name, server));
+    device.edit((t) => ({ ...t, plans: [planA] }));
+    await device.settle();
+    return device;
+  }
+
+  const expectOnePlan = (device: Device, ...expected: string[]) => {
+    expect(device.names()).toEqual(["Schedule A"]);
+    expect(codes(device.plan(planA.id))).toEqual(expected);
+    expect([...server.plans().keys()]).toEqual([planA.id]);
+    expect(codes(server.plans().get(planA.id))).toEqual(expected);
+    expect(device.notices).toEqual([]);
+    expect(device.flags[planDocKey(planA.id)]).toEqual({
+      rev: server.docs.get(`plan:${planA.id}`)?.rev,
+      dirty: false,
+      inFlight: false,
+    });
+  };
+
+  it("leaves one plan with the next edit in it, not a copy", async () => {
+    const a = track(await syncedDevice("a", server));
+    a.lose = ["reply"];
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    await a.settle();
+    expect(server.plans().has(planA.id)).toBe(true);
+    a.editPlan(planA.id, { courses: withCourses("CMSC131", "MATH140") });
+    await a.settle();
+    expectOnePlan(a, "CMSC131", "MATH140");
+  });
+
+  it("does so after the page closed on it too", async () => {
+    const a = await saved();
+    a.lose = ["page closed"];
+    a.editPlan(planA.id, { courses: withCourses("CMSC131") });
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS);
+    expect(codes(server.plans().get(planA.id))).toEqual(["CMSC131"]);
+    a.engine.stop();
+
+    const again = track(new Device("again", server, { storage: a.storage }));
+    // Edited before the new page's first step.
+    again.editPlan(planA.id, { courses: withCourses("CMSC131", "MATH140") });
+    await again.engine.start();
+    await again.settle();
+    expectOnePlan(again, "CMSC131", "MATH140");
+  });
+
+  it("does so when it never arrived, and when two in a row are lost, whichever was saved", async () => {
+    for (const lose of [
+      ["request"],
+      ["reply", "reply"],
+      ["request", "reply"],
+      ["reply", "request"],
+    ] as const) {
+      server = new FakeSyncServer(now);
+      const a = await saved();
+      a.lose = [...lose];
+      const taken: string[] = [];
+      for (const code of ["CMSC131", "MATH140"].slice(0, lose.length)) {
+        taken.push(code);
+        a.editPlan(planA.id, { courses: withCourses(...taken) });
+        await a.settle();
+      }
+      expect(a.lose).toEqual([]);
+      a.editPlan(planA.id, { courses: withCourses(...taken, "ENGL101") });
+      await a.settle();
+      expectOnePlan(a, ...taken, "ENGL101");
+    }
+  });
+
+  it("still keeps both when another device changed the plan since", async () => {
+    const a = await saved();
+    const b = track(await syncedDevice("b", server));
+    a.lose = ["reply"];
+    a.editPlan(planA.id, { courses: withCourses("CMSC131") });
+    await a.settle();
+    await b.engine.sync();
+    b.editPlan(planA.id, { courses: withCourses("CMSC131", "HIST200") });
+    await b.settle();
+    a.editPlan(planA.id, { courses: withCourses("CMSC131", "MATH140") });
+    await a.settle();
+    expect(a.names()).toEqual(["Schedule A", "Schedule A (copy)"]);
+    expect(codes(a.plan(planA.id))).toEqual(["CMSC131", "HIST200"]);
+    expect(
+      codes(a.tables.plans.find((p) => p.name === "Schedule A (copy)")),
+    ).toEqual(["CMSC131", "MATH140"]);
+    expect(server.plans().size).toBe(2);
+  });
+
+  it("forgets what it sent once the server answers, so an old version there is another device's", async () => {
+    const a = await saved();
+    const old = withCourses("CMSC131");
+    a.lose = ["reply"];
+    a.editPlan(planA.id, { courses: old });
+    await a.settle();
+    a.editPlan(planA.id, { courses: withCourses("MATH140") });
+    await a.settle();
+    // Another device puts the plan back exactly as this one once sent it.
+    const b = track(await syncedDevice("b", server));
+    b.editPlan(planA.id, { courses: old });
+    await b.settle();
+    a.editPlan(planA.id, { courses: withCourses("ENGL101") });
+    await a.settle();
+    expect(a.names()).toEqual(["Schedule A", "Schedule A (copy)"]);
+  });
+
+  it("doesn't bring back a plan deleted here after it", async () => {
+    // The first push of a new plan, and a later one.
+    for (const first of [true, false]) {
+      server = new FakeSyncServer(now);
+      const a = first ? track(await syncedDevice("a", server)) : await saved();
+      a.lose = ["reply"];
+      a.edit((t) => ({ ...t, plans: [{ ...planA, name: "Mine" }] }));
+      await a.settle();
+      expect(server.plans().get(planA.id)?.name).toBe("Mine");
+      a.edit((t) => ({ ...t, plans: [] }));
+      await a.settle();
+      await a.engine.sync();
+      expect(a.tables.plans).toEqual([]);
+      expect(server.plans().size).toBe(0);
+    }
+  });
+
+  it("keeps a four-year plan whole too", async () => {
+    const a = track(await syncedDevice("a", server));
+    const doc = aFourYear({ id: "fouryear_lost_01", name: "CS major" });
+    a.lose = ["reply"];
+    a.edit((t) => ({ ...t, fourYear: [doc] }));
+    await a.settle();
+    const entries = [aFourYearEntry({ id: "entry_math140", code: "MATH140" })];
+    a.edit((t) => ({ ...t, fourYear: [{ ...doc, entries }] }));
+    await a.settle();
+    expect(a.tables.fourYear).toEqual([{ ...doc, entries }]);
+    expect(server.docs.get(`four-year:${doc.id}`)?.body).toEqual({
+      ...doc,
+      entries,
+    });
+    expect(server.docs.size).toBe(1);
+    expect(a.notices).toEqual([]);
+  });
+
+  it("keeps a setting put back as it was, and a block removed again", async () => {
+    const a = track(await syncedDevice("a", server));
+    a.edit((t) => ({ ...t, colors: { CMSC351: "teal" } }));
+    await a.settle();
+    a.lose = ["reply"];
+    a.edit((t) => ({ ...t, colors: { CMSC351: "amber" }, blocks: [aBlock()] }));
+    await a.settle();
+    a.edit((t) => ({ ...t, colors: { CMSC351: "teal" }, blocks: [] }));
+    await a.settle();
+    expect(a.tables.colors).toEqual({ CMSC351: "teal" });
+    expect(a.tables.blocks).toEqual([]);
+    expect(server.docs.get("settings:settings")?.body).toEqual(
+      settingsDocOf(a.tables),
+    );
+  });
+
+  it("goes with the account's flags on a sign-out: signing in again keeps both", async () => {
+    const a = await saved();
+    a.lose = ["reply"];
+    a.editPlan(planA.id, { courses: withCourses("CMSC131") });
+    await a.settle();
+    a.engine.stop();
+    await a.storage.clearSync();
+    expect(a.flags).toEqual({});
+
+    const again = track(new Device("again", server, { storage: a.storage }));
+    again.editPlan(planA.id, { courses: withCourses("CMSC131", "MATH140") });
+    await again.engine.start();
+    await again.settle();
+    expect(again.names()).toEqual(["Schedule A", "Schedule A (copy)"]);
+    expect(server.plans().size).toBe(2);
+  });
+
+  it("means nothing to another account signed in on the device", async () => {
+    const snapshot: SyncSnapshot = {
+      ...EMPTY_SNAPSHOT,
+      userId: "someone",
+      tables: { ...EMPTY_SNAPSHOT.tables, plans: [{ ...planA, name: "Now" }] },
+      sync: {
+        cursor: 0,
+        docs: {
+          [planDocKey(planA.id)]: {
+            rev: 0,
+            dirty: true,
+            inFlight: false,
+            sent: [planA],
+          },
+        },
+      },
+    };
+    await saved("theirs");
+    const a = track(new Device("a", server, { snapshot }));
+    await a.engine.start();
+    expect(a.names()).toEqual(["Now (copy)", "Schedule A"]);
+    expect(server.plans().size).toBe(2);
   });
 });
 

@@ -169,6 +169,8 @@ export interface AppliedImport {
   tasksLeftOut: number;
   /** Adding tasks stopped partway (no connection, or the hour's limit). */
   tasksStopped: boolean;
+  /** The title of a task that's in, but that we couldn't mark done as the file has it. */
+  notMarkedDone: string | null;
 }
 
 /**
@@ -198,6 +200,7 @@ export async function applyImport(
   if (!applied) throw new Error("adding the file didn't run");
   const added: string[] = [];
   let stopped = false;
+  let notMarkedDone: string | null = null;
   for (const task of applied.tasks) {
     try {
       const result = await todoApi.saveTask({
@@ -209,7 +212,14 @@ export async function applyImport(
       });
       if (result.status !== "saved") continue;
       added.push(task.uid);
-      if (task.done) await todoApi.done({ uid: task.uid, done: true });
+      if (!task.done) continue;
+      // Tried again now, and said if it still fails: adding the file again
+      // can't fix it, since a task that's here is left alone (it may be not
+      // done on purpose).
+      notMarkedDone = task.title;
+      const markDone = () => todoApi.done({ uid: task.uid, done: true });
+      await markDone().catch(markDone);
+      notMarkedDone = null;
     } catch {
       // Offline or over the hour's limit: the plans are in already, so
       // stop here and still offer Undo for what was added. Adding the file
@@ -223,6 +233,7 @@ export async function applyImport(
     taskUids: added,
     tasksLeftOut: applied.tasks.length - added.length,
     tasksStopped: stopped,
+    notMarkedDone,
   };
 }
 

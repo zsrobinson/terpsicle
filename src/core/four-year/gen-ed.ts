@@ -10,8 +10,12 @@ import type {
   FourYearEntry,
   FourYearTermStatus,
 } from "../schema/four-year";
-import { courseDetails, type FourYearCourses } from "./course-lookup";
-import { countedEntries } from "./credits";
+import {
+  countsAsCode,
+  courseDetails,
+  type FourYearCourses,
+} from "./course-lookup";
+import { countedEntries, earnedNothing } from "./credits";
 import type { StatusOf } from "./status";
 import { compareFourYearTerms } from "./terms";
 
@@ -109,25 +113,30 @@ const COURSE_IN_TEXT = /\b([A-Z]{4}) ?(\d{3}[A-Z]?)\b/g;
 
 /**
  * Whether a conditional option holds: "if taken with GEOL110" holds when
- * GEOL110 is in the same or an earlier semester. A condition that names no
+ * GEOL110, or credit that counts as it, is in the same or an earlier
+ * semester, and not failed, as for a prerequisite. A condition that names no
  * course can't be checked, so it doesn't hold.
  */
 export function conditionMet(
   condition: string,
   entry: Pick<FourYearEntry, "id" | "term">,
-  doc: Pick<FourYearDoc, "entries">,
+  doc: Pick<FourYearDoc, "entries" | "grades">,
+  lookup: FourYearCourses,
 ): boolean {
   const codes = new Set<CourseCode>(
     [...condition.matchAll(COURSE_IN_TEXT)].map((m) => `${m[1]}${m[2]}`),
   );
   if (codes.size === 0) return false;
-  return doc.entries.some(
-    (other) =>
-      other.kind === "course" &&
+  return doc.entries.some((other) => {
+    const code = countsAsCode(lookup, other);
+    return (
+      code !== null &&
+      codes.has(code) &&
       other.id !== entry.id &&
-      codes.has(other.code) &&
-      compareFourYearTerms(other.term, entry.term) <= 0,
-  );
+      !earnedNothing(doc, other) &&
+      compareFourYearTerms(other.term, entry.term) <= 0
+    );
+  });
 }
 
 /** What one of a course's GenEd groups counts for. */
@@ -349,7 +358,7 @@ export function allocateGenEds(
     codeCounts.set(code, (codeCounts.get(code) ?? 0) + by);
   };
   const holds = (c: Contributor, condition: string | undefined) =>
-    condition === undefined || conditionMet(condition, c.entry, doc);
+    condition === undefined || conditionMet(condition, c.entry, doc, lookup);
   const need = (code: GenEdCode): number => {
     const req = genEdRequirementOf(code);
     if (!req) return 0;

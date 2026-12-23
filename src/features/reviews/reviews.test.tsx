@@ -843,9 +843,16 @@ describe("your own review", () => {
     await waitFor(() =>
       expect(client.reviews.delete).toHaveBeenCalledWith(
         { reviewId: mine.id },
-        undefined,
+        { fetcher: expect.any(Function) },
       ),
     );
+    // Closing the page in the next moment doesn't stop it.
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}"));
+    await client.reviews.delete.mock.calls[0]?.[1]?.fetcher?.("/api/x", {});
+    expect(fetchSpy).toHaveBeenCalledWith("/api/x", { keepalive: true });
+    fetchSpy.mockRestore();
     // The page reads its reviews again.
     await waitFor(() => expect(useReviews.getState().changes).toBe(1));
   });

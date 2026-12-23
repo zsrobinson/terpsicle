@@ -99,7 +99,7 @@ The cup-with-a-heart button in the account cluster, "Support Terpsicle". It open
 _Avoid_: donate, tip
 
 **Sheet**:
-What a popover becomes on a phone: a panel that slides up from the bottom edge while the page dims and scales back behind it, closed with a swipe down, a tap above it or Esc (Notifications, Send feedback). A sheet is as tall as what's in it, or has two heights: half the screen (medium) and full (large), stepped by a drag or a tap on its grabber. Code says `Sheet`. Not the scheduler's drawer, which is always there.
+What a popover becomes on a phone: a panel that slides up from the bottom edge while the page dims and scales back behind it, closed with a swipe down, a tap above it, Back or Esc (Notifications, Send feedback). A sheet is as tall as what's in it, or has two heights: half the screen (medium) and full (large), stepped by a drag or a tap on its grabber. Code says `Sheet`. Not the scheduler's drawer, which is always there.
 _Avoid_: modal, bottom sheet
 
 **Action menu**:

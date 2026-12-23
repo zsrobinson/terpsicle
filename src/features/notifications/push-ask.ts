@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { create } from "zustand";
 import {
@@ -21,6 +22,7 @@ import {
 import { track } from "~/lib/analytics";
 import { noteToast } from "~/ui/toast";
 import { readPushAskState, writePushAskState } from "./push-ask-prefs";
+import { settingsKeys } from "./settings-keys";
 import type { TurnOnResult } from "./this-device";
 
 // Asking to turn on notifications at the moment they're worth it (V2 §6.7,
@@ -195,7 +197,10 @@ function remember(now: Date, alsoInstall: boolean): void {
  * Turn on (the card's, or the Home Screen app's): the browser's prompt,
  * then this device's subscription. Closing the prompt counts as Not now.
  */
-export async function turnOnFromAsk(now: Date = new Date()): Promise<void> {
+export async function turnOnFromAsk(
+  client: QueryClient,
+  now: Date = new Date(),
+): Promise<void> {
   const { card, sheet, working } = usePushAsk.getState();
   const publicKey = useAccount.getState().pushPublicKey;
   const moment = card ?? sheet?.moment;
@@ -206,6 +211,8 @@ export async function turnOnFromAsk(now: Date = new Date()): Promise<void> {
   usePushAsk.setState({ working: false, card: null, sheet: null });
   if (result === "on") {
     done(moment, kind, "on");
+    // The page may be showing the devices: Todo's reminder, under its card.
+    void client.invalidateQueries({ queryKey: settingsKeys.devices });
     noteToast("Notifications are on here", {
       id: "push-ask",
       description: "Change them anytime in Settings.",

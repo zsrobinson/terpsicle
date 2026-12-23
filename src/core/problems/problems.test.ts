@@ -164,6 +164,65 @@ describe("travel problems", () => {
       expect(ProblemSchema.safeParse(problem).success).toBe(true);
   });
 
+  it("gives a day whose walk is longer its own line", () => {
+    // The Friday discussion is across campus from the lecture's building.
+    const far = decodeRoutes(
+      encodeRoutes({
+        buildings: ["IRB", "ESJ", "KEY"],
+        distance: (_m, a, b) => ((a + b).includes("KEY") ? 5000 : 3000),
+      }),
+    );
+    const first = aCourse({
+      code: "CMSC330",
+      sections: [
+        aSection({
+          code: "0101",
+          meetings: [
+            aMeeting({ days: ["M", "W"], start: 600, end: 650 }),
+            aMeeting({
+              days: ["F"],
+              start: 600,
+              end: 650,
+              building: "KEY",
+              kind: "discussion",
+            }),
+          ],
+        }),
+      ],
+    });
+    const second = aCourse({
+      code: "MATH240",
+      sections: [
+        aSection({
+          code: "0101",
+          meetings: [aMeeting({ start: 660, end: 710, building: "ESJ" })],
+        }),
+      ],
+    });
+    const plan = aPlan({
+      termId: TERM,
+      courses: [placed(first, "0101"), placed(second, "0101")],
+    });
+    const ps = planProblems(
+      input([first, second], plan, { campus: campusMap(far, null) }),
+    );
+    expect(ps.map((p) => [p.id, words(p.detail)])).toEqual([
+      [
+        "not-enough-time:CMSC330-0101>MATH240-0101",
+        "About 12 min walk, 10 min between · MW",
+      ],
+      [
+        "not-enough-time:F:CMSC330-0101#1>MATH240-0101#0",
+        "About 19 min walk, 10 min between · F",
+      ],
+    ]);
+    // Each opens its own day's walk.
+    expect(ps.map((p) => p.subjects[0])).toEqual([
+      { kind: "connection", connectionId: "M:CMSC330-0101#0>MATH240-0101#0" },
+      { kind: "connection", connectionId: "F:CMSC330-0101#1>MATH240-0101#0" },
+    ]);
+  });
+
   it("warns about tight connections", () => {
     const plan = aPlan({
       termId: TERM,

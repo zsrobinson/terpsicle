@@ -787,6 +787,30 @@ describe("Generate", () => {
       expect(classesOf([key]), key).not.toHaveLength(0);
   });
 
+  it("gives a variable-credit course's range, as Courses does once it's added", async () => {
+    const { user } = await renderGenerate();
+    act(() => {
+      useCatalog.setState(({ byTerm }) => {
+        const term = byTerm[fixtureTermId];
+        if (!term) throw new Error("No term yet");
+        const courses = [...term.index.courses.values()].map((c) =>
+          c.code === "STAT400" ? { ...c, credits: { min: 1, max: 6 } } : c,
+        );
+        const index = buildCatalogIndex(fixtureTermId, courses);
+        return { byTerm: { ...byTerm, [fixtureTermId]: { ...term, index } } };
+      });
+      setCourses("CMSC351", "STAT400");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /^Option 1: / }),
+    );
+    const credits = await screen.findByText("Credits", { selector: "dt" });
+    expect(credits.nextElementSibling).toHaveTextContent(/^4–9$/);
+  });
+
   it("steps to the next schedule from the open one, Back still the list", async () => {
     const { user } = await renderGenerate();
     act(() => setCourses("CMSC351", "CMSC330", "STAT400"));
@@ -1458,7 +1482,7 @@ describe("Generate", () => {
     ).toBeChecked();
     // Keep my blocks free waits for a block, and says so.
     expect(
-      screen.getByRole("switch", { name: /Keep my .*blocks free/ }),
+      screen.getByRole("switch", { name: /Keep my blocks? free/ }),
     ).toBeVisible();
     await user.type(
       screen.getByRole("spinbutton", { name: "Fewest credits" }),

@@ -12,8 +12,8 @@
 //   is what asks the policy model to read a message at all.
 // The lists are base64 so the source doesn't read as a list of slurs; they
 // decode at load. Matching is per whole word, after undoing common disguises
-// (leetspeak, separators, stretched letters), and never inside other words,
-// so "Niger", "spice" and "raccoon" are fine.
+// (leetspeak, separators, stretched letters, accents, invisible characters),
+// and never inside other words, so "Niger", "spice" and "raccoon" are fine.
 
 const decode = (b64: string) => atob(b64).split(",");
 
@@ -75,11 +75,16 @@ const LEET: Readonly<Record<string, string>> = {
   "|": "i",
 };
 
+/** Characters that draw nothing: zero-width spaces and joiners, soft hyphens. */
+const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
+
 /** A word as it would be spelled without disguises: "N.1.G" → "nig". */
 export function normalizeWord(token: string): string {
   return token
-    .normalize("NFKC")
+    .normalize("NFKD")
+    .replace(INVISIBLE, "")
     .toLowerCase()
+    .replace(/\p{M}/gu, "")
     .replace(/^[._*'!-]+|[._*'!?-]+$/g, "")
     .replace(/[0-9@$!|]/g, (c) => LEET[c] ?? c)
     .replace(/[._*'-]/g, "");
@@ -110,8 +115,26 @@ const PATTERNS: ReadonlyArray<{
   ...INSULTS.map((t) => ({ tier: "insult" as const, pattern: termPattern(t) })),
 ];
 
-// Letters, digits and the characters people use to disguise a word.
-const TOKEN = /[\p{L}\p{N}@$!|*_.'-]+/gu;
+// Letters, digits and the characters people use to disguise a word, with the
+// marks and invisible characters between them: one of those neither starts a
+// word nor, unless it's the last letter's accent, ends one.
+const TOKEN =
+  /[\p{L}\p{N}@$!|*_.'-](?:[\p{M}\p{Default_Ignorable_Code_Point}]*[\p{L}\p{N}@$!|*_.'-])*\p{M}*/gu;
+
+/** Names that are blocked only without their accents ("Kiké Hernández", "Kỳ's notes"). */
+const ACCENTED_NAMES =
+  /^\P{L}*(?:(?:kiké|p[āa]kī|pāki|špi[cć]|spić)(?:'?s)?|k[ỳýỷỹỵ]'s)\P{L}*$/u;
+
+/**
+ * Whether a word's accents make it another word: a name above, or anything
+ * that would only be an insult ("Morón", "Löser"), which nobody disguises.
+ */
+function accentsMatter(token: string, tier: WordTier): boolean {
+  const shown = token.replace(INVISIBLE, "").normalize("NFC").toLowerCase();
+  return tier === "insult"
+    ? /\p{M}/u.test(shown.normalize("NFD"))
+    : ACCENTED_NAMES.test(shown);
+}
 
 export function findBlockedWords(text: string): WordMatch[] {
   const found: WordMatch[] = [];
@@ -119,7 +142,7 @@ export function findBlockedWords(text: string): WordMatch[] {
     const word = normalizeWord(match[0]);
     if (!word) continue;
     const hit = PATTERNS.find((p) => p.pattern.test(word));
-    if (hit)
+    if (hit && !accentsMatter(match[0], hit.tier))
       found.push({
         tier: hit.tier,
         span: [match.index, match.index + match[0].length],

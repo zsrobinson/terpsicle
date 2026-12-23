@@ -477,38 +477,27 @@ export async function hasPublishedCopy(
   return row !== null;
 }
 
-/**
- * One page of an instructor's published reviews, newest first. The cursor
- * is the previous page's last review id (never a timestamp: `published_at`
- * would undo the month rounding readers see).
- */
+/** Every published review of an instructor, or of them in one course, in no order. */
 export async function listPublished(
   db: D1Database,
-  query: {
-    instructorId: InstructorId;
-    course: CourseCode | null;
-    cursor: string | null;
-    limit: number;
-  },
+  query: { instructorId: InstructorId; course: CourseCode | null },
 ): Promise<ReviewRow[]> {
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNS} FROM reviews
        WHERE instructor_id = ?1 AND status = 'published'
-         AND (?2 IS NULL OR course = ?2)
-         AND (?3 IS NULL OR (published_at, id) < (
-           SELECT published_at, id FROM reviews WHERE id = ?3))
-       ORDER BY published_at DESC, id DESC
-       LIMIT ?4`,
+         AND (?2 IS NULL OR course = ?2)`,
     )
-    .bind(query.instructorId, query.course, query.cursor, query.limit)
+    .bind(query.instructorId, query.course)
     .all();
   return results.map(parseRow);
 }
 
 /**
- * A page's published reviews, newest first: an instructor's (every course),
- * a course's (every instructor), or one instructor in one course.
+ * A page's newest published reviews: an instructor's (every course), a
+ * course's (every instructor), or one instructor in one course. The order
+ * is by the minute, so it only picks which: put them in `byMonthThenId`
+ * before anyone reads them.
  */
 export async function listPublishedForPage(
   db: D1Database,

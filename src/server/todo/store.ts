@@ -645,6 +645,22 @@ export async function hasAny(db: D1Database, userId: string): Promise<boolean> {
   return row?.has === 1;
 }
 
+/** Whether a person has this item or own task, whenever it's due. */
+export async function hasItem(
+  db: D1Database,
+  userId: string,
+  uid: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM todo_items WHERE user_id = ?1 AND uid = ?2)
+         OR EXISTS (SELECT 1 FROM todo_tasks WHERE user_id = ?1 AND uid = ?2) AS has`,
+    )
+    .bind(userId, uid)
+    .first<{ has: number }>();
+  return row?.has === 1;
+}
+
 /** Soonest first: by date, an all-day item before timed ones, then time, title and uid. */
 function compareItems(a: TodoItem, b: TodoItem): number {
   return (

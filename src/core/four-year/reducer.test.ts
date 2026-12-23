@@ -1001,6 +1001,58 @@ describe("import", () => {
     expect(FourYearDocSchema.safeParse(only(s)).success).toBe(true);
   });
 
+  it("keeps a grade typed on a course the transcript has with none yet, and takes the one it lists", () => {
+    const line = (id: string, code: string, term = "202608") =>
+      aFourYearEntry({ id, term, code, source: "transcript" });
+    const importing = (
+      entries: FourYearEntry[],
+      grades: Record<string, Grade> = {},
+    ): FourYearAction => ({
+      type: "import",
+      docId: doc.id,
+      replace: ["202608", "202701"],
+      entries,
+      grades,
+      now: LATER,
+    });
+    const start = {
+      docs: [
+        aFourYear({
+          entries: [
+            line("entry_a", "CMSC131"),
+            line("entry_b", "MATH140"),
+            line("entry_c1", "MUSC129"),
+            line("entry_c2", "MUSC129"),
+          ],
+          grades: { entry_a: "A-", entry_b: "B", entry_c2: "C" },
+        }),
+      ],
+    };
+    const again = run(
+      start,
+      importing(
+        [
+          line("entry_a2", "CMSC131"),
+          line("entry_b2", "MATH140"),
+          line("entry_d1", "MUSC129"),
+          line("entry_d2", "MUSC129"),
+        ],
+        { entry_b2: "B+" },
+      ),
+    );
+    expect(only(again).grades).toEqual({
+      entry_a2: "A-",
+      entry_b2: "B+",
+      entry_d2: "C",
+    });
+    // Another semester's CMSC131 is another attempt.
+    const moved = run(
+      start,
+      importing([line("entry_a3", "CMSC131", "202701")]),
+    );
+    expect(only(moved).grades).toEqual({});
+  });
+
   it("starts an empty plan at the transcript's first fall or spring", () => {
     const s = run(
       { docs: [aFourYear({ firstTermId: "202908" })] },

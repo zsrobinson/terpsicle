@@ -77,6 +77,38 @@ interface CourseVariables {
   courseCode: CourseCode;
 }
 
+/** Whether a course's join or leave waits for its answer: what the server says meanwhile is from before it. */
+export const isFollowChanging = (
+  client: QueryClient,
+  { termId, courseCode }: CourseVariables,
+): boolean =>
+  client.isMutating({
+    mutationKey: followKey,
+    predicate: ({ state }) => {
+      const its = state.variables as CourseVariables | undefined;
+      return its?.termId === termId && its.courseCode === courseCode;
+    },
+  }) > 0;
+
+const courseJoins = ({ termId, courseCode }: CourseVariables) =>
+  roomJoinsQuery({
+    id: courseRoomId(termId, courseCode),
+    termId,
+    courseCode,
+  }).queryKey;
+
+/** The course room's last answer, put as the change leaves it (`useJoined` reads it). */
+function sayFollowing(
+  client: QueryClient,
+  course: CourseVariables,
+  following: boolean,
+): void {
+  client.setQueryData(
+    courseJoins(course),
+    (entry) => entry && { ...entry, following },
+  );
+}
+
 /** The server answered, but didn't join. */
 class FollowRefused extends Error {
   constructor(readonly status: "too-many" | "other-term") {
@@ -95,17 +127,26 @@ export function followMutation() {
       const result = await chatClient().chat.follow({ termId, courseCode });
       if (result.status !== "ok") throw new FollowRefused(result.status);
     },
-    onMutate: ({ termId, courseCode }) => {
+    onMutate: async (course, { client }) => {
+      const { termId, courseCode } = course;
       const had = followsIn(termId).includes(courseCode);
       if (!had) changeFollows(termId, (codes) => [...codes, courseCode]);
+      // The room's answer from before you joined would drop the course again.
+      await client.cancelQueries({ queryKey: courseJoins(course) });
+      sayFollowing(client, course, true);
       return { had };
     },
-    onError: (_error, { termId, courseCode }, context) => {
-      if (context && !context.had)
-        changeFollows(termId, (codes) => codes.filter((c) => c !== courseCode));
+    onError: (_error, course, context, { client }) => {
+      if (!context || context.had) return;
+      sayFollowing(client, course, false);
+      changeFollows(course.termId, (codes) =>
+        codes.filter((c) => c !== course.courseCode),
+      );
     },
-    onSettled: (_data, _error, { termId }, _context, { client }) =>
-      settleUnread(client, termId, followKey),
+    onSettled: (_data, _error, { termId }, _context, { client }) => {
+      void client.invalidateQueries({ queryKey: chatKeys.joins });
+      settleUnread(client, termId, followKey);
+    },
   });
 }
 
@@ -118,20 +159,13 @@ export function unfollowMutation() {
     mutationKey: followKey,
     mutationFn: ({ termId, courseCode }: CourseVariables) =>
       chatClient().chat.unfollow({ termId, courseCode }),
-    onMutate: async ({ termId, courseCode }, { client }) => {
+    onMutate: async (course, { client }) => {
+      const { termId, courseCode } = course;
       await holdUnread(client, termId);
       // The room's answer from before you left would keep the course again
       // (`useJoined`), as it opens or as it lands.
-      const { queryKey } = roomJoinsQuery({
-        id: courseRoomId(termId, courseCode),
-        termId,
-        courseCode,
-      });
-      await client.cancelQueries({ queryKey });
-      client.setQueryData(
-        queryKey,
-        (entry) => entry && { ...entry, following: false },
-      );
+      await client.cancelQueries({ queryKey: courseJoins(course) });
+      sayFollowing(client, course, false);
       const had = followsIn(termId).includes(courseCode);
       changeFollows(termId, (codes) => codes.filter((c) => c !== courseCode));
       // The rows would bring its rooms back until the counts are asked again.
@@ -144,12 +178,15 @@ export function unfollowMutation() {
         );
       return { had, removed };
     },
-    onError: (_error, { termId, courseCode }, context) => {
+    onError: (_error, course, context, { client }) => {
       if (!context) return;
-      if (context.had)
+      const { termId, courseCode } = course;
+      if (context.had) {
+        sayFollowing(client, course, true);
         changeFollows(termId, (codes) =>
           codes.includes(courseCode) ? [...codes] : [...codes, courseCode],
         );
+      }
       if (context.removed.length > 0)
         updateUnread(termId, (rows) => [
           ...rows,
