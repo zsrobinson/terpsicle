@@ -1289,6 +1289,54 @@ describe("the week in a narrow window", () => {
     }
   });
 
+  it("holds every row still while you check down it, until you leave the week", async () => {
+    vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
+    fakeClient({
+      feed: aTodoFeedState({ lastSuccessAt: "2026-10-03T15:46:00.000Z" }),
+      items: [
+        aTodoItem(),
+        aTodoItem({ uid: "wed", title: "Quiz 3", dueDate: "2026-09-30" }),
+        aTodoItem({ uid: "sun", title: "Lab 5", dueDate: "2026-10-04" }),
+        anOwnTask(),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    const rows = () =>
+      screen
+        .getAllByRole("checkbox", { name: /^Done: / })
+        .map((box) => box.getAttribute("aria-label"));
+    try {
+      renderTodoRoute();
+      const user = userEvent.setup();
+      await screen.findByRole("region", { name: "Overdue" });
+      const before = rows();
+      // Two late, one to come, and the panel's own with no date.
+      expect([...before].sort()).toEqual([
+        "Done: Email Dr. Kim about the lab",
+        "Done: Lab 5",
+        "Done: Project 2",
+        "Done: Quiz 3",
+      ]);
+      for (const name of before) {
+        const box = screen.getByRole("checkbox", { name: name ?? "" });
+        await user.click(box);
+        await waitFor(() => expect(box).toBeChecked());
+        expect(rows()).toEqual(before);
+      }
+      // Another week and back: what's done is under its own day.
+      await user.click(screen.getByRole("link", { name: "Ahead a week" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull(),
+      );
+      await user.click(screen.getByRole("link", { name: "Back a week" }));
+      expect(await screen.findByText("Earlier this week")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Overdue" })).toBeNull();
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
   it("says a late item is overdue in the week's own words, not how long ago", async () => {
     fakeClient({
       items: [
