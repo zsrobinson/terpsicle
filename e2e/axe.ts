@@ -1,5 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { expect, type Page, test } from "@playwright/test";
+import type { AxeResults, RunOptions } from "axe-core";
 
 // The axe scan every e2e spec uses: WCAG 2.2 AA plus best practices, with
 // violations attached to the report and asserted softly, so one run lists
@@ -40,24 +42,50 @@ export type AxeFinding = {
   nodes: { target: string; html: string; summary: string | undefined }[];
 };
 
+const AXE_SOURCE = readFileSync(
+  createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+  "utf8",
+);
+
 /**
  * The scan's violations, without asserting (e2e/screens collects them with
  * its other checks). Animations should have settled first, as in `scan`.
+ *
+ * axe itself, not @axe-core/playwright: that injects axe again for each of
+ * the two scans, opens a second page to finish each one, and has axe
+ * describe every passing element, which took three quarters of the time.
+ * It does those for pages with iframes and for reports of what passed; the
+ * app has no iframes and only violations are read.
  */
 export async function axeViolations(page: Page): Promise<AxeFinding[]> {
-  let everything = new AxeBuilder({ page })
-    .withTags(TAGS)
-    .disableRules("region");
-  let region = new AxeBuilder({ page }).withRules("region");
-  for (const selector of FLOATING) region = region.exclude(selector);
-  for (const selector of EXCLUDE) {
-    everything = everything.exclude(selector);
-    region = region.exclude(selector);
-  }
-  const violations = [
-    ...(await everything.analyze()).violations,
-    ...(await region.analyze()).violations,
-  ];
+  await page.evaluate(AXE_SOURCE);
+  const violations = await page.evaluate(
+    async ({ tags, floating, exclude }) => {
+      const { axe } = window as unknown as {
+        axe: {
+          run: (
+            context: { exclude: string[][] },
+            options: RunOptions,
+          ) => Promise<AxeResults>;
+        };
+      };
+      const without = (selectors: string[]) => ({
+        exclude: selectors.map((selector) => [selector]),
+      });
+      // One at a time: axe refuses a second run while one is under way.
+      const everything = await axe.run(without(exclude), {
+        resultTypes: ["violations"],
+        runOnly: { type: "tag", values: tags },
+        rules: { region: { enabled: false } },
+      });
+      const region = await axe.run(without([...floating, ...exclude]), {
+        resultTypes: ["violations"],
+        runOnly: { type: "rule", values: ["region"] },
+      });
+      return [...everything.violations, ...region.violations];
+    },
+    { tags: TAGS, floating: FLOATING, exclude: EXCLUDE },
+  );
   return violations.map((v) => ({
     rule: v.id,
     impact: v.impact,
