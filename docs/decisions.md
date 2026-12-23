@@ -1342,7 +1342,7 @@ The owner asked why the GPA is at the top, and whether the side's tabs make sens
 Revisit if: people look for their problems on the rail, or a phone's Overview grows too long to reach them.
 
 ### A semester says what its schedule has that it doesn't
-2026-12-23 · agent, for the owner to confirm · Plan
+2026-12-23 · an agent's design, approved by the owner from before and after pictures · Plan
 A student builds next semester in Schedule, and Plan still says it's empty: every credit, GenEd and problem in Plan is wrong until they type the courses again. Now the semester's card ends with one quiet line, "From Schedule A: CMSC330 and MATH240 aren't here. Add them", the Courses panel's line the other way, with one Undo. It's the same row in both places, as docs/PRODUCT-MODEL.md's fifth question proceeds. It names three courses and counts the rest. It counts courses with a section, not bookmarks, which are maybes; it leaves out a course planned for another semester, since adding it would plan it twice; it's only on terms Testudo lists, and never on a semester that's over and has its courses. It isn't a copy that keeps itself up to date: a draft schedule would rewrite the plan, and neither list would be the student's own. The semesters wait for the schedules to be read, a few milliseconds, so the line is there from the first draw and moves nothing.
 Revisit if: a term's main schedule and its semester become one list, or people leave the line up because they mean the two to differ.
 
