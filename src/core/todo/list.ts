@@ -132,20 +132,32 @@ export function courseKey(
   return itemCourse(item, planCourses) ?? item.courseLabel ?? NO_COURSE_KEY;
 }
 
-/**
- * Whether an item is in a course the person hid: its group's key, or any
- * course code it carries (a cross-listed item goes with either code, as the
- * server's "Due tomorrow" reads it).
- */
+/** Whether an item is in a course the person hid (`hidingKeys`). */
 export function isHiddenItem(
   item: Pick<TodoItem, "courseLabel" | "courseCode">,
   hidden: ReadonlySet<string>,
   planCourses: ReadonlySet<CourseCode>,
 ): boolean {
-  if (hidden.size === 0) return false;
-  if (hidden.has(courseKey(item, planCourses))) return true;
-  if (item.courseCode !== null && hidden.has(item.courseCode)) return true;
-  return matchFeedCourse(item.courseLabel).some((c) => hidden.has(c.code));
+  return hidingKeys(item, hidden, planCourses).length > 0;
+}
+
+/**
+ * What the person hid that hides this item: its group's key, or any course
+ * code it carries (a cross-listed item goes with either code, as the
+ * server's "Due tomorrow" reads it).
+ */
+export function hidingKeys(
+  item: Pick<TodoItem, "courseLabel" | "courseCode">,
+  hidden: ReadonlySet<string>,
+  planCourses: ReadonlySet<CourseCode>,
+): string[] {
+  if (hidden.size === 0) return [];
+  const keys = new Set([
+    courseKey(item, planCourses),
+    ...(item.courseCode === null ? [] : [item.courseCode]),
+    ...matchFeedCourse(item.courseLabel).map((c) => c.code),
+  ]);
+  return [...keys].filter((key) => hidden.has(key));
 }
 
 /**

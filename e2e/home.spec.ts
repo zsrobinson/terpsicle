@@ -180,7 +180,7 @@ test("Next's problem count is the scheduler's", async ({ page }) => {
 
 test("a return visit draws Today from what the last one read, without waiting for the terms", {
   tag: "@phone",
-}, async ({ page }) => {
+}, async ({ page, browserName }) => {
   await page.clock.setFixedTime(new Date("2027-02-01T14:00:00Z"));
   await withDemoPlans(page);
   await page.goto("/home");
@@ -191,7 +191,14 @@ test("a return visit draws Today from what the last one read, without waiting fo
   // The code that reads Testudo's list and the calendars (from the disk
   // or the network) never comes this time: Today comes from the last
   // visit's, with the title, not after a first visit's 3-second hold.
-  await page.route("**/src/features/home/data.ts*", () => {});
+  // The dev server names it by its path, a build by its file.
+  let held = false;
+  await page.route(
+    /\/src\/features\/home\/data\.ts|\/assets\/data-[\w-]{8}\.js$/,
+    () => {
+      held = true;
+    },
+  );
   await page.addInitScript(() => {
     const seen: Record<string, number> = {};
     Object.assign(window, { seen });
@@ -204,6 +211,10 @@ test("a return visit draws Today from what the last one read, without waiting fo
   });
   await page.reload();
   await expect(classes).toContainText("CMSC351");
+  // WebKit takes a build's file from its own cache on a reload, without
+  // asking the route: there, only the timing below is checked.
+  if (browserName !== "webkit")
+    await expect.poll(() => held, "the page asked for that code").toBe(true);
   const seen = await page.evaluate(
     () =>
       (window as unknown as { seen: { title: number; today: number } }).seen,

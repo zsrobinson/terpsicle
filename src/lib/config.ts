@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Client configuration from the Vite env files in env/ (.env, .env.mock,
 // .env.development). `VITE_DATA_SOURCE` is the one switch between fixtures and
-// live data (BUILD.md §6 M6).
+// live data.
 // TODO(schema): move this schema into src/core/schema once it exists.
 const clientEnvSchema = z.object({
   MODE: z.string(),

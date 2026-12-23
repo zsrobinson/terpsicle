@@ -5,7 +5,6 @@
 // unless it starts on a button, a field or a list that scrolls).
 
 import { execFile } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
@@ -17,6 +16,7 @@ import {
   type Page,
   webkit,
 } from "@playwright/test";
+import { chromiumExecutable } from "../../lib/chromium";
 import type { Device, Point, SwipeIntent } from "../device";
 
 const PHONE = "iPhone 15";
@@ -26,7 +26,7 @@ export async function playwrightDevice(
 ): Promise<Device> {
   const browser = await (engine === "webkit" ? webkit : chromium).launch({
     ...(engine === "chromium"
-      ? { executablePath: localChromium(), args: [] }
+      ? { executablePath: chromiumExecutable(), args: [] }
       : {}),
     ...(process.env.HTTPS_PROXY
       ? // A local dev server (`--url http://localhost:…`) isn't behind it.
@@ -246,18 +246,4 @@ class PlaywrightDevice implements Device {
     await this.end();
     await this.browser.close();
   }
-}
-
-/**
- * Agent sandboxes ship an older Chromium under PLAYWRIGHT_BROWSERS_PATH that
- * must not be reinstalled (playwright.config.ts does the same).
- */
-function localChromium(): string | undefined {
-  if (existsSync(chromium.executablePath())) return undefined;
-  const root = process.env.PLAYWRIGHT_BROWSERS_PATH;
-  if (!root || !existsSync(root)) return undefined;
-  const newest = readdirSync(root)
-    .filter((name) => /^chromium-\d+$/.test(name))
-    .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
-  return newest ? path.join(root, newest, "chrome-linux", "chrome") : undefined;
 }

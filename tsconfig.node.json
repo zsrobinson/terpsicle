@@ -16,10 +16,8 @@
     "src/ingest",
     "src/core",
     "src/fixtures",
-    // Pure server modules that scripts reuse (the summary prompt trial, the
-    // test email send, the moderation eval). They use only fetch and zod, so Node types suffice.
-    "src/server/summaries/prompt.ts",
-    "src/server/summaries/planetterp-api.ts",
+    // Pure server modules that scripts reuse (the test email send, the
+    // moderation eval). They use only fetch and zod, so Node types suffice.
     "src/server/alerts/email.ts",
     // The feedback row as the inbox sees it (scripts/feedback.ts).
     "src/server/feedback/item.ts",

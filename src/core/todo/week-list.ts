@@ -14,6 +14,8 @@ export interface WeekList {
   readonly done: readonly string[];
   /** The course groups hidden on the account: the same for every week. */
   readonly hidden: readonly string[];
+  /** With no ELMS and nothing this week, there's something in other weeks. */
+  readonly elsewhere?: true;
 }
 
 /** Whether an item is the week's from `first`: due that week, or never dated. */
@@ -30,7 +32,7 @@ export function inWeek(
 /** A `todo/list` answer for the week from `first`, as the week keeps it. */
 export function weekList(
   first: IsoDate,
-  answer: Pick<TodoListResult, "items" | "done" | "hidden">,
+  answer: Pick<TodoListResult, "items" | "done" | "hidden" | "elsewhere">,
 ): WeekList {
   const items = answer.items.filter((item) => inWeek(item, first));
   const uids = new Set(items.map((item) => item.uid));
@@ -38,6 +40,7 @@ export function weekList(
     items,
     done: answer.done.filter((uid) => uids.has(uid)),
     hidden: answer.hidden,
+    ...(answer.elsewhere ? { elsewhere: true } : {}),
   };
 }
 
@@ -46,6 +49,8 @@ export interface CombinedList {
   items: readonly TodoItem[];
   done: ReadonlySet<string>;
   hidden: ReadonlySet<string>;
+  /** Whether they have anything at all, in these weeks or any other. */
+  any: boolean;
 }
 
 /**
@@ -71,7 +76,12 @@ export function combineWeeks(
       if (marks.has(item.uid)) done.add(item.uid);
     }
   });
-  return { items, done, hidden: new Set(newest[0]?.list.hidden ?? []) };
+  return {
+    items,
+    done,
+    hidden: new Set(newest[0]?.list.hidden ?? []),
+    any: items.length > 0 || newest[0]?.list.elsewhere === true,
+  };
 }
 
 /** An item in any of the weeks, by uid. */
@@ -89,7 +99,8 @@ export function findWeekItem(
 /**
  * The week from `first` with `uid`'s item replaced by `item` if it's the
  * week's (in its place, or last), and taken out otherwise or for null;
- * its done mark goes with it. The same list when nothing changes.
+ * its done mark goes with it. A week with nothing on it hears that there's
+ * something in another. The same list when nothing changes.
  */
 export function withItem(
   list: WeekList,
@@ -101,7 +112,10 @@ export function withItem(
   const at = list.items.findIndex((i) => i.uid === uid);
   const fits = item !== null && inWeek(item, first);
   const marked = list.done.includes(uid);
-  if (at === -1 && !fits) return list;
+  if (at === -1 && !fits)
+    return item === null || list.items.length > 0 || list.elsewhere
+      ? list
+      : { ...list, elsewhere: true };
   if (fits && list.items[at] === item && marked === done) return list;
   const items = list.items.filter((i) => i.uid !== uid);
   if (fits) items.splice(at === -1 ? items.length : at, 0, item);
