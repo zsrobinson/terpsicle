@@ -116,8 +116,15 @@ export class ChatSocket {
 
   /** Follows a new set of rooms (after the chat plan changes): hello again. */
   setRooms(rooms: readonly RoomId[]): void {
+    if (rooms.join(" ") === this.#rooms.join(" ")) return;
     this.#rooms = rooms;
     if (this.#ws?.readyState === OPEN) this.#hello();
+  }
+
+  /** Tries again now, after it stopped trying ("unavailable"). */
+  reconnect(): void {
+    this.#attempt = 0;
+    this.#connect();
   }
 
   close(): void {

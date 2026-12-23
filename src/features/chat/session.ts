@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import {
   type Conversation,
   type ConversationAction,
@@ -282,6 +282,15 @@ export class CourseChatSession {
     void this.#history(room, false).finally(() => this.#loading.delete(room));
   }
 
+  /**
+   * The room is on screen: its messages load if they haven't, and "New"
+   * starts at what came since you last read it.
+   */
+  opened(room: RoomId): void {
+    this.#dispatch({ type: "opened", room });
+    this.load(room);
+  }
+
   loadOlder(room: RoomId): Promise<ChatResult> {
     return this.#history(room, true);
   }
@@ -480,21 +489,34 @@ export class CourseChatSession {
   /** Clears the room's unread count up to its newest message, once per message. */
   read(room: RoomId): void {
     const newest = newestInRoom(this.#snapshot.conversation, room);
-    if (!newest || this.#readUpTo.get(room) === newest.id) return;
+    if (!newest) return;
+    this.#noneUnread(room);
+    if (this.#readUpTo.get(room) === newest.id) return;
     if (this.#socket.send({ type: "read", room, upTo: newest.id }))
       this.#readUpTo.set(room, newest.id);
   }
 
   /** Reads a room up to a message this session may not have loaded (the list's "Mark read"). */
   readUpTo(room: RoomId, id: ChatMessageId): boolean {
+    this.#noneUnread(room);
     if (this.#readUpTo.get(room) === id) return true;
     if (!this.#socket.send({ type: "read", room, upTo: id })) return false;
     this.#readUpTo.set(room, id);
     return true;
   }
 
+  #noneUnread(room: RoomId) {
+    if (this.#snapshot.conversation.rooms[room]?.unread)
+      this.#dispatch({ type: "read", room });
+  }
+
   setRooms(rooms: readonly RoomId[]): void {
     this.#socket.setRooms(rooms);
+  }
+
+  /** Opens the socket again, after it gave up. */
+  reconnect(): void {
+    this.#socket.reconnect();
   }
 
   close(): void {
@@ -511,40 +533,15 @@ export class CourseChatSession {
   }
 }
 
-/**
- * The session for a course while the component using it is mounted. Rooms
- * can change without a reconnect (the socket says hello again).
- */
-export function useCourseChat(
-  termId: TermId,
-  courseCode: CourseCode,
-  rooms: readonly RoomId[],
-  open?: (url: string) => SocketLike,
-  live?: LiveListener,
-): { session: CourseChatSession | null; snapshot: SessionSnapshot | null } {
-  const [session, setSession] = useState<CourseChatSession | null>(null);
-  const roomKey = rooms.join(" ");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rooms apply through setRooms below
-  useEffect(() => {
-    const next = new CourseChatSession({
-      termId,
-      courseCode,
-      rooms,
-      ...(open ? { open } : {}),
-      ...(live ? { live } : {}),
-    });
-    setSession(next);
-    return () => next.close();
-  }, [termId, courseCode, open]);
-  useEffect(() => {
-    if (roomKey) session?.setRooms(roomKey.split(" "));
-  }, [session, roomKey]);
-  const snapshot = useSyncExternalStore(
+/** A session's conversation and its connection, as they change. */
+export function useSessionSnapshot(
+  session: CourseChatSession | null,
+): SessionSnapshot | null {
+  return useSyncExternalStore(
     session?.subscribe ?? noSubscribe,
     session?.getSnapshot ?? noSnapshot,
     noSnapshot,
   );
-  return { session, snapshot };
 }
 
 const noSubscribe = () => () => {};
