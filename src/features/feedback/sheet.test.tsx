@@ -30,6 +30,8 @@ vi.mock("./screenshot", async (original) => {
   const real = await original<typeof import("./screenshot")>();
   const shot = (): Shot => ({
     source: document.createElement("canvas"),
+    crop: null,
+    boxes: [],
     blob: new Blob(["x"], { type: "image/webp" }),
     type: "image/webp",
     width: 10,
