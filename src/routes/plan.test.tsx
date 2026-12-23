@@ -599,6 +599,37 @@ describe("a saved plan", () => {
     ).toBeVisible();
   });
 
+  it("says why a full plan takes no more", async () => {
+    await seed(
+      aFourYear({
+        firstTermId: "202508",
+        entries: Array.from({ length: 150 }, (_, i) =>
+          aFourYearEntry({
+            id: `entry_full_${i}`,
+            term: "202708",
+            code: `CMSC${100 + i}`,
+          }),
+        ),
+      }),
+    );
+    const user = renderPlan("/plan/search?semester=202608");
+    const box = await screen.findByRole("searchbox", {
+      name: "Search courses",
+    });
+    const full =
+      "A four-year plan holds up to 150 courses. Remove one to add another.";
+    await search(user, box, "cmsc 42");
+    await user.click(
+      await screen.findByRole("button", { name: "Add CMSC420 to Fall 2026" }),
+    );
+    expect(await screen.findByText(full)).toBeVisible();
+    // A placeholder's no different, and what was typed stays.
+    await search(user, box, "cmsc4xx");
+    await user.keyboard("{Enter}");
+    expect(box).toHaveValue("cmsc4xx");
+    expect((await saved())[0]?.entries).toHaveLength(150);
+  });
+
   it("offers no second copy in the semester a course is already in", async () => {
     await seed(PLAN);
     renderPlan("/plan/course/CMSC351?semester=202701");
