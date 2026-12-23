@@ -539,7 +539,9 @@ function RenameOver({ children }: { children: ReactNode }) {
 
 /**
  * Where focus goes once Enter or Esc takes the rename field away: `target`,
- * rather than the top of the page. A click elsewhere keeps its own focus.
+ * rather than the top of the page. A click elsewhere keeps its own focus. A
+ * longer name can then send its tab behind the picker, focus and all, so
+ * where that's gone it's given once more.
  * Call what it returns with the field's `keyed`.
  */
 export function useFocusAfterRename(
@@ -547,10 +549,17 @@ export function useFocusAfterRename(
   target: () => HTMLElement | null | undefined,
 ): (keyed: boolean) => void {
   const owed = useRef(false);
+  const given = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (renaming || !owed.current) return;
-    owed.current = false;
-    target()?.focus();
+    if (renaming) return;
+    if (owed.current) {
+      owed.current = false;
+      given.current = target() ?? null;
+      given.current?.focus();
+    } else if (given.current && !given.current.isConnected) {
+      given.current = null;
+      if (document.activeElement === document.body) target()?.focus();
+    }
   });
   return (keyed) => {
     owed.current = keyed;
