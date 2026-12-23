@@ -143,6 +143,29 @@ async function resolve(id: string, action: "approve" | "remove") {
 const reviewRow = (id: string) =>
   env.DB.prepare("SELECT * FROM reviews WHERE id = ?1").bind(id).first();
 
+/**
+ * While the models read words with `reading` in them, `meanwhile` happens
+ * once; words with "zebra" in them are held.
+ */
+function whileReading(reading: string, meanwhile: () => Promise<unknown>) {
+  const answer = ai.run.getMockImplementation();
+  if (!answer) throw new Error("the harness mocks the models");
+  let once: Promise<unknown> | undefined;
+  ai.run.mockImplementation(async (model, input) => {
+    const words = JSON.stringify(input);
+    if (words.includes(reading)) {
+      once ??= meanwhile();
+      await once;
+    }
+    models(words.includes("zebra") ? "targets-person" : "clean");
+    return answer(model, input);
+  });
+  onTestFinished(() => {
+    ai.run.mockImplementation(answer);
+  });
+}
+const BAD = `${BODY_2} This one is about a zebra.`;
+
 describe("writing and reading", () => {
   it("publishes a clean review, and anyone can read it", async () => {
     const result = await author.submit(aReviewSubmitInput());
@@ -724,29 +747,6 @@ describe("moderation", () => {
     expect((await list()).reviews.map((r) => r.id)).toEqual([idOf(result)]);
   });
 
-  /**
-   * While the models read words with `reading` in them, `meanwhile` happens
-   * once; words with "zebra" in them are held.
-   */
-  function whileReading(reading: string, meanwhile: () => Promise<unknown>) {
-    const answer = ai.run.getMockImplementation();
-    if (!answer) throw new Error("the harness mocks the models");
-    let once: Promise<unknown> | undefined;
-    ai.run.mockImplementation(async (model, input) => {
-      const words = JSON.stringify(input);
-      if (words.includes(reading)) {
-        once ??= meanwhile();
-        await once;
-      }
-      models(words.includes("zebra") ? "targets-person" : "clean");
-      return answer(model, input);
-    });
-    onTestFinished(() => {
-      ai.run.mockImplementation(answer);
-    });
-  }
-  const BAD = `${BODY_2} This one is about a zebra.`;
-
   it("never publishes words the models held, however the first answer and an edit overlap", async () => {
     whileReading(aReviewSubmitInput().body, async () => {
       const [held] = await mine(author);
@@ -1018,6 +1018,28 @@ describe("limits", () => {
     expect((await list()).reviews).toHaveLength(5);
     expect(await openQueue(admin)).toMatchObject([
       { id: item?.id, text: edited, reasons: [{ code: "burst" }] },
+    ]);
+  });
+
+  it("sends one of a burst to the owner even when it's edited while it's read", async () => {
+    for (let i = 0; i < 5; i++)
+      await (await signIn(`tburst${i}`)).submit(
+        aReviewSubmitInput({ body: `${BODY_2} Burst ${i}.` }),
+      );
+    const edited = `${BODY_2} Burst 5, edited.`;
+    whileReading("Burst 5.", async () => {
+      const [held] = await mine(reader);
+      expect(await edit(reader, held?.id ?? "", edited)).toMatchObject({
+        status: "held",
+        reason: "burst",
+      });
+    });
+    expect(
+      await reader.submit(aReviewSubmitInput({ body: `${BODY_2} Burst 5.` })),
+    ).toMatchObject({ status: "held", reason: "burst" });
+    expect((await list()).reviews).toHaveLength(5);
+    expect(await openQueue(admin)).toMatchObject([
+      { text: edited, reasons: [{ code: "burst" }] },
     ]);
   });
 

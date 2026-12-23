@@ -251,33 +251,32 @@ export async function submitReview(
 
   let read: Screened | null;
   try {
+    // Too many new reviews of this instructor today: a person looks first,
+    // whatever the models say (V2 §7.4), and a retry can't publish it.
+    // Queued before they answer, so an edit that passes meanwhile waits too.
+    if (burst)
+      await queueForOwner(
+        env,
+        {
+          kind: "review",
+          targetId: id,
+          text: checked.text,
+          course: input.course,
+          reasons: [{ code: "burst", source: "system", action: "hold" }],
+          urgent: false,
+        },
+        { now, decision: { stage: "rules", verdict: "hold" } },
+      );
     read = await screenNow(env, id, input.course, checked.text, now);
   } catch (error) {
     // Nothing decided it (D1 failed), so nothing should wait on it or count
     // against the author's week: they can simply try again.
     await discardUnchecked(env.DB, id);
+    await withdrawFromQueue(env.DB, "review", id);
     throw error;
   }
   if (!read) return { status: "not-found" };
-  const { review, result } = read;
-
-  if (burst && review.status === "held" && result.decision !== "remove") {
-    // Too many new reviews of this instructor today: a person looks first,
-    // whatever the models said (V2 §7.4), and a retry can't publish it.
-    await queueForOwner(
-      env,
-      {
-        kind: "review",
-        targetId: id,
-        text: review.body,
-        course: input.course,
-        reasons: [{ code: "burst", source: "system", action: "hold" }],
-        urgent: false,
-      },
-      { now, decision: { stage: "rules", verdict: "hold" } },
-    );
-  }
-  return settle(env, review, result, now);
+  return settle(env, read.review, read.result, now);
 }
 
 export async function editReview(
