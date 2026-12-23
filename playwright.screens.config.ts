@@ -25,10 +25,9 @@ export default defineConfig({
   // A finding is the page's, not flake: a second run would only double a
   // red run's time. A state that doesn't come up is a finding too.
   retries: 0,
-  // Two, on CI too: the gate times what it sees (a bar may change within a
-  // second of a press), and more captures at once made a runner slow enough
-  // to miss that.
-  workers: 2,
+  // CI's runners have four cores: one is the server's. Locally, machines
+  // are shared.
+  workers: process.env.CI ? 3 : 2,
   // Only the app: the seat-alert harness is for e2e/seat-watches.spec.ts.
   webServer: servers.slice(0, 1),
   projects: [

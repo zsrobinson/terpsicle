@@ -6,8 +6,7 @@ import base from "./playwright.config";
 // PR (playwright.ci.config.ts) keeps Playwright's own 5 s.
 export default defineConfig({
   ...base,
-  // CI's runners have four cores: one is the server's, and with a browser on
-  // each, what a page does within a second took longer. Locally, machines
+  // CI's runners have four cores: one is the server's. Locally, machines
   // are shared.
   workers: process.env.CI ? 3 : 2,
   // On a busy runner a page's first words can take more than 5 s.
