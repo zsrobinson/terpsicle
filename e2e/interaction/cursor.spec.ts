@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { scheduleCalendar } from "../schedule-calendar";
 import { inspectCursors } from "../screens/checks";
 
 // The pointer cursor on everything you can press (docs/RULES.md §7), on
@@ -311,9 +312,7 @@ test("the Screens check sees a handler on plain words, and skips what only hears
   page,
 }) => {
   await page.goto("/schedule/courses?demo=1");
-  await expect(page.getByRole("region", { name: "Week calendar" })).toBeVisible(
-    { timeout: 20_000 },
-  );
+  await expect(scheduleCalendar(page)).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => {
     const key = Object.keys(document.querySelector("main") ?? {}).find((k) =>
       k.startsWith("__reactProps$"),

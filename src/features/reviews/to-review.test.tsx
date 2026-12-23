@@ -21,7 +21,7 @@ import {
   aTermsFile,
   FIXTURE_HASH,
 } from "~/fixtures";
-import { loadReviewsHome } from "./page-data";
+import { loadReviewsHome, readerFor } from "./page-data";
 import {
   fakeReviewsClient,
   publishFiles,
@@ -155,7 +155,7 @@ describe("your classes on /reviews", () => {
 
   it("say it on the thin page too, each still a way out to PlanetTerp", async () => {
     publishFiles({ ...FILES, ...TITLES });
-    const data = await loadReviewsHome(undefined);
+    const data = await loadReviewsHome(undefined, await readerFor(undefined));
     await renderPage(<ReviewsThinPage data={data} />);
     const { named, unnamed } = await rowsOf("Your classes");
     await within(named).findByText(/Algorithms$/);

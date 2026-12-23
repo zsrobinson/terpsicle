@@ -62,7 +62,7 @@ const welcome: ChatServerFrame = {
 let sockets: FakeSocket[];
 let session: CourseChatSession;
 
-function start() {
+function start({ connected = true } = {}) {
   sockets = [];
   session = new CourseChatSession({
     termId: fixtureTermId,
@@ -76,8 +76,10 @@ function start() {
     },
   });
   const socket = sockets[0] as FakeSocket;
-  socket.open();
-  socket.serve(welcome);
+  if (connected) {
+    socket.open();
+    socket.serve(welcome);
+  }
   return socket;
 }
 
@@ -412,5 +414,14 @@ describe("CourseChatSession", () => {
     await vi.advanceTimersByTimeAsync(3_000);
     session.typing(room);
     expect(socket.sent.filter((f) => f.type === "typing")).toHaveLength(2);
+  });
+
+  it("says someone's typing with the next key once it connects, whatever was typed before", () => {
+    const socket = start({ connected: false });
+    session.typing(room);
+    socket.open();
+    socket.serve(welcome);
+    session.typing(room);
+    expect(socket.sent.filter((f) => f.type === "typing")).toHaveLength(1);
   });
 });

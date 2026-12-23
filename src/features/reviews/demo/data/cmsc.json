@@ -1,0 +1,2869 @@
+{
+  "dept": "CMSC",
+  "instructors": {
+    "abadi_daniel": ["Daniel Abadi", "professor", 3.14, 43],
+    "agrawala": ["Ashok Agrawala", "professor", 2.25, 16],
+    "ai_niwaer": ["Niwaer Ai", "professor", null, 0],
+    "aidoo_shantelle": ["Shantelle Aidoo", "professor", 5, 1],
+    "alagic": ["Gorjan Alagic", "professor", 4, 5],
+    "alam": ["Fardina Alam", "professor", 3.885, 87],
+    "aloimonos": ["John Aloimonos", "professor", 2.219, 32],
+    "asgari_bahar": ["Bahar Asgari", "professor", 4.389, 18],
+    "avery_charlotte": ["Charlotte Avery", "professor", 4, 1],
+    "bakalian": ["Cliff Bakalian", "professor", 3.291, 175],
+    "banes": ["Anthony Banes", "professor", 2.75, 4],
+    "battle_leilani": ["Leilani Battle", "professor", null, 0],
+    "bercea": ["Ioana Bercea", "professor", null, 0],
+    "bhatele": ["Abhinav Bhatele", "professor", 3.071, 14],
+    "bhattacharjee": ["Samrat Bhattacharjee", "professor", 3.231, 26],
+    "boyd-graber": ["Jordan Boyd-Graber", "professor", 2, 4],
+    "brassel": ["Alexander Brassel", "professor", null, 0],
+    "bridgett_diana": ["Diana Bridgett", "professor", 5, 1],
+    "brown_corie": ["Corie Brown", "professor", 5, 1],
+    "brubach": ["Brian Brubach", "professor", null, 0],
+    "burkhauser": ["Nora Burkhauser", "professor", 2.206, 63],
+    "calderon_jose": ["Jose Calderon", "professor", 4.619, 63],
+    "carpuat": ["Marine Carpuat", "professor", 2, 24],
+    "castillo_carlos": ["Carlos Castillo", "professor", null, 0],
+    "chang_jessica": ["Jessica Chang", "professor", null, 0],
+    "charles_rolda": ["Rolda Charles", "professor", null, 0],
+    "chen_yizheng": ["Yizheng Chen", "professor", 2.2, 10],
+    "childs": ["Andrew Childs", "professor", 4.636, 33],
+    "cleaveland": ["Walter Cleaveland", "professor", null, 0],
+    "cleaveland_rance": ["Rance Cleaveland", "professor", 2.4, 5],
+    "corrada_bravo": ["Hector Corrada Bravo", "professor", 3, 3],
+    "dachman-soled": ["Dana Dachman-Soled", "professor", 3.25, 4],
+    "daume": ["Hal Daume", "professor", 2.556, 9],
+    "davis_larry": ["Larry Davis", "professor", 3, 2],
+    "defloriani": ["Leila De Floriani", "professor", 4, 1],
+    "deshpande": ["Amol Deshpande", "professor", 2.903, 31],
+    "dhulipala_laxman": ["Laxman Dhulipala", "professor", 4.722, 18],
+    "dickerson_john": ["John Dickerson", "professor", 3.706, 17],
+    "dixon_colin": ["Colin Dixon", "professor", null, 0],
+    "doboszczak": ["Stefan Doboszczak", "professor", 4.411, 95],
+    "duraiswami": ["Ramani Duraiswami", "professor", 3.25, 8],
+    "eastman_roger": ["Roger Eastman", "professor", 3.688, 32],
+    "ehrlich_max": ["Max Ehrlich", "professor", 1.667, 3],
+    "elman_howard": ["Howard Elman", "professor", 3.5, 4],
+    "emad_fawzi": ["Fawzi Emad", "professor", 3.743, 327],
+    "evtushenko": ["Anna Evtushenko", "professor", null, 0],
+    "feamster": ["Nick Feamster", "professor", null, 0],
+    "feizi": ["Soheil Feizi", "professor", 3.6, 5],
+    "filippou": ["Jason Filippou", "professor", 3.946, 37],
+    "firtina": ["Can Firtina", "professor", null, 0],
+    "foster": ["Jeffrey Foster", "professor", 4.556, 9],
+    "franceschi_herve": ["Herve Franceschi", "professor", 4.098, 61],
+    "froehlich": ["Jon Froehlich", "professor", null, 0],
+    "gasarch": ["William Gasarch", "professor", 4.379, 29],
+    "gashi": ["Qendrim Gashi", "professor", 4.83, 47],
+    "georgevich_madeline": ["Madeline Georgevich", "professor", 5, 2],
+    "getoor": ["Lise Getoor", "professor", null, 0],
+    "gilkeson": ["Scott Gilkeson", "professor", 5, 1],
+    "gilray": ["Thomas Gilray", "professor", 4.5, 2],
+    "goldstein_thomas": ["Thomas Goldstein", "professor", 3.539, 13],
+    "golub": ["Evan Golub", "professor", 2.392, 102],
+    "gonzalez_elias": ["Elias Gonzalez", "professor", 4.473, 93],
+    "gottesman": ["Daniel Gottesman", "professor", 2.45, 20],
+    "gruber_sean": ["Sean Gruber", "professor", 4.926, 108],
+    "hajiaghayi": ["Mohammad Hajiaghayi", "professor", 2.35, 20],
+    "harris_david": ["David Harris", "professor", null, 0],
+    "herman_larry": ["Larry Herman", "professor", 3.145, 358],
+    "hicks_michael": ["Michael Hicks", "professor", 4.091, 11],
+    "hollingsworth": ["Jeffrey Hollingsworth", "professor", null, 0],
+    "huang": ["Heng Huang", "professor", 2.75, 4],
+    "huang_furong": ["Furong Huang", "professor", 3.167, 6],
+    "huang_jia-bin": ["Jia-bin Huang", "professor", 2.222, 18],
+    "hugue": ["Michelle Hugue", "professor", 2.5, 66],
+    "ide_kayo": ["Kayo Ide", "professor", 3.6, 5],
+    "jacobs_david": ["David Jacobs", "professor", 3.818, 11],
+    "jiang_ting": ["Ting Jiang", "professor", 3.111, 36],
+    "juba": ["Derek Juba", "professor", null, 0],
+    "kaplitz": ["Emily Kaplitz", "professor", 5, 12],
+    "kaptchuk": ["Gabriel Kaptchuk", "professor", null, 0],
+    "kassir": ["Charles Kassir", "professor", null, 0],
+    "katz_jonathan": ["Jonathan Katz", "professor", 3.727, 11],
+    "kauffman_christopher": ["Christopher Kauffman", "professor", 4.536, 112],
+    "keleher": ["Peter Keleher", "professor", 2.75, 36],
+    "khan_zia": ["Zia Khan", "professor", null, 0],
+    "kim_sujeong": ["Sujeong Kim", "professor", 1.917, 12],
+    "kline_paul": ["Paul Kline", "professor", 2.857, 91],
+    "koo_joyce": ["Joyce Koo", "professor", 1, 2],
+    "korpeoglu": ["Ibrahim Korpeoglu", "professor", null, 0],
+    "kruskal": ["Clyde Kruskal", "professor", 2.607, 112],
+    "kyei-asare_aaron": ["Aaron Kyei-asare", "professor", 3.357, 14],
+    "lampropoulos": ["Leonidas Lampropoulos", "professor", 4.1, 10],
+    "le": ["Triet Le", "professor", null, 0],
+    "leiserson": ["Max Leiserson", "professor", 3.5, 2],
+    "lemme": ["Nicole Lemme", "professor", null, 0],
+    "levin_dave": ["Dave Levin", "professor", 4.214, 28],
+    "li_liyi": ["Liyi Li", "professor", 1.167, 12],
+    "lin_ming": ["Ming Lin", "professor", 5, 2],
+    "liu_ruoshi": ["Ruoshi Liu", "professor", null, 0],
+    "liu_zaoxing": ["Alan Liu", "professor", 4.273, 11],
+    "liu_zhicheng": ["Zhicheng Liu", "professor", 3.571, 7],
+    "long_jessica": ["Jessica Long", "professor", null, 0],
+    "lothian": ["Alexis Lothian", "professor", 3.417, 12],
+    "loughlin_maggie": ["Maggie Loughlin", "professor", null, 0],
+    "mahini": ["Hamid Mahini", "professor", null, 0],
+    "malec": ["David Malec", "professor", null, 0],
+    "mamat": ["Anwar Mamat", "professor", 3.663, 83],
+    "manly": ["Jennifer Manly", "professor", 4.895, 19],
+    "manocha": ["Dinesh Manocha", "professor", 2, 2],
+    "margetis": ["Dionisios Margetis", "professor", 4.481, 52],
+    "marsh_michael": ["Michael Marsh", "professor", 3.563, 96],
+    "mathiason": ["Jessica Mathiason", "professor", 4.25, 20],
+    "maxwell": ["Robert Maxwell", "professor", null, 0],
+    "mazurek": ["Michelle Mazurek", "professor", 3.889, 9],
+    "meisel": ["Jacquelyn Meisel", "professor", 2.429, 7],
+    "melder_erika": ["Erika Melder", "professor", 5, 3],
+    "memon": ["Atif Memon", "professor", 4.333, 3],
+    "metzler": ["Christopher Metzler", "professor", 4.333, 9],
+    "miers": ["Ian Miers", "professor", 2, 1],
+    "miller_stevens": ["Stevens Miller", "professor", 3.091, 33],
+    "molloy_erin": ["Erin Molloy", "professor", 4.667, 9],
+    "morawski_maksym": ["Maksym Morawski", "professor", 2.863, 270],
+    "mount_david": ["David Mount", "professor", 4.829, 41],
+    "narayanaswamy": ["Narayanaswamy Narayanaswamy", "professor", 3.05, 20],
+    "nau_dana": ["Dana Nau", "professor", 2.167, 12],
+    "neuner": ["Alyssa Neuner", "professor", null, 0],
+    "nishida_jun": ["Jun Nishida", "professor", 5, 1],
+    "nolan": ["Andrew Nolan", "professor", null, 0],
+    "owens": ["Noah Owens", "professor", null, 0],
+    "padua-perez": ["Nelson Padua-Perez", "professor", 4.223, 251],
+    "patro": ["Robert Patro", "professor", 3.826, 23],
+    "paul_celeste": ["Celeste Paul", "professor", null, 0],
+    "peng_binghui": ["Binghui Peng", "professor", null, 0],
+    "peng_huaishu": ["Huaishu Peng", "professor", 5, 2],
+    "perlis": ["Donald Perlis", "professor", 3.316, 19],
+    "petersdorff": ["Tobias von Petersdorff", "professor", 3.438, 32],
+    "petroni": ["Nick Petroni", "professor", 5, 1],
+    "plane_jandelyn": ["Jandelyn Plane", "professor", 3, 36],
+    "pop": ["Mihai Pop", "professor", 4.429, 14],
+    "porter_adam": ["Adam Porter", "professor", 2.643, 14],
+    "pugh": ["William Pugh", "professor", 4.154, 13],
+    "purtilo": ["James Purtilo", "professor", 3, 26],
+    "ray_deep": ["Deep Ray", "professor", 5, 4],
+    "raymond": ["Thomas Raymond", "professor", null, 0],
+    "reggia": ["James Reggia", "professor", 4.091, 11],
+    "regli": ["William Regli", "professor", 2.421, 19],
+    "reinhardt": ["Thomas Reinhardt", "professor", null, 0],
+    "renehan": ["Savannah Renehan", "professor", null, 0],
+    "rosenberg_jonathan": ["Jonathan Rosenberg", "professor", 2.646, 48],
+    "roussopoulos": ["Nicholas Roussopoulos", "professor", 2.6, 5],
+    "rowland_todd": ["Todd Rowland", "professor", 2.955, 111],
+    "roy_nirupam": ["Nirupam Roy", "professor", 3, 14],
+    "rudinger": ["Rachel Rudinger", "professor", 2.6, 15],
+    "rudy_brennan": ["Brennan Rudy", "professor", null, 0],
+    "ruth_ronaisha": ["Ronaisha Ruth", "professor", 5, 1],
+    "rytting": ["C Rytting", "professor", null, 0],
+    "sadeghian": ["Pedram Sadeghian", "professor", 3.342, 149],
+    "sahinoglu": ["Hatice Sahinoglu", "professor", 2.65, 123],
+    "sahoo": ["Anirudha Sahoo", "professor", null, 0],
+    "samet": ["Hanan Samet", "professor", 1.733, 15],
+    "sanchez_veronica": ["Veronica Sanchez", "professor", null, 0],
+    "sazawal": ["Vibha Sazawal", "professor", 3.25, 4],
+    "sekora": ["David Sekora", "professor", 2.8, 5],
+    "serra": ["Edoardo Serra", "professor", null, 0],
+    "shankar_a.u.": ["A.U. Shankar", "professor", 2.44, 25],
+    "shao_han": ["Han Shao", "professor", null, 0],
+    "shi_elaine": ["Elaine Shi", "professor", null, 0],
+    "shrivastava_abhinav": ["Abhinav Shrivastava", "professor", 4, 6],
+    "singh_shreya": ["Shreya Singh", "professor", null, 0],
+    "singhal_swati": ["Swati Singhal", "professor", null, 0],
+    "song_charles": ["Charles Song", "professor", null, 0],
+    "song_shin": ["Shin Song", "professor", 3.762, 63],
+    "spring": ["Neil Spring", "professor", 3.333, 9],
+    "srinivasan": ["Aravind Srinivasan", "professor", 3.882, 17],
+    "subrahmanian": ["Venkatramanan Subrahmanian", "professor", 5, 2],
+    "sun_youran": ["Youran Sun", "professor", null, 0],
+    "surbatovich": ["Milijana Surbatovich", "professor", 4.5, 6],
+    "sussman": ["Alan Sussman", "professor", 3.769, 13],
+    "tadmor": ["Eitan Tadmor", "professor", 3, 2],
+    "tao_runzhou": ["Runzhou Tao", "professor", 3, 2],
+    "teli": ["Mohammad Nayeem Teli", "professor", 3.546, 154],
+    "tokekar": ["Pratap Tokekar", "professor", 4.125, 8],
+    "treangen": ["Todd Treangen", "professor", null, 0],
+    "tseng": ["Chau-Wen Tseng", "professor", 3.539, 13],
+    "vaillancourt": ["Amy Vaillancourt", "professor", null, 0],
+    "van_horn": ["David Van Horn", "professor", 3.727, 33],
+    "vanhoy": ["Garrett Vanhoy", "professor", 5, 4],
+    "vazou": ["Niki Vazou", "professor", 3, 4],
+    "wiegreffe": ["Sarah Wiegreffe", "professor", 1, 1],
+    "wilkinson_erik": ["Erik Wilkinson", "professor", null, 0],
+    "williams_troi": ["Troi Williams", "professor", 1, 1],
+    "wilson": ["Jenyia Wilson", "professor", null, 0],
+    "wong_wiseley": ["Wiseley Wong", "professor", 4.336, 116],
+    "wu_xiaodi": ["Xiaodi Wu", "professor", 3.5, 4],
+    "wyss-gallifent": ["Justin Wyss-Gallifent", "professor", 4.595, 348],
+    "yang_fumeng": ["Fumeng Yang", "professor", 5, 6],
+    "yeh_pei-hsiu": ["Pei-Hsiu Yeh", "professor", null, 0],
+    "ying": ["Jordan Boyd-Graber Ying", "professor", 2.5, 2],
+    "ying_jordan": ["Jordan Ying", "professor", null, 0],
+    "yoon_ilchul": ["Ilchul Yoon", "professor", 2.321, 184],
+    "zha_yantian": ["Yantian Zha", "professor", 1, 3],
+    "zheng_shixin": ["Shixin Zheng", "professor", 2.721, 43],
+    "zhou_tianyi": ["Tianyi Zhou", "professor", 2.476, 21],
+    "zwicker": ["Matthias Zwicker", "professor", 5, 1]
+  },
+  "names": {
+    "aaron kyei-asare": "kyei-asare_aaron",
+    "abhinav bhatele": "bhatele",
+    "alan liu": "liu_zaoxing",
+    "alexis lothian": "lothian",
+    "andrew childs": "childs",
+    "anna evtushenko": "evtushenko",
+    "anwar mamat": "mamat",
+    "aravind srinivasan": "srinivasan",
+    "can firtina": "firtina",
+    "christopher kauffman": "kauffman_christopher",
+    "cliff bakalian": "bakalian",
+    "clyde kruskal": "kruskal",
+    "dana dachman-soled": "dachman-soled",
+    "daniel abadi": "abadi_daniel",
+    "daniel gottesman": "gottesman",
+    "dave levin": "levin_dave",
+    "david jacobs": "jacobs_david",
+    "david mount": "mount_david",
+    "david van horn": "van_horn",
+    "deep ray": "ray_deep",
+    "dinesh manocha": "manocha",
+    "dionisios margetis": "margetis",
+    "eitan tadmor": "tadmor",
+    "elias gonzalez": "gonzalez_elias",
+    "erin molloy": "molloy_erin",
+    "evan golub": "golub",
+    "fardina alam": "alam",
+    "gabriel kaptchuk": "kaptchuk",
+    "han shao": "shao_han",
+    "hatice sahinoglu": "sahinoglu",
+    "heng huang": "huang",
+    "herve franceschi": "franceschi_herve",
+    "ian miers": "miers",
+    "ilchul yoon": "yoon_ilchul",
+    "james purtilo": "purtilo",
+    "jennifer manly": "manly",
+    "jia-bin huang": "huang_jia-bin",
+    "john aloimonos": "aloimonos",
+    "jonathan rosenberg": "rosenberg_jonathan",
+    "joyce koo": "koo_joyce",
+    "jun nishida": "nishida_jun",
+    "justin wyss-gallifent": "wyss-gallifent",
+    "kayo ide": "ide_kayo",
+    "larry herman": "herman_larry",
+    "laxman dhulipala": "dhulipala_laxman",
+    "leila de floriani": "defloriani",
+    "leonidas lampropoulos": "lampropoulos",
+    "maksym morawski": "morawski_maksym",
+    "marine carpuat": "carpuat",
+    "michael marsh": "marsh_michael",
+    "mihai pop": "pop",
+    "ming lin": "lin_ming",
+    "mohammad hajiaghayi": "hajiaghayi",
+    "mohammad nayeem teli": "teli",
+    "nelson padua-perez": "padua-perez",
+    "nicole lemme": "lemme",
+    "nirupam roy": "roy_nirupam",
+    "nora burkhauser": "burkhauser",
+    "pedram sadeghian": "sadeghian",
+    "qendrim gashi": "gashi",
+    "rachel rudinger": "rudinger",
+    "ramani duraiswami": "duraiswami",
+    "robert patro": "patro",
+    "roger eastman": "eastman_roger",
+    "runzhou tao": "tao_runzhou",
+    "ruoshi liu": "liu_ruoshi",
+    "samrat bhattacharjee": "bhattacharjee",
+    "sean gruber": "gruber_sean",
+    "shin song": "song_shin",
+    "shixin zheng": "zheng_shixin",
+    "shreya singh": "singh_shreya",
+    "soheil feizi": "feizi",
+    "stefan doboszczak": "doboszczak",
+    "stevens miller": "miller_stevens",
+    "sujeong kim": "kim_sujeong",
+    "thomas goldstein": "goldstein_thomas",
+    "ting jiang": "jiang_ting",
+    "tobias von petersdorff": "petersdorff",
+    "todd rowland": "rowland_todd",
+    "troi williams": "williams_troi",
+    "william gasarch": "gasarch",
+    "william regli": "regli",
+    "wiseley wong": "wong_wiseley",
+    "xiaodi wu": "wu_xiaodi",
+    "yizheng chen": "chen_yizheng",
+    "youran sun": "sun_youran"
+  },
+  "courses": [
+    {
+      "code": "CMSC100",
+      "title": "Bits and Bytes of Computer and Information Sciences",
+      "credits": [1, 1],
+      "since": { "202608": ["Joyce Koo", "Nicole Lemme", "Shreya Singh"] },
+      "grades": [
+        [399, 173, 114, 34, 23, 15, 9, 9, 5, 2, 3, 0, 15, 33, 2],
+        16,
+        "202601"
+      ],
+      "byInstructor": {
+        "aidoo_shantelle": [
+          [33, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202408"
+        ],
+        "avery_charlotte": [
+          [9, 4, 17, 3, 1, 5, 1, 1, 0, 0, 1, 0, 2, 2, 0],
+          2,
+          "202208"
+        ],
+        "bridgett_diana": [
+          [34, 9, 1, 0, 3, 0, 1, 0, 1, 0, 0, 0, 3, 1, 0],
+          2,
+          "202308"
+        ],
+        "brown_corie": [
+          [13, 0, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202108"
+        ],
+        "charles_rolda": [
+          [12, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202408"
+        ],
+        "georgevich_madeline": [
+          [24, 4, 32, 3, 1, 1, 1, 0, 0, 0, 0, 0, 1, 8, 2],
+          3,
+          "202601"
+        ],
+        "kassir": [[19, 9, 1, 2, 0, 3, 0, 0, 1, 0, 0, 0, 1, 1, 0], 1, "201408"],
+        "lemme": [[38, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0], 1, "202408"],
+        "long_jessica": [
+          [25, 5, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202108"
+        ],
+        "loughlin_maggie": [
+          [3, 0, 35, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202208"
+        ],
+        "neuner": [
+          [14, 12, 0, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+          2,
+          "201808"
+        ],
+        "nolan": [[15, 4, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, "201208"],
+        "owens": [[10, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202401"],
+        "raymond": [
+          [0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202508"
+        ],
+        "renehan": [
+          [7, 11, 2, 2, 6, 3, 1, 3, 2, 0, 1, 0, 1, 7, 0],
+          1,
+          "201308"
+        ],
+        "rudy_brennan": [
+          [34, 13, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0],
+          2,
+          "202308"
+        ],
+        "ruth_ronaisha": [
+          [20, 2, 3, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "202308"
+        ],
+        "sanchez_veronica": [
+          [12, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202108"
+        ],
+        "vaillancourt": [
+          [61, 20, 11, 9, 9, 2, 5, 1, 1, 1, 1, 0, 6, 5, 0],
+          5,
+          "202201"
+        ],
+        "wilkinson_erik": [
+          [0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202508"
+        ],
+        "wilson": [[16, 11, 1, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 1, "202308"]
+      }
+    },
+    {
+      "code": "CMSC106",
+      "title": "Introduction to C Programming",
+      "credits": [4, 4],
+      "since": { "202608": ["Nelson Padua-Perez"] },
+      "grades": [
+        [77, 83, 65, 57, 68, 63, 31, 34, 32, 8, 15, 5, 54, 84, 4],
+        17,
+        "202508"
+      ],
+      "byInstructor": {
+        "banes": [[9, 6, 2, 6, 2, 6, 1, 3, 0, 1, 1, 1, 0, 5, 0], 1, "201908"],
+        "kyei-asare_aaron": [
+          [4, 1, 3, 2, 3, 1, 0, 2, 1, 0, 0, 1, 2, 3, 0],
+          1,
+          "202301"
+        ],
+        "morawski_maksym": [
+          [14, 7, 10, 4, 14, 10, 0, 3, 2, 0, 0, 0, 2, 4, 2],
+          2,
+          "202408"
+        ],
+        "padua-perez": [
+          [29, 17, 28, 24, 21, 22, 11, 14, 14, 2, 6, 2, 29, 31, 2],
+          5,
+          "202508"
+        ],
+        "plane_jandelyn": [
+          [9, 28, 7, 6, 10, 3, 4, 6, 1, 1, 2, 0, 7, 7, 0],
+          2,
+          "202201"
+        ],
+        "yoon_ilchul": [
+          [9, 15, 12, 13, 14, 15, 13, 6, 11, 3, 5, 0, 13, 31, 0],
+          5,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "CMSC115",
+      "title": "Gender, Race and Computing",
+      "credits": [3, 3],
+      "teaching": ["Alexis Lothian"],
+      "grades": [[5, 49, 19, 4, 1, 1, 0, 2, 1, 0, 1, 0, 1, 1, 2], 2, "202501"],
+      "byInstructor": {
+        "lothian": [
+          [0, 27, 9, 2, 1, 1, 0, 2, 0, 0, 0, 0, 0, 0, 2],
+          1,
+          "202401"
+        ],
+        "mathiason": [
+          [5, 22, 10, 2, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0],
+          1,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "CMSC122",
+      "title": "Introduction to Computer Programming via the Web",
+      "credits": [3, 3],
+      "teaching": ["Aaron Kyei-Asare"],
+      "since": { "202608": ["Jennifer Manly", "Pedram Sadeghian"] },
+      "grades": [
+        [
+          473, 861, 379, 328, 594, 248, 216, 337, 180, 61, 143, 52, 284, 528, 86
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "bercea": [
+          [7, 26, 25, 25, 31, 10, 17, 13, 7, 3, 2, 1, 8, 48, 7],
+          1,
+          "201601"
+        ],
+        "brubach": [
+          [4, 8, 12, 9, 9, 5, 6, 8, 5, 1, 5, 3, 8, 4, 0],
+          1,
+          "201901"
+        ],
+        "emad_fawzi": [
+          [81, 257, 111, 85, 269, 95, 58, 161, 54, 15, 80, 22, 99, 163, 10],
+          7,
+          "201801"
+        ],
+        "kyei-asare_aaron": [
+          [34, 71, 15, 12, 8, 3, 5, 3, 2, 0, 1, 1, 2, 4, 0],
+          3,
+          "202601"
+        ],
+        "manly": [
+          [173, 233, 23, 21, 57, 5, 11, 14, 2, 1, 6, 0, 10, 20, 58],
+          8,
+          "202408"
+        ],
+        "plane_jandelyn": [
+          [64, 109, 56, 25, 47, 26, 17, 19, 12, 2, 8, 7, 25, 47, 0],
+          2,
+          "201308"
+        ],
+        "reinhardt": [
+          [5, 22, 23, 19, 22, 17, 13, 12, 29, 1, 5, 4, 18, 44, 1],
+          1,
+          "201608"
+        ],
+        "sadeghian": [
+          [81, 94, 76, 101, 102, 61, 67, 74, 48, 30, 25, 11, 93, 102, 8],
+          10,
+          "202508"
+        ],
+        "yoon_ilchul": [
+          [22, 35, 29, 22, 40, 22, 17, 26, 18, 5, 8, 3, 18, 84, 2],
+          3,
+          "202008"
+        ]
+      }
+    },
+    {
+      "code": "CMSC125",
+      "title": "Introduction to Computing",
+      "credits": [3, 3],
+      "teaching": ["Elias Gonzalez"],
+      "since": { "202605": ["Elias Gonzalez"], "202608": ["Elias Gonzalez"] },
+      "grades": [
+        [90, 113, 47, 20, 29, 8, 7, 9, 11, 4, 3, 1, 14, 17, 1],
+        10,
+        "202601"
+      ],
+      "byInstructor": {
+        "gonzalez_elias": [
+          [90, 113, 47, 20, 29, 8, 7, 9, 11, 4, 3, 1, 14, 17, 1],
+          10,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC131",
+      "title": "Object-Oriented Programming I",
+      "credits": [4, 4],
+      "teaching": ["Nora Burkhauser", "Elias Gonzalez"],
+      "since": {
+        "202605": ["Nora Burkhauser"],
+        "202608": [
+          "Aaron Kyei-Asare",
+          "Elias Gonzalez",
+          "Nora Burkhauser",
+          "Pedram Sadeghian"
+        ]
+      },
+      "grades": [
+        [
+          1720, 2673, 1587, 1480, 2033, 1118, 825, 1176, 741, 234, 628, 203,
+          1557, 1731, 191
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "burkhauser": [
+          [6, 41, 24, 39, 35, 8, 6, 17, 6, 8, 7, 1, 20, 27, 0],
+          2,
+          "202601"
+        ],
+        "eastman_roger": [
+          [14, 54, 19, 22, 30, 16, 10, 15, 6, 4, 2, 1, 19, 30, 6],
+          1,
+          "201801"
+        ],
+        "emad_fawzi": [
+          [
+            219, 456, 229, 243, 503, 225, 165, 347, 183, 52, 147, 55, 274, 301,
+            0
+          ],
+          11,
+          "202208"
+        ],
+        "golub": [
+          [73, 484, 84, 64, 416, 78, 40, 261, 90, 8, 128, 48, 262, 225, 1],
+          9,
+          "201908"
+        ],
+        "gonzalez_elias": [
+          [79, 194, 148, 68, 110, 82, 33, 25, 34, 9, 15, 10, 57, 50, 3],
+          5,
+          "202601"
+        ],
+        "kyei-asare_aaron": [
+          [9, 35, 27, 19, 23, 6, 7, 5, 5, 2, 1, 2, 2, 15, 0],
+          2,
+          "202508"
+        ],
+        "padua-perez": [
+          [599, 394, 343, 307, 188, 173, 136, 77, 71, 2, 65, 1, 174, 269, 84],
+          9,
+          "202308"
+        ],
+        "plane_jandelyn": [
+          [29, 166, 52, 47, 118, 49, 14, 68, 32, 1, 44, 7, 69, 73, 1],
+          3,
+          "201401"
+        ],
+        "pop": [
+          [7, 30, 11, 6, 23, 8, 14, 11, 15, 0, 9, 0, 10, 11, 0],
+          1,
+          "201601"
+        ],
+        "pugh": [
+          [19, 41, 11, 9, 13, 11, 6, 6, 10, 0, 14, 0, 13, 5, 0],
+          1,
+          "201708"
+        ],
+        "reinhardt": [
+          [17, 48, 51, 47, 53, 32, 32, 28, 41, 13, 7, 13, 43, 62, 0],
+          5,
+          "201701"
+        ],
+        "sadeghian": [
+          [
+            368, 390, 333, 359, 256, 207, 190, 166, 125, 63, 115, 35, 381, 410,
+            72
+          ],
+          11,
+          "202508"
+        ],
+        "teli": [
+          [2, 12, 11, 10, 18, 11, 9, 16, 4, 0, 8, 1, 10, 6, 0],
+          1,
+          "201808"
+        ],
+        "yoon_ilchul": [
+          [85, 179, 87, 88, 127, 79, 95, 64, 51, 18, 43, 3, 114, 148, 23],
+          6,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "CMSC132",
+      "title": "Object-Oriented Programming II",
+      "credits": [4, 4],
+      "teaching": ["Pedram Sadeghian", "Nora Burkhauser", "Ilchul Yoon"],
+      "since": {
+        "202605": ["Pedram Sadeghian"],
+        "202608": ["Larry Herman", "Nora Burkhauser"]
+      },
+      "grades": [
+        [
+          1066, 2450, 1659, 1492, 2385, 1268, 1031, 1333, 824, 128, 701, 115,
+          758, 1042, 567
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "burkhauser": [
+          [18, 75, 71, 58, 87, 52, 51, 32, 29, 9, 23, 3, 22, 20, 0],
+          3,
+          "202601"
+        ],
+        "emad_fawzi": [
+          [
+            187, 553, 338, 262, 564, 241, 196, 304, 121, 64, 118, 42, 140, 198,
+            348
+          ],
+          9,
+          "202308"
+        ],
+        "gonzalez_elias": [
+          [32, 152, 109, 43, 41, 21, 25, 19, 12, 1, 3, 1, 4, 7, 2],
+          3,
+          "202501"
+        ],
+        "herman_larry": [
+          [
+            149, 777, 345, 248, 876, 264, 211, 560, 254, 2, 285, 38, 199, 277,
+            159
+          ],
+          15,
+          "202508"
+        ],
+        "mamat": [
+          [14, 30, 25, 32, 14, 14, 14, 7, 8, 0, 10, 0, 7, 9, 0],
+          1,
+          "202408"
+        ],
+        "padua-perez": [
+          [
+            229, 327, 343, 292, 228, 233, 156, 113, 125, 10, 91, 8, 136, 154, 50
+          ],
+          11,
+          "202301"
+        ],
+        "reinhardt": [
+          [27, 63, 21, 77, 69, 46, 43, 44, 58, 2, 11, 11, 26, 69, 1],
+          4,
+          "201701"
+        ],
+        "sadeghian": [
+          [
+            267, 323, 327, 330, 293, 235, 202, 142, 121, 17, 97, 10, 150, 233, 7
+          ],
+          11,
+          "202601"
+        ],
+        "yoon_ilchul": [
+          [15, 13, 15, 34, 35, 46, 27, 28, 25, 0, 10, 0, 19, 11, 0],
+          2,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC133",
+      "title": "Object Oriented Programming I Beyond Fundamentals",
+      "credits": [2, 2],
+      "since": { "202608": ["Elias Gonzalez"] },
+      "grades": [
+        [55, 40, 30, 17, 12, 6, 2, 2, 1, 0, 0, 0, 3, 6, 2],
+        7,
+        "202508"
+      ],
+      "byInstructor": {
+        "gonzalez_elias": [
+          [3, 7, 0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202508"
+        ],
+        "padua-perez": [
+          [48, 32, 29, 14, 7, 6, 0, 2, 1, 0, 0, 0, 2, 3, 2],
+          5,
+          "202408"
+        ],
+        "singhal_swati": [
+          [4, 1, 1, 3, 3, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "202008"
+        ]
+      }
+    },
+    {
+      "code": "CMSC216",
+      "title": "Introduction to Computer Systems",
+      "credits": [4, 4],
+      "teaching": ["Christopher Kauffman", "Larry Herman"],
+      "since": {
+        "202605": ["Nelson Padua-Perez"],
+        "202608": ["Christopher Kauffman", "Ilchul Yoon"]
+      },
+      "grades": [
+        [
+          1032, 2088, 1237, 1332, 2117, 1227, 956, 1540, 965, 98, 773, 97, 776,
+          997, 638
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ai_niwaer": [
+          [2, 6, 1, 1, 13, 7, 0, 16, 4, 0, 10, 0, 7, 5, 0],
+          1,
+          "201508"
+        ],
+        "calderon_jose": [
+          [20, 50, 64, 85, 88, 73, 61, 33, 36, 9, 11, 8, 3, 51, 3],
+          1,
+          "202108"
+        ],
+        "franceschi_herve": [
+          [4, 2, 0, 6, 2, 6, 5, 2, 3, 0, 0, 2, 1, 4, 1],
+          1,
+          "202208"
+        ],
+        "herman_larry": [
+          [
+            260, 962, 355, 329, 1061, 327, 297, 826, 396, 0, 445, 18, 275, 377,
+            157
+          ],
+          14,
+          "202601"
+        ],
+        "kauffman_christopher": [
+          [262, 376, 239, 187, 227, 163, 109, 139, 75, 29, 38, 15, 73, 84, 14],
+          5,
+          "202601"
+        ],
+        "mamat": [
+          [1, 2, 10, 10, 7, 18, 7, 10, 7, 0, 4, 0, 17, 4, 0],
+          1,
+          "201701"
+        ],
+        "mount_david": [
+          [11, 29, 16, 16, 24, 11, 14, 7, 4, 4, 3, 0, 0, 5, 0],
+          1,
+          "202308"
+        ],
+        "padua-perez": [
+          [
+            270, 322, 348, 350, 329, 331, 243, 202, 188, 23, 71, 14, 129, 165,
+            68
+          ],
+          11,
+          "202408"
+        ],
+        "sadeghian": [
+          [8, 34, 22, 28, 18, 25, 20, 28, 20, 0, 9, 2, 10, 9, 1],
+          2,
+          "201808"
+        ],
+        "shankar_a.u.": [
+          [27, 78, 58, 43, 103, 50, 46, 96, 70, 3, 61, 5, 81, 93, 120],
+          7,
+          "202108"
+        ],
+        "spring": [
+          [12, 5, 7, 17, 11, 14, 14, 9, 13, 4, 5, 5, 15, 29, 3],
+          2,
+          "201308"
+        ],
+        "sussman": [
+          [10, 31, 20, 12, 39, 12, 24, 36, 22, 0, 27, 0, 21, 21, 2],
+          3,
+          "201801"
+        ],
+        "yoon_ilchul": [
+          [84, 113, 73, 110, 107, 86, 48, 64, 58, 3, 61, 3, 94, 95, 255],
+          6,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC250",
+      "title": "Discrete Structures",
+      "credits": [4, 4],
+      "teaching": ["Maksym Morawski", "Anna Evtushenko", "Roger Eastman"],
+      "since": {
+        "202605": ["Maksym Morawski"],
+        "202608": ["Maksym Morawski", "Mohammad Nayeem Teli"]
+      },
+      "grades": [
+        [
+          842, 1967, 1441, 1538, 2223, 1338, 1063, 1268, 777, 210, 522, 143,
+          480, 605, 364
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "bakalian": [
+          [54, 144, 79, 86, 127, 65, 46, 77, 26, 15, 23, 3, 24, 14, 1],
+          3,
+          "202208"
+        ],
+        "eastman_roger": [
+          [24, 87, 75, 91, 144, 50, 52, 61, 32, 8, 15, 3, 13, 39, 0],
+          3,
+          "202008"
+        ],
+        "emad_fawzi": [
+          [182, 377, 228, 153, 456, 175, 102, 250, 94, 25, 80, 30, 85, 68, 0],
+          6,
+          "202601"
+        ],
+        "filippou": [
+          [
+            129, 288, 311, 339, 344, 277, 254, 225, 124, 46, 94, 34, 99, 144,
+            355
+          ],
+          8,
+          "202101"
+        ],
+        "gasarch": [
+          [29, 29, 0, 31, 33, 31, 22, 24, 14, 7, 14, 5, 7, 19, 1],
+          1,
+          "201701"
+        ],
+        "golub": [
+          [33, 78, 15, 14, 85, 15, 18, 59, 26, 0, 40, 15, 57, 33, 0],
+          3,
+          "202301"
+        ],
+        "hugue": [
+          [0, 15, 6, 8, 10, 13, 6, 10, 17, 0, 2, 1, 5, 5, 0],
+          1,
+          "201201"
+        ],
+        "kline_paul": [
+          [30, 144, 97, 75, 101, 38, 43, 36, 26, 10, 9, 3, 8, 7, 1],
+          3,
+          "202308"
+        ],
+        "kruskal": [
+          [20, 68, 68, 115, 128, 90, 110, 98, 70, 3, 84, 3, 37, 52, 1],
+          8,
+          "201901"
+        ],
+        "morawski_maksym": [
+          [35, 59, 44, 50, 75, 24, 36, 24, 13, 2, 3, 2, 14, 11, 3],
+          3,
+          "202601"
+        ],
+        "perlis": [
+          [10, 31, 29, 31, 43, 42, 32, 19, 28, 0, 25, 0, 12, 19, 1],
+          2,
+          "201908"
+        ],
+        "reinhardt": [
+          [15, 59, 74, 97, 113, 142, 84, 80, 96, 19, 42, 20, 24, 46, 0],
+          4,
+          "201601"
+        ],
+        "sekora": [
+          [2, 6, 7, 8, 16, 17, 13, 20, 4, 0, 7, 0, 1, 9, 0],
+          1,
+          "201901"
+        ],
+        "teli": [
+          [140, 216, 237, 209, 168, 158, 108, 83, 78, 22, 22, 10, 37, 58, 0],
+          7,
+          "202508"
+        ],
+        "wyss-gallifent": [
+          [47, 201, 99, 85, 195, 60, 43, 78, 19, 12, 17, 2, 17, 21, 0],
+          3,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "CMSC250H",
+      "title": "Discrete Structures",
+      "credits": [4, 4],
+      "teaching": ["William Gasarch"],
+      "grades": [
+        [37, 148, 21, 26, 53, 24, 7, 5, 2, 0, 2, 1, 3, 5, 1],
+        14,
+        "202601"
+      ],
+      "byInstructor": {
+        "gasarch": [
+          [11, 77, 4, 11, 27, 9, 0, 0, 0, 0, 0, 0, 0, 2, 1],
+          6,
+          "202601"
+        ],
+        "goldstein_thomas": [
+          [8, 38, 6, 3, 13, 5, 2, 1, 1, 0, 1, 0, 0, 1, 0],
+          3,
+          "201708"
+        ],
+        "golub": [[7, 7, 2, 0, 5, 0, 0, 3, 0, 0, 0, 1, 2, 0, 0], 1, "201401"],
+        "kaplitz": [[4, 8, 2, 3, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0], 1, "202301"],
+        "kruskal": [[5, 9, 7, 5, 6, 4, 3, 0, 1, 0, 1, 0, 0, 1, 0], 2, "201301"]
+      }
+    },
+    {
+      "code": "CMSC298A",
+      "title": "Special Topics in Computer Science",
+      "credits": [1, 4],
+      "teaching": [],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC298C",
+      "title": "Special Topics in Computer Science; Career Launch",
+      "credits": [3, 3],
+      "teaching": ["Elias Gonzalez"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC298R",
+      "title": "Special Topics in Computer Science; Introduction to Computer Science Research",
+      "credits": [3, 3],
+      "teaching": ["Mihai Pop"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC320",
+      "title": "Introduction to Data Science",
+      "credits": [3, 3],
+      "teaching": ["Maksym Morawski", "Fardina Alam", "Anna Evtushenko"],
+      "since": {
+        "202605": ["Fardina Alam"],
+        "202608": ["Fardina Alam", "Maksym Morawski"]
+      },
+      "grades": [
+        [
+          1432, 1907, 1205, 830, 630, 367, 190, 107, 73, 15, 25, 12, 75, 164, 95
+        ],
+        21,
+        "202601"
+      ],
+      "byInstructor": {
+        "alam": [
+          [414, 556, 167, 111, 46, 35, 15, 1, 1, 0, 0, 0, 4, 10, 1],
+          5,
+          "202601"
+        ],
+        "calderon_jose": [
+          [196, 151, 110, 60, 28, 16, 8, 5, 6, 1, 0, 0, 6, 10, 23],
+          2,
+          "202201"
+        ],
+        "corrada_bravo": [
+          [250, 171, 105, 73, 68, 31, 27, 16, 7, 1, 3, 2, 11, 29, 54],
+          5,
+          "202001"
+        ],
+        "dickerson_john": [
+          [179, 470, 280, 211, 209, 93, 40, 24, 25, 0, 7, 0, 14, 44, 7],
+          7,
+          "202308"
+        ],
+        "evtushenko": [
+          [5, 33, 15, 14, 7, 5, 6, 2, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "202601"
+        ],
+        "gonzalez_elias": [
+          [9, 38, 20, 14, 8, 3, 1, 3, 2, 1, 0, 0, 0, 1, 0],
+          1,
+          "202201"
+        ],
+        "morawski_maksym": [
+          [288, 357, 383, 235, 194, 140, 53, 44, 23, 10, 10, 7, 25, 49, 9],
+          7,
+          "202601"
+        ],
+        "teli": [
+          [91, 131, 125, 112, 70, 44, 40, 12, 9, 2, 5, 3, 14, 19, 1],
+          4,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "CMSC330",
+      "title": "Organization of Programming Languages",
+      "credits": [3, 3],
+      "teaching": ["Anwar Mamat", "Cliff Bakalian"],
+      "since": {
+        "202605": ["Cliff Bakalian"],
+        "202608": ["Anwar Mamat", "Cliff Bakalian"]
+      },
+      "grades": [
+        [
+          997, 2187, 1351, 1726, 2135, 1056, 1016, 1169, 582, 115, 366, 29, 414,
+          679, 515
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ai_niwaer": [
+          [28, 75, 43, 29, 104, 31, 24, 57, 22, 0, 29, 0, 35, 32, 6],
+          2,
+          "201601"
+        ],
+        "bakalian": [
+          [
+            265, 634, 456, 512, 439, 301, 267, 258, 146, 49, 63, 16, 99, 126, 19
+          ],
+          9,
+          "202601"
+        ],
+        "calderon_jose": [
+          [8, 7, 3, 5, 2, 1, 4, 1, 2, 0, 0, 0, 1, 1, 0],
+          1,
+          "202208"
+        ],
+        "eastman_roger": [
+          [142, 141, 84, 165, 204, 59, 77, 78, 35, 2, 29, 2, 27, 69, 144],
+          5,
+          "202108"
+        ],
+        "feamster": [
+          [3, 20, 2, 3, 22, 2, 7, 21, 13, 0, 12, 0, 3, 7, 0],
+          1,
+          "201208"
+        ],
+        "foster": [
+          [7, 12, 16, 22, 12, 15, 18, 19, 8, 0, 4, 0, 5, 5, 0],
+          1,
+          "201708"
+        ],
+        "gilray": [[1, 8, 1, 1, 11, 2, 3, 2, 3, 0, 2, 0, 0, 0, 0], 1, "201801"],
+        "herman_larry": [
+          [3, 16, 2, 3, 16, 4, 3, 12, 7, 0, 6, 0, 4, 6, 0],
+          1,
+          "201208"
+        ],
+        "hicks_michael": [
+          [84, 234, 94, 98, 236, 52, 54, 92, 31, 1, 31, 0, 21, 43, 67],
+          7,
+          "202101"
+        ],
+        "kauffman_christopher": [
+          [17, 17, 6, 15, 14, 17, 3, 7, 9, 2, 1, 0, 5, 10, 0],
+          1,
+          "202308"
+        ],
+        "levin_dave": [
+          [1, 12, 3, 6, 20, 9, 6, 8, 2, 2, 2, 0, 6, 5, 0],
+          1,
+          "201301"
+        ],
+        "mamat": [
+          [
+            281, 678, 479, 636, 693, 362, 410, 378, 187, 46, 127, 9, 145, 242,
+            269
+          ],
+          16,
+          "202601"
+        ],
+        "padua-perez": [
+          [7, 17, 18, 16, 43, 17, 5, 20, 5, 0, 6, 0, 3, 13, 2],
+          2,
+          "201401"
+        ],
+        "tseng": [
+          [24, 72, 48, 44, 112, 46, 31, 116, 45, 0, 28, 0, 16, 43, 4],
+          4,
+          "201408"
+        ],
+        "van_horn": [
+          [50, 97, 63, 57, 90, 50, 40, 39, 15, 2, 8, 2, 22, 38, 2],
+          2,
+          "202201"
+        ],
+        "vazou": [
+          [2, 14, 5, 10, 15, 5, 10, 20, 3, 0, 4, 0, 3, 3, 1],
+          1,
+          "201801"
+        ]
+      }
+    },
+    {
+      "code": "CMSC335",
+      "title": "Web Application Development with JavaScript",
+      "credits": [3, 3],
+      "teaching": ["Nelson Padua-Perez"],
+      "since": {
+        "202605": ["Elias Gonzalez"],
+        "202608": ["Nelson Padua-Perez"]
+      },
+      "grades": [
+        [1367, 693, 501, 248, 100, 91, 64, 27, 27, 1, 6, 1, 31, 50, 12],
+        9,
+        "202601"
+      ],
+      "byInstructor": {
+        "padua-perez": [
+          [1367, 693, 501, 248, 100, 91, 64, 27, 27, 1, 6, 1, 31, 50, 12],
+          9,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC351",
+      "title": "Algorithms",
+      "credits": [3, 3],
+      "teaching": ["Ting Jiang", "Clyde Kruskal"],
+      "since": {
+        "202605": ["Justin Wyss-Gallifent"],
+        "202608": [
+          "Clyde Kruskal",
+          "Justin Wyss-Gallifent",
+          "Mohammad Hajiaghayi",
+          "Ting Jiang"
+        ]
+      },
+      "grades": [
+        [
+          516, 1476, 1082, 1381, 2010, 1409, 1278, 1434, 990, 185, 812, 78, 378,
+          713, 791
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "corrada_bravo": [
+          [14, 11, 2, 12, 10, 4, 9, 7, 8, 0, 9, 0, 2, 3, 0],
+          1,
+          "201201"
+        ],
+        "elman_howard": [
+          [2, 13, 12, 20, 34, 22, 24, 19, 33, 0, 26, 0, 5, 11, 0],
+          2,
+          "201701"
+        ],
+        "franceschi_herve": [
+          [43, 97, 92, 114, 105, 78, 93, 59, 45, 10, 8, 7, 5, 23, 1],
+          4,
+          "202408"
+        ],
+        "golub": [
+          [32, 75, 13, 6, 90, 31, 6, 72, 45, 0, 14, 13, 51, 43, 1],
+          2,
+          "201801"
+        ],
+        "hajiaghayi": [
+          [13, 40, 8, 19, 31, 11, 14, 35, 15, 0, 22, 0, 3, 6, 0],
+          2,
+          "201708"
+        ],
+        "jiang_ting": [
+          [6, 159, 127, 153, 231, 103, 96, 111, 28, 21, 15, 2, 9, 21, 0],
+          3,
+          "202601"
+        ],
+        "kruskal": [
+          [
+            142, 446, 356, 501, 617, 611, 572, 599, 553, 38, 589, 16, 221, 390,
+            397
+          ],
+          24,
+          "202601"
+        ],
+        "mahini": [
+          [16, 44, 27, 31, 78, 28, 29, 25, 18, 0, 21, 0, 0, 22, 0],
+          2,
+          "201408"
+        ],
+        "melder_erika": [
+          [7, 33, 20, 23, 113, 45, 29, 92, 23, 4, 14, 2, 9, 13, 1],
+          1,
+          "202201"
+        ],
+        "morawski_maksym": [
+          [41, 80, 78, 102, 173, 118, 88, 95, 54, 24, 22, 5, 14, 37, 1],
+          2,
+          "202401"
+        ],
+        "sazawal": [
+          [0, 1, 7, 5, 5, 10, 6, 9, 11, 0, 8, 0, 1, 4, 0],
+          1,
+          "201308"
+        ],
+        "teli": [
+          [58, 77, 108, 144, 159, 167, 163, 121, 81, 61, 34, 22, 39, 78, 362],
+          7,
+          "202108"
+        ],
+        "wyss-gallifent": [
+          [142, 400, 232, 251, 364, 181, 149, 190, 76, 27, 30, 11, 19, 62, 28],
+          8,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC388J",
+      "title": "Special Topics in Computer Science; Building Secure Web Applications",
+      "credits": [1, 1],
+      "since": { "202608": ["Michael Marsh"] },
+      "grades": [
+        [132, 245, 45, 14, 14, 3, 5, 3, 3, 0, 1, 0, 6, 30, 16],
+        13,
+        "202508"
+      ],
+      "byInstructor": {
+        "marsh_michael": [
+          [132, 245, 45, 14, 14, 3, 5, 3, 3, 0, 1, 0, 6, 30, 16],
+          13,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC389A",
+      "title": "Special Topics in Computer Science; Modern Software Development with GenAI",
+      "credits": [3, 3],
+      "teaching": ["Gheni Abla"],
+      "since": { "202608": ["Anwar Mamat"] },
+      "grades": [[3, 30, 1, 2, 6, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], 2, "202008"],
+      "byInstructor": {
+        "spring": [[3, 9, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202008"],
+        "ying": [[0, 21, 0, 0, 5, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], 1, "201801"]
+      }
+    },
+    {
+      "code": "CMSC389E",
+      "title": "Special Topics in Computer Science; Digital Logic Design Through Minecraft",
+      "credits": [1, 1],
+      "since": { "202608": ["Cliff Bakalian"] },
+      "grades": [
+        [212, 124, 16, 5, 6, 3, 1, 0, 0, 0, 0, 0, 5, 14, 3],
+        11,
+        "202601"
+      ],
+      "byInstructor": {
+        "bakalian": [
+          [116, 18, 5, 2, 2, 1, 0, 0, 0, 0, 0, 0, 3, 1, 0],
+          3,
+          "202601"
+        ],
+        "brassel": [
+          [25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 2],
+          1,
+          "202001"
+        ],
+        "eastman_roger": [
+          [5, 90, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1],
+          3,
+          "202201"
+        ],
+        "filippou": [
+          [49, 9, 5, 3, 4, 2, 1, 0, 0, 0, 0, 0, 2, 5, 0],
+          3,
+          "201901"
+        ],
+        "mamat": [[17, 7, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 1, "202008"]
+      }
+    },
+    {
+      "code": "CMSC389L",
+      "title": "Special Topics in Computer Science; Reinforcement Learning",
+      "credits": [1, 1],
+      "since": { "202608": ["Mohammad Nayeem Teli"] },
+      "grades": [[24, 30, 3, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 7, 0], 3, "202508"],
+      "byInstructor": {
+        "spring": [
+          [18, 25, 2, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 7, 0],
+          2,
+          "201801"
+        ],
+        "teli": [[6, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202508"]
+      }
+    },
+    {
+      "code": "CMSC389O",
+      "title": "Special Topics in Computer Science; The Coding Interview",
+      "credits": [1, 1],
+      "since": { "202608": ["Thomas Goldstein"] },
+      "grades": [
+        [1029, 594, 170, 85, 52, 26, 13, 12, 4, 1, 8, 0, 9, 65, 48],
+        18,
+        "202601"
+      ],
+      "byInstructor": {
+        "goldstein_thomas": [
+          [1029, 577, 165, 85, 52, 23, 13, 12, 4, 1, 8, 0, 9, 64, 48],
+          17,
+          "202601"
+        ],
+        "levin_dave": [
+          [0, 17, 5, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201708"
+        ]
+      }
+    },
+    {
+      "code": "CMSC389P",
+      "title": "Special Topics in Computer Science; Mastering the PM Interview",
+      "credits": [1, 1],
+      "since": { "202608": ["Herve Franceschi"] },
+      "grades": [
+        [140, 90, 20, 15, 4, 1, 2, 3, 1, 0, 1, 0, 2, 6, 1],
+        11,
+        "202601"
+      ],
+      "byInstructor": {
+        "mazurek": [
+          [41, 41, 5, 4, 2, 0, 0, 1, 0, 0, 1, 0, 0, 2, 1],
+          3,
+          "202201"
+        ],
+        "peng_huaishu": [
+          [99, 49, 15, 11, 2, 1, 2, 2, 1, 0, 0, 0, 2, 4, 0],
+          8,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC396H",
+      "title": "Computer Science Honors Seminar",
+      "credits": [1, 1],
+      "teaching": ["Leo Zhicheng Liu"],
+      "since": { "202608": ["Leo Zhicheng Liu"] },
+      "grades": [
+        [184, 471, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 24, 4],
+        22,
+        "202601"
+      ],
+      "byInstructor": {
+        "battle_leilani": [
+          [0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4],
+          1,
+          "202101"
+        ],
+        "hicks_michael": [
+          [3, 6, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0],
+          1,
+          "201608"
+        ],
+        "levin_dave": [
+          [172, 374, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0],
+          16,
+          "202508"
+        ],
+        "liu_zhicheng": [
+          [0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202601"
+        ],
+        "memon": [[0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201308"],
+        "sazawal": [
+          [9, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201508"
+        ],
+        "spring": [[0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0], 1, "201408"]
+      }
+    },
+    {
+      "code": "CMSC398L",
+      "title": "Special Topics in Computer Science; Introduction to Competitive Programming",
+      "credits": [1, 1],
+      "since": { "202608": ["Laxman Dhulipala"] },
+      "grades": [[104, 47, 2, 3, 1, 0, 0, 2, 0, 0, 0, 0, 2, 7, 0], 6, "202601"],
+      "byInstructor": {
+        "dhulipala_laxman": [
+          [104, 47, 2, 3, 1, 0, 0, 2, 0, 0, 0, 0, 2, 7, 0],
+          6,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC398M",
+      "title": "Special Topics in Computer Science; Introduction to Product Design with Figma",
+      "credits": [1, 1],
+      "since": { "202608": ["Cliff Bakalian"] },
+      "grades": [
+        [133, 85, 10, 7, 5, 1, 1, 0, 0, 0, 0, 0, 0, 3, 0],
+        6,
+        "202601"
+      ],
+      "byInstructor": {
+        "bakalian": [
+          [133, 85, 10, 7, 5, 1, 1, 0, 0, 0, 0, 0, 0, 3, 0],
+          6,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC398N",
+      "title": "Special Topics in Computer Science; Ethics in the Age of AI",
+      "credits": [1, 1],
+      "since": { "202608": ["Elias Gonzalez"] },
+      "grades": [[18, 53, 0, 0, 6, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0], 3, "202501"],
+      "byInstructor": {
+        "gonzalez_elias": [
+          [18, 53, 0, 0, 6, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0],
+          3,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "CMSC398P",
+      "title": "Special Topics in Computer Science; Practical Cloud Computing with AWS",
+      "credits": [1, 1],
+      "since": { "202608": ["Maksym Morawski"] },
+      "grades": [[45, 9, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0], 2, "202601"],
+      "byInstructor": {
+        "morawski_maksym": [
+          [45, 9, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0],
+          2,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC401",
+      "title": "Algorithms for Geospatial Computing",
+      "credits": [3, 3],
+      "teaching": ["Leila De Floriani"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC411",
+      "title": "Computer Systems Architecture",
+      "credits": [3, 3],
+      "teaching": ["Ilchul Yoon"],
+      "since": { "202608": ["Ilchul Yoon"] },
+      "grades": [
+        [231, 386, 324, 419, 466, 345, 264, 209, 125, 11, 48, 2, 65, 140, 243],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "asgari_bahar": [
+          [67, 76, 34, 69, 53, 46, 20, 17, 11, 2, 4, 2, 7, 14, 0],
+          4,
+          "202601"
+        ],
+        "hugue": [
+          [115, 233, 223, 269, 312, 227, 164, 125, 63, 6, 9, 0, 13, 44, 134],
+          18,
+          "202108"
+        ],
+        "sussman": [[2, 3, 2, 0, 5, 0, 0, 8, 1, 0, 4, 0, 3, 3, 0], 1, "201401"],
+        "tseng": [[6, 9, 9, 6, 19, 4, 1, 8, 2, 0, 2, 0, 0, 6, 0], 2, "201308"],
+        "yoon_ilchul": [
+          [39, 62, 55, 69, 73, 62, 71, 46, 46, 3, 28, 0, 40, 71, 109],
+          10,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC412",
+      "title": "Operating Systems",
+      "credits": [4, 4],
+      "teaching": ["Alan Liu"],
+      "grades": [
+        [124, 138, 115, 123, 195, 108, 96, 110, 96, 3, 41, 3, 72, 137, 64],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "agrawala": [
+          [59, 41, 40, 49, 64, 40, 43, 48, 43, 3, 5, 0, 25, 42, 25],
+          10,
+          "202508"
+        ],
+        "hollingsworth": [
+          [4, 22, 16, 2, 38, 11, 0, 13, 8, 0, 5, 0, 3, 9, 1],
+          3,
+          "201701"
+        ],
+        "keleher": [
+          [9, 15, 14, 15, 24, 21, 10, 12, 9, 0, 3, 2, 1, 12, 0],
+          3,
+          "202601"
+        ],
+        "shankar_a.u.": [
+          [33, 39, 21, 33, 45, 16, 23, 21, 13, 0, 14, 0, 21, 43, 38],
+          8,
+          "202201"
+        ],
+        "spring": [
+          [13, 21, 22, 23, 22, 17, 17, 16, 21, 0, 14, 0, 20, 28, 0],
+          5,
+          "201708"
+        ]
+      }
+    },
+    {
+      "code": "CMSC414",
+      "title": "Computer and Network Security",
+      "credits": [3, 3],
+      "teaching": ["Yizheng Chen", "Gabriel Kaptchuk", "Michael Marsh"],
+      "since": { "202608": ["Michael Marsh"] },
+      "grades": [
+        [532, 1236, 546, 423, 687, 631, 255, 366, 156, 5, 60, 7, 116, 246, 127],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "chen_yizheng": [
+          [15, 16, 33, 27, 21, 28, 9, 11, 11, 0, 1, 1, 10, 10, 1],
+          2,
+          "202601"
+        ],
+        "kaptchuk": [
+          [6, 8, 24, 18, 18, 13, 2, 0, 4, 0, 0, 0, 0, 5, 0],
+          1,
+          "202601"
+        ],
+        "katz_jonathan": [
+          [2, 17, 7, 0, 27, 8, 0, 16, 1, 0, 2, 0, 0, 3, 0],
+          1,
+          "201201"
+        ],
+        "keleher": [
+          [5, 16, 18, 1, 56, 12, 11, 47, 13, 0, 7, 0, 7, 9, 0],
+          4,
+          "201508"
+        ],
+        "levin_dave": [
+          [193, 159, 137, 152, 118, 95, 86, 57, 54, 1, 16, 0, 24, 47, 56],
+          11,
+          "202508"
+        ],
+        "liu_zaoxing": [
+          [8, 14, 7, 22, 10, 11, 5, 1, 1, 0, 0, 0, 3, 6, 0],
+          1,
+          "202401"
+        ],
+        "marsh_michael": [
+          [245, 843, 192, 82, 244, 364, 72, 150, 26, 1, 11, 5, 51, 100, 53],
+          15,
+          "202601"
+        ],
+        "mazurek": [
+          [20, 98, 77, 72, 109, 56, 48, 42, 20, 3, 13, 1, 14, 44, 9],
+          7,
+          "202308"
+        ],
+        "miers": [
+          [21, 22, 20, 9, 11, 2, 0, 1, 3, 0, 0, 0, 1, 3, 7],
+          1,
+          "202101"
+        ],
+        "shankar_a.u.": [
+          [15, 29, 19, 19, 39, 24, 11, 32, 16, 0, 7, 0, 5, 10, 1],
+          3,
+          "201701"
+        ],
+        "shi_elaine": [
+          [1, 5, 2, 6, 9, 4, 5, 5, 6, 0, 2, 0, 1, 5, 0],
+          1,
+          "201301"
+        ]
+      }
+    },
+    {
+      "code": "CMSC416",
+      "title": "Introduction to Parallel Computing",
+      "credits": [3, 3],
+      "teaching": ["Christopher Kauffman", "Yafan Huang"],
+      "since": { "202608": ["Abhinav Bhatele"] },
+      "grades": [
+        [209, 158, 103, 67, 90, 32, 47, 42, 26, 8, 14, 2, 19, 59, 7],
+        8,
+        "202601"
+      ],
+      "byInstructor": {
+        "bhatele": [
+          [148, 99, 78, 34, 41, 24, 24, 18, 16, 7, 6, 2, 12, 34, 4],
+          6,
+          "202508"
+        ],
+        "kauffman_christopher": [
+          [5, 14, 20, 19, 21, 7, 17, 9, 7, 1, 2, 0, 2, 8, 0],
+          1,
+          "202601"
+        ],
+        "sussman": [
+          [56, 45, 5, 14, 28, 1, 6, 15, 3, 0, 6, 0, 5, 17, 3],
+          2,
+          "202408"
+        ]
+      }
+    },
+    {
+      "code": "CMSC417",
+      "title": "Computer Networks",
+      "credits": [3, 3],
+      "teaching": ["Nirupam Roy"],
+      "since": { "202608": ["Samrat Bhattacharjee", "Ting Jiang"] },
+      "grades": [
+        [146, 291, 275, 150, 344, 178, 80, 213, 112, 9, 59, 12, 103, 346, 101],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "agrawala": [
+          [32, 44, 55, 64, 58, 35, 43, 35, 23, 0, 13, 1, 13, 30, 1],
+          8,
+          "201808"
+        ],
+        "bhattacharjee": [
+          [34, 67, 46, 39, 100, 46, 14, 91, 43, 9, 32, 3, 45, 150, 3],
+          12,
+          "202408"
+        ],
+        "dixon_colin": [
+          [3, 4, 6, 6, 4, 4, 6, 4, 5, 0, 3, 0, 4, 11, 0],
+          1,
+          "201601"
+        ],
+        "jiang_ting": [
+          [23, 20, 17, 20, 27, 10, 13, 6, 2, 0, 0, 1, 0, 7, 0],
+          1,
+          "202508"
+        ],
+        "korpeoglu": [
+          [0, 2, 3, 1, 0, 2, 0, 2, 1, 0, 0, 0, 0, 0, 0],
+          1,
+          "201408"
+        ],
+        "marsh_michael": [
+          [18, 48, 46, 5, 72, 39, 2, 37, 17, 0, 0, 0, 13, 68, 50],
+          5,
+          "202101"
+        ],
+        "roy_nirupam": [
+          [29, 96, 94, 8, 71, 34, 0, 29, 19, 0, 4, 6, 23, 73, 43],
+          6,
+          "202601"
+        ],
+        "spring": [[2, 7, 6, 6, 11, 2, 0, 4, 0, 0, 5, 0, 3, 2, 2], 1, "201401"]
+      }
+    },
+    {
+      "code": "CMSC420",
+      "title": "Advanced Data Structures",
+      "credits": [3, 3],
+      "teaching": ["Justin Wyss-Gallifent"],
+      "since": {
+        "202605": ["Anna Evtushenko"],
+        "202608": ["Anna Evtushenko", "Justin Wyss-Gallifent"]
+      },
+      "grades": [
+        [
+          596, 2027, 1038, 804, 1082, 580, 387, 503, 258, 38, 90, 15, 113, 292,
+          259
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "davis_larry": [
+          [2, 79, 17, 3, 62, 7, 4, 38, 4, 0, 3, 0, 7, 17, 0],
+          4,
+          "201701"
+        ],
+        "eastman_roger": [
+          [35, 45, 21, 36, 61, 15, 34, 30, 7, 0, 0, 0, 3, 3, 1],
+          2,
+          "202301"
+        ],
+        "evtushenko": [
+          [0, 5, 5, 6, 10, 4, 8, 4, 4, 0, 1, 0, 2, 3, 1],
+          1,
+          "202601"
+        ],
+        "filippou": [
+          [52, 121, 98, 97, 93, 63, 48, 34, 54, 11, 16, 7, 14, 20, 0],
+          4,
+          "201908"
+        ],
+        "hugue": [
+          [95, 312, 199, 131, 205, 196, 111, 123, 88, 20, 30, 5, 26, 66, 40],
+          16,
+          "202201"
+        ],
+        "marsh_michael": [
+          [107, 318, 145, 76, 53, 65, 38, 42, 25, 2, 5, 0, 17, 31, 162],
+          6,
+          "202401"
+        ],
+        "mount_david": [
+          [57, 144, 95, 105, 108, 65, 51, 57, 36, 0, 2, 0, 10, 11, 50],
+          5,
+          "202208"
+        ],
+        "narayanaswamy": [
+          [24, 45, 72, 46, 26, 14, 11, 5, 0, 0, 0, 1, 1, 10, 0],
+          2,
+          "202501"
+        ],
+        "samet": [
+          [9, 61, 17, 13, 74, 10, 3, 59, 7, 0, 16, 0, 18, 71, 0],
+          10,
+          "202508"
+        ],
+        "srinivasan": [
+          [14, 29, 31, 17, 18, 17, 10, 9, 5, 0, 1, 0, 1, 2, 0],
+          1,
+          "202108"
+        ],
+        "subrahmanian": [
+          [44, 33, 21, 21, 33, 0, 8, 25, 0, 1, 1, 1, 2, 5, 0],
+          3,
+          "201701"
+        ],
+        "wyss-gallifent": [
+          [155, 814, 299, 244, 313, 112, 56, 63, 23, 4, 8, 1, 5, 47, 1],
+          8,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC421",
+      "title": "Introduction to Artificial Intelligence",
+      "credits": [3, 3],
+      "teaching": ["Sujeong Kim", "William Regli"],
+      "since": {
+        "202605": ["Mohammad Nayeem Teli"],
+        "202608": ["Sujeong Kim", "William Regli"]
+      },
+      "grades": [
+        [429, 942, 514, 480, 733, 267, 147, 216, 76, 13, 26, 6, 51, 144, 86],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "carpuat": [
+          [10, 32, 29, 21, 18, 14, 4, 4, 3, 1, 0, 0, 2, 8, 1],
+          1,
+          "202108"
+        ],
+        "daume": [
+          [45, 40, 32, 41, 39, 34, 15, 15, 10, 0, 1, 1, 4, 8, 1],
+          3,
+          "202301"
+        ],
+        "ehrlich_max": [
+          [11, 103, 42, 35, 20, 17, 6, 6, 2, 0, 0, 0, 5, 3, 0],
+          1,
+          "202401"
+        ],
+        "getoor": [[1, 16, 1, 9, 9, 2, 3, 5, 1, 0, 0, 0, 1, 1, 0], 1, "201301"],
+        "kim_sujeong": [
+          [5, 15, 0, 15, 15, 4, 4, 4, 1, 0, 0, 0, 0, 4, 0],
+          1,
+          "202508"
+        ],
+        "morawski_maksym": [
+          [41, 47, 22, 16, 7, 2, 4, 0, 0, 0, 0, 1, 1, 1, 0],
+          1,
+          "202501"
+        ],
+        "nau_dana": [
+          [1, 49, 14, 10, 121, 9, 16, 78, 5, 6, 9, 2, 10, 33, 0],
+          5,
+          "201908"
+        ],
+        "perlis": [
+          [28, 116, 76, 32, 148, 43, 15, 48, 26, 0, 10, 0, 12, 17, 1],
+          8,
+          "201901"
+        ],
+        "reggia": [
+          [5, 130, 13, 7, 115, 2, 1, 11, 1, 0, 4, 0, 3, 8, 34],
+          4,
+          "202108"
+        ],
+        "regli": [
+          [113, 152, 119, 198, 161, 81, 63, 34, 13, 4, 2, 2, 6, 42, 3],
+          5,
+          "202601"
+        ],
+        "serra": [[5, 10, 6, 6, 3, 5, 2, 2, 1, 0, 0, 0, 0, 1, 0], 1, "201401"],
+        "tokekar": [
+          [64, 157, 77, 50, 55, 32, 8, 3, 6, 0, 0, 0, 7, 10, 45],
+          4,
+          "202501"
+        ],
+        "zha_yantian": [
+          [29, 26, 12, 5, 2, 2, 2, 0, 3, 1, 0, 0, 0, 1, 0],
+          1,
+          "202308"
+        ],
+        "zhou_tianyi": [
+          [29, 25, 40, 18, 11, 8, 2, 4, 0, 0, 0, 0, 0, 7, 1],
+          1,
+          "202308"
+        ]
+      }
+    },
+    {
+      "code": "CMSC422",
+      "title": "Introduction to Machine Learning",
+      "credits": [3, 3],
+      "teaching": ["Mohammad Nayeem Teli", "Heng Huang"],
+      "since": {
+        "202605": ["Mohammad Nayeem Teli"],
+        "202608": ["Marine Carpuat", "Mohammad Nayeem Teli"]
+      },
+      "grades": [
+        [553, 868, 585, 526, 679, 344, 223, 233, 118, 10, 21, 5, 44, 114, 98],
+        26,
+        "202601"
+      ],
+      "byInstructor": {
+        "carpuat": [
+          [36, 80, 71, 58, 73, 49, 28, 24, 13, 2, 2, 1, 0, 10, 1],
+          5,
+          "202508"
+        ],
+        "daume": [
+          [16, 24, 14, 20, 19, 13, 5, 3, 4, 2, 1, 0, 0, 10, 1],
+          2,
+          "201508"
+        ],
+        "duraiswami": [
+          [26, 55, 46, 28, 65, 35, 28, 35, 18, 0, 5, 0, 3, 17, 0],
+          4,
+          "202108"
+        ],
+        "feizi": [
+          [33, 78, 43, 54, 55, 25, 16, 13, 3, 0, 0, 0, 0, 7, 32],
+          4,
+          "202301"
+        ],
+        "huang": [
+          [21, 49, 40, 39, 33, 5, 3, 0, 0, 0, 1, 0, 0, 2, 0],
+          2,
+          "202508"
+        ],
+        "huang_furong": [
+          [127, 129, 98, 66, 49, 37, 20, 11, 2, 3, 0, 3, 5, 7, 23],
+          6,
+          "202601"
+        ],
+        "jacobs_david": [
+          [65, 103, 46, 53, 99, 52, 35, 57, 28, 0, 1, 0, 5, 16, 0],
+          5,
+          "202501"
+        ],
+        "reggia": [
+          [11, 120, 5, 3, 82, 6, 0, 22, 6, 0, 3, 0, 2, 13, 41],
+          4,
+          "202001"
+        ],
+        "regli": [[16, 17, 9, 8, 6, 4, 2, 3, 4, 0, 0, 0, 0, 4, 0], 1, "201808"],
+        "subrahmanian": [
+          [61, 35, 11, 10, 38, 4, 2, 17, 0, 0, 4, 0, 3, 7, 0],
+          3,
+          "201608"
+        ],
+        "teli": [
+          [141, 178, 202, 187, 160, 114, 84, 48, 40, 3, 4, 1, 26, 21, 0],
+          7,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC423",
+      "title": "Computational Genomics",
+      "credits": [3, 3],
+      "teaching": ["Can Firtina"],
+      "since": { "202608": ["Robert Patro"] },
+      "grades": [
+        [193, 296, 105, 133, 356, 89, 80, 135, 32, 3, 11, 3, 42, 73, 79],
+        24,
+        "202508"
+      ],
+      "byInstructor": {
+        "corrada_bravo": [
+          [21, 20, 19, 24, 28, 22, 16, 12, 4, 0, 3, 0, 5, 10, 0],
+          4,
+          "201701"
+        ],
+        "leiserson": [
+          [5, 13, 18, 13, 28, 19, 23, 14, 5, 3, 1, 2, 5, 2, 3],
+          2,
+          "201901"
+        ],
+        "meisel": [
+          [17, 10, 0, 6, 6, 0, 1, 0, 0, 0, 0, 0, 1, 6, 35],
+          1,
+          "202101"
+        ],
+        "patro": [
+          [74, 40, 41, 24, 20, 26, 15, 14, 8, 0, 1, 1, 11, 34, 40],
+          6,
+          "202508"
+        ],
+        "pop": [
+          [69, 181, 24, 55, 256, 17, 21, 86, 14, 0, 4, 0, 18, 20, 1],
+          9,
+          "202501"
+        ],
+        "treangen": [[0, 8, 2, 6, 7, 4, 4, 7, 1, 0, 2, 0, 1, 1, 0], 1, "201208"]
+      }
+    },
+    {
+      "code": "CMSC424",
+      "title": "Database Design",
+      "credits": [3, 3],
+      "teaching": ["Herve Franceschi"],
+      "since": { "202608": ["Daniel Abadi", "Herve Franceschi"] },
+      "grades": [
+        [236, 535, 510, 381, 509, 371, 345, 307, 289, 16, 51, 8, 119, 166, 148],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "abadi_daniel": [
+          [59, 57, 63, 47, 77, 60, 34, 48, 26, 6, 7, 2, 12, 12, 1],
+          5,
+          "202508"
+        ],
+        "deshpande": [
+          [64, 155, 166, 91, 104, 97, 66, 70, 87, 0, 6, 3, 32, 57, 98],
+          10,
+          "202601"
+        ],
+        "franceschi_herve": [
+          [42, 155, 149, 104, 102, 62, 37, 42, 14, 4, 3, 2, 2, 6, 0],
+          4,
+          "202601"
+        ],
+        "keleher": [
+          [46, 102, 70, 80, 146, 79, 135, 85, 80, 6, 16, 0, 32, 47, 48],
+          9,
+          "202408"
+        ],
+        "pop": [[3, 17, 1, 7, 15, 1, 3, 2, 1, 0, 0, 0, 0, 2, 0], 1, "201401"],
+        "roussopoulos": [
+          [19, 36, 43, 43, 58, 57, 59, 55, 64, 0, 19, 1, 40, 40, 1],
+          9,
+          "201808"
+        ]
+      }
+    },
+    {
+      "code": "CMSC425",
+      "title": "Game Programming",
+      "credits": [3, 3],
+      "teaching": ["Stevens Miller"],
+      "since": { "202608": ["Stevens Miller"] },
+      "grades": [
+        [78, 350, 309, 234, 197, 101, 58, 46, 13, 3, 9, 2, 15, 60, 62],
+        21,
+        "202601"
+      ],
+      "byInstructor": {
+        "eastman_roger": [
+          [26, 75, 44, 32, 33, 11, 7, 3, 2, 0, 1, 0, 1, 3, 29],
+          4,
+          "202001"
+        ],
+        "miller_stevens": [
+          [30, 161, 213, 165, 111, 67, 38, 29, 7, 3, 8, 2, 13, 50, 31],
+          12,
+          "202601"
+        ],
+        "mount_david": [
+          [22, 114, 52, 37, 53, 23, 13, 14, 4, 0, 0, 0, 1, 7, 2],
+          6,
+          "201808"
+        ]
+      }
+    },
+    {
+      "code": "CMSC426",
+      "title": "Computer Vision",
+      "credits": [3, 3],
+      "teaching": ["Ruoshi Liu"],
+      "since": { "202605": ["Troi Williams"], "202608": ["John Aloimonos"] },
+      "grades": [
+        [407, 692, 398, 255, 165, 118, 61, 72, 31, 0, 9, 7, 27, 146, 95],
+        27,
+        "202601"
+      ],
+      "byInstructor": {
+        "aloimonos": [
+          [155, 397, 214, 127, 49, 52, 12, 9, 3, 0, 0, 0, 0, 60, 14],
+          14,
+          "202508"
+        ],
+        "castillo_carlos": [
+          [52, 8, 9, 4, 10, 5, 0, 6, 1, 0, 1, 0, 0, 6, 24],
+          2,
+          "202001"
+        ],
+        "davis_larry": [
+          [4, 34, 6, 2, 10, 2, 3, 12, 2, 0, 2, 0, 4, 12, 0],
+          2,
+          "201708"
+        ],
+        "huang_jia-bin": [
+          [85, 92, 68, 45, 35, 13, 8, 5, 0, 0, 3, 2, 6, 17, 1],
+          4,
+          "202601"
+        ],
+        "jacobs_david": [
+          [8, 12, 9, 15, 8, 5, 7, 10, 3, 0, 0, 0, 4, 3, 1],
+          2,
+          "201701"
+        ],
+        "metzler": [
+          [80, 71, 33, 19, 13, 7, 8, 8, 3, 0, 1, 2, 4, 21, 17],
+          3,
+          "202301"
+        ],
+        "teli": [
+          [17, 71, 57, 40, 33, 28, 22, 13, 18, 0, 2, 3, 9, 26, 38],
+          6,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "CMSC427",
+      "title": "Computer Graphics",
+      "credits": [3, 3],
+      "teaching": ["Sujeong Kim"],
+      "grades": [
+        [129, 160, 98, 95, 74, 45, 26, 30, 20, 1, 3, 2, 17, 33, 4],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "eastman_roger": [
+          [84, 105, 64, 38, 37, 15, 11, 14, 7, 1, 0, 2, 7, 16, 2],
+          6,
+          "202601"
+        ],
+        "khan_zia": [
+          [22, 22, 16, 19, 10, 12, 4, 7, 3, 0, 1, 0, 5, 4, 0],
+          3,
+          "201701"
+        ],
+        "mount_david": [
+          [3, 8, 3, 3, 7, 5, 4, 3, 3, 0, 1, 0, 1, 1, 0],
+          1,
+          "201308"
+        ],
+        "zwicker": [
+          [19, 16, 11, 27, 15, 8, 6, 4, 3, 0, 1, 0, 4, 10, 2],
+          4,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "CMSC430",
+      "title": "Introduction to Compilers",
+      "credits": [3, 3],
+      "teaching": ["Anwar Mamat"],
+      "since": { "202605": ["David Van Horn"], "202608": ["David Van Horn"] },
+      "grades": [
+        [653, 567, 400, 232, 282, 192, 116, 120, 79, 13, 37, 5, 70, 144, 40],
+        26,
+        "202601"
+      ],
+      "byInstructor": {
+        "calderon_jose": [
+          [221, 169, 76, 51, 55, 34, 25, 19, 17, 4, 5, 1, 12, 23, 21],
+          5,
+          "202308"
+        ],
+        "foster": [
+          [16, 48, 17, 11, 45, 10, 6, 12, 5, 0, 3, 0, 19, 18, 1],
+          5,
+          "201608"
+        ],
+        "gilray": [[8, 6, 3, 5, 7, 2, 2, 3, 2, 0, 0, 0, 0, 11, 0], 1, "201708"],
+        "lampropoulos": [
+          [44, 22, 10, 8, 5, 7, 1, 2, 1, 0, 2, 0, 1, 6, 13],
+          1,
+          "202101"
+        ],
+        "mamat": [
+          [40, 37, 49, 26, 34, 21, 19, 10, 8, 2, 0, 0, 3, 3, 0],
+          2,
+          "202601"
+        ],
+        "petroni": [
+          [4, 13, 4, 5, 11, 6, 0, 5, 0, 0, 3, 0, 1, 3, 0],
+          1,
+          "201808"
+        ],
+        "surbatovich": [
+          [50, 22, 43, 22, 11, 17, 3, 9, 9, 1, 1, 0, 1, 5, 0],
+          2,
+          "202601"
+        ],
+        "tseng": [[4, 7, 4, 7, 9, 6, 2, 4, 0, 0, 2, 0, 2, 4, 0], 1, "201401"],
+        "van_horn": [
+          [263, 236, 194, 94, 98, 88, 58, 51, 34, 6, 21, 4, 27, 61, 5],
+          10,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC433",
+      "title": "Programming Language Technologies and Paradigms",
+      "credits": [3, 3],
+      "teaching": ["Leonidas Lampropoulos"],
+      "since": {
+        "202605": ["Anwar Mamat"],
+        "202608": ["Leonidas Lampropoulos"]
+      },
+      "grades": [
+        [407, 651, 278, 408, 563, 301, 208, 303, 145, 5, 47, 6, 95, 182, 177],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "calderon_jose": [
+          [108, 40, 16, 16, 21, 10, 4, 8, 6, 0, 0, 1, 8, 8, 0],
+          1,
+          "202301"
+        ],
+        "cleaveland": [
+          [16, 136, 0, 64, 109, 43, 33, 49, 26, 1, 16, 0, 10, 20, 1],
+          7,
+          "201708"
+        ],
+        "cleaveland_rance": [
+          [5, 25, 14, 17, 22, 15, 6, 18, 4, 0, 5, 0, 3, 4, 0],
+          1,
+          "202308"
+        ],
+        "golub": [
+          [5, 22, 2, 3, 22, 4, 2, 19, 4, 0, 2, 2, 2, 3, 0],
+          2,
+          "201301"
+        ],
+        "hicks_michael": [
+          [7, 28, 6, 4, 25, 6, 2, 16, 1, 0, 0, 1, 1, 4, 0],
+          2,
+          "201408"
+        ],
+        "lampropoulos": [
+          [53, 97, 52, 53, 56, 31, 24, 23, 14, 2, 1, 2, 5, 13, 1],
+          3,
+          "202601"
+        ],
+        "li_liyi": [
+          [40, 51, 31, 20, 17, 24, 12, 22, 16, 1, 1, 0, 10, 24, 3],
+          2,
+          "202208"
+        ],
+        "mamat": [
+          [171, 181, 148, 217, 218, 155, 119, 102, 67, 1, 15, 0, 44, 96, 168],
+          10,
+          "202508"
+        ],
+        "marsh_michael": [
+          [2, 2, 9, 14, 19, 12, 6, 9, 7, 0, 2, 0, 6, 1, 1],
+          2,
+          "201908"
+        ],
+        "porter_adam": [
+          [0, 50, 0, 0, 44, 1, 0, 30, 0, 0, 5, 0, 5, 7, 1],
+          3,
+          "201501"
+        ],
+        "yeh_pei-hsiu": [
+          [0, 19, 0, 0, 10, 0, 0, 7, 0, 0, 0, 0, 1, 2, 2],
+          1,
+          "201201"
+        ]
+      }
+    },
+    {
+      "code": "CMSC434",
+      "title": "Introduction to Human-Computer Interaction",
+      "credits": [3, 3],
+      "teaching": ["Evan Golub", "Jun Nishida"],
+      "since": { "202608": ["Evan Golub"] },
+      "grades": [
+        [250, 1020, 430, 305, 717, 160, 67, 152, 53, 1, 6, 5, 13, 51, 133],
+        28,
+        "202601"
+      ],
+      "byInstructor": {
+        "froehlich": [
+          [10, 68, 56, 51, 54, 19, 5, 2, 2, 1, 0, 0, 1, 4, 1],
+          6,
+          "201608"
+        ],
+        "gilkeson": [
+          [36, 84, 17, 21, 6, 2, 0, 3, 1, 0, 1, 0, 0, 3, 8],
+          4,
+          "202001"
+        ],
+        "golub": [
+          [84, 462, 224, 207, 535, 119, 58, 131, 46, 0, 3, 5, 12, 40, 121],
+          18,
+          "202601"
+        ],
+        "nishida_jun": [
+          [68, 32, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+          2,
+          "202601"
+        ],
+        "paul_celeste": [
+          [13, 20, 6, 3, 2, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0],
+          1,
+          "201708"
+        ],
+        "peng_huaishu": [
+          [30, 209, 50, 19, 8, 0, 1, 0, 0, 0, 0, 0, 0, 0, 3],
+          5,
+          "202501"
+        ],
+        "sazawal": [
+          [9, 140, 64, 0, 95, 13, 0, 11, 3, 0, 0, 0, 0, 0, 0],
+          5,
+          "201901"
+        ]
+      }
+    },
+    {
+      "code": "CMSC435",
+      "title": "Software Engineering",
+      "credits": [3, 3],
+      "teaching": ["James Purtilo"],
+      "since": { "202608": ["James Purtilo"] },
+      "grades": [
+        [204, 287, 201, 155, 222, 128, 67, 96, 91, 0, 13, 0, 48, 44, 60],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "memon": [
+          [12, 29, 18, 12, 22, 16, 3, 11, 2, 0, 1, 0, 2, 3, 0],
+          3,
+          "201401"
+        ],
+        "purtilo": [
+          [143, 199, 139, 126, 184, 107, 60, 84, 87, 0, 11, 0, 42, 32, 37],
+          28,
+          "202601"
+        ],
+        "vanhoy": [
+          [49, 59, 44, 17, 16, 5, 4, 1, 2, 0, 1, 0, 4, 2, 23],
+          4,
+          "202201"
+        ]
+      }
+    },
+    {
+      "code": "CMSC436",
+      "title": "Programming Handheld Systems",
+      "credits": [3, 3],
+      "teaching": ["Michael Marsh", "Herve Franceschi"],
+      "since": { "202608": ["Herve Franceschi"] },
+      "grades": [
+        [371, 1107, 538, 524, 611, 303, 140, 182, 99, 13, 23, 5, 62, 89, 137],
+        24,
+        "202601"
+      ],
+      "byInstructor": {
+        "franceschi_herve": [
+          [48, 159, 164, 160, 164, 114, 72, 59, 29, 13, 14, 5, 9, 17, 1],
+          7,
+          "202601"
+        ],
+        "keleher": [
+          [15, 47, 51, 51, 56, 36, 25, 24, 31, 0, 0, 0, 12, 16, 95],
+          3,
+          "202108"
+        ],
+        "marsh_michael": [
+          [257, 395, 189, 80, 56, 24, 9, 18, 18, 0, 2, 0, 27, 21, 40],
+          7,
+          "202601"
+        ],
+        "memon": [
+          [11, 62, 5, 10, 26, 4, 1, 12, 1, 0, 0, 0, 1, 0, 0],
+          2,
+          "201701"
+        ],
+        "porter_adam": [
+          [30, 368, 106, 174, 244, 93, 17, 56, 13, 0, 7, 0, 11, 31, 1],
+          11,
+          "202308"
+        ],
+        "sazawal": [
+          [0, 6, 6, 12, 37, 2, 0, 7, 2, 0, 0, 0, 2, 2, 0],
+          1,
+          "201601"
+        ],
+        "song_charles": [
+          [7, 23, 16, 30, 27, 29, 16, 6, 5, 0, 0, 0, 0, 2, 0],
+          2,
+          "201701"
+        ]
+      }
+    },
+    {
+      "code": "CMSC437",
+      "title": "Introduction to Quantum Software Laboratory",
+      "credits": [3, 3],
+      "teaching": ["Xiaodi Wu"],
+      "grades": [[2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202601"],
+      "byInstructor": {
+        "wu_xiaodi": [
+          [2, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC451",
+      "title": "Design and Analysis of Computer Algorithms",
+      "credits": [3, 3],
+      "teaching": ["David Mount", "Andrew Childs"],
+      "since": {
+        "202608": ["Clyde Kruskal", "Laxman Dhulipala", "Runzhou Tao"]
+      },
+      "grades": [
+        [315, 545, 299, 294, 547, 299, 205, 330, 167, 8, 87, 8, 66, 178, 157],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "chang_jessica": [
+          [13, 40, 16, 9, 33, 10, 0, 32, 10, 0, 14, 1, 6, 13, 1],
+          3,
+          "201701"
+        ],
+        "childs": [
+          [37, 201, 117, 97, 224, 129, 49, 103, 53, 4, 31, 2, 22, 65, 3],
+          9,
+          "202408"
+        ],
+        "dhulipala_laxman": [
+          [163, 83, 47, 43, 28, 35, 24, 21, 19, 0, 0, 0, 4, 11, 0],
+          4,
+          "202601"
+        ],
+        "katz_jonathan": [
+          [12, 30, 7, 32, 81, 16, 8, 34, 11, 0, 6, 0, 5, 15, 0],
+          2,
+          "202108"
+        ],
+        "kruskal": [
+          [15, 64, 22, 27, 44, 16, 25, 33, 15, 0, 14, 0, 13, 20, 151],
+          8,
+          "202508"
+        ],
+        "malec": [[3, 4, 5, 2, 9, 1, 4, 6, 3, 0, 4, 0, 1, 4, 0], 1, "201401"],
+        "mount_david": [
+          [38, 71, 48, 37, 70, 37, 50, 56, 22, 0, 0, 0, 9, 11, 2],
+          5,
+          "202508"
+        ],
+        "srinivasan": [
+          [31, 28, 31, 35, 42, 51, 33, 37, 30, 2, 17, 4, 5, 39, 0],
+          5,
+          "202208"
+        ]
+      }
+    },
+    {
+      "code": "CMSC452",
+      "title": "Elementary Theory of Computation",
+      "credits": [3, 3],
+      "teaching": ["William Gasarch"],
+      "grades": [
+        [45, 179, 14, 32, 111, 21, 34, 63, 32, 0, 14, 1, 2, 32, 46],
+        14,
+        "202601"
+      ],
+      "byInstructor": {
+        "gasarch": [
+          [32, 159, 1, 24, 102, 9, 21, 54, 24, 0, 11, 0, 2, 29, 46],
+          10,
+          "202501"
+        ],
+        "kruskal": [[6, 6, 8, 6, 5, 6, 9, 5, 6, 0, 3, 0, 0, 1, 0], 2, "202201"],
+        "peng_binghui": [
+          [5, 10, 3, 1, 3, 3, 3, 0, 1, 0, 0, 1, 0, 1, 0],
+          1,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC454",
+      "title": "Algorithms for Data Science",
+      "credits": [3, 3],
+      "teaching": ["Aravind Srinivasan"],
+      "grades": [
+        [48, 53, 43, 19, 39, 43, 51, 29, 7, 0, 0, 1, 2, 23, 6],
+        7,
+        "202508"
+      ],
+      "byInstructor": {
+        "harris_david": [
+          [2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 6],
+          1,
+          "202001"
+        ],
+        "kruskal": [
+          [5, 17, 0, 3, 8, 4, 2, 1, 0, 0, 0, 0, 1, 2, 0],
+          2,
+          "202401"
+        ],
+        "srinivasan": [
+          [41, 36, 42, 16, 31, 39, 49, 28, 7, 0, 0, 1, 1, 18, 0],
+          4,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC456",
+      "title": "Cryptography",
+      "credits": [3, 3],
+      "teaching": ["Sean Gruber", "Daniel Gottesman", "Dana Dachman-Soled"],
+      "since": {
+        "202605": ["Hatice Sahinoglu"],
+        "202608": ["Aravind Srinivasan", "Jonathan Rosenberg", "Shin Song"]
+      },
+      "grades": [
+        [5, 21, 8, 5, 24, 8, 0, 24, 8, 0, 0, 0, 5, 21, 0],
+        2,
+        "201608"
+      ],
+      "byInstructor": {
+        "katz_jonathan": [
+          [5, 21, 8, 5, 24, 8, 0, 24, 8, 0, 0, 0, 5, 21, 0],
+          2,
+          "201608"
+        ]
+      }
+    },
+    {
+      "code": "CMSC457",
+      "title": "Introduction to Quantum Computing",
+      "credits": [3, 3],
+      "teaching": ["Xiaodi Wu"],
+      "grades": [
+        [31, 65, 52, 46, 39, 29, 22, 18, 13, 3, 3, 2, 7, 56, 33],
+        10,
+        "202601"
+      ],
+      "byInstructor": {
+        "alagic": [[2, 6, 3, 5, 0, 2, 1, 3, 1, 0, 0, 1, 2, 0, 0], 1, "202401"],
+        "childs": [[2, 9, 1, 2, 3, 1, 2, 3, 0, 0, 0, 0, 2, 11, 0], 1, "201901"],
+        "tao_runzhou": [
+          [12, 5, 15, 7, 7, 4, 2, 3, 3, 0, 1, 1, 0, 10, 0],
+          1,
+          "202501"
+        ],
+        "wu_xiaodi": [
+          [15, 45, 33, 32, 29, 22, 17, 9, 9, 3, 2, 0, 3, 35, 33],
+          7,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC460",
+      "title": "Computational Methods",
+      "credits": [3, 3],
+      "teaching": [
+        "Tobias von Petersdorff",
+        "Shixin Zheng",
+        "Deep Ray",
+        "Kayo Ide"
+      ],
+      "since": {
+        "202605": ["Stefan Doboszczak"],
+        "202608": [
+          "Ramani Duraiswami",
+          "Tobias von Petersdorff",
+          "Todd Rowland",
+          "Youran Sun"
+        ]
+      },
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC466",
+      "title": "Introduction to Numerical Analysis I",
+      "credits": [3, 3],
+      "teaching": ["Dionisios Margetis"],
+      "since": { "202608": ["Eitan Tadmor"] },
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC470",
+      "title": "Introduction to Natural Language Processing",
+      "credits": [3, 3],
+      "since": { "202608": ["Rachel Rudinger"] },
+      "grades": [
+        [104, 256, 161, 132, 124, 70, 28, 18, 19, 0, 4, 0, 11, 27, 22],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "boyd-graber": [
+          [17, 34, 17, 15, 18, 6, 5, 1, 1, 0, 0, 0, 3, 4, 0],
+          2,
+          "202301"
+        ],
+        "carpuat": [
+          [14, 30, 10, 23, 15, 10, 3, 4, 8, 0, 0, 0, 2, 6, 1],
+          3,
+          "202208"
+        ],
+        "le": [[9, 6, 4, 5, 5, 5, 1, 2, 2, 0, 1, 0, 3, 5, 0], 1, "202408"],
+        "rudinger": [
+          [23, 113, 72, 51, 51, 35, 14, 9, 8, 0, 3, 0, 2, 6, 12],
+          5,
+          "202601"
+        ],
+        "rytting": [[1, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9], 1, "202001"],
+        "wiegreffe": [
+          [8, 7, 15, 7, 5, 4, 3, 2, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202601"
+        ],
+        "ying": [[7, 9, 10, 4, 3, 4, 0, 0, 0, 0, 0, 0, 1, 1, 0], 1, "201901"],
+        "ying_jordan": [
+          [25, 56, 31, 26, 26, 6, 2, 0, 0, 0, 0, 0, 0, 4, 0],
+          2,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC471",
+      "title": "Introduction to Data Visualization",
+      "credits": [3, 3],
+      "since": { "202608": ["Leo Zhicheng Liu"] },
+      "grades": [
+        [31, 199, 29, 53, 50, 17, 25, 10, 7, 0, 1, 1, 8, 6, 3],
+        6,
+        "202601"
+      ],
+      "byInstructor": {
+        "liu_zhicheng": [
+          [12, 62, 22, 50, 49, 17, 24, 10, 7, 0, 1, 1, 8, 5, 0],
+          4,
+          "202508"
+        ],
+        "yang_fumeng": [
+          [19, 137, 7, 3, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 3],
+          2,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC472",
+      "title": "Introduction to Deep Learning",
+      "credits": [3, 3],
+      "teaching": ["Soheil Feizi"],
+      "grades": [
+        [120, 196, 93, 34, 18, 8, 8, 4, 1, 0, 0, 0, 3, 11, 16],
+        5,
+        "202601"
+      ],
+      "byInstructor": {
+        "shrivastava_abhinav": [
+          [99, 173, 65, 8, 3, 1, 0, 0, 0, 0, 0, 0, 1, 8, 15],
+          4,
+          "202408"
+        ],
+        "teli": [
+          [21, 23, 28, 26, 15, 7, 8, 4, 1, 0, 0, 0, 2, 3, 1],
+          1,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC473",
+      "title": "Capstone in Machine Learning",
+      "credits": [3, 3],
+      "since": { "202608": ["Thomas Goldstein"] },
+      "grades": [
+        [22, 78, 23, 3, 14, 4, 0, 1, 0, 0, 0, 0, 0, 13, 1],
+        5,
+        "202508"
+      ],
+      "byInstructor": {
+        "goldstein_thomas": [
+          [22, 75, 23, 3, 13, 4, 0, 1, 0, 0, 0, 0, 0, 12, 1],
+          5,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC474",
+      "title": "Introduction to Computational Game Theory",
+      "credits": [3, 3],
+      "since": { "202608": ["Mohammad Hajiaghayi"] },
+      "grades": [
+        [52, 75, 61, 26, 93, 35, 10, 79, 37, 1, 25, 2, 18, 32, 0],
+        12,
+        "202508"
+      ],
+      "byInstructor": {
+        "hajiaghayi": [
+          [47, 41, 37, 15, 46, 28, 0, 47, 26, 0, 16, 1, 11, 12, 0],
+          6,
+          "202508"
+        ],
+        "nau_dana": [
+          [5, 34, 24, 11, 47, 7, 10, 32, 11, 1, 9, 1, 7, 20, 0],
+          6,
+          "202208"
+        ]
+      }
+    },
+    {
+      "code": "CMSC475",
+      "title": "Combinatorics and Graph Theory",
+      "credits": [3, 3],
+      "teaching": ["Wiseley Wong"],
+      "since": { "202608": ["Qendrim Gashi", "Wiseley Wong"] },
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC476",
+      "title": "Capstone in Artificial Intelligence",
+      "credits": [3, 3],
+      "teaching": ["Ming Lin"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC477",
+      "title": "Robotics Perception and Planning",
+      "credits": [3, 3],
+      "teaching": ["John Aloimonos"],
+      "grades": [
+        [46, 62, 32, 14, 7, 12, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+        4,
+        "202601"
+      ],
+      "byInstructor": {
+        "aloimonos": [
+          [10, 35, 10, 8, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          2,
+          "202501"
+        ],
+        "tokekar": [
+          [36, 8, 6, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202401"
+        ],
+        "williams_troi": [
+          [0, 19, 16, 6, 5, 6, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC498A",
+      "title": "Selected Topics in Computer Science",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": [[0, 11, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4], 3, "201308"],
+      "byInstructor": {}
+    },
+    {
+      "code": "CMSC498C",
+      "title": "Selected Topics in Computer Science; Blockchains, Applied Cryptography, and CryptocurrencY",
+      "credits": [3, 3],
+      "since": { "202608": ["Ian Miers"] },
+      "grades": [[7, 8, 8, 8, 7, 2, 3, 2, 2, 1, 0, 1, 1, 6, 1], 4, "202601"],
+      "byInstructor": {
+        "harris_david": [
+          [1, 2, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1],
+          1,
+          "201708"
+        ],
+        "miers": [[6, 6, 7, 8, 7, 2, 3, 1, 2, 1, 0, 1, 1, 5, 0], 3, "202601"]
+      }
+    },
+    {
+      "code": "CMSC498E",
+      "title": "Selected Topics in Computer Science; Robotics",
+      "credits": [3, 3],
+      "teaching": ["Dinesh Manocha"],
+      "grades": [[7, 31, 4, 4, 0, 2, 0, 1, 0, 0, 0, 0, 0, 5, 0], 2, "202601"],
+      "byInstructor": {
+        "manocha": [[7, 12, 4, 4, 0, 2, 0, 1, 0, 0, 0, 0, 0, 2, 0], 1, "202601"]
+      }
+    },
+    {
+      "code": "CMSC498N",
+      "title": "Selected Topics in Computer Science; The Science of Scams",
+      "credits": [3, 3],
+      "teaching": ["Dave Levin"],
+      "grades": [[2, 9, 12, 5, 5, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2], 3, "201501"],
+      "byInstructor": {
+        "maxwell": [[2, 9, 12, 5, 5, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2], 3, "201501"]
+      }
+    },
+    {
+      "code": "CMSC498P",
+      "title": "Selected Topics in Computer Science; Generative AI",
+      "credits": [3, 3],
+      "teaching": ["Jia-Bin Huang"],
+      "grades": [[0, 8, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0], 1, "202008"],
+      "byInstructor": {
+        "goldstein_thomas": [
+          [0, 8, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0],
+          1,
+          "202008"
+        ]
+      }
+    },
+    {
+      "code": "CMSC498R",
+      "title": "Selected Topics in Computer Science; AI and Public Policy",
+      "credits": [3, 3],
+      "since": { "202608": ["David Jacobs"] },
+      "grades": [[0, 0, 1, 0, 2, 0, 1, 5, 1, 0, 0, 0, 0, 5, 1], 1, "201601"],
+      "byInstructor": {
+        "dachman-soled": [
+          [0, 0, 1, 0, 2, 0, 1, 5, 1, 0, 0, 0, 0, 5, 1],
+          1,
+          "201601"
+        ]
+      }
+    },
+    {
+      "code": "CMSC498W",
+      "title": "Selected Topics in Computer Science; Economics and Computation",
+      "credits": [3, 3],
+      "teaching": ["Han Shao"],
+      "grades": [[3, 17, 8, 6, 7, 3, 1, 3, 1, 0, 0, 0, 0, 1, 0], 2, "202601"],
+      "byInstructor": {
+        "juba": [[1, 11, 0, 3, 7, 3, 1, 2, 1, 0, 0, 0, 0, 0, 0], 1, "201601"],
+        "shao_han": [[2, 6, 8, 3, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0], 1, "202601"]
+      }
+    },
+    {
+      "code": "CMSC498Y",
+      "title": "Selected Topics in Computer Science; Statistical Inference and Machine Learning Methods for Genomics Data",
+      "credits": [3, 3],
+      "teaching": ["Erin Molloy"],
+      "grades": [
+        [7, 33, 26, 16, 18, 12, 6, 5, 3, 1, 2, 0, 1, 14, 0],
+        5,
+        "202601"
+      ],
+      "byInstructor": {
+        "molloy_erin": [
+          [6, 31, 22, 14, 17, 11, 6, 1, 0, 1, 1, 0, 0, 11, 0],
+          4,
+          "202601"
+        ],
+        "sahoo": [[1, 2, 4, 2, 1, 1, 0, 4, 3, 0, 1, 0, 1, 3, 0], 1, "201608"]
+      }
+    },
+    {
+      "code": "CMSC498Z",
+      "title": "Selected Topics in Computer Science; Differentiable Programming for Agentic AI and Physical Intelligence",
+      "credits": [1, 3],
+      "since": { "202608": ["Ming Lin"] },
+      "grades": [[2, 21, 15, 7, 5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1], 2, "202508"],
+      "byInstructor": {
+        "lin_ming": [
+          [2, 21, 15, 7, 5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+          2,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CMSC499A",
+      "title": "Independent Undergraduate Research",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": [[16, 39, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 7, "202401"],
+      "byInstructor": {
+        "shrivastava_abhinav": [
+          [2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202401"
+        ]
+      }
+    }
+  ]
+}

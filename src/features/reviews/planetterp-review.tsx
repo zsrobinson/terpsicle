@@ -1,19 +1,11 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { type PlanetTerpReview, planetTerpUrl } from "~/core/schema";
-import { formatFullDate } from "~/core/time/format";
-import { ListRow } from "~/ui/list-row";
+import { formatMonthYear } from "~/core/time/format";
 import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
-import { Stars } from "./rating";
-import {
-  expectedWords,
-  REVIEW_BODY,
-  REVIEW_META,
-  REVIEW_ROW,
-  ReviewNameLine,
-} from "./review-card";
+import { expectedWords, ReviewRow } from "./review-card";
 
 // A PlanetTerp review among ours (owner, 2026-09-28: "let's actually
 // display reviews from planetterp … an info icon or chip mentioning that
@@ -52,30 +44,22 @@ export function PlanetTerpReviewCard({
   about?: ReactNode;
 }) {
   return (
-    <ListRow as="li" align="start" className={REVIEW_ROW}>
-      <article
-        className="flex min-w-0 flex-1 flex-col gap-1"
-        data-review={review.id}
-        data-source="planetterp"
-      >
-        <ReviewNameLine
-          about={about}
-          course={showCourse ? review.course : null}
-        />
-        <div className={REVIEW_META}>
-          <Stars rating={review.rating} size={14} />
-          {review.expectedGrade ? (
-            <span>{expectedWords(review.expectedGrade)}</span>
-          ) : null}
-          <time dateTime={review.createdDate} className="tnum">
-            {formatFullDate(review.createdDate)}
-          </time>
-          <PlanetTerpChip slug={review.instructorId} />
-        </div>
-        <p className={REVIEW_BODY} data-private>
-          {review.body}
-        </p>
-      </article>
-    </ListRow>
+    <ReviewRow
+      id={review.id}
+      source="planetterp"
+      about={about}
+      course={showCourse ? review.course : null}
+      rating={review.rating}
+      facts={[
+        review.expectedGrade ? expectedWords(review.expectedGrade) : null,
+        <PlanetTerpChip key="from" slug={review.instructorId} />,
+      ]}
+      when={
+        <time dateTime={review.createdMonth}>
+          {formatMonthYear(review.createdMonth)}
+        </time>
+      }
+      body={review.body}
+    />
   );
 }

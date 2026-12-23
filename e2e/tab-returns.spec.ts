@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { frameHydrated } from "./account";
+import { frameHydrated, pageHydrated } from "./account";
 
 // A product's tab returns to where you were in it, its filters and scroll
 // with it, and Back from there goes where the tab was tapped
@@ -87,18 +87,20 @@ test("Plan's tab closes a course to the view under it", {
 test("Reviews returns to its page and its filter, scrolled where it was", {
   tag: "@phone",
 }, async ({ page }) => {
-  await visit(page, "/reviews/demo?term=202601");
-  await expect(page.getByRole("main")).toBeVisible();
+  await visit(page, "/reviews/demo/cmsc351?rating=high");
+  // The page's code comes after the frame's, and the router starts a page it
+  // has just taken over at its top: a scroll before then is undone.
+  await pageHydrated(page);
   await page.evaluate(() => window.scrollTo(0, 600));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(600);
 
   await tab(page, "Todo").click();
   await expect(page).toHaveURL(/\/todo$/);
   await tab(page, "Reviews").click();
-  await expect(page).toHaveURL(/\/reviews\/demo\?term=202601$/);
+  await expect(page).toHaveURL(/\/reviews\/demo\/cmsc351\?rating=high$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(600);
 
-  // Tapped again: Reviews' own page, without the demo's filter.
+  // Tapped again: Reviews' own page, without the course's filter.
   await tab(page, "Reviews").click();
   await expect(page).toHaveURL(/\/reviews$/);
 });

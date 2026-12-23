@@ -11,7 +11,7 @@ import {
   someCourseGrades,
   someGrades,
 } from "~/fixtures";
-import { coursePageData, courseTermGroups, instructorPageData } from "./pages";
+import { coursePageData, instructorPageData } from "./pages";
 import { buildPlanetTerpIndex } from "./planetterp-index";
 
 /** Every grade a given one. */
@@ -159,74 +159,39 @@ describe("coursePageData", () => {
     ]);
   });
 
-  it("groups who taught it by the newest term each did, like PlanetTerp", () => {
+  it("gives each instructor their own grades in the course", () => {
     const dept = aPlanetTerpDept({
-      instructors: {
-        brandt: anInstructor({ reviewCount: 61 }),
-        kruskal: anInstructor({
-          slug: "kruskal",
-          name: "Clyde Kruskal",
-          reviewCount: 111,
-        }),
-        old: anInstructor({ slug: "old", name: "Jo Old", reviewCount: 3 }),
-      },
-      names: {
-        "ada brandt": "brandt",
-        "clyde kruskal": "kruskal",
-        "jo old": "old",
-      },
+      instructors: { brandt: anInstructor() },
+      names: { "ada brandt": "brandt" },
       courses: {
         CMSC351: someCourseGrades({
           byInstructor: {
-            brandt: aGradeRecord({
-              latestTermId: "202601",
-              counts: only("A", 10),
-            }),
-            kruskal: aGradeRecord({
-              latestTermId: "202601",
-              counts: only("C", 10),
-            }),
-            old: aGradeRecord({ latestTermId: "201808" }),
+            brandt: aGradeRecord({ counts: only("A", 10) }),
           },
         }),
-        // Brandt grades harder elsewhere: their average is every course's.
+        // They grade harder elsewhere, which says nothing about this course.
         CMSC132: someCourseGrades({
-          byInstructor: {
-            brandt: aGradeRecord({
-              counts: only("C", 10),
-            }),
-          },
+          byInstructor: { brandt: aGradeRecord({ counts: only("C", 10) }) },
         }),
       },
     });
     const data = coursePageData({
       code: "CMSC351",
       entry: aCourseIndexEntry(),
-      current: {
-        term,
-        course: aCourse({
-          sections: [aSection({ instructors: ["Pat New"] })],
-        }),
-      },
+      current: null,
       ptDept: dept,
       gradesThrough: "202601",
       source: null,
       terpsicle: null,
     });
-    if (!data) throw new Error("no page");
-    const groups = courseTermGroups(data);
-    expect(groups.map((g) => [g.termId, g.rows.map((r) => r.name)])).toEqual([
-      ["202608", ["Pat New"]],
-      // The most reviewed first.
-      ["202601", ["Clyde Kruskal", "Ada Brandt"]],
-      ["201808", ["Jo Old"]],
-    ]);
-    const brandt = data.instructors.find((r) => r.id === "brandt");
-    expect(brandt?.gpa).toBeCloseTo(4);
-    expect(brandt?.overallGpa).toBeCloseTo(3);
+    expect(data?.instructors[0]).toMatchObject({
+      id: "brandt",
+      grades: only("A", 10),
+      gpa: 4,
+    });
   });
 
-  it("lists everyone under every term our history has them", () => {
+  it("knows when each last taught it, from the history where it's newer", () => {
     const data = coursePageData({
       code: "CMSC351",
       entry: aCourseIndexEntry(),
@@ -249,12 +214,12 @@ describe("coursePageData", () => {
     });
     if (!data) throw new Error("no page");
     expect(
-      courseTermGroups(data).map((g) => [g.termId, g.rows.map((r) => r.name)]),
-    ).toEqual([
-      ["202608", ["Clyde Kruskal"]],
-      ["202601", ["Ada Brandt", "Clyde Kruskal"]],
-      ["201908", ["Jo Early"]],
-    ]);
+      Object.fromEntries(data.instructors.map((r) => [r.name, r.lastTermId])),
+    ).toMatchObject({
+      "Clyde Kruskal": "202608",
+      "Ada Brandt": "202601",
+      "Jo Early": "201908",
+    });
     expect(data.instructors.find((r) => r.name === "Jo Early")).toMatchObject({
       id: null,
       teaching: false,

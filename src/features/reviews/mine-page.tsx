@@ -8,13 +8,13 @@ import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { RowSkeleton } from "~/ui/skeleton";
-import { WithTooltip } from "~/ui/tooltip";
 import { Composer } from "./composer";
 import { PAGE_NOTE, ReviewsFrame } from "./frame";
 import { useReviewsLevel, useSignedIn } from "./level";
 import { OwnReviewCard, ReviewRows } from "./review-card";
 import { useReviews } from "./reviews-store";
-import { SignInPrompt } from "./sign-in-prompt";
+import { SignInHere } from "./sign-in-prompt";
+import { useReviewsRoutes } from "./site";
 
 // /reviews/mine (V2 §1.1): everything you've written and where each stands:
 // posted, waiting for a person, not posted (and why), or hidden after
@@ -26,6 +26,7 @@ export function MyReviewsPage() {
   const mine = useReviews((s) => s.mine);
   const loadMine = useReviews((s) => s.loadMine);
   const deleting = useReviews((s) => s.deleting);
+  const routes = useReviewsRoutes();
   const [editing, setEditing] = useState<MyReview | null>(null);
 
   useEffect(() => {
@@ -48,9 +49,9 @@ export function MyReviewsPage() {
       ) : level === "off" ? (
         <PanelNote className={PAGE_NOTE}>Reviews isn't open yet.</PanelNote>
       ) : !signedIn ? (
-        <SignInPrompt>
+        <SignInHere>
           Sign in with your UMD account to see the reviews you've written.
-        </SignInPrompt>
+        </SignInHere>
       ) : mine.status === "error" ? (
         <InlineError
           message="Couldn't load your reviews. Check your connection."
@@ -65,60 +66,52 @@ export function MyReviewsPage() {
           line="Find the course you took, then pick your instructor to write one."
           primary={{
             label: "Find a course",
-            to: "/reviews",
+            to: routes.home,
             hint: "Find the course you took",
           }}
           className="pt-2"
         />
       ) : (
         <ReviewRows>
-          {reviews.map((r) =>
-            editing?.id === r.id ? (
-              <li
-                key={r.id}
-                data-glide-item=""
-                className="relative mb-1 px-2 py-2"
-              >
-                <Composer
-                  target={{
-                    instructorId: r.instructorId,
-                    reviewedName: r.reviewedName,
-                    dept: r.course.slice(0, 4),
-                    course: r.course,
-                  }}
-                  existing={r}
-                  onClose={() => setEditing(null)}
-                />
-              </li>
-            ) : (
-              <OwnReviewCard
-                key={r.id}
-                review={r}
-                level={level}
-                showCourse={false}
-                onEdit={setEditing}
-                about={
-                  <>
-                    <WithTooltip
-                      label={`Reviews of ${r.instructorName} in ${r.course}`}
-                    >
-                      <Link
-                        to="/reviews/$slug"
-                        params={{ slug: instructorSlug(r.instructorId) }}
-                        search={{ course: r.course }}
-                        className="hover:underline"
-                      >
-                        {r.instructorName}
-                      </Link>
-                    </WithTooltip>
-                    <span className="ident">{r.course}</span>
-                  </>
-                }
-              />
-            ),
-          )}
+          {reviews.map((r) => (
+            <OwnReviewCard
+              key={r.id}
+              review={r}
+              level={level}
+              showCourse={false}
+              onEdit={setEditing}
+              about={
+                <Link
+                  to={routes.page}
+                  params={{ slug: instructorSlug(r.instructorId) }}
+                  search={{ course: r.course }}
+                  className="hit hover:underline"
+                >
+                  {r.instructorName} in{" "}
+                  <span className="ident">{r.course}</span>
+                </Link>
+              }
+            />
+          ))}
         </ReviewRows>
       )}
+      {editing ? (
+        <Composer
+          key={editing.id}
+          subject={{
+            instructors: [
+              { id: editing.instructorId, name: editing.reviewedName },
+            ],
+            courses: [editing.course],
+            instructor: editing.reviewedName,
+            course: editing.course,
+          }}
+          editing={editing}
+          draft={null}
+          onDraft={() => {}}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </ReviewsFrame>
   );
 }

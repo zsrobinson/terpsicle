@@ -58,6 +58,11 @@ export const REVIEW_SORTS = ["latest", "oldest", "highest", "lowest"] as const;
 export const ReviewSortSchema = z.enum(REVIEW_SORTS);
 export type ReviewSort = z.infer<typeof ReviewSortSchema>;
 
+/** The reviews a page's rating filter keeps: 4 stars and up, 3 to 3.5, under 3. */
+export const REVIEW_BANDS = ["high", "middle", "low"] as const;
+export const ReviewBandSchema = z.enum(REVIEW_BANDS);
+export type ReviewBand = z.infer<typeof ReviewBandSchema>;
+
 /**
  * The body as sent. The 40–2,000 character rule is stage 0's (`precheck`),
  * so a short or long review gets its specific words back instead of a bare
@@ -414,6 +419,8 @@ export const ReviewsPageInputSchema = z
     planetTerpName: z.string().min(1).max(120).optional(),
     /** Absent reads as `latest`. */
     sort: ReviewSortSchema.optional(),
+    /** Only the reviews in this band; absent for all of them. */
+    rating: ReviewBandSchema.optional(),
   })
   .refine(hasTarget, "Name an instructor or a course");
 export type ReviewsPageInput = z.infer<typeof ReviewsPageInputSchema>;
@@ -476,6 +483,8 @@ export const PlanetTerpReviewsInputSchema = z
     cursor: PlanetTerpCursorSchema.nullable(),
     /** The page's order; the cursor must come from the same one. */
     sort: ReviewSortSchema.optional(),
+    /** The page's rating filter, as `reviews/page`'s. */
+    rating: ReviewBandSchema.optional(),
     limit: z
       .number()
       .int()
