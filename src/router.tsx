@@ -57,7 +57,7 @@ export function getRouter() {
     routeTree,
     context: { queryClient },
     scrollRestoration: restoresScroll(
-      (pathname) =>
+      (pathname): boolean =>
         pathname === openedAt &&
         router.state.matches.every((match) => match.ssr !== false),
     ),

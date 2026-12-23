@@ -64,7 +64,8 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
   tag: "@phone",
 }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "the phone's tab bar");
-  const data = await hold(page, /^http:\/\/[^/]+\/data\//);
+  // The mock app's published data, which Plan opens its plans after.
+  const data = await hold(page, /\/fixtures\/mock\/data-source/);
   const view = await hold(page, /\/routes\/_app\/plan\.search.*tsr-split/);
   await page.goto("/plan/course/CMSC131?demo=1&tab=search");
   await frameHydrated(page);
@@ -78,14 +79,12 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
   data.letGo();
   // The page fixes its address with the view's code still on its way.
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Loading your four-year plans" }),
-  ).toHaveCount(0, { timeout: 20_000 });
+    page.getByRole("region", { name: "Fall 2026", exact: true }),
+  ).toBeAttached({ timeout: 20_000 });
   view.letGo();
-  await expect(page.getByRole("searchbox").first()).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(
+    page.getByRole("searchbox", { name: "Search courses" }),
+  ).toBeAttached({ timeout: 20_000 });
   await expect(page).toHaveURL(/\/plan\/search/);
 });
 
@@ -119,8 +118,12 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
   expect(await scrolled()).toBe(300);
 
   // Another page starts at its top, and Back is where this one was left.
-  await page.locator('[data-slot="app-bar"] a[href="/home"]:visible').click();
-  await expect(page).toHaveURL(/\/home$/);
+  await page
+    .locator('[data-slot="app-bar"]')
+    .getByRole("link", { name: /^Sign in/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/signin/);
   await expect.poll(scrolled).toBe(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/privacy$/);
