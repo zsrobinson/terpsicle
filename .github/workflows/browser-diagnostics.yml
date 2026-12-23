@@ -63,7 +63,7 @@ jobs:
           browser: webkit
       - run: |
           pnpm build:mock
-          npx vite preview --mode mock --port 3000 --strictPort &
+          npx vite preview --mode mock --port 3000 --strictPort > /dev/null 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null localhost:3000/privacy && break; sleep 1; done
           node scripts/tmp-scroll-probe.mjs
 
