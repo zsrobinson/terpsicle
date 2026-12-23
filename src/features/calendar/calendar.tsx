@@ -815,10 +815,13 @@ function useGhostKeys({ model, current, ghostsFromOpenCourse }: CalendarView) {
         "[role=menu],[role=listbox],[role=dialog],[role=tablist],[data-slot=popover-content],[data-calendar-grid]",
       )
     );
+  // Where focus was as the arrows last moved the preview.
+  const steppedFrom = useRef<EventTarget | null>(null);
   useShortcut(
     [{ key: "ArrowUp" }, { key: "ArrowDown" }],
     (event) => {
       if (!notOnAControl(event)) return false;
+      steppedFrom.current = event.target;
       const ui = useUi.getState();
       const next = stepPreview(
         previewOrder(model?.ghost ?? null),
@@ -838,6 +841,14 @@ function useGhostKeys({ model, current, ghostsFromOpenCourse }: CalendarView) {
       const preview = useUi.getState().previewSection;
       const parsed = preview ? parseSectionKey(preview) : null;
       if (!parsed || parsed.courseCode !== model?.ghost?.courseCode)
+        return false;
+      // A pointer resting on a row previews too: Enter on a button or a link is
+      // that control's, unless the arrows were stepping from there.
+      if (
+        event.target !== steppedFrom.current &&
+        event.target instanceof Element &&
+        event.target.closest("button,a[href],summary,[role=button]")
+      )
         return false;
       switchSection(parsed.courseCode, parsed.sectionCode, "keyboard");
       useUi.getState().setPreviewSection(null);

@@ -693,4 +693,41 @@ describe("calendar", () => {
     act(() => useUi.getState().setPreviewPlan(null));
     expect(screen.queryByText("Previewing result 2.")).toBeNull();
   });
+
+  it("Enter presses the focused control, not the section the pointer rests on", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    await waitFor(() =>
+      expect(document.querySelectorAll("[data-ghost]")).not.toHaveLength(0),
+    );
+    const tab = within(
+      screen.getByRole("navigation", { name: "Sidebar tabs" }),
+    ).getByRole("button", { name: "Generate" });
+    // A row under the pointer previews its section (course details).
+    act(() => useUi.getState().setPreviewSection("CMSC351-0101"));
+    act(() => tab.focus());
+    await user.keyboard("{Enter}");
+    expect(placedSection("CMSC351")).toBe("0301");
+    expect(
+      await screen.findByRole("heading", { name: "Generate" }),
+    ).toBeVisible();
+  });
+
+  it("Enter switches to the section the arrows stepped to, wherever focus was left", async () => {
+    const { user } = await renderDemo();
+    act(() => openDrill({ kind: "course", courseCode: "CMSC351" }));
+    await waitFor(() =>
+      expect(document.querySelectorAll("[data-ghost]")).not.toHaveLength(0),
+    );
+    const button = (
+      await screen.findAllByRole("button", { name: /^(Back|Courses)/ })
+    ).find((b) => !b.closest("nav"));
+    act(() => button?.focus());
+    expect(button).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    const stepped = useUi.getState().previewSection;
+    expect(stepped).toMatch(/^CMSC351-/);
+    await user.keyboard("{Enter}");
+    expect(`CMSC351-${placedSection("CMSC351")}`).toBe(stepped);
+  });
 });
