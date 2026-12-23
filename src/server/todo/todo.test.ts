@@ -552,6 +552,44 @@ describe("todo/refresh", () => {
     expect((await list(phone)).items).toEqual([]);
   });
 
+  it("writes nothing when the disconnect lands just before the write", async () => {
+    const phone = await device();
+    const laptop = await device();
+    await connect(phone);
+    clock += 10 * MINUTE;
+    // Once ELMS has answered, D1 as the refresh sees it: the disconnect
+    // commits just before the refresh's batch does.
+    let armed = false;
+    elms.answer = async () => {
+      armed = true;
+      return new Response(
+        ELMS_FEED.replaceAll("SUMMARY:Project 2 [", "SUMMARY:Old ["),
+        { headers: { "Content-Type": "text/calendar" } },
+      );
+    };
+    const slow = new Proxy(env.DB, {
+      get(db, name) {
+        if (name === "batch")
+          return async (statements: D1PreparedStatement[]) => {
+            if (armed) {
+              armed = false;
+              await laptop.call("/api/todo/disconnect");
+            }
+            return db.batch(statements);
+          };
+        const value = Reflect.get(db, name);
+        return typeof value === "function" ? value.bind(db) : value;
+      },
+    });
+    testEnv = { ...testEnv, DB: slow };
+    expect(await phone.call("/api/todo/refresh")).toEqual({
+      status: "failed",
+      feed: null,
+    });
+    expect(armed).toBe(false);
+    expect((await list(phone)).items).toEqual([]);
+  });
+
   it("doesn't fetch a broken feed", async () => {
     const phone = await device();
     await connect(phone);
