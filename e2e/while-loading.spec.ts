@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { frameHydrated, pageHydrated } from "./account";
 import { signInNewUser } from "./test-user";
+import { haveTextFace } from "./text-face";
 
 // What you do while a page is still loading counts. A tab tapped takes you
 // there, whatever the page you're leaving then says about its own address: it
@@ -101,6 +102,10 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
 test("a page scrolled before its code is in stays there, and Back returns to it", {
   tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
+  // In one face throughout. The web font takes a line more than the stand-in
+  // above where this reads: coming late, it makes the page 24px longer there,
+  // and the browser scrolls by as much to keep the text in view where it was.
+  await haveTextFace(page);
   let letGo = () => {};
   const held = new Promise<void>((resolve) => {
     letGo = resolve;
