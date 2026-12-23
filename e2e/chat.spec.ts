@@ -429,7 +429,7 @@ test(
       ).toContainText(`You: ${first}`);
 
     await classmate.page.goto(roomUrl(course, section));
-    await dismissRules(classmate.page);
+    await roomDrawn(classmate.page);
     await expect(message(classmate.page, first)).toBeVisible();
 
     // Typing shows on the other side, then a reaction arrives live.
@@ -569,7 +569,7 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   await page.reload();
   await classmate.page.reload();
   await roomDrawn(page);
-  await dismissRules(classmate.page);
+  await roomDrawn(classmate.page);
 
   // Answers to graded work get a gentle nudge in the composer, once, and
   // still send: classmates see them, and nothing marks them as checked.
@@ -973,10 +973,10 @@ test("the list updates live for rooms other than the open one, in this course an
   const inCourse = `same course ${tag}`;
   const elsewhere = `other course ${tag}`;
   await classmate.page.goto(`/chat/${course}/everyone`);
-  await dismissRules(classmate.page);
+  await roomDrawn(classmate.page);
   await send(classmate.page, inCourse);
   await classmate.page.goto(`/chat/${other}/everyone`);
-  await dismissRules(classmate.page);
+  await roomDrawn(classmate.page);
   await send(classmate.page, elsewhere);
 
   // Back to the list on a phone, which stayed live under the room.
