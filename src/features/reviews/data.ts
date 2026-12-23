@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { pickTerm } from "~/core/catalog/terms";
-import type { ReviewsServerData, TerpsicleNumbers } from "~/core/reviews";
+import type {
+  ReviewsServerData,
+  TermGrades,
+  TerpsicleNumbers,
+} from "~/core/reviews";
 import type { PageRequestContext } from "~/core/routing";
 import {
   COURSE_INDEX_MANIFEST_KEY,
@@ -17,12 +21,14 @@ import {
   HISTORY_MANIFEST_KEY,
   historyDeptKey,
   type InstructorId,
+  type LatestReviews,
   type Manifest,
   type PageReviews,
   type PlanetTerpDept,
   type PlanetTerpIndex,
   PlanetTerpIndexSchema,
   type PlanetTerpSource,
+  type PlanetTerpTotals,
   planetTerpIndexKey,
   REVIEWS_MANIFEST_KEY,
   ReviewsDeptSchema,
@@ -89,7 +95,25 @@ export interface Reader {
   reviews: ReviewsServerData | null;
   /** A page's first reviews: D1 on the server, `reviews/page` in the browser. */
   pageReviews: (input: ReviewsPageInput) => Promise<PageReviews>;
+  /** The newest reviews anywhere. */
+  latestReviews: (limit: number) => Promise<LatestReviews>;
+  /** What PlanetTerp's data holds, for an index from before it counted. */
+  totals: () => Promise<PlanetTerpTotals | null>;
+  /**
+   * A course's grades a term at a time. Only the demo has them so far: the
+   * nightly job publishes each course's sum (docs/decisions.md, "Reviews as
+   * the place to look a class up").
+   */
+  gradesByTerm: (course: CourseCode) => Promise<readonly TermGrades[]>;
+  /**
+   * Instructor → departments learned this visit, so "All courses" needs no
+   * index. Null on the server, whose isolate outlives nightly updates.
+   */
+  knownDepts: Map<InstructorId, DeptCode[]> | null;
 }
+
+const knownDepts = new Map<InstructorId, DeptCode[]>();
+const NO_TERMS = async () => [];
 
 /** Your write or delete changed a page's reviews: ask for them again. */
 export function forgetPageReviews(): void {
@@ -99,7 +123,12 @@ export function forgetPageReviews(): void {
 
 /** The browser asks the API, once per page and visit. */
 function browserPageReviews(input: ReviewsPageInput): Promise<PageReviews> {
-  const key = [input.instructorId, input.course, input.sort ?? "latest"];
+  const key = [
+    input.instructorId,
+    input.course,
+    input.sort ?? "latest",
+    input.rating ?? "all",
+  ];
   return once(`page-reviews:${key.join(":")}`, () =>
     reviewsClient().reviews.page(input),
   );
@@ -115,6 +144,15 @@ export async function readerFor(
       memo: once,
       reviews: null,
       pageReviews: browserPageReviews,
+      latestReviews: (limit) =>
+        once("latest", () => reviewsClient().reviews.latest({ limit })),
+      totals: () =>
+        once(
+          "totals",
+          async () => (await reviewsClient().reviews.totals()).totals,
+        ),
+      gradesByTerm: NO_TERMS,
+      knownDepts,
     };
   // Same-origin /data is this Worker's R2; mock mode and `pnpm dev` (whose
   // data comes from production) read as the browser does.
@@ -128,6 +166,10 @@ export async function readerFor(
     memo: (_key, load) => load(),
     reviews: serverContext.reviews,
     pageReviews: (input) => serverContext.pageReviews(input),
+    latestReviews: (limit) => serverContext.latestReviews(limit),
+    totals: () => serverContext.planetTerpTotals(),
+    gradesByTerm: NO_TERMS,
+    knownDepts: null,
   };
 }
 
@@ -466,6 +508,7 @@ export function useLoaded<T>(
 /** Tests start from nothing cached, reading `source` (the fixtures' files). */
 export function setReviewsDataSource(source: DataSource | null): void {
   cache.clear();
+  knownDepts.clear();
   keptRows = null;
   opened = source ? Promise.resolve(source) : null;
 }

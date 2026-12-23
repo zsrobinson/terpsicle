@@ -11,12 +11,14 @@ import {
 } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { Mark } from "~/components/brand/mark";
+import { PageBar } from "~/components/page-bar";
 import {
   lazyDrawer,
   Workbench,
   WorkbenchSidebar,
 } from "~/components/workbench/layout";
 import { SkipLinks } from "~/components/workbench/skip-links";
+import { SavePlace, SyncPlace } from "~/components/workbench/sync-slot";
 import { seasonTermOf } from "~/core/catalog/terms";
 import { SCHEDULE_PATH } from "~/core/routing";
 import type { CourseCode, IsoDate, TodoItem } from "~/core/schema";
@@ -38,7 +40,6 @@ import {
 import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
-import { SiteHeader, SitePage } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
@@ -47,6 +48,7 @@ import { bootSignedIn } from "~/lib/boot-hints";
 import { useShortcut } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
+import { ProductPage } from "~/ui/product-page";
 import { StartPage } from "~/ui/start-page";
 import { noteToast } from "~/ui/toast";
 import {
@@ -58,21 +60,16 @@ import {
   WeekGrid,
   weekHasItems,
 } from "./calendar";
-import { startTask } from "./composer";
+import { type ComposerWeek, startTask } from "./composer";
 import {
   shownCourseColors,
   todoColorCodes,
   useSchedulerCourses,
 } from "./course-colors";
-import {
-  SyncLine,
-  SyncSheet,
-  TodoSyncButton,
-  TodoSyncPlaceholder,
-} from "./elms";
-import { ItemSheet } from "./item-sheet";
+import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
+import { AddSheet, ItemSheet } from "./item-sheet";
 import { SampleWeek } from "./sample";
-import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
+import { TodoSaveDot } from "./save-dot";
 import {
   type CourseRow,
   type ElmsNeed,
@@ -83,7 +80,7 @@ import {
   useUndated,
 } from "./sidebar";
 import { TaskCard } from "./task-card";
-import { TASK_TOAST_ID } from "./task-form";
+import { TASK_TOAST_ID } from "./task-notes";
 import {
   TODO_CONNECT_PATH,
   TODO_PATH,
@@ -138,25 +135,22 @@ const TodoDrawer = lazyDrawer(() =>
  * a workbench of its own (`TodoPage`).
  */
 export function TodoFrame({ children }: { children: ReactNode }) {
-  return <SitePage layout="note">{children}</SitePage>;
+  return <ProductPage width="note">{children}</ProductPage>;
 }
 
 /** While TODO_ENABLED is off: Chat's page for the same (`ChatClosed`). */
 export function TodoOff() {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <SiteHeader />
-      <StartPage
-        mark={<Mark id="todo" size={40} />}
-        title="Todo isn't open yet"
-        line="When it is, your deadlines from ELMS and your own tasks are here, on the days they're due."
-        primary={{
-          label: <IntegrationLabel product="schedule" />,
-          hint: "Plan your classes",
-          to: SCHEDULE_PATH,
-        }}
-      />
-    </div>
+    <StartPage
+      mark={<Mark id="todo" size={40} />}
+      title="Todo isn't open yet"
+      line="When it is, your deadlines from ELMS and your own tasks are here, on the days they're due."
+      primary={{
+        label: <IntegrationLabel product="schedule" />,
+        hint: "Plan your classes",
+        to: SCHEDULE_PATH,
+      }}
+    />
   );
 }
 
@@ -255,7 +249,7 @@ function useTodoWeek(
     document.getElementById(`day-${day}`)?.scrollIntoView({ block: "start" });
   }, [phase, day, agenda]);
 
-  const { look, taskCourses, colors } = useMemo(() => {
+  const { look, taskCourses, colors, courseColor } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
       itemCourse(item, scheduler.planCourses);
     const codes = todoColorCodes(items, scheduler.planCourses);
@@ -268,7 +262,10 @@ function useTodoWeek(
     const taskCourses: CourseCode[] = [
       ...new Set([...codes, ...scheduler.planCourses]),
     ].sort();
-    return { look, taskCourses, colors };
+    // A course with nothing on the list yet: the color its first task gives it.
+    const courseColor = (code: CourseCode) =>
+      colors[code] ?? shownCourseColors([...codes, code], scheduler)[code];
+    return { look, taskCourses, colors, courseColor };
   }, [items, scheduler]);
 
   // A hidden course's items show nowhere, and count in nothing.
@@ -431,6 +428,21 @@ function useTodoWeek(
     [onHide, scheduler],
   );
 
+  // The week narrowed to one course (`?course=`), while that course has a
+  // row to show it.
+  const narrowed = rows.find((r) => !r.hidden && r.key === asked);
+  const course = narrowed?.key ?? null;
+  const narrowedTo = narrowed?.code;
+  const composer = useMemo(
+    (): ComposerWeek => ({
+      courses: taskCourses,
+      courseColor,
+      weekFirst,
+      narrowedTo,
+    }),
+    [taskCourses, courseColor, weekFirst, narrowedTo],
+  );
+
   const props: ViewProps = {
     items: shown,
     done,
@@ -439,7 +451,7 @@ function useTodoWeek(
     look,
     onToggle,
     finishes,
-    taskCourses,
+    week: composer,
     onDeleteTask,
     onHideCourse,
     // "Nothing due" only when it's known: not before there's anything to
@@ -456,9 +468,6 @@ function useTodoWeek(
   const mainPlan = scheduler.mainPlans[term];
   const schedule: SidebarSchedule = { term, planId: mainPlan?.id };
 
-  // The week narrowed to one course (`?course=`), while that course has a
-  // row to show it.
-  const course = rows.find((r) => !r.hidden && r.key === asked)?.key ?? null;
   const weekItems = useMemo(
     () =>
       course === null
@@ -503,7 +512,7 @@ function useTodoWeek(
       onCourse,
       onHide,
       celebrated: celebrated.current,
-      courses: taskCourses,
+      week: composer,
       elms,
       // Offline it isn't coming: no placeholders beside the canvas's words.
       phase: !online && phase === "loading" ? ("failed" as const) : phase,
@@ -775,7 +784,7 @@ function TodoWorkbench({
         ) : null
       }
       bar={
-        <SiteHeader
+        <PageBar
           context={
             signedIn ? (
               <TodoBarContext
@@ -802,8 +811,8 @@ function TodoWorkbench({
           save={
             signedIn
               ? (phone: boolean) => <TodoSaveDot phone={phone} />
-              : status === "loading"
-                ? () => <TodoSaveDotPlaceholder />
+              : status === "loading" && bootSignedIn()
+                ? () => <SavePlace />
                 : undefined
           }
           status={
@@ -814,7 +823,7 @@ function TodoWorkbench({
                 phase={week.phase}
               />
             ) : status === "loading" ? (
-              <TodoSyncPlaceholder />
+              <SyncPlace />
             ) : undefined
           }
         />
@@ -866,6 +875,7 @@ function TodoWorkbench({
             {mobile ? (
               <>
                 <ItemSheet props={week.props} />
+                <AddSheet week={week.props.week} />
                 <SyncSheet
                   hasFileItems={week.hasFileItems}
                   now={week.props.now}

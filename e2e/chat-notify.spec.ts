@@ -156,8 +156,6 @@ test(
       await syncPlan(page, "tstudent", course);
       await page.goto(`/chat?term=${TERM}&course=${course}&room=${room}`);
       await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
-      const gotIt = page.getByRole("button", { name: "Got it" });
-      if (await gotIt.isVisible()) await gotIt.click();
       const tag = `${info.project.name}-${Date.now().toString(36)}`;
       const field = page.getByRole("textbox", { name: /^Message/ });
       await field.pressSequentially(`@${recipient}`, { delay: 20 });

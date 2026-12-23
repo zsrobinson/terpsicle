@@ -25,7 +25,14 @@ const elsewhere = aTodoItem({ uid: "quiz-2", title: "Quiz 2" });
 
 const row = (
   <ul>
-    <TaskRow item={item} done haptic={false} onToggle={() => {}} menu={null} />
+    <TaskRow
+      item={item}
+      done
+      haptic={false}
+      onToggle={() => {}}
+      onOpen={() => {}}
+      menu={null}
+    />
   </ul>
 );
 

@@ -19,14 +19,27 @@ import { importTodoFile } from "./todo-mutations";
 const count = (n: number, one: string, many: string) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
-/** What the import did, in words. */
-export function importWords(added: number, skipped: number): string {
+/**
+ * What the import did, in words: the deadlines added, those left out, and
+ * the events we couldn't read at all.
+ */
+export function importWords(
+  added: number,
+  skipped: number,
+  unread = 0,
+): string {
   const first =
     added === 0
       ? "Nothing new to add from that file."
       : `Added ${count(added, "deadline", "deadlines")} from the file.`;
-  if (skipped === 0) return first;
-  return `${first} ${count(skipped, "deadline was", "deadlines were")} already on your ELMS feed or too far from today, so we left ${skipped === 1 ? "it" : "them"} out.`;
+  return [
+    first,
+    skipped > 0 &&
+      `${count(skipped, "deadline was", "deadlines were")} already on your ELMS feed or too far from today, so we left ${skipped === 1 ? "it" : "them"} out.`,
+    unread > 0 && `We couldn't read ${count(unread, "event", "events")} in it.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function FileDrop() {
@@ -55,9 +68,11 @@ export function FileDrop() {
         );
         return;
       }
-      const skipped = result.skipped + read.skipped;
-      track("todo_file_imported", { items: result.added, skipped });
-      setMessage(importWords(result.added, skipped));
+      track("todo_file_imported", {
+        items: result.added,
+        skipped: result.skipped + read.skipped,
+      });
+      setMessage(importWords(result.added, result.skipped, read.skipped));
     } catch {
       setMessage("We couldn't read that file. Try exporting it again.");
     } finally {

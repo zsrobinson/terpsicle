@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  comingTime,
   parseQuickAdd,
   type QuickAddOptions,
   quickAddFields,
+  withoutWords,
 } from "./quick-add";
 import { ownTaskDue } from "./tasks";
 
@@ -115,6 +117,9 @@ describe("parseQuickAdd: dates", () => {
     ["in 3 days", "2026-10-02"],
     ["in a week", "2026-10-06"],
     ["in 2 weeks", "2026-10-13"],
+    ["In 2 Weeks", "2026-10-13"],
+    ["Friday, Oct 16", "2026-10-16"],
+    ["wed 10/14", "2026-10-14"],
     ["tmrw", "2026-09-30"],
     ["October 14th", "2026-10-14"],
     ["oct. 14, 2027", "2027-10-14"],
@@ -159,7 +164,19 @@ describe("parseQuickAdd: times", () => {
     ["at 5", 17 * 60],
     ["at 9", 9 * 60],
     ["at 17:00", 17 * 60],
+    // A clock time with no am or pm is read as "at 5" is, and 11:59 is a
+    // deadline's.
+    ["at 5:30", 17 * 60 + 30],
+    ["12:15", 12 * 60 + 15],
+    ["9:30", 9 * 60 + 30],
+    ["11:59", 23 * 60 + 59],
+    ["05:30", 5 * 60 + 30],
+    ["at 8a", 8 * 60],
+    ["5p", 17 * 60],
     ["by 9:15am", 9 * 60 + 15],
+    ["by 5:30", 17 * 60 + 30],
+    ["@ 5pm", 17 * 60],
+    ["@5", 17 * 60],
     ["noon", 12 * 60],
     ["midnight", 23 * 60 + 59],
   ])("reads %s", (text, time) => {
@@ -170,6 +187,74 @@ describe("parseQuickAdd: times", () => {
     expect(read("read ch 4").time).toBeNull();
     expect(read("do 3 a day").time).toBeNull();
     expect(read("13pm").time).toBeNull();
+  });
+});
+
+describe("parseQuickAdd: what only looks like a date or time", () => {
+  it.each([
+    // Whose, not when.
+    "review today's notes",
+    "read for Monday’s class",
+    // A problem's part, not 4am.
+    "hw 4a",
+    "do problems 3a and 3b",
+    // A half, not January 2nd.
+    "read 1/2 of the chapter",
+    // From when to when: one time would lose the other.
+    "office hours 5-7pm",
+    "section 8:30–9:20",
+    "office hours 5 to 7pm",
+    "shift 9am - 5pm",
+    // Nor from which day to which.
+    "orientation jan 4-8",
+    "trip 12/28-12/30",
+    "trip dec 28 to jan 2",
+    "study for mon/wed quiz",
+    // Words of the title's own, with nothing after them to belong to.
+    "check in",
+    "find what the prompt asks for",
+  ])("leaves %s alone", (text) => {
+    expect(read(text)).toMatchObject({ title: text, date: null, time: null });
+  });
+
+  it("reads tonight's times as the evening's", () => {
+    // "at 8" alone is the morning's; "tonight at 8" was 8am, hours ago.
+    expect(read("email prof tonight at 8")).toMatchObject({
+      title: "email prof",
+      date: "2026-09-29",
+      time: 20 * 60,
+    });
+    expect(read("run 9:30 tonight").time).toBe(21 * 60 + 30);
+    expect(read("tonight at 12").time).toBe(23 * 60 + 59);
+    expect(read("tonight 8am").time).toBe(8 * 60);
+  });
+
+  it("leaves nothing of a date or time behind in the title, and takes nothing else", () => {
+    expect(read("due by friday: read ch 4").title).toBe("read ch 4");
+    expect(read("by 5:30 finish essay").title).toBe("finish essay");
+    expect(read("essay due @ 5pm").title).toBe("essay");
+    expect(read("lab report (due friday)").title).toBe("lab report");
+    expect(read("lab (CMSC351, fri 5pm)").title).toBe("lab");
+    // The course came off the front; the end is the title's own.
+    expect(read("cmsc351 what to look for").title).toBe("what to look for");
+    // A number before a dash isn't a time's start.
+    expect(read("exam 2 - 5pm")).toMatchObject({ title: "exam 2", time: 1020 });
+    expect(read("hw3-fri")).toMatchObject({
+      title: "hw3",
+      date: "2026-10-02",
+    });
+  });
+
+  it("keeps the in of turning work in", () => {
+    expect(read("turn in fri")).toMatchObject({
+      title: "turn in",
+      date: "2026-10-02",
+    });
+    expect(read("turn in cmsc351 essay")).toMatchObject({
+      title: "turn in essay",
+      course: "CMSC351",
+    });
+    expect(read("reading due for cmsc351").title).toBe("reading");
   });
 });
 
@@ -213,26 +298,56 @@ describe("quickAddFields", () => {
     });
   });
 
-  it("puts the pickers over the text, and drops a time with no date", () => {
-    const text = "essay fri 5pm";
-    expect(
-      quickAddFields(text, read(text), {
-        date: "2026-10-05",
-        course: "MATH240",
-      }),
-    ).toEqual({
-      title: "essay",
-      courseCode: "MATH240",
-      dueDate: "2026-10-05",
+  const friday = {
+    courseCode: "MATH240",
+    dueDate: "2026-10-02",
+    dueTime: 9 * 60,
+  };
+
+  it("puts the words over what was there: a day clicked, or a task being edited", () => {
+    const due = (text: string) => quickAddFields(text, read(text), friday);
+    // Nothing read: the task keeps everything it had.
+    expect(due("essay")).toEqual({ title: "essay", ...friday });
+    // A time alone is on that day, not today.
+    expect(due("essay 5pm")).toMatchObject({
+      dueDate: "2026-10-02",
       dueTime: 17 * 60,
     });
-    expect(quickAddFields(text, read(text), { date: null })).toMatchObject({
-      dueDate: null,
-      dueTime: null,
+    // A day alone keeps the time.
+    expect(due("essay mon cmsc351")).toMatchObject({
+      courseCode: "CMSC351",
+      dueDate: "2026-10-05",
+      dueTime: 9 * 60,
     });
+  });
+
+  it("has no time without a date", () => {
+    expect(
+      quickAddFields("essay", read("essay"), { ...friday, dueDate: null }),
+    ).toMatchObject({ dueDate: null, dueTime: null });
   });
 
   it("adds nothing for nothing typed", () => {
     expect(quickAddFields("  ", read("  "))).toBeNull();
+  });
+});
+
+describe("withoutWords", () => {
+  it("takes out only the words something was picked in place of", () => {
+    const text = "essay fri 5pm for hist200";
+    const parse = read(text);
+    expect(withoutWords(text, parse, ["date"])).toBe("essay 5pm for hist200");
+    expect(withoutWords(text, parse, ["date", "time"])).toBe(
+      "essay for hist200",
+    );
+    expect(withoutWords("essay", read("essay"), ["date"])).toBe("essay");
+  });
+});
+
+describe("comingTime", () => {
+  // Noon in New York.
+  it("is today while it's ahead, else tomorrow", () => {
+    expect(comingTime(17 * 60, NOON)).toBe("2026-09-29");
+    expect(comingTime(9 * 60, NOON)).toBe("2026-09-30");
   });
 });

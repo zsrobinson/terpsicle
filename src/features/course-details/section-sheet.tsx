@@ -16,8 +16,8 @@ import {
   useSeatWatch,
   watchSeatMutation,
 } from "~/features/alerts/seat-watches";
+import { currentPath } from "~/features/auth/current-path";
 import { SignInMenuItem } from "~/features/auth/sign-in-menu-item";
-import { currentPath } from "~/features/auth/sign-in-panel";
 import { COURSE_ACTIONS } from "~/features/courses/action-names";
 import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";

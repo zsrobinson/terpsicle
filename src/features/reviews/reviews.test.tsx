@@ -20,8 +20,10 @@ import {
   aCourseSearchFile,
   aFourYear,
   aFourYearEntry,
+  aGradeRecord,
   aManifest,
   aMyReview,
+  anInstructor,
   aPageReview,
   aPlan,
   aPlanCourse,
@@ -34,11 +36,12 @@ import {
   aTermsFile,
   FIXTURE_HASH,
   fixtureTermId,
+  someCourseGrades,
   someGrades,
 } from "~/fixtures";
 import { dismissToast } from "~/ui/toast";
 import { CoursePage } from "./course-page";
-import { deleteWithUndo } from "./delete-review";
+import { useDeleteReview } from "./delete-review";
 import { ReviewsHomePage } from "./home-page";
 import { InstructorPage } from "./instructor-page";
 import { MyReviewsPage } from "./mine-page";
@@ -48,6 +51,7 @@ import {
   loadInstructorPage,
   loadReviewsHome,
   loadReviewsPage,
+  readerFor,
   SEARCH_RESULTS,
 } from "./page-data";
 import { useReviews } from "./reviews-store";
@@ -68,7 +72,7 @@ vi.mock("~/features/prefs/account-sync", () => ({
   stopPrefsSync: () => {},
 }));
 
-// Your plans on this device, as the review box reads them; none unless a
+// Your plans on this device, as the pages read them; none unless a
 // test says so.
 const yourPlans = vi.hoisted(() => ({
   value: null as import("~/features/home/local").HomeLocal | null,
@@ -110,9 +114,56 @@ afterEach(() => {
   toast.dismiss();
 });
 
+/** CMSC351 and CMSC250 with two instructors each, so there's a choice. */
+function publishTwo() {
+  const grades = {
+    ...someCourseGrades(),
+    byInstructor: { brandt: aGradeRecord(), cole: aGradeRecord() },
+  };
+  publishFiles({
+    [TERMS_KEY]: LISTED,
+    "planetterp/manifest.json": aPlanetTerpManifest(),
+    [`planetterp/dept/CMSC.${FIXTURE_HASH}.json`]: aPlanetTerpDept({
+      instructors: {
+        brandt: anInstructor(),
+        cole: anInstructor({ slug: "cole", name: "Sam Cole" }),
+      },
+      names: { "ada brandt": "brandt", "sam cole": "cole" },
+      courses: { CMSC250: grades, CMSC351: grades },
+    }),
+  });
+}
+
+/** The route's loader, reading as a browser does. */
+const load = async (
+  slug: string,
+  search: Parameters<typeof loadReviewsPage>[1] = {},
+) => loadReviewsPage(slug, search, await readerFor(undefined));
+const loadHome = async (q?: string) =>
+  loadReviewsHome(q, await readerFor(undefined));
+
+/** Presses Write a review, and hands back the form it opens. */
+async function openForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", { name: "Write a review" }),
+  );
+  return screen.findByRole("form", { name: "Write a review" });
+}
+
+/** Opens a review's ⋯, and picks from it. */
+async function fromMenu(
+  user: ReturnType<typeof userEvent.setup>,
+  action: string,
+) {
+  await user.click(
+    await screen.findByRole("button", { name: "More for this review" }),
+  );
+  await user.click(await screen.findByRole("menuitem", { name: action }));
+}
+
 /** Brandt's page as the route renders it: the loader, then the page. */
 async function instructor(course: string | null = "CMSC351") {
-  const page = await loadReviewsPage("brandt", course ?? undefined);
+  const page = await load("brandt", course ? { course } : {});
   if (page.kind !== "instructor")
     throw new Error("the loader didn't find brandt");
   return renderPage(
@@ -126,7 +177,7 @@ async function instructor(course: string | null = "CMSC351") {
 
 /** CMSC351's page as the route renders it. */
 async function course() {
-  const page = await loadReviewsPage("cmsc351", undefined);
+  const page = await load("cmsc351");
   if (page.kind !== "course") throw new Error("the loader didn't find CMSC351");
   return renderPage(
     <CoursePage data={page.course} reviews={page.reviews} write={null} />,
@@ -291,8 +342,8 @@ describe("an instructor's page", () => {
     });
     expect(card).toHaveTextContent("<b>Really</b>");
     expect(card.querySelector("b, img")).toBeNull();
-    expect(card).toHaveTextContent("Took it Fall 2025 · Got a B+");
-    expect(card).toHaveTextContent("Oct 2026 · Edited");
+    expect(card).toHaveTextContent("Fall 2025 · Got a B+ · Edited");
+    expect(card).toHaveTextContent("Oct 2026");
     // The reader is signed in; their name appears only on their account link.
     expect(card).not.toHaveTextContent(STUDENT.name);
     expect(card).not.toHaveTextContent(STUDENT.id);
@@ -307,7 +358,10 @@ describe("an instructor's page", () => {
     await instructor();
     expect(await screen.findByText("Theirs.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Write a review/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Report" })).toBeNull();
+    // Nothing of ours to report.
+    expect(
+      screen.queryByRole("button", { name: "More for this review" }),
+    ).toBeNull();
   });
 
   it("reads but doesn't write while Reviews is read-only", async () => {
@@ -316,10 +370,14 @@ describe("an instructor's page", () => {
     await instructor();
     expect(await screen.findByText(aPageReview().body)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Write a review/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Report" })).toBeInTheDocument();
+    await fromMenu(userEvent.setup(), "Report");
+    expect(
+      await screen.findByRole("form", { name: "Report this review" }),
+    ).toBeInTheDocument();
   });
 
   it("filters reviews and grades by course beside the sort, and says which", async () => {
+    publishTwo();
     setAccount({ reviews: "on" });
     fakeReviewsClient({
       page: async () => ({
@@ -335,7 +393,7 @@ describe("an instructor's page", () => {
     ).toBeInTheDocument();
     // No back link: where it went changed in ways you wouldn't expect.
     expect(screen.queryByRole("link", { name: /^Back/ })).toBeNull();
-    // The course filter, left of the sort, on "Reviews in CMSC351" with
+    // The heading names the course to a screen reader, with
     // every review of theirs in it counted (41 of PlanetTerp's, 1 of ours).
     expect(
       screen.getByRole("heading", { name: /^Reviews in CMSC351\s*42$/ }),
@@ -346,7 +404,7 @@ describe("an instructor's page", () => {
     expect(
       screen.getByRole("heading", { name: /^Grades in CMSC351/ }),
     ).toBeInTheDocument();
-    // "Taught CMSC351": each code goes to its course's page.
+    // "In CMSC351": the code goes to the course's page.
     expect(
       screen
         .getAllByRole("link", { name: "CMSC351" })
@@ -369,12 +427,7 @@ describe("an instructor's page", () => {
         ],
       ),
     });
-    const page = await loadReviewsPage(
-      "brandt",
-      "CMSC351",
-      undefined,
-      "highest",
-    );
+    const page = await load("brandt", { course: "CMSC351", sort: "highest" });
     if (page.kind !== "instructor") throw new Error("no brandt");
     expect(client.reviews.page).toHaveBeenCalledWith(
       expect.objectContaining({ sort: "highest" }),
@@ -396,7 +449,6 @@ describe("an instructor's page", () => {
       "Theirs, a three.",
       "Ours, a two.",
     ]);
-    // "Reviews" and the sort share a line.
     expect(
       screen.getByRole("combobox", { name: "Sort reviews" }),
     ).toHaveTextContent("Highest rated");
@@ -405,7 +457,7 @@ describe("an instructor's page", () => {
   it("opens the form when the address asks (Review your instructors)", async () => {
     setAccount({ reviews: "on", user: STUDENT });
     fakeReviewsClient();
-    const page = await loadReviewsPage("brandt", "CMSC351");
+    const page = await load("brandt", { course: "CMSC351" });
     if (page.kind !== "instructor") throw new Error("no brandt");
     await renderPage(
       <InstructorPage data={page.instructor} reviews={page.reviews} write />,
@@ -415,25 +467,95 @@ describe("an instructor's page", () => {
     ).toBeInTheDocument();
   });
 
-  it("asks you to sign in to write or report, in place", async () => {
+  it("asks you to sign in to write or report, over the page", async () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient({ page: answer([aPageReview()]) });
     const user = userEvent.setup();
     await instructor();
-    // Signed out, the review box asks, and signs you in right there.
-    const box = await screen.findByRole("region", {
-      name: /Took CMSC351 with Ada Brandt\?/,
-    });
+    await user.click(
+      await screen.findByRole("button", { name: "Write a review" }),
+    );
+    const write = await screen.findByRole("dialog", { name: "Write a review" });
     expect(
-      within(box).getByText(/Sign in with your UMD account to review it/),
+      within(write).getByText(/Sign in with your UMD account to write it/),
     ).toBeInTheDocument();
     expect(
-      await within(box).findByRole("link", { name: /^Sign in/ }),
+      await within(write).findByRole("link", { name: /^Sign in/ }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Report" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await fromMenu(user, "Report");
     expect(
-      screen.getByText(/Sign in with your UMD account to report a review/),
+      await screen.findByText(/Sign in with your UMD account to report/),
     ).toBeInTheDocument();
+  });
+
+  it("holds their grades in a course up against everyone's", async () => {
+    setAccount({ reviews: "on" });
+    fakeReviewsClient();
+    const page = await load("brandt", { course: "CMSC351" });
+    if (page.kind !== "instructor") throw new Error("no brandt");
+    const [first] = page.instructor.courses;
+    if (!first) throw new Error("no grades");
+    await renderPage(
+      <InstructorPage
+        data={{
+          ...page.instructor,
+          courseGrades: someGrades({ A: 1, F: 9 }),
+          gradesByTerm: [
+            {
+              termId: "202501",
+              instructorId: "brandt",
+              counts: someGrades({ B: 7 }),
+            },
+            {
+              termId: "202408",
+              instructorId: "brandt",
+              counts: first.grades.counts,
+            },
+          ],
+        }}
+        reviews={page.reviews}
+        write={false}
+        term="202501"
+      />,
+    );
+    expect(
+      await screen.findByRole("columnheader", { name: "Whole course" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Everyone in CMSC351")).toBeInTheDocument();
+    // One term's, when the address asks.
+    expect(
+      screen.getByText(/students\s*in Spring 2025, from PlanetTerp\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Grades from" }),
+    ).toHaveTextContent("Spring 2025");
+  });
+
+  it("asks for only the reviews in a rating band, and says when there are none", async () => {
+    setAccount({ reviews: "on" });
+    const client = fakeReviewsClient();
+    const page = await load("brandt", { course: "CMSC351", rating: "low" });
+    if (page.kind !== "instructor") throw new Error("no brandt");
+    expect(client.reviews.page).toHaveBeenCalledWith(
+      expect.objectContaining({ rating: "low" }),
+    );
+    await renderPage(
+      <InstructorPage
+        data={page.instructor}
+        reviews={page.reviews}
+        write={false}
+        rating="low"
+      />,
+    );
+    expect(
+      await screen.findByText("No reviews rated under 3 stars."),
+    ).toBeInTheDocument();
+    // The filter stays, to undo it.
+    expect(screen.getByRole("combobox", { name: "Rating" })).toHaveTextContent(
+      "Under 3 stars",
+    );
   });
 });
 
@@ -443,10 +565,7 @@ describe("writing a review", () => {
     const client = fakeReviewsClient();
     const user = userEvent.setup();
     await instructor();
-    await user.click(
-      await screen.findByRole("button", { name: /Write a review/ }),
-    );
-    const form = screen.getByRole("form", { name: "Write a review" });
+    const form = await openForm(user);
     await rate(user, form, 4);
     await user.type(
       within(form).getByLabelText("Your review"),
@@ -492,10 +611,7 @@ describe("writing a review", () => {
     });
     const user = userEvent.setup();
     await instructor();
-    await user.click(
-      await screen.findByRole("button", { name: /Write a review/ }),
-    );
-    const form = screen.getByRole("form", { name: "Write a review" });
+    const form = await openForm(user);
     await rate(user, form, 4);
     await user.type(within(form).getByLabelText("Your review"), BODY);
     await user.click(within(form).getByRole("button", { name: "Post review" }));
@@ -522,10 +638,7 @@ describe("writing a review", () => {
     expect(screen.getAllByText(REVIEW_HELD_WORDS).length).toBeGreaterThan(0);
     expect(screen.getByText("Held")).toBeInTheDocument();
     // Yours is right there, so nothing asks you to be the first.
-    expect(
-      screen.getByText("No one else has reviewed CMSC351 yet."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Yours could be the first/)).toBeNull();
+    expect(screen.getByText("No one else's yet.")).toBeInTheDocument();
   });
 
   it("offers the term under way and earlier ones, never one ahead", async () => {
@@ -539,10 +652,7 @@ describe("writing a review", () => {
       fakeReviewsClient();
       const user = userEvent.setup();
       await instructor();
-      await user.click(
-        await screen.findByRole("button", { name: /Write a review/ }),
-      );
-      const form = screen.getByRole("form", { name: "Write a review" });
+      const form = await openForm(user);
       await user.click(
         within(form).getByRole("combobox", { name: "When you took it" }),
       );
@@ -566,10 +676,7 @@ describe("writing a review", () => {
     });
     const user = userEvent.setup();
     await instructor();
-    await user.click(
-      await screen.findByRole("button", { name: /Write a review/ }),
-    );
-    const form = screen.getByRole("form", { name: "Write a review" });
+    const form = await openForm(user);
     await rate(user, form, 5);
     await user.type(within(form).getByLabelText("Your review"), BODY);
     await user.click(within(form).getByRole("button", { name: "Post review" }));
@@ -585,7 +692,7 @@ describe("writing a review", () => {
 describe("your own review", () => {
   const mine = aMyReview();
 
-  it("edits in place, starting from what you wrote", async () => {
+  it("edits it, starting from what you wrote", async () => {
     setAccount({ reviews: "on", user: STUDENT });
     const client = fakeReviewsClient({
       page: answer([aPageReview({ id: mine.id })]),
@@ -595,9 +702,13 @@ describe("your own review", () => {
     await instructor();
     expect(await screen.findByText("Yours")).toBeInTheDocument();
     // Yours: edit and delete, never report.
-    expect(screen.queryByRole("button", { name: "Report" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-    const form = screen.getByRole("form", { name: "Edit your review" });
+    await user.click(
+      screen.getByRole("button", { name: "More for this review" }),
+    );
+    const actions = await screen.findAllByRole("menuitem");
+    expect(actions.map((a) => a.textContent)).toEqual(["Edit", "Delete"]);
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const form = await screen.findByRole("form", { name: "Edit your review" });
     expect(within(form).getByLabelText("Your review")).toHaveValue(mine.body);
     await rate(user, form, 5);
     await user.click(
@@ -622,13 +733,12 @@ describe("your own review", () => {
     });
     const user = userEvent.setup();
     const { container } = await instructor();
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await screen.findByText("Yours");
+    await fromMenu(user, "Delete");
     expect(container.querySelector("article[data-review]")).toBeNull();
     expect(await screen.findByText("Review deleted")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(
-      await screen.findByRole("button", { name: "Delete" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Yours")).toBeInTheDocument();
     expect(client.reviews.delete).not.toHaveBeenCalled();
   });
 
@@ -636,8 +746,18 @@ describe("your own review", () => {
     setAccount({ reviews: "on", user: STUDENT });
     const client = fakeReviewsClient();
     // The toaster, which runs the toast's timer and close.
-    await renderPage(<div />);
-    act(() => deleteWithUndo(mine.id));
+    function DeleteIt() {
+      const remove = useDeleteReview();
+      return (
+        <button type="button" onClick={() => remove(mine.id)}>
+          Delete it
+        </button>
+      );
+    }
+    await renderPage(<DeleteIt />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Delete it" }));
     expect(useReviews.getState().deleting[mine.id]).toBe(true);
     // Sonner adds a toast on a timer but applies a dismiss on the next
     // frame, so a dismiss sent before the toast is up is lost. Wait for it.
@@ -664,8 +784,10 @@ describe("reporting", () => {
     const client = fakeReviewsClient({ page: answer([review]) });
     const user = userEvent.setup();
     await instructor();
-    await user.click(await screen.findByRole("button", { name: "Report" }));
-    const form = screen.getByRole("form", { name: "Report this review" });
+    await fromMenu(user, "Report");
+    const form = await screen.findByRole("form", {
+      name: "Report this review",
+    });
     // Pressed with no reason, it says what's missing and sends nothing.
     await user.click(within(form).getByRole("button", { name: "Send report" }));
     expect(within(form).getByRole("status")).toHaveTextContent(
@@ -696,21 +818,21 @@ describe("a course's page", () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();
     await course();
-    const [link] = await screen.findAllByRole("link", { name: "Ada Brandt" });
+    const before = await screen.findByRole("list", { name: "Taught it" });
+    const link = within(before).getByRole("link", { name: "Ada Brandt" });
     expect(link).toHaveAttribute("href", "/reviews/brandt?course=CMSC351");
     expect(screen.getAllByTestId("grade-bars")).toHaveLength(1);
-    // By the newest term each taught it, as PlanetTerp's course pages
-    // group them, with how they grade across all their courses.
-    const spring = screen.getByRole("list", {
-      name: "Taught CMSC351 in Spring 2025",
-    });
-    expect(spring).toHaveTextContent(/Ada Brandt.*Average GPA \d\.\d\d/);
+    // What you'd weigh, read out whole: when, how they're rated, how they
+    // grade here.
+    expect(before).toHaveTextContent(/Ada Brandt.*Spring 2025/);
+    expect(before).toHaveTextContent(/4\.2 from 61 reviews on PlanetTerp/);
+    expect(before).toHaveTextContent(/average GPA \d\.\d\d.*\d+% A, \d+% B/);
   });
 
   it("names the course in its heading, code and title as words apart", async () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();
-    const page = await loadReviewsPage("cmsc351", undefined);
+    const page = await load("cmsc351");
     if (page.kind !== "course")
       throw new Error("the loader didn't find CMSC351");
     renderPage(
@@ -725,7 +847,7 @@ describe("a course's page", () => {
     expect(heading.textContent).toBe("CMSC351 Algorithms");
   });
 
-  it("lists who taught it in every term our instructor history has", async () => {
+  it("lists everyone our instructor history has, PlanetTerp's or not", async () => {
     setAccount({ reviews: "on" });
     fakeReviewsClient();
     publishFiles({
@@ -764,24 +886,18 @@ describe("a course's page", () => {
       },
     });
     await course();
-    expect(
-      await screen.findByRole("list", {
-        name: "Taught CMSC351 in Spring 2026",
-      }),
-    ).toHaveTextContent("Ada Brandt");
-    // Brandt again, beside someone PlanetTerp doesn't know.
-    const fall = screen.getByRole("list", {
-      name: "Taught CMSC351 in Fall 2025",
-    });
-    expect(fall).toHaveTextContent("Ada Brandt");
-    expect(fall).toHaveTextContent("Jo Early");
+    // Newest first, each with the last term they taught it.
+    const before = await screen.findByRole("list", { name: "Taught it" });
+    expect(before).toHaveTextContent(
+      /Ada Brandt.*Spring 2026.*Jo Early.*Fall 2025.*No reviews yet/,
+    );
     // Every row opens a page, theirs too: our own, found through the course.
     expect(
-      within(fall).getByRole("link", { name: /Jo Early/ }),
+      within(before).getByRole("link", { name: /Jo Early/ }),
     ).toHaveAttribute("href", "/reviews/jo-early?course=CMSC351");
 
     // That page: who they are, what they taught term by term, no reviews.
-    const page = await loadReviewsPage("jo-early", "CMSC351");
+    const page = await load("jo-early", { course: "CMSC351" });
     if (page.kind !== "taught") throw new Error("the loader didn't find her");
     cleanup();
     await renderPage(<TaughtOnlyPage data={page.taught} write={false} />);
@@ -791,8 +907,7 @@ describe("a course's page", () => {
     expect(
       screen.getByRole("list", { name: "Taught in Fall 2025" }),
     ).toHaveTextContent("CMSC351");
-    expect(screen.getByText(/Nobody's reviewed Jo Early yet/)).toBeVisible();
-    expect(screen.getByText("No reviews yet.")).toBeInTheDocument();
+    expect(screen.getByText(/No one's reviewed Jo Early yet/)).toBeVisible();
   });
 
   it("lists every instructor's reviews, each saying who it's about", async () => {
@@ -811,8 +926,9 @@ describe("a course's page", () => {
   });
 
   it("asks who taught you from its one Write a review", async () => {
+    publishTwo();
     setAccount({ reviews: "on", user: STUDENT });
-    fakeReviewsClient();
+    const client = fakeReviewsClient();
     await course();
     expect(
       screen.getByRole("heading", { name: /^CMSC351/, level: 1 }),
@@ -821,39 +937,47 @@ describe("a course's page", () => {
     await user.click(
       await screen.findByRole("button", { name: /Write a review/ }),
     );
-    // Picking who taught you opens the form for them, in one step.
-    await user.click(
-      await screen.findByRole("menuitem", { name: /Ada Brandt/ }),
-    );
     const form = await screen.findByRole("form", { name: "Write a review" });
-    expect(within(form).getByText(/Ada Brandt/)).toBeInTheDocument();
-    expect(within(form).getByLabelText("Your review")).toBeInTheDocument();
-    // The form can be a screen below the menu: focus goes to it, not back
-    // to the menu's button (which scrolled the page back up).
+    const who = within(form).getByRole("combobox", { name: "Who taught you?" });
+    expect(who).toHaveTextContent("Pick an instructor");
+    // Sent before it's answered, it says so.
+    await rate(user, form, 4);
+    await user.type(within(form).getByLabelText("Your review"), BODY);
+    await user.click(within(form).getByRole("button", { name: "Post review" }));
+    expect(
+      within(form).getByText("Pick who taught you first."),
+    ).toBeInTheDocument();
+    await user.click(who);
+    await user.click(await screen.findByRole("option", { name: /Ada Brandt/ }));
+    await user.click(within(form).getByRole("button", { name: "Post review" }));
     await waitFor(() =>
-      expect(form.contains(document.activeElement)).toBe(true),
+      expect(client.reviews.submit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          instructorId: "brandt",
+          reviewedName: "Ada Brandt",
+          course: "CMSC351",
+        }),
+      ),
     );
   });
 
-  it("asks you to sign in in its review box, when you aren't", async () => {
-    setAccount({ reviews: "on" });
+  it("keeps what you typed when the form closes", async () => {
+    setAccount({ reviews: "on", user: STUDENT });
     fakeReviewsClient();
     await course();
-    const box = await screen.findByRole("region", {
-      name: /^Took CMSC351\s?\?$/,
-    });
-    expect(
-      within(box).getByText(/Sign in with your UMD account to review it/),
-    ).toBeInTheDocument();
-    expect(
-      await within(box).findByRole("link", { name: /^Sign in/ }),
-    ).toBeInTheDocument();
-    expect(
-      within(box).queryByRole("button", { name: /Write a review/ }),
-    ).toBeNull();
+    const user = userEvent.setup();
+    const form = await openForm(user);
+    await user.type(within(form).getByLabelText("Your review"), "Half a tho");
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const again = await openForm(user);
+    expect(within(again).getByLabelText("Your review")).toHaveValue(
+      "Half a tho",
+    );
   });
 
   it("names the class you took and haven't reviewed, and fills in the term", async () => {
+    publishTwo();
     setAccount({ reviews: "on", user: STUDENT });
     fakeReviewsClient();
     yourPlans.value = {
@@ -872,21 +996,34 @@ describe("a course's page", () => {
       ],
     };
     await course();
-    const box = await screen.findByRole("region", {
-      name: "You took CMSC351 with Ada Brandt in Spring 2026",
-    });
-    const user = userEvent.setup();
-    await user.click(
-      within(box).getByRole("button", { name: /Write a review/ }),
-    );
-    const form = await screen.findByRole("form", { name: "Write a review" });
-    expect(within(form).getByText(/Ada Brandt/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^You took it with Ada Brandt in Spring 2026\./),
+    ).toBeInTheDocument();
+    const form = await openForm(userEvent.setup());
+    expect(
+      within(form).getByRole("combobox", { name: "Who taught you?" }),
+    ).toHaveTextContent("Ada Brandt");
     expect(within(form).getByLabelText("When you took it")).toHaveTextContent(
       "Spring 2026",
     );
   });
 
+  // Owner, 2026-09-30: never the signed-out state first.
+  it("says nothing by the button until it knows whether the class was yours", async () => {
+    fakeReviewsClient({ mine: () => new Promise(() => {}) });
+    setAccount({ reviews: "on", user: STUDENT });
+    await course();
+    const yours = await screen.findByRole("region", { name: "Your review" });
+    // Long enough for this device's plans to have been read.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(yours).toHaveAttribute("data-your-review", "waiting");
+    expect(yours).toHaveTextContent(/^Write a review$/);
+  });
+
   it("asks who taught you when your plans know only the course", async () => {
+    publishTwo();
     setAccount({ reviews: "on", user: STUDENT });
     fakeReviewsClient();
     // A transcript's term: the course, not who taught it; and a schedule
@@ -910,14 +1047,13 @@ describe("a course's page", () => {
       }),
     };
     await course();
-    const box = await screen.findByRole("region", {
-      name: "You took CMSC351 in Fall 2025",
-    });
-    expect(within(box).getByText(/^Who taught you\?/)).toBeInTheDocument();
     expect(
-      within(box).getByRole("button", { name: /Write a review/ }),
+      await screen.findByText(/^You took it in Fall 2025\./),
     ).toBeInTheDocument();
-    expect(box).not.toHaveTextContent("Ada Brandt");
+    const form = await openForm(userEvent.setup());
+    expect(
+      within(form).getByRole("combobox", { name: "Who taught you?" }),
+    ).toHaveTextContent("Pick an instructor");
   });
 
   it("says you've reviewed it, with Edit, once you have", async () => {
@@ -944,9 +1080,11 @@ describe("a course's page", () => {
     };
     await course();
     const box = await screen.findByRole("region", {
-      name: "You reviewed Ada Brandt in CMSC351",
+      name: "Your review",
     });
-    expect(within(box).getByText(/May 2026 · Posted/)).toBeInTheDocument();
+    expect(
+      await within(box).findByText(/You reviewed Ada Brandt in May 2026/),
+    ).toHaveTextContent(/Posted\.$/);
     expect(
       within(box).getByRole("button", { name: "Edit your review" }),
     ).toBeInTheDocument();
@@ -987,7 +1125,7 @@ describe("/reviews", () => {
         },
       }),
     });
-    const data = await loadReviewsHome(undefined);
+    const data = await loadHome();
     await renderPage(<ReviewsHomePage data={data} q="" />);
     // Titled like every page: the product's name; being free goes without saying.
     expect(
@@ -1062,7 +1200,7 @@ describe("/reviews search", () => {
         },
       }),
     });
-    const data = await loadReviewsHome("ada");
+    const data = await loadHome("ada");
     expect(data.results.instructors).toEqual([
       ["brandt", "Ada Brandt"],
       ["canada_jo", "Jo Canada"],
@@ -1104,15 +1242,15 @@ describe("/reviews search", () => {
         instructors: { calderon: ["Jose Calderon", ["MATH"]] },
       }),
     });
-    const { results } = await loadReviewsHome("algorithms");
+    const { results } = await loadHome("algorithms");
     expect(results.courses[0]?.[0]).toBe("CMSC351");
     expect(results.courses).toHaveLength(SEARCH_RESULTS);
     // A department browses its courses, and only its own; four letters that
     // aren't one are a name's.
-    const cmsc = (await loadReviewsHome("cmsc")).results;
+    const cmsc = (await loadHome("cmsc")).results;
     expect(cmsc.dept).toBe("CMSC");
     expect(cmsc.courses).toHaveLength(SEARCH_RESULTS + 1);
-    const jose = (await loadReviewsHome("jose")).results;
+    const jose = (await loadHome("jose")).results;
     expect(jose.dept).toBeNull();
     expect(jose.instructors).toEqual([["calderon", "Jose Calderon"]]);
   });
@@ -1126,7 +1264,7 @@ describe("/reviews search", () => {
       }),
       [planetTerpIndexKey(FIXTURE_HASH)]: aPlanetTerpIndex(),
     });
-    const data = await loadReviewsHome("");
+    const data = await loadHome("");
     await renderPage(<ReviewsHomePage data={data} q="" />);
     const user = userEvent.setup();
     // The stand-in or the box it hands over to: the same field to the eye.
@@ -1155,19 +1293,17 @@ describe("addresses", () => {
       [planetTerpIndexKey(FIXTURE_HASH)]: aPlanetTerpIndex(),
     });
     fakeReviewsClient();
-    expect(await loadReviewsPage("CMSC351", undefined)).toEqual({
+    expect(await load("CMSC351")).toEqual({
       kind: "moved",
       slug: "cmsc351",
     });
-    expect(await loadReviewsPage("Brandt", undefined)).toEqual({
+    expect(await load("Brandt")).toEqual({
       kind: "moved",
       slug: "brandt",
     });
-    expect((await loadReviewsPage("brandt", undefined)).kind).toBe(
-      "instructor",
-    );
-    expect((await loadReviewsPage("cmsc351", undefined)).kind).toBe("course");
-    expect(await loadReviewsPage("zzzz999", undefined)).toEqual({
+    expect((await load("brandt")).kind).toBe("instructor");
+    expect((await load("cmsc351")).kind).toBe("course");
+    expect(await load("zzzz999")).toEqual({
       kind: "missing",
       what: "course",
     });
@@ -1183,8 +1319,17 @@ describe("a page nobody publishes", () => {
       [`planetterp/dept/CMSC.${FIXTURE_HASH}.json`]: aPlanetTerpDept(),
       [planetTerpIndexKey(FIXTURE_HASH)]: aPlanetTerpIndex(),
     });
-    expect(await loadInstructorPage("ada-brandt", undefined)).toBeNull();
-    const suggestions = await instructorSuggestions("ada-brandt");
+    expect(
+      await loadInstructorPage(
+        "ada-brandt",
+        undefined,
+        await readerFor(undefined),
+      ),
+    ).toBeNull();
+    const suggestions = await instructorSuggestions(
+      "ada-brandt",
+      await readerFor(undefined),
+    );
     await renderPage(
       <ReviewsNotFound data={{ what: "instructor", suggestions }} />,
     );

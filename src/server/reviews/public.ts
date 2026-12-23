@@ -2,7 +2,11 @@
 // anywhere, and the numbers on each instructor and course. Server renders
 // get them through the page context (src/server/pages); the browser asks
 // the API. Never an author (V2 §7.5).
-import type { ReviewsServerData, TerpsicleNumbers } from "~/core/reviews";
+import {
+  inBand,
+  type ReviewsServerData,
+  type TerpsicleNumbers,
+} from "~/core/reviews";
 import {
   FeatureVarsSchema,
   type LatestReviews,
@@ -59,10 +63,12 @@ export async function pageReviews(
   ]);
   return {
     terpsicle:
-      ours?.map((row) => ({
-        ...toPublicReview(row),
-        instructorId: row.instructor_id,
-      })) ?? null,
+      ours
+        ?.filter((row) => inBand(row.rating, input.rating))
+        .map((row) => ({
+          ...toPublicReview(row),
+          instructorId: row.instructor_id,
+        })) ?? null,
     planetTerp: theirs.reviews,
     next: theirs.next,
     ...(courseNumbers === undefined ? {} : { planetTerpCourse: courseNumbers }),

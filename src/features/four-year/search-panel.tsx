@@ -13,7 +13,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { create } from "zustand";
 import { PanelNote } from "~/components/panel";
 import { focusInDrawer } from "~/components/workbench/drawer-raise";
 import { opensDrill } from "~/components/workbench/drill-focus";
@@ -85,7 +84,10 @@ import {
   RemoveFooter,
   TermField,
 } from "./entry-controls";
+import { useGenEdStarts } from "./gen-eds";
 import { useModel, usePlanNav } from "./model";
+import { useSearchFocus } from "./search-focus";
+import { useCreditsLine } from "./summary";
 import { showPlanNote } from "./toasts";
 import { PlanView } from "./views";
 import { showAdded } from "./workbench-store";
@@ -98,38 +100,13 @@ import { showAdded } from "./workbench-store";
 // remove; without one, Add goes to the semester its menu names. Typing
 // CMSC4XX or "any DSHS", or one GenEd chip alone, offers a placeholder
 // first. From a placeholder's "Pick a course", results are what can replace
-// it; from Progress's "Find", its GenEd's chip is on.
+// it; from a GenEd you still need, its chip is on. Before anything's typed,
+// those GenEds are the list.
 
 export const SEARCH_INPUT_ID = "plan-search";
 
 /** The chips the course index can answer: it has no sections. */
 const PLAN_FILTERS: readonly FilterName[] = ["gen-eds", "credits", "level"];
-
-/**
- * Asks the search box for focus: "Add a course", "Find", "Pick a
- * course" and `/` do, and so does opening the tab. Changing the semester
- * from the phone's strip doesn't, so the keyboard doesn't pop up for it.
- */
-export const useSearchFocus = create<{
-  asked: number;
-  /**
-   * The last request the box took. A request is taken once: coming back to
-   * Search later (Back from Reviews) doesn't bring up a phone's keyboard,
-   * and with it the drawer, over the semesters.
-   */
-  answered: number;
-  /** The last request was the search shortcut's: select what's in the box. */
-  replace: boolean;
-  /** Where Search was opened from, for `four_year_course_added`. */
-  via: "search" | "column";
-}>()(() => ({ asked: 0, answered: 0, replace: false, via: "search" }));
-
-export function focusSearch(
-  via: "search" | "column" = "search",
-  replace = false,
-): void {
-  useSearchFocus.setState((s) => ({ asked: s.asked + 1, via, replace }));
-}
 
 /** Enter in the box acts on the highlighted result, else the top one. */
 const ENTER = "↵";
@@ -324,7 +301,7 @@ export function SearchView() {
   const nav = usePlanNav();
   // The URL keeps the query (`?q=`, replaced as you type) so Back from a
   // course lands on the same results; this mirrors it so typing never waits.
-  const urlQuery = useSearch({ from: "/plan", select: (s) => s.q }) ?? "";
+  const urlQuery = useSearch({ from: "/_app/plan", select: (s) => s.q }) ?? "";
   const [query, setQuery] = useState(urlQuery);
   const written = useRef(urlQuery);
   useEffect(() => {
@@ -363,6 +340,8 @@ export function SearchView() {
   const info = useMemo(() => (rows ? fourYearSearchInfo(rows) : null), [rows]);
 
   const resolving = useResolving();
+  const planCredits = useCreditsLine();
+  const starts = useGenEdStarts();
 
   const asked = useSearchFocus((s) => s.asked);
   useEffect(() => {
@@ -552,9 +531,12 @@ export function SearchView() {
             onStop={() => nav.go({ wildcard: undefined, q: undefined })}
           />
         ) : (
-          <p className="flex min-h-6 items-center text-muted text-xs">
+          // The plan's running total beside where the next course goes: with
+          // Search open, Overview isn't there to say it.
+          <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-muted text-xs">
             {nav.search.semester === target ? <ScopeChip /> : <TargetMenu />}
-          </p>
+            {planCredits ? <span className="tnum">{planCredits}</span> : null}
+          </div>
         )}
       </div>
 
@@ -654,7 +636,12 @@ export function SearchView() {
           className="pt-8"
         />
       ) : result.total === 0 ? (
-        offer || unlisted ? null : (
+        offer || unlisted ? null : starts &&
+          !resolving &&
+          shown.query.trim() === "" &&
+          !isFiltering(shown.filters) ? (
+          starts
+        ) : (
           <div role="status" className="flex min-h-0 flex-1 flex-col">
             <EmptyState
               headingLevel={3}

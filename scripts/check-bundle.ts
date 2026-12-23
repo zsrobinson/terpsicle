@@ -62,7 +62,7 @@ export const MARKETING_NEVER_EAGER: readonly {
 }[] = [
   {
     pattern:
-      /^src\/(components\/(app-bar|product-menu|panel|panel-load-boundary)|features\/site\/(route-states|not-found-page|site-page))\.tsx$/,
+      /^src\/(components\/(app-bar|product-menu|panel|panel-load-boundary)|features\/site\/(route-states|not-found-page|app-frame))\.tsx$/,
     why: "the family bar, and the router's loading, failure and 404 states with it, load on first navigation (site/lazy-route-states.tsx)",
   },
   {
@@ -154,7 +154,7 @@ const DRAWER_NEVER_EAGER = {
 export const SCHEDULE_NEVER_EAGER: readonly { pattern: RegExp; why: string }[] =
   [
     {
-      // Each is its tab's route (src/routes/schedule.<tab>.tsx), which the
+      // Each is its tab's route (src/routes/_app/schedule.<tab>.tsx), which the
       // router splits into its own chunk; walks come with Problems. Courses
       // lists the blocks, so only their form waits.
       pattern:
@@ -360,22 +360,20 @@ export const ROUTE_BUDGETS: readonly {
       DRAWER_NEVER_EAGER,
     ],
   },
-  // Plan's layout and every view's route: GenEd at `/plan/`, and each other
+  // Plan's layout and every view's route: Overview at `/plan/`, and each other
   // view, which a link can open first.
-  ...["/plan", "/plan/", "/plan/problems", "/plan/search", "/plan/import"].map(
-    (route) => ({
-      route,
-      budget: PLAN_BUDGET,
-      never: [
-        // The first visit, which asks when the plan starts with the kit's
-        // Select, is its own chunk (v3/cohesion-plan): no Plan route carries
-        // Base UI's select eagerly.
-        ...PLAN_ROUTE_NEVER_EAGER,
-        ADMIN_NEVER_EAGER,
-        TODO_NEVER_EAGER,
-      ],
-    }),
-  ),
+  ...["/plan", "/plan/", "/plan/search", "/plan/import"].map((route) => ({
+    route,
+    budget: PLAN_BUDGET,
+    never: [
+      // The first visit, which asks when the plan starts with the kit's
+      // Select, is its own chunk (v3/cohesion-plan): no Plan route carries
+      // Base UI's select eagerly.
+      ...PLAN_ROUTE_NEVER_EAGER,
+      ADMIN_NEVER_EAGER,
+      TODO_NEVER_EAGER,
+    ],
+  })),
   // Todo keeps `/`'s rules: no Dexie and no scheduler stores (course colors
   // are a raw IndexedDB read).
   ...["/todo/", "/todo/connect"].map((route) => ({
@@ -416,7 +414,10 @@ export const ROUTE_BUDGETS: readonly {
     "/reviews/$slug",
     "/reviews/mine",
     "/reviews/policy",
-    "/reviews/demo",
+    "/reviews/demo/",
+    "/reviews/demo/$slug",
+    "/reviews/demo/mine",
+    "/reviews/demo/policy",
   ].map((route) => ({
     route,
     budget: REVIEWS_BUDGET,
@@ -520,18 +521,21 @@ function checkRoute(
   { route, budget, never }: (typeof ROUTE_BUDGETS)[number],
 ): string[] {
   const client = path.join(ROOT, "dist/client");
-  if (!routes[route]) return [`${route}: not in the route manifest`];
+  // The manifest's ids name the layout every page but `/` is under
+  // (src/routes/_app.tsx).
+  const id = [`/_app${route}`, route].find((r) => routes[r]);
+  if (!id) return [`${route}: not in the route manifest`];
   // A nested route loads with the routes it's nested in (`/schedule/courses`
   // with `/schedule`).
-  const parentOf = (id: string) =>
-    Object.keys(routes).find((r) => routes[r]?.children?.includes(id));
+  const parentOf = (child: string) =>
+    Object.keys(routes).find((r) => routes[r]?.children?.includes(child));
   const parents: string[] = [];
-  for (let p = parentOf(route); p && p !== "__root__"; p = parentOf(p))
+  for (let p = parentOf(id); p && p !== "__root__"; p = parentOf(p))
     parents.push(p);
   const preloads = [
     ...(routes.__root__?.preloads ?? []),
     ...parents.flatMap((r) => routes[r]?.preloads ?? []),
-    ...(routes[route]?.preloads ?? []),
+    ...(routes[id]?.preloads ?? []),
   ].map((url) => url.replace(/^\//, ""));
   const entries = Object.keys(graph).filter((f) => graph[f]?.isEntry);
   const chunks = eagerChunks(graph, [...entries, ...preloads]);

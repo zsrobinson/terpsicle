@@ -1,6 +1,5 @@
 import { cn } from "cn";
 import { CircleAlert } from "lucide-react";
-import type { ReactNode } from "react";
 import { problemCountWords } from "~/core/problems/count-words";
 import type { Severity } from "~/core/schema/problems";
 import { Badge } from "~/ui/badge";
@@ -14,51 +13,6 @@ import {
 // A workbench's status in the bar, the same in every product: its problems,
 // which open the Problems view, then where its changes are (the save dot,
 // ~/features/sync/save-dot). Each holds its place from the first paint.
-
-/**
- * Todo's ELMS sync slot's look: a ghost button, 28px, muted until hovered
- * or open. ELMS's sync is a feed you set up, not where your changes are
- * (that's the save dot), so it keeps its glyph and word.
- */
-export const SYNC_SLOT_CLASS =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-muted text-sm transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
-
-/**
- * What the slot shows: a 15px glyph, then its word from 1280px. Narrower,
- * the word is for screen readers and the tooltip says it.
- */
-export function SyncSlotFace({
-  icon,
-  word,
-}: {
-  icon: ReactNode;
-  word: string;
-}) {
-  return (
-    <>
-      {icon}
-      <span className="whitespace-nowrap max-xl:sr-only">{word}</span>
-    </>
-  );
-}
-
-/**
- * The problem count's place in the bar: as wide as the widest it says at
- * this width ("99 problems", or "99" below 1280px), so nothing beside it
- * moves as the count arrives, changes, or differs from schedule to
- * schedule. A set width, not its words' own, which the web font arriving
- * late would change. The count stands at its end.
- */
-export function ProblemsSlot({ children }: { children?: ReactNode }) {
-  return (
-    <div
-      data-problems-slot=""
-      className="flex h-7 w-14 shrink-0 items-center justify-end max-[400px]:w-12 xl:w-30"
-    >
-      {children}
-    </div>
-  );
-}
 
 /**
  * A phone's bar makes every control 44px across (styles.css, "Touch targets

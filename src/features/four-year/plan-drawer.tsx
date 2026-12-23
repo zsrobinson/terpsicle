@@ -8,8 +8,9 @@ import { displayTitle } from "~/core/four-year/display-title";
 import type { PlanTab } from "~/core/schema";
 import { isDrilled, useModel, usePlanNav } from "./model";
 import { PlanSidebarContent } from "./plan-sidebar";
+import { useCreditsLine } from "./summary";
 import { chooseView } from "./view-nav";
-import { PLAN_VIEWS, ProblemsBadge, planView } from "./views";
+import { PLAN_VIEWS, planView } from "./views";
 import {
   PLAN_SIDEBAR_ID,
   planDrawerSnap,
@@ -18,7 +19,7 @@ import {
 
 // Plan on a phone: its sidebar in the workbench's bottom drawer, as the
 // scheduler's (docs/PRODUCT-MODEL.md §2.3). It rests at peek, naming the
-// view and never repeating a figure the semesters show. Its header is the
+// view and the plan's credits, which nothing over it says. Its header is the
 // tool strip, every view a tool, the one you're on a named pill; a course
 // or a credit opened over a view puts its own Back row in the strip's
 // place. Loaded on phones only.
@@ -53,10 +54,11 @@ export function PlanDrawer({
   );
 }
 
-/** The view's name, or the course or credit open over it. */
+/** The view's name and the plan's credits, or what's open over it. */
 function usePlanPeek(): DrawerPeek {
   const { search } = usePlanNav();
   const { doc } = useModel();
+  const credits = useCreditsLine();
   if (search.course) return { name: search.course };
   if (search.credit) {
     const entry = doc.entries.find(
@@ -66,7 +68,7 @@ function usePlanPeek(): DrawerPeek {
       name: entry?.kind === "credit" ? displayTitle(entry.title) : "Credit",
     };
   }
-  return { name: planView(search.tab).label };
+  return { name: planView(search.tab).label, status: credits };
 }
 
 function PlanToolStrip({ onPreload }: { onPreload: (tab: PlanTab) => void }) {
@@ -84,7 +86,6 @@ function PlanToolStrip({ onPreload }: { onPreload: (tab: PlanTab) => void }) {
           controls={PLAN_SIDEBAR_ID}
           onClick={() => chooseView(nav, v.tab)}
           onPreload={() => onPreload(v.tab)}
-          badge={v.tab === "problems" ? <ProblemsBadge /> : null}
         />
       ))}
     </ToolStrip>

@@ -1,4 +1,5 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import {
   type ReactNode,
   useEffect,
@@ -8,7 +9,8 @@ import {
   useState,
 } from "react";
 import { PanelNote } from "~/components/panel";
-import { mergeReviews } from "~/core/reviews";
+import { termLabel } from "~/core/catalog/terms";
+import { BAND_WORDS, mergeReviews } from "~/core/reviews";
 import type {
   CourseCode,
   InstructorId,
@@ -16,8 +18,15 @@ import type {
   PageReviews,
   PlanetTerpCursor,
   PlanetTerpReview,
+  TermId,
 } from "~/core/schema";
-import { REVIEW_SORTS, type ReviewSort, ReviewSortSchema } from "~/core/schema";
+import {
+  REVIEW_BANDS,
+  REVIEW_SORTS,
+  type ReviewBand,
+  type ReviewSort,
+  ReviewSortSchema,
+} from "~/core/schema";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageSection } from "~/ui/page-section";
@@ -28,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/ui/select";
-import { WithTooltip } from "~/ui/tooltip";
 import { forgetPageReviews } from "./data";
 import { PAGE_NOTE } from "./frame";
 import { type ReviewsLevel, useReviewsLevel, useSignedIn } from "./level";
@@ -40,12 +48,9 @@ import { reviewsClient, useReviews } from "./reviews-store";
 // marked as theirs (V2 §7.6), in the order `?sort=` asks (owner, 2026-09-29:
 // "sortable, both by rating highest/lowest and latest/oldest"). The route's
 // loader read the first of them in that order, so each order is a page the
-// server renders; "Show more" reads on through PlanetTerp's. On an
-// instructor's page your own come first, with where each stands; the form
-// opens in the page's review box.
-
-/** What the composer is open on: a new review, one of yours, or nothing. */
-export type Composing = MyReview | "new" | null;
+// server renders; "Show more" reads on through PlanetTerp's. Yours that
+// aren't up yet come first, with where each stands. Its three filters sit on
+// one line under the title: who or which course, the rating, the order.
 
 /** Your reviews (reviews/mine), loaded once when you're signed in. */
 export function useMine(): MyReview[] {
@@ -66,7 +71,7 @@ export function useMine(): MyReview[] {
 }
 
 /** Items not waiting out a delete's Undo. */
-export function useVisible<T extends { id: string }>(items: readonly T[]): T[] {
+function useVisible<T extends { id: string }>(items: readonly T[]): T[] {
   const deleting = useReviews((s) => s.deleting);
   return useMemo(() => items.filter((r) => !deleting[r.id]), [items, deleting]);
 }
@@ -75,7 +80,7 @@ export function useVisible<T extends { id: string }>(items: readonly T[]): T[] {
  * After you write, edit or delete a review here, the page reads its
  * reviews again (its loader, through `reviews/page`).
  */
-export function useReloadOnChange(): void {
+function useReloadOnChange(): void {
   const router = useRouter();
   const changes = useReviews((s) => s.changes);
   const seen = useRef(changes);
@@ -87,21 +92,6 @@ export function useReloadOnChange(): void {
   }, [changes, router]);
 }
 
-/** Yours of this instructor (and course), not waiting out a delete's Undo. */
-export function useOwnHere(
-  instructorId: InstructorId,
-  course: CourseCode | null,
-): MyReview[] {
-  const mine = useMine();
-  const deleting = useReviews((s) => s.deleting);
-  return mine.filter(
-    (r) =>
-      r.instructorId === instructorId &&
-      (course === null || r.course === course) &&
-      !deleting[r.id],
-  );
-}
-
 /** More of PlanetTerp's, a page at a time, after the loader's first. */
 function useMorePlanetTerp(
   reviews: PageReviews,
@@ -109,6 +99,7 @@ function useMorePlanetTerp(
     instructorId: InstructorId | null;
     course: CourseCode | null;
     sort: ReviewSort;
+    rating?: ReviewBand;
   },
 ) {
   const [more, setMore] = useState<PlanetTerpReview[]>([]);
@@ -147,14 +138,14 @@ function useMorePlanetTerp(
 }
 
 /** The list itself: ours and PlanetTerp's, then "Show more". */
-export function ReviewList({
+function ReviewList({
   reviews,
   query,
   sort = "latest",
+  rating,
   level,
   showCourse,
   about,
-  hideId,
   onEdit,
   empty,
 }: {
@@ -162,12 +153,11 @@ export function ReviewList({
   query: { instructorId: InstructorId | null; course: CourseCode | null };
   /** The loader's order; "Show more" asks for the same. */
   sort?: ReviewSort;
+  rating?: ReviewBand;
   level: ReviewsLevel;
   showCourse: boolean;
   /** Who each is about, where a list mixes instructors. */
   about?: (instructorId: InstructorId) => ReactNode;
-  /** The review the form is editing, left out of the list. */
-  hideId?: string;
   onEdit?: (review: MyReview) => void;
   /** What to say when there are none. */
   empty: ReactNode;
@@ -175,13 +165,12 @@ export function ReviewList({
   const mine = useMine();
   const ownById = new Map(mine.map((r) => [r.id, r]));
   const ours = useVisible(reviews.terpsicle ?? []);
-  const more = useMorePlanetTerp(reviews, { ...query, sort });
-  const shown = mergeReviews(
-    ours,
-    more.planetTerp,
-    more.next === null,
+  const more = useMorePlanetTerp(reviews, {
+    ...query,
     sort,
-  ).filter((r) => r.review.id !== hideId);
+    ...(rating ? { rating } : {}),
+  });
+  const shown = mergeReviews(ours, more.planetTerp, more.next === null, sort);
   if (shown.length === 0)
     return <PanelNote className={PAGE_NOTE}>{empty}</PanelNote>;
   return (
@@ -214,66 +203,82 @@ export function ReviewList({
           onRetry={() => void more.loadMore()}
         />
       ) : more.next ? (
-        <WithTooltip label="Show the next reviews">
-          <Button
-            variant="outline"
-            className="w-fit"
-            disabled={more.state === "loading"}
-            onClick={() => void more.loadMore()}
-          >
-            {more.state === "loading" ? "Loading…" : "Show more"}
-          </Button>
-        </WithTooltip>
+        <Button
+          variant="outline"
+          className="w-fit"
+          disabled={more.state === "loading"}
+          onClick={() => void more.loadMore()}
+        >
+          {more.state === "loading" ? "Loading…" : "Show more"}
+        </Button>
       ) : null}
     </div>
   );
 }
 
-/**
- * An instructor's reviews, with your own that aren't up yet first. The form
- * opens in the page's review box, over this, on Edit.
- */
+/** A page's reviews: the title, its filters, then the list. */
 export function ReviewsSection({
   instructorId,
   course,
   reviews,
   count,
   sort,
+  rating,
   filter,
-  composing,
+  about,
+  nobody,
   onEdit,
 }: {
-  instructorId: InstructorId;
-  /** Only this course's reviews; null for all of them. */
+  /** Only this instructor's; null on a course's page. */
+  instructorId: InstructorId | null;
+  /** Only this course's; null for all of an instructor's. */
   course: CourseCode | null;
   reviews: PageReviews;
   /** How many there are in all, when known. */
   count: number | null;
   sort: ReviewSort;
-  /** The course filter, left of the sort. */
+  /** `?rating=`: only the ones in this band. */
+  rating?: ReviewBand;
+  /** The page's own filter: its instructors, or their courses. */
   filter?: ReactNode;
-  /** What the form is open on: the review it edits is left out here. */
-  composing: Composing;
+  /** Who each is about, where the list mixes instructors. */
+  about?: (instructorId: InstructorId) => ReactNode;
+  /** Said with no reviews at all. */
+  nobody: ReactNode;
   onEdit: (review: MyReview) => void;
 }) {
   const level = useReviewsLevel();
-  const ownHere = useOwnHere(instructorId, course);
+  const mine = useVisible(useMine());
   useReloadOnChange();
-  const waiting = ownHere.filter(
-    (r) => r.status !== "published" && r !== composing,
+  const own = mine.filter(
+    (r) =>
+      // Someone we have no id for: yours of them has one, given on sending.
+      (instructorId !== null || course !== null) &&
+      (instructorId === null || r.instructorId === instructorId) &&
+      (course === null || r.course === course),
   );
-
+  // Filtered to a rating, the page is only what readers see at it.
+  const waiting = rating ? [] : own.filter((r) => r.status !== "published");
+  // With none to pick between, there's nothing to filter or put in order.
+  const any =
+    rating !== undefined ||
+    (reviews.terpsicle?.length ?? 0) + reviews.planetTerp.length > 0;
   return (
     <PageSection
       size="reading"
-      title={<ReviewsTitle count={count} course={course} />}
-      aside={
+      title={<ReviewsTitle count={rating ? null : count} course={course} />}
+    >
+      {any || filter ? (
         <div className={FILTER_ROW}>
           {filter}
-          <SortControl sort={sort} />
+          {any ? (
+            <>
+              <RatingFilter rating={rating} />
+              <SortControl sort={sort} />
+            </>
+          ) : null}
         </div>
-      }
-    >
+      ) : null}
       {waiting.length > 0 ? (
         <ReviewRows>
           {waiting.map((r) => (
@@ -283,6 +288,7 @@ export function ReviewsSection({
               level={level}
               showCourse={course === null}
               onEdit={onEdit}
+              about={about?.(r.instructorId)}
             />
           ))}
         </ReviewRows>
@@ -291,21 +297,18 @@ export function ReviewsSection({
         reviews={reviews}
         query={{ instructorId, course }}
         sort={sort}
+        rating={rating}
         level={level}
         showCourse={course === null}
-        hideId={
-          composing !== null && composing !== "new" ? composing.id : undefined
-        }
+        about={about}
         onEdit={onEdit}
         empty={
-          // Yours may be right above, held: it isn't the first "yet".
-          ownHere.length > 0
-            ? course
-              ? `No one else has reviewed ${course} yet.`
-              : "No one else has reviewed them yet."
-            : course
-              ? `No reviews of ${course} yet.`
-              : "No reviews yet."
+          rating
+            ? `No reviews rated ${BAND_WORDS[rating].toLowerCase()}.`
+            : // Yours may be right above, held: it isn't the first "yet".
+              waiting.length > 0
+              ? "No one else's yet."
+              : nobody
         }
       />
     </PageSection>
@@ -313,25 +316,24 @@ export function ReviewsSection({
 }
 
 /**
- * "Reviews 142", or "Reviews in CMSC351 42": the count beside the words
- * (owner, 2026-09-29), and the course when the page shows one, as the
- * grades beside it say (2026-09-30).
+ * "Reviews 142": the count beside the words (owner, 2026-09-29), and the
+ * course when an instructor's page shows one, as the grades beside it say.
  */
-export function ReviewsTitle({
+function ReviewsTitle({
   count,
-  course = null,
+  course,
 }: {
   count: number | null;
-  course?: CourseCode | null;
+  course: CourseCode | null;
 }) {
   return (
     <>
       Reviews
       {course ? (
-        <>
+        <span className="sr-only">
           {" "}
           in <span className="ident">{course}</span>
-        </>
+        </span>
       ) : null}
       {count ? (
         <span className="tnum ml-2 font-normal text-muted">
@@ -350,62 +352,89 @@ const SORT_WORDS: Record<ReviewSort, string> = {
 };
 
 /**
- * Where a Reviews list's filter and sort sit, beside its title; on a phone,
- * under it, sharing the column's width edge to edge.
+ * The filters' one line, the order at its right end. On a phone, two lines:
+ * the page's own filter across, then the rating and the order side by side.
  */
-export const FILTER_ROW =
-  "flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:*:min-w-0 max-sm:*:flex-1";
+const FILTER_ROW =
+  "flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:*:min-w-0 max-sm:*:first:col-span-2 sm:*:last:ml-auto";
+
+/** What each filter changes in the address: the same page, read another way. */
+function useSearchParam(key: "sort" | "rating" | "term") {
+  const navigate = useNavigate();
+  return (value: string | undefined) =>
+    void navigate({
+      to: ".",
+      search: (s: Record<string, unknown>) => ({ ...s, [key]: value }),
+      replace: true,
+      resetScroll: false,
+    });
+}
 
 /**
- * The reviews' order, on the Reviews line at the right. Each order is its
- * own address (`?sort=`, absent for latest), which the server renders, so
- * a shared link keeps its order; picking one replaces the address, since
- * it's the same page read another way.
+ * The reviews' order. Each order is its own address (`?sort=`, absent for
+ * latest), which the server renders, so a shared link keeps its order.
  */
-export function SortControl({ sort }: { sort: ReviewSort }) {
-  const navigate = useNavigate();
-  const id = useId();
+function SortControl({ sort }: { sort: ReviewSort }) {
+  const change = useSearchParam("sort");
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor={id} className="sr-only">
-        Sort reviews
-      </label>
-      <Select
-        value={sort}
-        onValueChange={(value) => {
-          const next = ReviewSortSchema.parse(value);
-          void navigate({
-            to: ".",
-            search: (s: Record<string, unknown>) => ({
-              ...s,
-              sort: next === "latest" ? undefined : next,
-            }),
-            replace: true,
-            resetScroll: false,
-          });
-        }}
-      >
-        <SelectTrigger id={id} className="w-40 max-sm:w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="end">
-          {REVIEW_SORTS.map((s) => (
-            <SelectItem key={s} value={s}>
-              {SORT_WORDS[s]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <FilterSelect
+      label="Sort reviews"
+      value={sort}
+      options={REVIEW_SORTS.map((s) => ({ value: s, label: SORT_WORDS[s] }))}
+      onPick={(value) => {
+        const next = ReviewSortSchema.parse(value);
+        change(next === "latest" ? undefined : next);
+      }}
+      className="w-36"
+    />
+  );
+}
+
+/** Only the good ones, only the bad ones: `?rating=`. */
+function RatingFilter({ rating }: { rating: ReviewBand | undefined }) {
+  const change = useSearchParam("rating");
+  return (
+    <FilterSelect
+      label="Rating"
+      value={rating ?? ALL}
+      options={[
+        { value: ALL, label: "Any rating" },
+        ...REVIEW_BANDS.map((b) => ({ value: b, label: BAND_WORDS[b] })),
+      ]}
+      onPick={(value) => change(value === ALL ? undefined : value)}
+      className="w-38"
+    />
+  );
+}
+
+/** One term's grades, or every term's: `?term=`. */
+export function TermFilter({
+  term,
+  terms,
+}: {
+  term: TermId | null;
+  terms: readonly TermId[];
+}) {
+  const change = useSearchParam("term");
+  return (
+    <FilterSelect
+      label="Grades from"
+      value={term ?? ALL}
+      options={[
+        { value: ALL, label: "All terms" },
+        ...terms.map((t) => ({ value: t, label: termLabel(t) })),
+      ]}
+      onPick={(value) => change(value === ALL ? undefined : value)}
+      className="w-34"
+    />
   );
 }
 
 /**
- * The page's filter, left of the sort (owner, 2026-09-30): a course on an
- * instructor's page ("All courses" or one of theirs, filtering the reviews
- * and the grades beside them), or an instructor on a course's page ("All
- * instructors", or one, which opens their page in this course). Each pick
- * is an address, so it keeps the sort.
+ * The page's own filter, first in the line (owner, 2026-09-30): a course on
+ * an instructor's page ("All courses" or one of theirs, filtering the
+ * reviews and the grades beside them), or an instructor on a course's page,
+ * which opens their page in this course. Each pick is an address.
  */
 export function ReviewFilter({
   label,
@@ -413,9 +442,6 @@ export function ReviewFilter({
   value,
   options,
   onPick,
-  open,
-  onOpenChange,
-  triggerId,
 }: {
   /** Read out: "Course", "Instructor". */
   label: string;
@@ -423,44 +449,61 @@ export function ReviewFilter({
   all: string;
   /** The picked option's value; null for `all`. */
   value: string | null;
-  options: readonly {
-    value: string;
-    label: string;
-    ident?: boolean;
-    /** Muted words after it in the list: "didn't teach". */
-    note?: string;
-  }[];
+  options: readonly FilterOption[];
   onPick: (value: string | null) => void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  triggerId?: string;
 }) {
-  const fallbackId = useId();
-  const id = triggerId ?? fallbackId;
   return (
-    <div className="flex items-center gap-2">
+    <FilterSelect
+      label={label}
+      value={value ?? ALL}
+      options={[{ value: ALL, label: all }, ...options]}
+      onPick={(picked) => onPick(picked === ALL ? null : picked)}
+      className="w-44"
+    />
+  );
+}
+
+interface FilterOption {
+  value: string;
+  label: string;
+  ident?: boolean;
+}
+
+/** One picker of the line: the kit's select, its label read out. */
+function FilterSelect({
+  label,
+  value,
+  options,
+  onPick,
+  className,
+}: {
+  label: string;
+  value: string;
+  options: readonly FilterOption[];
+  onPick: (value: string) => void;
+  className?: string;
+}) {
+  const id = useId();
+  return (
+    <div>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <Select
-        value={value ?? ALL}
-        onValueChange={(picked) =>
-          onPick(picked === ALL || picked === null ? null : String(picked))
-        }
-        open={open}
-        onOpenChange={onOpenChange}
+        value={value}
+        onValueChange={(picked) => {
+          if (picked !== null) onPick(String(picked));
+        }}
       >
-        <SelectTrigger id={id} className="w-48 max-sm:w-full">
+        <SelectTrigger id={id} className={cn(className, "max-sm:w-full")}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent align="end" className="max-h-80">
-          <SelectItem value={ALL}>{all}</SelectItem>
+        <SelectContent className="max-h-80">
           {options.map((o) => (
             <SelectItem
               key={o.value}
               value={o.value}
               className={o.ident ? "ident" : undefined}
-              note={o.note}
             >
               {o.label}
             </SelectItem>
@@ -471,5 +514,5 @@ export function ReviewFilter({
   );
 }
 
-/** The filter's "All …" value: no course or instructor code looks like it. */
+/** A filter's "All …" value: no course, term or instructor looks like it. */
 const ALL = "all";

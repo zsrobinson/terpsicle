@@ -92,9 +92,10 @@ test("a row's long press opens its menu as a sheet", async ({ page }) => {
   await expect(sheet).toBeHidden();
 });
 
-test("a sheet from inside the workbench drawer scales the page back too", async ({
-  page,
-}) => {
+test("a sheet from inside the workbench drawer scales the page back too", {
+  tag: "@phone",
+}, async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "a long press here is Chromium's CDP");
   await page.goto("/schedule?demo=1");
   const drawer = page.locator("[data-workbench-drawer]");
   await expect(drawer).toBeVisible({ timeout: 20_000 });
@@ -142,9 +143,9 @@ test("a sheet from inside the workbench drawer scales the page back too", async 
   ).toBeVisible();
 });
 
-test("a section's row opens the same sheet, sign-in to watch it in its own pane", async ({
-  page,
-}) => {
+test("a section's row opens the same sheet, sign-in to watch it in its own pane", {
+  tag: "@phone",
+}, async ({ page }) => {
   await page.goto("/schedule/course/CMSC351?demo=1");
   await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
   await raiseDrawer(page);

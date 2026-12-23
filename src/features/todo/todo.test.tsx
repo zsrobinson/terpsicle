@@ -25,7 +25,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import type {
   Flags,
   TodoDeleteTaskInput,
@@ -47,7 +55,14 @@ import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { useHomeTodo } from "~/features/home/use-home";
 import { prefsDb } from "~/features/prefs/save";
 import { showSyncedPrefs } from "~/features/prefs/synced-prefs";
-import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
+import { AppFrame } from "~/features/site/app-frame";
+import {
+  anOwnTask,
+  aPlan,
+  aPlanCourse,
+  aTodoFeedState,
+  aTodoItem,
+} from "~/fixtures";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { ApiCallError, type ApiOptions } from "~/server/fns/api";
@@ -60,7 +75,8 @@ import { burstConfetti, flashDone } from "~/ui/confetti";
 import { Toaster } from "~/ui/sonner";
 import { TabBarItem } from "~/ui/tab-bar-item";
 import { TooltipProvider } from "~/ui/tooltip";
-import { Route as TodoRoute } from "../../routes/todo.index";
+import { Route as TodoRoute } from "../../routes/_app/todo.index";
+import { clearEdits, clearTyped, stopTask } from "./composer";
 import { ConnectPage } from "./connect-page";
 import { importWords } from "./file-drop";
 import { resetTodoMutations } from "./todo-mutations";
@@ -179,7 +195,9 @@ let queries: QueryClient;
  * /todo's own rules for what a link to it keeps.
  */
 function wrap(node: ReactNode, at = "/todo") {
-  const root = createRootRoute({ component: () => node });
+  const root = createRootRoute({
+    component: () => <AppFrame>{node}</AppFrame>,
+  });
   const { validateSearch, search } = TodoRoute.options;
   const router = createRouter({
     routeTree: root.addChildren([
@@ -284,6 +302,8 @@ beforeEach(() => {
   window.localStorage.clear();
   showSyncedPrefs({});
   resetTodoMutations();
+  clearTyped();
+  clearEdits("own-office-hours-0001");
   queries = createTestQueryClient();
 });
 
@@ -1232,15 +1252,18 @@ describe("the week in a narrow window", () => {
         return this.id === "todo-calendar" ? 700 : 0;
       });
 
-  it("is a list of the days with something on them, today first", async () => {
-    // Saturday: Tuesday's project has gone by, and Sunday's is to come.
+  it("is a list that leads with what's late, then today, with what's done of earlier days last", async () => {
+    // Saturday: Tuesday's project is late, its quiz is done, and Sunday's
+    // lab is to come.
     vi.setSystemTime(new Date("2026-10-03T16:00:00.000Z"));
     fakeClient({
       feed: aTodoFeedState({ lastSuccessAt: "2026-10-03T15:46:00.000Z" }),
       items: [
         aTodoItem(),
+        aTodoItem({ uid: "quiz", title: "Quiz 3" }),
         aTodoItem({ uid: "sun", title: "Lab 5", dueDate: "2026-10-04" }),
       ],
+      done: ["quiz"],
     });
     signedIn();
     const layout = narrow();
@@ -1254,7 +1277,37 @@ describe("the week in a narrow window", () => {
         "day-2026-10-04",
         "day-2026-09-29",
       ]);
+      const late = screen.getByRole("region", { name: "Overdue" });
+      expect(within(late).getByText("Project 2")).toBeVisible();
+      expect(within(late).getByText("Tue, 11:59pm")).toBeVisible();
+      expect(
+        late.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(screen.getByText("Earlier this week")).toBeVisible();
+      const tuesday = document.getElementById("day-2026-09-29");
+      expect(tuesday).toHaveTextContent("Quiz 3");
+      expect(tuesday).not.toHaveTextContent("Project 2");
+    } finally {
+      layout.mockRestore();
+    }
+  });
+
+  it("says a late item is overdue in the week's own words, not how long ago", async () => {
+    fakeClient({
+      items: [
+        aTodoItem({
+          dueDate: "2026-09-28",
+          dueAt: "2026-09-28T14:00:00.000Z",
+        }),
+      ],
+    });
+    signedIn();
+    const layout = narrow();
+    try {
+      renderTodo();
+      const card = await screen.findByRole("button", { name: "Project 2" });
+      expect(card).toHaveAccessibleDescription(/Overdue ?10am/);
+      expect(screen.queryByText(/^Due .* ago$/)).toBeNull();
     } finally {
       layout.mockRestore();
     }
@@ -1526,8 +1579,8 @@ describe("the week's progress in the sidebar", () => {
     renderTodoRoute();
     const user = userEvent.setup();
     const course = await screen.findByRole("button", { name: "MATH240" });
-    const all = screen.getByRole("button", { name: "All courses" });
-    expect(all).toHaveAttribute("aria-pressed", "true");
+    // The way back is only there while there's something to go back from.
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
     await user.click(course);
     expect(course).toHaveAttribute("aria-pressed", "true");
     expect(
@@ -1539,8 +1592,29 @@ describe("the week's progress in the sidebar", () => {
     expect(
       screen.getByRole("progressbar", { name: "This week, every course" }),
     ).toHaveAttribute("aria-valuetext", "0 of 4 done");
-    await user.click(all);
+    await user.click(screen.getByRole("button", { name: "Show all" }));
     expect(screen.getAllByTestId("todo-chip")).toHaveLength(4);
+    expect(course).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("adds to the course it's narrowed to, and shows the rest for a task of another", async () => {
+    const client = fakeClient({ items: week });
+    signedIn();
+    const router = renderTodoRoute("/todo?course=MATH240");
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await screen.findByRole("button", { name: "Show all" });
+    await user.type(field, "Buy a calculator fri{Enter}");
+    expect(client.saveTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ courseCode: "MATH240" }),
+    );
+    expect(router.state.location.search).toEqual({ course: "MATH240" });
+    await user.type(field, "Lab writeup fri cmsc216{Enter}");
+    expect(client.saveTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ courseCode: "CMSC216" }),
+    );
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(await screen.findByText("Lab writeup")).toBeVisible();
   });
 
   it("keeps the course in the URL: Back undoes it, and another week keeps it", async () => {
@@ -1650,10 +1724,7 @@ describe("the week's progress in the sidebar", () => {
     await waitFor(() =>
       expect(screen.getAllByTestId("todo-chip")).toHaveLength(4),
     );
-    expect(screen.getByRole("button", { name: "All courses" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
   });
 
   it("hides a course with Undo, and shows it again from its row", async () => {
@@ -1772,13 +1843,25 @@ describe("the sidebar's width", () => {
 });
 
 describe("the composer", () => {
-  it("shows its key, Q, in its tooltip, whatever's on the week", async () => {
+  it("is one line that shows its key, Q, until you're in it", async () => {
     fakeClient({ items: [aTodoItem()] });
     signedIn();
     renderTodo();
     const user = userEvent.setup();
-    const field = await screen.findByRole("textbox", { name: "New task" });
-    expect(await tooltipOn(user, field)).toHaveTextContent(/Q$/);
+    const form = await screen.findByRole("form", { name: "Add a task" });
+    expect(within(form).getByText("Q")).toBeVisible();
+    expect(within(form).queryByRole("button")).toBeNull();
+    await user.keyboard("q");
+    const field = within(form).getByRole("textbox", { name: "New task" });
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(
+      await within(form).findByRole("button", { name: "Due: No date" }),
+    ).toBeVisible();
+    expect(
+      within(form).getByRole("button", { name: "Add task" }),
+    ).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(within(form).queryByRole("button")).toBeNull();
   });
 
   it("reads the date, time and course as they're typed, and adds the task", async () => {
@@ -1789,19 +1872,20 @@ describe("the composer", () => {
     const field = await screen.findByRole("textbox", { name: "New task" });
     expect(field).toHaveAttribute("data-private");
     await user.type(field, "PS3 due tomorrow 11:59pm cmsc216");
-    // How it was read, under the field.
+    // How it was read, under the field and to a screen reader.
     const form = screen.getByRole("form", { name: "Add a task" });
     expect(field).toHaveAccessibleDescription(
-      /^PS3 .*Tue, Sep 29, 11:59pm .*CMSC216/,
+      "Due: Tue, Sep 29, 11:59pm. CMSC216.",
     );
     expect(
-      within(form).getByRole("button", {
-        name: "Tue, Sep 29, 11:59pm: not the due date",
-      }),
+      within(form).getByRole("button", { name: "Due: Tue, Sep 29, 11:59pm" }),
     ).toBeVisible();
     expect(
-      within(form).getByRole("button", { name: "CMSC216: not the course" }),
-    ).toBeVisible();
+      within(form).getByRole("combobox", { name: "Course" }),
+    ).toHaveTextContent("CMSC216");
+    // And where it'll go, on the week: not a task yet, so nothing to check.
+    expect(screen.getByText("PS3")).toBeVisible();
+    expect(screen.queryByRole("checkbox", { name: "Done: PS3" })).toBeNull();
     await user.keyboard("{Enter}");
     expect(client.saveTask).toHaveBeenCalledWith({
       uid: expect.stringMatching(/^own-/),
@@ -1820,7 +1904,69 @@ describe("the composer", () => {
     // The field's ready for the next one, and the task is on its day.
     expect(field).toHaveValue("");
     expect(field).toHaveFocus();
-    expect(await screen.findByText("PS3")).toBeVisible();
+    expect(
+      await screen.findByRole("checkbox", { name: "Done: PS3" }),
+    ).toBeVisible();
+  });
+
+  it("shows a course with nothing due yet in the color its first task gives it", async () => {
+    const plan = aPlan({ courses: [aPlanCourse({ courseCode: "CMSC351" })] });
+    const { plans } = await prefsDb();
+    await plans.put(plan);
+    onTestFinished(() => plans.delete(plan.id));
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Problem set tomorrow cmsc351");
+    /** The dot beside the course's code. */
+    const dotIn = (el: HTMLElement) =>
+      el.querySelector<HTMLElement>('[style*="background-color"]')?.style
+        .backgroundColor;
+    const picker = screen.getByRole("combobox", { name: "Course" });
+    await waitFor(() => expect(dotIn(picker)).toMatch(/^var\(--/));
+    const color = dotIn(picker);
+    await user.keyboard("{Enter}");
+    const row = await within(sidebar()).findByRole("button", {
+      name: "CMSC351",
+    });
+    expect(dotIn(row.closest("li") ?? row)).toBe(color);
+  });
+
+  it("takes a picked day or course over the words, which leave the title", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Lab writeup friday 3pm");
+    await user.click(
+      screen.getByRole("button", { name: "Due: Fri, Oct 2, 3pm" }),
+    );
+    const picker = await screen.findByRole("dialog", { name: "Due" });
+    // The month opens on its day, and the arrows go from there.
+    await waitFor(() =>
+      expect(
+        within(picker).getByRole("button", { name: "Friday, Oct 2" }),
+      ).toHaveFocus(),
+    );
+    await user.click(
+      within(picker).getByRole("button", { name: "Saturday, Oct 3" }),
+    );
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toHaveValue("Lab writeup 3pm");
+    expect(field).toHaveAccessibleDescription(
+      "Due: Sat, Oct 3, 3pm. No course.",
+    );
+    await user.keyboard("{Enter}");
+    expect(client.saveTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Lab writeup",
+        dueDate: "2026-10-03",
+        dueTime: 15 * 60,
+      }),
+    );
   });
 
   it("puts words it read wrong back in the title", async () => {
@@ -1830,11 +1976,9 @@ describe("the composer", () => {
     const user = userEvent.setup();
     const field = await screen.findByRole("textbox", { name: "New task" });
     await user.type(field, "Read the Sun Also Rises sun");
-    expect(field).toHaveAccessibleDescription(/Sun, Oct 4/);
-    await user.click(
-      screen.getByRole("button", { name: "Sun, Oct 4: not the due date" }),
-    );
-    expect(field).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Due: Sun, Oct 4" }));
+    await user.click(await screen.findByRole("button", { name: "No date" }));
+    await waitFor(() => expect(field).toHaveFocus());
     await user.click(screen.getByRole("button", { name: "Add task" }));
     expect(client.saveTask).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1844,10 +1988,58 @@ describe("the composer", () => {
     );
   });
 
-  it("says where a task went when it's in another week", async () => {
-    fakeClient({ items: [aTodoItem()] });
+  it("keeps a task due when a time is picked over one in the words", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
     signedIn();
     renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    // It's Monday noon: 5pm is today's, and 9am is tomorrow's.
+    await user.type(field, "Call the bursar 5pm");
+    await user.click(
+      screen.getByRole("button", { name: "Due: Mon, Sep 28, 5pm" }),
+    );
+    fireEvent.change(await screen.findByLabelText("Time"), {
+      target: { value: "09:00" },
+    });
+    expect(field).toHaveValue("Call the bursar");
+    expect(field).toHaveAccessibleDescription(/^Due: Tue, Sep 29, 9am/);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add task" }));
+    expect(client.saveTask).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: "2026-09-29", dueTime: 9 * 60 }),
+    );
+  });
+
+  it("picks any day Todo keeps, a year ahead, and says when the words are past it", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Final may 12");
+    await user.click(screen.getByRole("button", { name: "Due: Wed, May 12" }));
+    expect(
+      await screen.findByRole("button", { name: "Wednesday, May 12" }),
+    ).toBeEnabled();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(field).toHaveFocus());
+    // Too far: nothing's sent, and what was typed is still there to change.
+    await user.clear(field);
+    await user.type(field, "Final may 12 2028{Enter}");
+    expect(
+      await screen.findByText(
+        "Todo keeps dates from a month back to a year ahead",
+      ),
+    ).toBeVisible();
+    expect(client.saveTask).not.toHaveBeenCalled();
+    expect(field).toHaveValue("Final may 12 2028");
+  });
+
+  it("says where a task went when it's in another week, with the way there", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    const router = renderTodoRoute();
     const user = userEvent.setup();
     const field = await screen.findByRole("textbox", { name: "New task" });
     // In this week: it shows up in front of you, so nothing's said.
@@ -1857,25 +2049,138 @@ describe("the composer", () => {
     expect(
       await screen.findByText("Added for Friday, Oct 9 at 5pm"),
     ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ date: "2026-10-09" }),
+    );
+    expect(await screen.findByText("Essay draft")).toBeVisible();
   });
 
-  it("starts a task on a day clicked on the week, and with Q", async () => {
-    fakeClient({ items: [aTodoItem()] });
+  it("adds to a day clicked on the week, right there", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
     signedIn();
     renderTodo();
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Add a task on Wed, Sep 30" }),
     );
-    // The sidebar's composer takes the day.
-    const field = screen.getByRole("textbox", { name: "New task" });
+    const form = await screen.findByRole("dialog", {
+      name: "Add a task on Wed, Sep 30",
+    });
+    const field = within(form).getByRole("textbox", { name: "New task" });
     await waitFor(() => expect(field).toHaveFocus());
-    expect(field).toHaveAccessibleDescription(/Wed, Sep 30/);
-    await user.keyboard("{Escape}");
-    expect(field).not.toHaveAccessibleDescription(/Wed, Sep 30/);
-    field.blur();
-    await user.keyboard("q");
-    await waitFor(() => expect(field).toHaveFocus());
+    expect(
+      within(form).getByRole("button", { name: "Due: Wed, Sep 30" }),
+    ).toBeVisible();
+    // A time goes with the day; a day in the words is the day.
+    await user.keyboard("Lab writeup 3pm");
+    expect(field).toHaveAccessibleDescription(/^Due: Wed, Sep 30, 3pm/);
+    await user.keyboard("{Enter}");
+    expect(client.saveTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Lab writeup",
+        dueDate: "2026-09-30",
+        dueTime: 15 * 60,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Lab writeup")).toBeVisible();
+  });
+
+  describe("a press outside", () => {
+    async function start() {
+      const client = fakeClient({ items: [aTodoItem()] });
+      signedIn();
+      renderTodo();
+      const user = userEvent.setup();
+      const panel = await screen.findByRole("form", { name: "Add a task" });
+      const field = within(panel).getByRole("textbox", { name: "New task" });
+      const outside = await screen.findByText("Your tasks");
+      const day = (name: string) =>
+        user.click(
+          screen.getByRole("button", { name: `Add a task on ${name}` }),
+        );
+      const onDay = (name: string) =>
+        screen.findByRole("dialog", { name: `Add a task on ${name}` });
+      return { client, user, panel, field, outside, day, onDay };
+    }
+
+    it("folds the panel's form and keeps the words, for it and for a day", async () => {
+      const { client, user, panel, field, outside, day, onDay } = await start();
+      await user.type(field, "Lab writeup fri 3pm");
+      await user.click(outside);
+      expect(within(panel).queryByRole("button")).toBeNull();
+      expect(field).toHaveValue("Lab writeup fri 3pm");
+      expect(screen.queryByTestId("todo-draft")).toBeNull();
+      await user.click(field);
+      expect(
+        within(panel).getByRole("button", { name: "Due: Fri, Oct 2, 3pm" }),
+      ).toBeVisible();
+      // The day clicked is the day; the rest is as it was.
+      await day("Wed, Sep 30");
+      const form = await onDay("Wed, Sep 30");
+      expect(within(form).getByRole("textbox")).toHaveValue("Lab writeup 3pm");
+      expect(
+        within(form).getByRole("button", { name: "Due: Wed, Sep 30, 3pm" }),
+      ).toBeVisible();
+      await user.click(within(form).getByRole("button", { name: "Add task" }));
+      expect(client.saveTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Lab writeup",
+          dueDate: "2026-09-30",
+          dueTime: 15 * 60,
+        }),
+      );
+      // Added, so there's nothing to bring back.
+      await waitFor(() => expect(field).toHaveValue(""));
+    });
+
+    it("keeps a day's words too, and Escape clears them", async () => {
+      const { user, panel, field, outside, day, onDay } = await start();
+      await day("Wed, Sep 30");
+      await onDay("Wed, Sep 30");
+      await user.keyboard("Lab writeup");
+      await user.click(outside);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await user.click(field);
+      expect(field).toHaveValue("Lab writeup");
+      expect(
+        within(panel).getByRole("button", { name: "Due: Wed, Sep 30" }),
+      ).toBeVisible();
+      await user.keyboard("{Escape}");
+      expect(field).toHaveValue("");
+      expect(within(panel).queryByRole("button")).toBeNull();
+      // Nothing typed on a day leaves nothing behind, the day included.
+      await day("Thu, Oct 1");
+      await onDay("Thu, Oct 1");
+      await user.click(outside);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await user.click(field);
+      expect(
+        within(panel).getByRole("button", { name: "Due: No date" }),
+      ).toBeVisible();
+      await day("Wed, Sep 30");
+      await onDay("Wed, Sep 30");
+      await user.keyboard("Lab writeup{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(field).toHaveValue("");
+    });
+
+    it("isn't one in the pickers, even before any words", async () => {
+      const { user, panel, field } = await start();
+      await user.click(field);
+      await user.click(
+        within(panel).getByRole("button", { name: "Due: No date" }),
+      );
+      const picker = await screen.findByRole("dialog", { name: "Due" });
+      await user.click(
+        within(picker).getByRole("button", { name: "Tomorrow" }),
+      );
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(
+        within(panel).getByRole("button", { name: "Due: Tue, Sep 29" }),
+      ).toBeVisible();
+    });
   });
 
   it("takes a task off again when it didn't save, and says so", async () => {
@@ -1956,7 +2261,7 @@ describe("your own tasks", () => {
     expect(client.saveTask).toHaveBeenLastCalledWith(
       expect.objectContaining({ uid: office.uid, dueDate: "2026-09-29" }),
     );
-    // Edit opens its details on its fields.
+    // Edit opens the form on what it has.
     fireEvent.contextMenu(card("Office hours"), { clientX: 20, clientY: 20 });
     menu = await screen.findByRole("menu", { name: "Office hours" });
     await user.click(within(menu).getByRole("menuitem", { name: "Edit" }));
@@ -2023,7 +2328,7 @@ describe("your own tasks", () => {
     );
   });
 
-  it("changes a task's title and date from its details", async () => {
+  it("changes a task in the form that adds one, a click on it away", async () => {
     const client = fakeClient({ items: [office] });
     signedIn();
     renderTodo();
@@ -2036,26 +2341,30 @@ describe("your own tasks", () => {
         name: "Office hours options",
       }),
     );
-    // The ⋯ holds the right-click menu's actions, in its order.
+    // The ⋯ holds the right-click menu's actions, less the Edit you're in.
     expect(
       within(await screen.findByRole("menu", { name: "Office hours" }))
         .getAllByRole("menuitem")
         .map((m) => m.textContent),
     ).toEqual([
       "Mark done",
-      "Edit",
       "Move a day earlier",
       "Move a day later",
       "Hide CMSC216",
       "Delete",
     ]);
-    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    await user.keyboard("{Escape}");
     const title = await screen.findByRole("textbox", { name: "Title" });
+    expect(title).toHaveAccessibleDescription(
+      "Due: Tue, Sep 29, 2pm. CMSC216.",
+    );
     await user.clear(title);
     await user.type(title, "Office hours, bring Project 2");
-    const details = screen.getByRole("dialog");
-    await user.clear(within(details).getByLabelText("Due date"));
-    await user.click(within(details).getByRole("button", { name: "Save" }));
+    await user.click(
+      screen.getByRole("button", { name: "Due: Tue, Sep 29, 2pm" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "No date" }));
+    await user.click(await screen.findByRole("button", { name: "Save task" }));
     expect(client.saveTask).toHaveBeenCalledWith({
       uid: office.uid,
       title: "Office hours, bring Project 2",
@@ -2066,6 +2375,46 @@ describe("your own tasks", () => {
     expect(
       await screen.findByRole("region", { name: "No date" }),
     ).toBeVisible();
+  });
+
+  it("keeps changes a press outside left unsaved, for that task alone, until Escape", async () => {
+    const client = fakeClient({ items: [office, anOwnTask()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const open = async (name: string) => {
+      await user.click(await screen.findByRole("button", { name }));
+      return screen.findByRole("textbox", { name: "Title" });
+    };
+    const closed = () =>
+      waitFor(() =>
+        expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull(),
+      );
+    await user.type(await open("Office hours"), ", bring Project 2");
+    await user.click(
+      screen.getByRole("button", { name: "Due: Tue, Sep 29, 2pm" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Friday, Oct 2" }),
+    );
+    await user.click(screen.getByText("Your tasks"));
+    await closed();
+    expect(client.saveTask).not.toHaveBeenCalled();
+    // Another task's form has its own words.
+    expect(await open("Email Dr. Kim about the lab")).toHaveValue(
+      "Email Dr. Kim about the lab",
+    );
+    await user.keyboard("{Escape}");
+    await closed();
+    const title = await open("Office hours");
+    expect(title).toHaveValue("Office hours, bring Project 2");
+    expect(
+      screen.getByRole("button", { name: "Due: Fri, Oct 2, 2pm" }),
+    ).toBeVisible();
+    await user.click(title);
+    await user.keyboard("{Escape}");
+    await closed();
+    expect(await open("Office hours")).toHaveValue("Office hours");
   });
 
   it("deletes a task at once, and Undo puts it back as it was, done and all", async () => {
@@ -2305,6 +2654,11 @@ describe("the connect page", () => {
     await user.type(field, "https://example.com/feed.ics");
     await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(field).toHaveAccessibleDescription(/^That link isn't from ELMS\./);
+    // Pasted without its https://: still our words, not the browser's bubble.
+    await user.clear(field);
+    await user.type(field, "umd.instructure.com/calendar");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(field).toHaveAccessibleDescription(/^That's a page in ELMS/);
     expect(client.connect).not.toHaveBeenCalled();
   });
 
@@ -2368,6 +2722,10 @@ describe("importWords", () => {
     expect(importWords(12, 1)).toBe(
       "Added 12 deadlines from the file. 1 deadline was already on your ELMS feed or too far from today, so we left it out.",
     );
+    // An event with no date we could read is neither of those.
+    expect(importWords(12, 0, 2)).toBe(
+      "Added 12 deadlines from the file. We couldn't read 2 events in it.",
+    );
   });
 });
 
@@ -2399,7 +2757,7 @@ describe("on a phone", () => {
     dueAt: "2026-09-29T18:00:00.000Z",
   });
 
-  it("is a list of days, with the panel in a drawer that its + opens", async () => {
+  it("is a list of days, with the panel in a drawer, and a + that adds in a sheet", async () => {
     fakeClient({ items: [aTodoItem(), office, anOwnTask()] });
     signedIn();
     renderTodo();
@@ -2421,20 +2779,24 @@ describe("on a phone", () => {
       }),
     ).toBeVisible();
     const user = userEvent.setup();
-    await user.click(
-      within(drawer).getByRole("button", { name: "Add a task" }),
-    );
+    // At rest its own row has the +; raised, the panel's header has one too.
+    const [add] = within(drawer).getAllByRole("button", { name: "Add a task" });
+    if (!add) throw new Error("no + on the drawer");
+    await user.click(add);
+    let sheet = await screen.findByRole("dialog", { name: "Add a task" });
     await waitFor(() =>
-      expect(screen.getByRole("textbox", { name: "New task" })).toHaveFocus(),
+      expect(
+        within(sheet).getByRole("textbox", { name: "New task" }),
+      ).toHaveFocus(),
     );
-    expect(drawer).not.toHaveAttribute("data-snap", "peek");
-    expect(
-      within(drawer).getByRole("listitem", { name: "CMSC216" }),
-    ).toBeInTheDocument();
-    // Added, the drawer steps out of the way.
+    // The panel stays down: only the form is asked for.
+    expect(drawer).toHaveAttribute("data-snap", "peek");
+    // Added, the sheet steps out of the way.
     await user.keyboard("Buy a lab coat{Enter}");
     expect(await within(main).findByText("Buy a lab coat")).toBeInTheDocument();
-    expect(drawer).toHaveAttribute("data-snap", "peek");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Add a task" })).toBeNull(),
+    );
     // A day is named by its heading; its + starts a task there.
     expect(
       within(main).getByRole("region", {
@@ -2444,10 +2806,22 @@ describe("on a phone", () => {
     await user.click(
       within(main).getByRole("button", { name: "Add a task on Tue, Sep 29" }),
     );
-    const field = screen.getByRole("textbox", { name: "New task" });
-    await waitFor(() => expect(field).toHaveFocus());
-    expect(drawer).not.toHaveAttribute("data-snap", "peek");
-    expect(field).toHaveAccessibleDescription(/Tue, Sep 29/);
+    sheet = await screen.findByRole("dialog", { name: "Add a task" });
+    expect(
+      within(sheet).getByRole("button", { name: "Due: Tue, Sep 29" }),
+    ).toBeVisible();
+    // A tap above the sheet closes it; the drawer's + brings the words back.
+    await user.type(within(sheet).getByRole("textbox"), "Lab writeup");
+    act(() => stopTask());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Add a task" })).toBeNull(),
+    );
+    await user.click(add);
+    sheet = await screen.findByRole("dialog", { name: "Add a task" });
+    expect(within(sheet).getByRole("textbox")).toHaveValue("Lab writeup");
+    expect(
+      within(sheet).getByRole("button", { name: "Due: Tue, Sep 29" }),
+    ).toBeVisible();
   });
 
   it("sends the week's confetti once, with the drawer down and then up", async () => {
@@ -2534,7 +2908,7 @@ describe("on a phone", () => {
     sheet = await screen.findByRole("dialog", { name: "Office hours" });
     await user.click(within(sheet).getByRole("menuitem", { name: "Edit" }));
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    sheet = await screen.findByRole("dialog", { name: "Office hours" });
+    sheet = await screen.findByRole("dialog", { name: "Edit task" });
     expect(within(sheet).getByRole("textbox", { name: "Title" })).toHaveValue(
       "Office hours",
     );
