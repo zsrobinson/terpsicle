@@ -235,7 +235,7 @@ export interface HomeTodo {
 export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
   const thisWeek = useQuery({ ...todoWeekQuery(today), enabled: on });
   const phase = weekPhase(on, thisWeek);
-  const { items: all, done, hidden } = useTodoList();
+  const { items: all, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
   useAskElms(on);
   useForgetTodoOnSignOut();
@@ -252,7 +252,7 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
       phase,
       items: all.filter((i) => !isHiddenItem(i, hidden, plan)),
       done,
-      connected: feed !== null || all.length > 0,
+      connected: feed !== null || any,
       course: (item: TodoItem) => ({
         key: courseKey(item, plan),
         code: itemCourse(item, plan),
@@ -262,7 +262,7 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
       scheduler,
       retry,
     };
-  }, [phase, all, done, hidden, feed, scheduler, retry]);
+  }, [phase, all, done, hidden, any, feed, scheduler, retry]);
 }
 
 /**

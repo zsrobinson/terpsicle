@@ -29,6 +29,7 @@ import {
   courseWeek,
   elmsTrusted,
   finishesCourseWeek,
+  hidingKeys,
   isHiddenItem,
   isThisWeek,
   itemCourse,
@@ -40,6 +41,7 @@ import {
 import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
@@ -223,7 +225,7 @@ function useTodoWeek(
   const week = useQuery({ ...todoWeekQuery(anchor), enabled: on });
   const phase = weekPhase(on, week);
   const online = useOnline();
-  const { items, done, hidden } = useTodoList();
+  const { items, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
   const scheduler = useSchedulerCourses();
   const chatOn = useAccount((s) => s.flags.chat !== "off");
@@ -280,16 +282,23 @@ function useTodoWeek(
       code: itemCourse(item, scheduler.planCourses),
       label: item.courseLabel,
     });
-    const tallied = courseWeek(items, done, weekFirst, course);
-    // A hidden course keeps its row, due this week or not, so it can be
-    // shown again.
-    const byKey = new Map(tallied.map((r) => [r.key, r]));
+    const byKey = new Map(
+      courseWeek(shown, done, weekFirst, course).map((r) => [r.key, r]),
+    );
+    // What's hidden keeps a row, due this week or not, so it can be shown
+    // again: under the name it was hidden by, which for a cross-listed
+    // course may be its other code.
+    const hiding = new Set<string>();
     for (const item of items) {
       const c = course(item);
-      if (byKey.has(c.key)) continue;
-      if (!hidden.has(c.key) && !(c.code !== null && hidden.has(c.code)))
-        continue;
-      byKey.set(c.key, { ...c, done: 0, total: 0 });
+      for (const key of hidingKeys(item, hidden, scheduler.planCourses)) {
+        hiding.add(key);
+        byKey.set(key, {
+          ...(key === c.key ? c : { key, code: key, label: null }),
+          done: 0,
+          total: 0,
+        });
+      }
     }
     const chatItems = (key: string) =>
       items.filter((i) => course(i).key === key);
@@ -297,7 +306,7 @@ function useTodoWeek(
       .map((r) => ({
         ...r,
         color: r.code ? colors[r.code] : null,
-        hidden: hidden.has(r.key) || (r.code !== null && hidden.has(r.code)),
+        hidden: hiding.has(r.key),
         chatTerm:
           chatOn && r.code ? courseChatTerm(chatItems(r.key), today) : null,
       }))
@@ -308,7 +317,7 @@ function useTodoWeek(
           Number(a.key === NO_COURSE_KEY) - Number(b.key === NO_COURSE_KEY) ||
           a.key.localeCompare(b.key),
       );
-  }, [items, done, weekFirst, scheduler, colors, hidden, chatOn, today]);
+  }, [items, shown, done, weekFirst, scheduler, colors, hidden, chatOn, today]);
 
   const onHide = useCallback(
     (row: Pick<CourseRow, "key" | "code">, hide: boolean) => {
@@ -459,8 +468,7 @@ function useTodoWeek(
     // (stopped sharing, or no good read in 26 hours), when a day's
     // deadlines may be missing. The 6pm reminder trusts ELMS the same way.
     knowsDue:
-      phase === "ready" &&
-      (feed === null ? items.length > 0 : elmsTrusted(feed, now)),
+      phase === "ready" && (feed === null ? any : elmsTrusted(feed, now)),
   };
 
   // "View schedule": the week's classes, on its term's main plan.
@@ -488,7 +496,7 @@ function useTodoWeek(
 
   const elms: ElmsNeed =
     feed === null
-      ? items.length > 0
+      ? any
         ? "connect"
         : null
       : feed.status === "broken"
@@ -498,7 +506,7 @@ function useTodoWeek(
   return {
     phase,
     reload: () => void week.refetch(),
-    firstVisit: phase === "ready" && !feed && items.length === 0,
+    firstVisit: phase === "ready" && !feed && !any,
     props,
     /** What the week shows: one course's items while it's narrowed to it. */
     weekProps: { ...props, items: weekItems },
@@ -767,6 +775,12 @@ function TodoWorkbench({
   const week = useTodoWeek(anchor, day, signedIn, agenda, course);
   const [width, setWidth] = useSidebarWidth();
   useTodoWorkbenchMounted();
+  // A task deleted or moved from the keyboard takes its card with it.
+  useKeptFocus({
+    row: "data-item",
+    target: "[data-item-open]",
+    place: anchor,
+  });
   // The canvas's empty state has the one filled button then.
   const quietAdd =
     week.phase === "ready" && !weekHasItems(anchor, week.props.items);

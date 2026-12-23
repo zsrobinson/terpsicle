@@ -90,16 +90,11 @@ export function useTodoList(): TodoList {
   }, [client]);
   const list = useSyncExternalStore(subscribe, read, read);
   const disconnecting = useDisconnecting();
-  return useMemo(
-    () =>
-      disconnecting
-        ? {
-            ...list,
-            items: list.items.filter((i: TodoItem) => i.source !== "elms"),
-          }
-        : list,
-    [list, disconnecting],
-  );
+  return useMemo(() => {
+    if (!disconnecting) return list;
+    const items = list.items.filter((i: TodoItem) => i.source !== "elms");
+    return { ...list, items, any: items.length > 0 };
+  }, [list, disconnecting]);
 }
 
 /** ELMS's sync as the bar and the connect page show it. */

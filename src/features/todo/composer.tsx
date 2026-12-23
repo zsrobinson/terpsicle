@@ -525,10 +525,24 @@ export function useSendTask(week: ComposerWeek) {
   const saveTask = useSaveTask();
   const navigate = useNavigate();
   const eastern = useEasternLabel();
-  return (uid: string, fields: TaskFields, was?: TaskFields) => {
+  return (
+    uid: string,
+    fields: TaskFields,
+    {
+      was,
+      onRefused,
+    }: {
+      /** What the task being changed was. */
+      was?: TaskFields;
+      /** The server won't take it as it is: trying again wouldn't help. */
+      onRefused?: () => void;
+    } = {},
+  ) => {
     const save = () =>
       void saveTask(uid, fields).then((status) => {
-        if (status !== "saved") saveFailedNote(status, save);
+        if (status === "saved") return;
+        if (status !== "failed") onRefused?.();
+        saveFailedNote(status, save);
       });
     save();
     const { dueDate, dueTime, courseCode } = fields;
@@ -607,8 +621,14 @@ export function AddTask({
           course: fields.courseCode !== null,
           typed: read,
         });
+        const sent = useTyped.getState();
         clearTyped();
-        send(newTaskUid(), fields);
+        send(newTaskUid(), fields, {
+          // Its words go back where they were, unless there are others now.
+          onRefused: () => {
+            if (useTyped.getState().text.trim() === "") useTyped.setState(sent);
+          },
+        });
         onAdded?.();
       }}
     />
@@ -667,7 +687,7 @@ export function EditTask({
       onCancel={() => clearEdits(uid)}
       onSubmit={(fields) => {
         clearEdits(uid);
-        send(uid, fields, task);
+        send(uid, fields, { was: task });
         onClose();
       }}
     />
