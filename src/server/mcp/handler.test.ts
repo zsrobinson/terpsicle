@@ -1,6 +1,13 @@
 import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 import {
   COURSE_INDEX_MANIFEST_KEY,
   type CourseSearchRow,
@@ -459,6 +466,54 @@ describe("the tools", () => {
       meetings: ["MWF 2pm–2:50pm · IRB 0324"],
       seats: { open: 12, total: 40 },
     });
+  });
+
+  it("leaves out only what's known to be full, and says when there are no counts", async () => {
+    const kept = await (await env.DATA.get(seatsKey("202701", H)))?.text();
+    onTestFinished(async () => {
+      await env.DATA.put(seatsKey("202701", H), kept ?? "");
+    });
+    const search = (args: object = {}) =>
+      tool("umd_search_courses", {
+        dept: "CMSC",
+        open_seats_only: true,
+        ...args,
+      });
+    const codes = (value: { results: { code: string }[] }) =>
+      value.results.map((r) => r.code);
+    const sections = () =>
+      tool("umd_get_sections", { course_code: "CMSC351", open_only: true });
+    // CMSC351 is full; CMSC389 has no count.
+    await put(
+      seatsKey("202701", H),
+      aSeatsFile({
+        termId: "202701",
+        seats: {
+          "CMSC351-0101": [0, 40, 5, null],
+          "CMSC351-0201": [0, 40, 0, null],
+          "CMSC330-0101": [3, 40, 0, null],
+        },
+      }),
+    );
+    clearPublishedCache();
+    const counted = await search();
+    expect(codes(counted.value)).toEqual(["CMSC330", "CMSC389"]);
+    expect(counted.value.note).toBeNull();
+    expect((await sections()).value.matching).toBe(0);
+
+    await env.DATA.delete(seatsKey("202701", H));
+    clearPublishedCache();
+    const said = /^Seat counts for Spring 2027 aren't available right now/;
+    for (const args of [{}, { days_off: ["Sa"] }]) {
+      const { value } = await search(args);
+      expect(codes(value)).toEqual(["CMSC330", "CMSC351", "CMSC389"]);
+      expect(value.note).toMatch(said);
+      expect(value.results[0].sectionsWithOpenSeats).toBeNull();
+    }
+    const listed = (await sections()).value;
+    expect(listed.matching).toBe(2);
+    expect(listed.note).toMatch(said);
+    expect((await search({ open_seats_only: false })).value.note).toBeNull();
   });
 
   it("checks offerings in past, listed and later terms", async () => {

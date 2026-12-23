@@ -22,6 +22,7 @@ import {
   type Day,
   GEN_ED_LABELS,
   planetTerpCourseUrl,
+  type Section,
   sectionKey,
   type TermId,
   type TravelSettings,
@@ -30,13 +31,8 @@ import {
   MCP_SEARCH_MAX_OFFSET,
   type SearchCoursesInput,
 } from "~/core/schema/mcp";
-import {
-  courseLevel,
-  createRowSearch,
-  hasOpenSeats,
-  searchCourses,
-} from "~/core/search";
-import { seatCounts } from "~/core/seats";
+import { courseLevel, createRowSearch, searchCourses } from "~/core/search";
+import { type SeatsMap, seatCounts } from "~/core/seats";
 import { siteUrl } from "~/core/seo/site";
 import { meetsOnAny } from "~/core/time/week";
 import type { McpData } from "../data";
@@ -174,6 +170,34 @@ async function searchIndex(data: McpData) {
 
 export type SearchInput = SearchCoursesInput;
 
+/**
+ * What an open-seats filter keeps. An unknown count passes, as in the app's
+ * search and Generate: we can't say the section is full.
+ */
+function mayBeOpen(
+  seats: SeatsMap | null,
+  code: CourseCode,
+  section: Section,
+): boolean {
+  return seatCounts(seats, sectionKey(code, section.code))?.open !== 0;
+}
+
+/** An answer's one note, from what there is to say. */
+function notes(...parts: (string | null)[]): string | null {
+  return parts.filter((p) => p !== null).join(" ") || null;
+}
+
+/** Said when an open-seats filter had no counts to go by, or null. */
+function noCounts(
+  openOnly: boolean | undefined,
+  seats: SeatsMap | null,
+  termName: string,
+): string | null {
+  return openOnly && seats === null
+    ? `Seat counts for ${termName} aren't available right now, so nothing was left out for being full. Check Testudo for open seats.`
+    : null;
+}
+
 /** Most departments one search reads the term's sections of. */
 const MAX_SEARCH_DEPTS = 40;
 
@@ -289,7 +313,12 @@ export async function searchCoursesAnswer(
       )
         continue;
       if (!bySection) {
-        if (input.open_seats_only && !hasOpenSeats(course, seats)) continue;
+        if (
+          input.open_seats_only &&
+          seats !== null &&
+          !course.sections.some((s) => mayBeOpen(seats, course.code, s))
+        )
+          continue;
         found.push({ course, sections: null });
         continue;
       }
@@ -298,9 +327,7 @@ export async function searchCoursesAnswer(
         .filter(
           (s) =>
             passes(fits, daysOff, course, s) &&
-            (!input.open_seats_only ||
-              (seatCounts(seats, sectionKey(course.code, s.code))?.open ?? 0) >
-                0),
+            (!input.open_seats_only || mayBeOpen(seats, course.code, s)),
         )
         .map((s) => s.code);
       if (sections.length > 0) found.push({ course, sections });
@@ -365,18 +392,19 @@ export async function searchCoursesAnswer(
     found.length > want ||
     (found.length >= want && (stoppedEarly || scanned < candidates.length));
   const pastEnd = want > MCP_SEARCH_MAX_OFFSET;
+  const pageNote = stoppedEarly
+    ? `Matches span more than ${MAX_SEARCH_DEPTS} departments; narrow with dept or level (or a query or gen_eds) to see the rest.`
+    : more && pastEnd
+      ? "There are more matches than a search pages through. Narrow with dept, level, gen_eds or a query to see the rest."
+      : results.length === 0
+        ? `No ${term.name} course matches. Try fewer filters or other words.`
+        : null;
   return {
     term: termRef(term.id),
     results,
     nextOffset: more && !pastEnd ? want : null,
     notOfferedThisTerm: notOffered,
-    note: stoppedEarly
-      ? `Matches span more than ${MAX_SEARCH_DEPTS} departments; narrow with dept or level (or a query or gen_eds) to see the rest.`
-      : more && pastEnd
-        ? "There are more matches than a search pages through. Narrow with dept, level, gen_eds or a query to see the rest."
-        : results.length === 0
-          ? `No ${term.name} course matches. Try fewer filters or other words.`
-          : null,
+    note: notes(noCounts(input.open_seats_only, seats, term.name), pageNote),
   };
 }
 
@@ -535,8 +563,7 @@ export async function getSections(
   const who = input.instructor?.trim().toLowerCase();
   const matching = course.sections.filter(
     (s) =>
-      (!input.open_only ||
-        (seatCounts(seats, sectionKey(code, s.code))?.open ?? 0) > 0) &&
+      (!input.open_only || mayBeOpen(seats, code, s)) &&
       (!who || s.instructors.some((n) => n.toLowerCase().includes(who))) &&
       !meetsOnAny(code, s, daysOff) &&
       (!fits || !input.fits_only || passes(fits, [], course, s)),
@@ -560,11 +587,13 @@ export async function getSections(
     matching: matching.length,
     sections,
     nextOffset: matching.length > offset + limit ? offset + limit : null,
-    note:
+    note: notes(
+      noCounts(input.open_only, seats, term.name),
       matching.length === 0
         ? "No section matches; drop open_only, instructor, days_off or fits_only."
         : full
           ? null
           : 'Section notes are left out; pass detail: "full" for them.',
+    ),
   };
 }

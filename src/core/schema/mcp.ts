@@ -90,7 +90,9 @@ export const SearchCoursesInputSchema = z.object({
   open_seats_only: z
     .boolean()
     .optional()
-    .describe("Only courses with a section that has an open seat now."),
+    .describe(
+      "Only courses with a section that has an open seat now, or no seat count to go by (null).",
+    ),
   include_not_offered: z
     .boolean()
     .optional()
@@ -119,7 +121,9 @@ export const GetSectionsInputSchema = z.object({
   open_only: z
     .boolean()
     .optional()
-    .describe("Only sections with an open seat now."),
+    .describe(
+      "Only sections with an open seat now, or no seat count to go by (null).",
+    ),
   instructor: z
     .string()
     .max(60)
