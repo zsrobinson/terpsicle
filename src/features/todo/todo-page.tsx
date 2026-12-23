@@ -817,7 +817,7 @@ function TodoWorkbench({
           save={
             signedIn
               ? (phone: boolean) => <TodoSaveDot phone={phone} />
-              : status === "loading"
+              : status === "loading" && bootSignedIn()
                 ? () => <TodoSaveDotPlaceholder />
                 : undefined
           }
