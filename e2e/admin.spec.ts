@@ -247,8 +247,6 @@ test("the admin removes a chat message from its link and stops its author, then 
   await author.goto(next);
   const log = author.getByRole("log", { name: "Messages" });
   await expect(log).toBeVisible();
-  const gotIt = author.getByRole("button", { name: "Got it" });
-  if (await gotIt.isVisible()) await gotIt.click();
   await author.getByRole("button", { name: "Join", exact: true }).click();
 
   const send = async (text: string) => {

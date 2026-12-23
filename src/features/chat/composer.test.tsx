@@ -8,7 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "~/ui/tooltip";
-import { ANSWERS_HINT, Composer } from "./composer";
+import { ANSWERS_HINT, Composer, ROOM_RULE } from "./composer";
 import { forgetUnsent, useReplyIn } from "./unsent";
 
 const ROOM = "202701:CMSC351";
@@ -63,6 +63,29 @@ describe("Composer", () => {
     await user.keyboard("{Enter}");
     expect(onSend).toHaveBeenCalledWith("quiz on\nfriday?", null);
     expect(field).toHaveValue("");
+  });
+
+  it("says the posting note under the field, but not while a phone's keyboard is up or someone's typing", () => {
+    const at = (props: { writing?: boolean; typing?: string }) => (
+      <TooltipProvider delayDuration={0}>
+        <Composer
+          room={ROOM}
+          label="Message CMSC351 · everyone"
+          placeholder="Message CMSC351 · everyone"
+          disabledReason={null}
+          onSend={() => {}}
+          onTyping={() => {}}
+          note={ROOM_RULE}
+          {...props}
+        />
+      </TooltipProvider>
+    );
+    const { rerender } = render(at({}));
+    expect(screen.getByText(ROOM_RULE)).toBeVisible();
+    rerender(at({ writing: true }));
+    expect(screen.queryByText(ROOM_RULE)).toBeNull();
+    rerender(at({ typing: "Noor is typing…" }));
+    expect(screen.queryByText(ROOM_RULE)).toBeNull();
   });
 
   it("says who you're replying to, and × or Esc takes the reply back", async () => {

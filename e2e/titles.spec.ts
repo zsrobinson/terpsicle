@@ -130,8 +130,8 @@ test("Plan names the plan, its tools and the open course", async ({ page }) => {
 
   await rail(page, "Search").click();
   await expect(page).toHaveTitle(`Search · ${name} · Terpsicle`);
-  await rail(page, "Problems").click();
-  await expect(page).toHaveTitle(`Problems · ${name} · Terpsicle`);
+  await rail(page, "Overview").click();
+  await expect(page).toHaveTitle(plan);
   await page.goBack();
   await expect(page).toHaveTitle(`Search · ${name} · Terpsicle`);
 

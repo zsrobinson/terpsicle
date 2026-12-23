@@ -283,7 +283,7 @@ test("the same four-year plan changed on two devices, one offline, keeps both", 
   await expect(
     b.getByRole("searchbox", { name: "Search courses" }),
   ).toBeVisible();
-  await rail.getByRole("button", { name: "Progress" }).click();
+  await rail.getByRole("button", { name: "Overview" }).click();
 
   await b.context().setOffline(true);
   await addCourse(b, "MATH240");

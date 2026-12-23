@@ -69,7 +69,7 @@ import { useTermListSettled } from "./data";
 import { type DropState, useDrag, useDrop } from "./drag";
 import { GradePicker } from "./grade-picker";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
-import { focusSearch } from "./search-panel";
+import { focusSearch } from "./search-focus";
 
 // The four-year grid, the workbench's canvas: "Before UMD", then a group per
 // school year, each a quiet heading over its semesters as cards. A semester
@@ -349,7 +349,9 @@ function TermFacts({
   const summary = summaries.get(term);
   if (!summary || summary.entries === 0) return null;
   const entries = entriesInTerm(doc, term);
-  const gpa = readOnly ? null : (termGpas.get(term)?.gpa ?? null);
+  // Until every course has its credits, a GPA would weigh them wrong.
+  const known = creditsKnown(entries, lookup);
+  const gpa = readOnly || !known ? null : (termGpas.get(term)?.gpa ?? null);
   const words = columnCreditsLabel(summary);
   const planned = term !== "before" && statusOf(term) === "planned";
   const unit = words.indexOf("cr");
@@ -361,7 +363,7 @@ function TermFacts({
         className,
       )}
     >
-      {creditsKnown(entries, lookup) ? (
+      {known ? (
         <>
           <Digits text={gpa === null ? words : words.slice(0, unit)} />
           {gpa === null ? null : (

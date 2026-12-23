@@ -49,6 +49,8 @@ export function ToolStrip({
       className={cn(
         "flex h-full min-w-0 flex-1 items-center justify-between overflow-x-auto pl-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         !end && "pr-2",
+        // Two tools (Plan's) sit together, not at opposite edges.
+        "has-[>:nth-child(2):last-child]:justify-start has-[>:nth-child(2):last-child]:gap-2",
         // The current tool's name stays closed, as the others' are.
         "data-[fit=icons]:[&_[data-tab-label]]:ml-0! data-[fit=icons]:[&_[data-tab-label]]:max-w-0! data-[fit=icons]:[&_[data-tab-label]]:opacity-0!",
         // The current tool's icon gives its room to its name.

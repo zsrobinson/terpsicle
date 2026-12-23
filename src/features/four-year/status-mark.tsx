@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { type CreditSegment, PROGRESS_LABELS } from "~/core/four-year/credits";
+import type { CreditSegment } from "~/core/four-year/credits";
 import type { FourYearTermStatus } from "~/core/schema/four-year";
 import { RADIUS } from "~/ui/radius";
 
@@ -75,22 +75,5 @@ export function CreditMeter({
         />
       ))}
     </span>
-  );
-}
-
-/** The meter's key in one line, for a page without Progress beside it. */
-export function CreditLegend({ className }: { className?: string }) {
-  return (
-    <ul
-      aria-label="What the credit bar's colors mean"
-      className={cn("emph-secondary flex flex-wrap gap-x-4 text-xs", className)}
-    >
-      {(["done", "in-progress", "planned"] as const).map((status) => (
-        <li key={status} className="flex items-center gap-1.5">
-          <StatusDot status={status} />
-          {PROGRESS_LABELS[status]}
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -23,7 +23,7 @@ import {
 import { Button } from "~/ui/button";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
 import { ItemFacts } from "./item-facts";
-import { saveFailedNote, TASK_TOAST_ID } from "./task-form";
+import { saveFailedNote, TASK_TOAST_ID } from "./task-notes";
 import type { CheckedVia, ViewProps } from "./todo-lists";
 import { itemNow } from "./todo-mutations";
 import { offerUndo } from "./todo-undo";
@@ -88,7 +88,8 @@ export function TaskMenuItems({
   item: TodoItem;
   props: ViewProps;
   via: CheckedVia;
-  onEdit: () => void;
+  /** Opens its form; left out in the form itself. */
+  onEdit?: () => void;
   onDelete?: () => void;
 }) {
   const done = props.done.has(item.uid);
@@ -118,10 +119,12 @@ export function TaskMenuItems({
       ) : null}
       {own ? (
         <>
-          <ActionMenuSeparator />
-          <ActionMenuItem icon={<Pencil aria-hidden />} onSelect={onEdit}>
-            Edit
-          </ActionMenuItem>
+          {onEdit || move ? <ActionMenuSeparator /> : null}
+          {onEdit ? (
+            <ActionMenuItem icon={<Pencil aria-hidden />} onSelect={onEdit}>
+              Edit
+            </ActionMenuItem>
+          ) : null}
           {move ? (
             <>
               <ActionMenuItem
@@ -179,7 +182,7 @@ export function TaskMenu({
   item: TodoItem;
   props: ViewProps;
   via: CheckedVia;
-  onEdit: () => void;
+  onEdit?: () => void;
   onDelete?: () => void;
   size?: "icon-sm" | "icon-xs";
 }) {
@@ -199,6 +202,8 @@ export function TaskMenu({
         <Button
           variant="ghost"
           size={size}
+          // Over the row's own target, its title.
+          className="relative z-10"
           aria-label={`${item.title} options`}
         >
           <MoreHorizontal aria-hidden="true" />
@@ -209,10 +214,13 @@ export function TaskMenu({
         item={item}
         props={props}
         via={via}
-        onEdit={() => {
-          editing.current = true;
-          onEdit();
-        }}
+        onEdit={
+          onEdit &&
+          (() => {
+            editing.current = true;
+            onEdit();
+          })
+        }
         onDelete={onDelete}
       />
     </ActionMenu>

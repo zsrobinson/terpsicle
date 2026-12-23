@@ -56,3 +56,9 @@ vi.mock("@testing-library/react", async (importOriginal) => {
 // as a student in College Park would see them. The rule itself is tested in
 // src/core (dueTimeLabel, sameClockAsNewYork).
 vi.mock("~/hooks/use-eastern-label", () => ({ useEasternLabel: () => false }));
+
+// In a browser `<body>` can't take focus, so `document.body.focus()` leaves
+// focus where it is. React counts on that: after a commit that removed the
+// focused element, it focuses what had focus before, the body. happy-dom moves
+// focus to it, undoing a popup that had just handed focus back.
+document.body.focus = () => {};

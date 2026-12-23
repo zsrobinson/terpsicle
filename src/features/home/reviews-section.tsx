@@ -49,9 +49,8 @@ import { reservedRows, useRememberRows } from "./snapshot";
 // "encourage reviews of professors based on the information we know about
 // the user like the courses they're signed up for"), the same list /reviews
 // shows (`instructorsToReview`), from each term's main plan: the classes
-// you finished. It's always there, a way in beside the tab bar's Reviews:
-// with nobody left, its title, its link and one quiet line. It holds the last visit's rows while it works out who's
-// left.
+// you finished. With nobody left the part isn't there. It holds the last
+// visit's rows while it works out who's left.
 //
 // While reviews live on PlanetTerp (docs/decisions.md, "Reviews link out
 // to PlanetTerp"), it's the nudge that sends reviews there: each row opens
@@ -109,7 +108,7 @@ export function useToReview({
   return { rows, reviewed };
 }
 
-/** Home's "To review": who's left to review (see `useToReview`), or a line saying nobody is. */
+/** Home's "To review": who's left to review (see `useToReview`). */
 export function ReviewsSection({
   toReview: { rows, reviewed },
   outside,
@@ -143,13 +142,7 @@ export function ReviewsSection({
         outside ? "Search instructors and courses" : "Read and write reviews"
       }
     >
-      {rows?.length === 0 ? (
-        // A row's height and its gap: the one row held for it while it
-        // worked that out.
-        <HomeNote className="mb-1">
-          Nobody to review. Your instructors show here once a class is over.
-        </HomeNote>
-      ) : rows !== null ? (
+      {rows !== null ? (
         <HomeList label="Instructors to review">
           {rows.map((r) =>
             outside ? (
@@ -181,8 +174,7 @@ export function ReviewsSection({
         <HomeNote>Who's left to review shows when you're back online.</HomeNote>
       ) : (
         <HomeSkeleton
-          // Nobody, last time: the note's one row.
-          rows={Math.max(1, reservedRows(snapshot, "review"))}
+          rows={reservedRows(snapshot, "review")}
           label="Loading instructors to review"
         />
       )}
@@ -207,15 +199,15 @@ function ReviewRow({
     <WithTooltip label={title ?? ""} wordless disabled={!title}>
       <ListRow
         as="li"
+        align="start"
         className={`${HOME_ROW} relative`}
         {...HOME_ROW_TARGET}
         secondary={
           <ClassFacts termId={r.termId} instructor={r.name} title={title} />
         }
         trail={
-          <span className="flex items-center gap-1 font-medium text-fg">
+          <span className="flex h-6 items-center text-muted">
             <PenLine size={14} aria-hidden="true" />
-            Review
           </span>
         }
       >
@@ -226,6 +218,7 @@ function ReviewRow({
           onClick={() => homeLinkClicked("reviews")}
           className={ROW_COVER}
         >
+          <span className="sr-only">Review </span>
           <ClassName course={r.course} instructor={r.name} title={title} />
         </Link>
       </ListRow>
@@ -261,19 +254,18 @@ function OutsideRow({
   return (
     <ListRow
       as="li"
+      align="start"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}
       secondary={
         <ClassFacts termId={r.termId} instructor={r.name} title={title} />
       }
       trail={
-        <span className="flex items-center gap-1 font-medium text-fg">
-          <PenLine size={14} aria-hidden="true" />
-          Review
+        <span className="flex h-6 items-center">
           <OutsideArrow />
         </span>
       }
-      action={
+      menu={
         <WithTooltip label={`Dismiss ${r.name} in ${r.course}`}>
           <Button
             variant="ghost"
@@ -297,6 +289,7 @@ function OutsideRow({
           {...OUTSIDE_TAB}
           className={ROW_COVER}
         >
+          <span className="sr-only">Review </span>
           <ClassName course={r.course} instructor={r.name} title={title} />
           <span className="sr-only"> on PlanetTerp</span>
         </a>

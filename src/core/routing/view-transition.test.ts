@@ -35,7 +35,7 @@ describe("screenOf", () => {
       depth: 0,
     });
     expect(screenOf("/schedule", {}).depth).toBe(0);
-    expect(screenOf("/plan/problems", {}).depth).toBe(0);
+    expect(screenOf("/plan/search", {}).depth).toBe(0);
     expect(screenOf("/admin/feedback", {}).depth).toBe(0);
   });
 
@@ -170,7 +170,7 @@ describe("viewTransitionType", () => {
     expect(
       type(at("/schedule/search", 3), at("/schedule/courses", 4)),
     ).toBeNull();
-    expect(type(at("/plan", 1), at("/plan/problems", 2))).toBeNull();
+    expect(type(at("/plan", 1), at("/plan/search", 2))).toBeNull();
     expect(type(at("/home", 0), at("/todo", 1))).toBeNull();
   });
 

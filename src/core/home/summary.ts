@@ -9,6 +9,10 @@ import type {
 } from "../schema";
 import type { FourYearDoc } from "../schema/four-year";
 import { type SeatsMap, seatCounts } from "../seats/seats";
+import { campusDate } from "../time/format";
+import { campusTimeWords, relativeWords } from "../words/relative";
+
+const DAY_MS = 86_400_000;
 
 // The small facts Home shows from each product (docs/V3.md §1.5), one
 // line or a few rows each. Pure: the page reads the data and the clock.
@@ -132,4 +136,20 @@ export function fourYearDepts(doc: Pick<FourYearDoc, "entries">): DeptCode[] {
           : [],
     ),
   );
+}
+
+/**
+ * When a fact last came, offline: "as of 2:30 PM" today, then only its day,
+ * "as of yesterday" or "as of 3 days ago". Short, so it fits beside what it
+ * dates on a phone.
+ */
+export function asOfWords(then: string | number, now: number): string {
+  const at = new Date(then);
+  const today = campusDate(new Date(now).toISOString());
+  if (campusDate(at.toISOString()) === today)
+    return `as of ${campusTimeWords(at, now)}`;
+  // Last night is "yesterday", not "14 hours ago".
+  return now - at.getTime() < DAY_MS
+    ? "as of yesterday"
+    : `as of ${relativeWords(at, now)}`;
 }
