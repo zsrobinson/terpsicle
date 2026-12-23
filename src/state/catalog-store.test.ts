@@ -789,6 +789,45 @@ describe("a department that didn't load", () => {
     expect(t()?.depts.ENGL).toBe("error");
     expect(t()?.settled).toBe(true);
   });
+
+  it("doesn't set two whose files are gone asking for the manifest in turns", async () => {
+    const math = deptChunkKey(ACTIVE, "MATH", hash(2));
+    server.files.delete(engl);
+    server.files.delete(math);
+    // A device with nothing saved.
+    storage = createMemoryQueryStorage();
+    setQueryStorage(storage);
+    open(server);
+    await useCatalog.getState().ensureTerm(ACTIVE);
+    await settle();
+    expect(t()?.depts).toMatchObject({ MATH: "error", ENGL: "error" });
+    // As over a network: no two answers in the same millisecond.
+    const read = server.source.readJson.bind(server.source);
+    server.source.readJson = async (key, options) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return read(key, options);
+    };
+    server.take();
+
+    // A missing file asks for the manifest again. Opening a course from one
+    // department brings a manifest, which has the other tried, and no more.
+    await useCatalog.getState().ensureDepts(ACTIVE, ["MATH"]);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(server.take().filter((k) => k.includes("/dept/"))).toEqual([
+      math,
+      engl,
+    ]);
+
+    // And a poll tries each of them once.
+    await useCatalog.getState().refreshTerm(ACTIVE);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(
+      server
+        .take()
+        .filter((k) => k.includes("/dept/"))
+        .sort(),
+    ).toEqual([engl, math]);
+  });
 });
 
 describe("a schema version bump in this build", () => {

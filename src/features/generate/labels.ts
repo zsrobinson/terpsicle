@@ -136,6 +136,12 @@ export function nothingFitsTitle(required: number): string {
   return `No schedule fits all ${SMALL_NUMBERS[required] ?? required.toLocaleString("en-US")}.`;
 }
 
+/**
+ * The first words when the search ran out of steps with nothing found: a
+ * schedule may still fit, so it doesn't say none does.
+ */
+export const NOT_FOUND_TITLE = "No schedule found before the search stopped";
+
 /** "CMSC351 and MATH240 always overlap." */
 export function overlapSentence(
   pair: readonly [CourseCode, CourseCode],

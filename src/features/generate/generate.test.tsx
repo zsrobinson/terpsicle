@@ -867,6 +867,25 @@ describe("Generate", () => {
     expect(useGenerateRun.getState().status.kind).toBe("idle");
   });
 
+  it("keeps a copied results link's filters, though its results aren't here", async () => {
+    await renderShell({
+      routes: [panels],
+      path: "/schedule/generate?view=results&start=780&prefer=later-starts",
+    });
+    await waitFor(() => expect(currentPath()).not.toMatch(/view=/));
+    // The form takes them once this browser's plans are in.
+    act(() => {
+      useWorkspace.setState({
+        plans: [...demoPlans],
+        activePlanByTerm: { [fixtureTermId]: demoPlan.id },
+      });
+      useUi.setState({ restored: true });
+    });
+    expect(currentPath()).toMatch(/start=780/);
+    expect(currentPath()).toMatch(/prefer=later-starts/);
+    await waitFor(() => expect(draft()?.mustHaves.earliestStart).toBe(780));
+  });
+
   it("suggests what to loosen when nothing fits, and applying one generates again", async () => {
     const { user } = await renderGenerate();
     act(() =>
@@ -919,6 +938,31 @@ describe("Generate", () => {
       "generate_run",
       expect.objectContaining({ relaxed: true }),
     );
+  });
+
+  it("doesn't say nothing fits when the search stopped before it found one", async () => {
+    const real = createInProcessGenerator();
+    setGenerator({
+      run: (request, input, onProgress) =>
+        real.run(
+          { ...request, limits: { ...request.limits, maxSteps: 1 } },
+          input,
+          onProgress,
+        ),
+    });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const nothing = await screen.findByTestId("nothing-fits");
+    expect(nothing).toHaveTextContent(
+      /^No schedule found before the search stopped/,
+    );
+    expect(nothing).not.toHaveTextContent(/fits|isn't enough/);
+    expect(
+      screen.getByText("No schedule found before the search stopped."),
+    ).toHaveAttribute("role", "status");
   });
 
   it("lists both filters one section of a closest schedule breaks", async () => {
