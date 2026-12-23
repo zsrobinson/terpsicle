@@ -73,6 +73,12 @@ const BaselineSchema = z.object({
   depts: z.record(z.string(), DeptStateSchema),
   /** Section key → JSON of its `SectionSnapshot`, for diffing. */
   snapshots: z.record(z.string(), z.string()),
+  /**
+   * Hash of the last seats file `onSeatsPublished` finished with. Behind the
+   * manifest's when it failed or the run stopped first: the next run calls
+   * it again, whether or not the counts moved.
+   */
+  alertedHash: z.string().optional(),
 });
 type Baseline = z.infer<typeof BaselineSchema>;
 
@@ -87,7 +93,8 @@ export interface SeatsOptions {
   /**
    * Called after a term's new seats file is published (its counts changed),
    * with the previous file. The Worker sends seat alerts from here; a
-   * failure is recorded, never fatal.
+   * failure is recorded, never fatal, and the next run calls it again with
+   * the same file (`before` is then that file too).
    */
   onSeatsPublished?: (
     before: SeatsFile | null,
@@ -213,6 +220,30 @@ async function refreshTerm(
   );
 
   const stamp = await readStamp(http, termId, manifest.departments);
+  /** Whether the callback is done with this file; false when it failed. */
+  const publishedSeats = async (
+    before: SeatsFile | null,
+    after: SeatsFile,
+  ): Promise<boolean> => {
+    try {
+      await options.onSeatsPublished?.(before, after);
+      return true;
+    } catch (error) {
+      errors.push(
+        `${termId} seat alerts: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
+  };
+  /**
+   * Remembers that this file's alerts finished, unless a newer run has
+   * written the baseline since: alerts take a while, and its memory of the
+   * term stands.
+   */
+  const settleAlerts = (fullAt: string, hash: string) =>
+    updatePointer(store, baselineKey(termId), BaselineSchema, (current) =>
+      current?.fullAt === fullAt ? { ...current, alertedHash: hash } : null,
+    );
   // After a schema bump the crawl publishes the term without seats, so an
   // unmoved stamp isn't a reason to leave it that way.
   const fresh =
@@ -220,6 +251,17 @@ async function refreshTerm(
     manifest.seats !== null &&
     now.getTime() - Date.parse(baseline.fullAt) < FULL_REFRESH_MS;
   if (!options.force && fresh && baseline?.stamp === stamp) {
+    const owed = manifest.seats?.hash;
+    if (options.onSeatsPublished && owed && baseline.alertedHash !== owed) {
+      const current = await readJsonOrNull(
+        store,
+        seatsKey(termId, owed),
+        SeatsFileSchema,
+        log,
+      );
+      if (current && (await publishedSeats(current, current)))
+        await settleAlerts(baseline.fullAt, owed);
+    }
     return {
       ...base,
       status: "unchanged",
@@ -426,27 +468,24 @@ async function refreshTerm(
   if (superseded) return { ...base, reason: "a newer run published first" };
 
   // Before the alerts, which take a while: a run that starts meanwhile, or
-  // after a crash there, would record the same changes again.
+  // after a crash there, would record the same changes again. The alerts
+  // are still owed until they finish, so `alertedHash` stays the old one.
+  const alertedHash = baseline?.alertedHash;
   await writeJson(store, baselineKey(termId), {
     createdAt: baseline?.createdAt ?? at,
     stamp,
     fullAt: at,
     depts,
     snapshots,
+    ...(alertedHash ? { alertedHash } : {}),
   } satisfies Baseline);
 
-  if (seatsWrite.written && options.onSeatsPublished) {
-    try {
-      await options.onSeatsPublished(
-        previousSeats,
-        SeatsFileSchema.parse(seatsFile),
-      );
-    } catch (error) {
-      errors.push(
-        `${termId} seat alerts: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
+  if (
+    options.onSeatsPublished &&
+    alertedHash !== seatsWrite.hash &&
+    (await publishedSeats(previousSeats, SeatsFileSchema.parse(seatsFile)))
+  )
+    await settleAlerts(at, seatsWrite.hash);
 
   return {
     ...base,

@@ -168,6 +168,10 @@ export function changeBetween(
   return { change: changeOf(after, keys), keys };
 }
 
+/** The next page of a pull that began at `from`. */
+const pullInput = (from: number, since: number): SyncPullInput =>
+  from === 0 && since > 0 ? { since, fromStart: true } : { since };
+
 /**
  * The server's docs as the device uses them. A four-year body is checked
  * against the full `FourYearDocSchema` here (the shared sync schemas only
@@ -787,7 +791,7 @@ export class SyncEngine {
   private async pull(from: number): Promise<void> {
     let since = from;
     for (;;) {
-      const page = await this.o.client.pull({ since });
+      const page = await this.o.client.pull(pullInput(from, since));
       if (page.status === "reset") {
         await this.joinAccount(true);
         return;
@@ -882,7 +886,7 @@ export class SyncEngine {
     const server: DeviceSyncDoc[] = [];
     let cursor = 0;
     for (;;) {
-      const page = await this.o.client.pull({ since: cursor });
+      const page = await this.o.client.pull(pullInput(0, cursor));
       if (page.status === "reset") throw new ApiCallError("bad-response");
       server.push(...deviceDocs(page.docs));
       cursor = page.cursor;

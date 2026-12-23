@@ -338,12 +338,16 @@ export async function pushDocs(
  * One page of docs saved after `since`, in rev order, or `reset` when the
  * cursor can't be continued: tombstones past it were pruned, it's ahead of
  * the account's head (the account was deleted and made again), or the
- * page held a body in plain text, which is deleted now.
+ * page held a body in plain text, which is deleted now. `fromStart` goes
+ * on with a pull that began at 0. The last page's cursor is the head, not
+ * its last doc's rev: a pruned tombstone may have had a newer one, and a
+ * cursor behind it would be reset by the next pull.
  */
 export async function pullDocs(
   data: UserData,
   userId: string,
   since: number,
+  { fromStart = false }: { fromStart?: boolean | undefined } = {},
 ): Promise<SyncPullResult> {
   const { db } = data;
   // One batch, so the head and the page are read at the same moment.
@@ -363,7 +367,8 @@ export async function pullDocs(
   );
   if (since > head.head) return { status: "reset" };
   // A device at 0 is pulling everything anyway: nothing it knew is missing.
-  if (since > 0 && since < head.pruned_through) return { status: "reset" };
+  if (since > 0 && !fromStart && since < head.pruned_through)
+    return { status: "reset" };
   const rows: SyncDocRow[] = (page?.results ?? []).map((r) =>
     SyncDocRowSchema.parse(r),
   );
@@ -384,11 +389,12 @@ export async function pullDocs(
   const docs = await Promise.all(
     shown.map(async (r) => syncDocFromRow(await openRow(account, r))),
   );
+  const more = rows.length > SYNC_PULL_PAGE;
   return {
     status: "ok",
-    cursor: docs.at(-1)?.rev ?? since,
+    cursor: more ? (docs.at(-1)?.rev ?? since) : head.head,
     docs,
-    more: rows.length > SYNC_PULL_PAGE,
+    more,
   };
 }
 

@@ -14,7 +14,17 @@ export const runNotificationsJob: Job = async (context) => {
       now: context.now,
       ...(context.fetch ? { fetch: context.fetch } : {}),
     };
-    const released = await releaseHeldPushes(context.env, options);
+    const errors: string[] = [];
+    // Held pushes that can't go don't keep an admin from hearing.
+    const released = await releaseHeldPushes(context.env, options).catch(
+      (error: unknown) => {
+        errors.push(
+          `held pushes: ${error instanceof Error ? error.name : "error"}`,
+        );
+        return { groups: 0, sent: 0, failed: 0 };
+      },
+    );
+    if (released.failed) errors.push(`held pushes: ${released.failed} failed`);
     const alerts = await alertAdmins(context.env, options);
     return {
       counts: {
@@ -23,7 +33,7 @@ export const runNotificationsJob: Job = async (context) => {
         adminAlerts: alerts.alerted,
         adminAlertItems: alerts.items,
       },
-      errors: [],
+      errors,
     };
   });
 };

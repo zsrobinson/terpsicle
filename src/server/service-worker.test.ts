@@ -416,6 +416,25 @@ describe("service worker: pages and files", () => {
     expect(fetches).toBe(1);
   });
 
+  it("still answers from the network when the device has no room to keep a copy", async () => {
+    const sw = setUp();
+    sw.fetchWith(async () => html("yesterday"));
+    await sw.request("/schedule", { navigate: true });
+    const open = sw.caches.open;
+    sw.caches.open = async (name) => ({
+      ...(await open(name)),
+      put: async () => {
+        throw new DOMException("Full", "QuotaExceededError");
+      },
+    });
+    sw.fetchWith(async () => html("today"));
+    expect(
+      await (await sw.request("/schedule", { navigate: true }))?.text(),
+    ).toBe("today");
+    sw.fetchWith(async () => new Response("chunk"));
+    expect(await (await sw.request("/assets/new.js"))?.text()).toBe("chunk");
+  });
+
   it("drops the oldest build files past the cap", async () => {
     const sw = setUp({ maxAssets: 2 });
     sw.fetchWith(async (r) => new Response(r.url));

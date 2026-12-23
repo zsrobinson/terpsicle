@@ -30,7 +30,11 @@ export async function proxyPostHog(
   const url = new URL(request.url);
   const path = url.pathname.slice(POSTHOG_PROXY_PREFIX.length) || "/";
   const host = path.startsWith("/static/") ? ASSET_HOST : API_HOST;
-  const upstream = new URL(`${path}${url.search}`, `https://${host}`);
+  // Set on a fixed host, never resolved against it: `//evil.example/x` as a
+  // relative URL names another host, whose answer we'd serve as our own page.
+  const upstream = new URL(`https://${host}`);
+  upstream.pathname = path;
+  upstream.search = url.search;
 
   const headers = new Headers(request.headers);
   for (const name of STRIPPED_REQUEST_HEADERS) headers.delete(name);

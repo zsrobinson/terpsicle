@@ -55,6 +55,9 @@ export type ListTermsInput = z.infer<typeof ListTermsInputSchema>;
 export const ListDepartmentsInputSchema = z.object({ term: McpTermSchema });
 export type ListDepartmentsInput = z.infer<typeof ListDepartmentsInputSchema>;
 
+/** The furthest page of a course search. */
+export const MCP_SEARCH_MAX_OFFSET = 500;
+
 export const SearchCoursesInputSchema = z.object({
   query: z
     .string()
@@ -99,7 +102,7 @@ export const SearchCoursesInputSchema = z.object({
   pace: McpPaceSchema,
   accessible: McpAccessibleSchema,
   limit: z.number().int().min(1).max(50).optional().describe("Default 15."),
-  offset: z.number().int().min(0).max(500).optional(),
+  offset: z.number().int().min(0).max(MCP_SEARCH_MAX_OFFSET).optional(),
 });
 export type SearchCoursesInput = z.infer<typeof SearchCoursesInputSchema>;
 

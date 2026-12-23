@@ -5,7 +5,7 @@
 // account still in its week is left alone. Its key in R2 USER_KEYS goes too.
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { courseRoomId } from "~/core/schema";
 import {
   aFourYear,
@@ -639,6 +639,29 @@ describe("the daily purge", () => {
     await env.DB.batch(sealedStatements(env.DB, GONE, NOW));
     await env.DB.batch(accountStatements(env.DB, GONE, NOW));
     expect(await rowsMentioning(GONE)).toEqual(before);
+  });
+
+  it("doesn't keep the daily job's later steps from running when an earlier one fails", async () => {
+    await env.DB.prepare(
+      `INSERT INTO notification_deliveries (user_id, type, channel, dedupe_key, status, sent_at)
+       VALUES (?1, 'seat-open', 'push', 'old-delivery', 'sent', '2026-01-01T00:00:00.000Z')`,
+    )
+      .bind(KEEP)
+      .run();
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.startsWith("DELETE FROM agent_grants WHERE COALESCE"))
+        throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await runDailyJob({ env: env as Env, now: NOW }).finally(() =>
+      spy.mockRestore(),
+    );
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM notification_deliveries WHERE dedupe_key = 'old-delivery'",
+      ).first("n"),
+    ).toBe(0);
   });
 
   it("leaves an account in its week alone, then takes it when the week ends", async () => {
