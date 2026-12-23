@@ -133,6 +133,42 @@ describe("http client", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("gives up on a request that never answers, and tries again", async () => {
+    let calls = 0;
+    const http = createHttpClient({
+      fetch: (_, init) =>
+        ++calls === 1
+          ? new Promise((_, reject) => {
+              init?.signal?.addEventListener("abort", () =>
+                reject(init.signal?.reason),
+              );
+            })
+          : Promise.resolve(new Response("ok")),
+      sleep: async () => {},
+      timeoutMs: 20,
+    });
+    expect(await http.text("https://example.test/slow")).toBe("ok");
+    expect(http.stats).toEqual({ requests: 2, retries: 1 });
+  }, 2000);
+
+  it("asks again when the connection drops partway through the body", async () => {
+    let calls = 0;
+    const http = createHttpClient({
+      fetch: async () => {
+        if (++calls > 1) return new Response('{"n":1}');
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"n"'));
+            controller.error(new Error("connection reset"));
+          },
+        });
+        return new Response(body);
+      },
+      sleep: async () => {},
+    });
+    expect(await http.json("https://example.test/c")).toEqual({ n: 1 });
+  });
+
   it("caps concurrency and keeps result order", async () => {
     let inFlight = 0;
     let peak = 0;
