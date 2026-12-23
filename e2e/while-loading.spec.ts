@@ -98,6 +98,18 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
   await expect(page).toHaveURL(/\/plan\/search/);
 });
 
+/** To 300px. The server's page streams in: long enough to scroll once here. */
+async function scrollDown(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        scrollTo(0, 300);
+        return Math.round(scrollY);
+      }),
+    )
+    .toBe(300);
+}
+
 test("Back returns to where a link was tapped, though the page wasn't ready", {
   tag: ["@critical", "@phone"],
 }, async ({ page }) => {
@@ -113,7 +125,7 @@ test("Back returns to where a link was tapped, though the page wasn't ready", {
   await page.route("**/*.woff2", (route) => route.abort());
   await page.goto("/privacy", { waitUntil: "commit" });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.evaluate(() => scrollTo(0, 300));
+  await scrollDown(page);
   await page.waitForFunction(() => history.state?.__TSR_key);
 
   // Not Playwright's click, which would scroll to it first.
@@ -148,15 +160,7 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
   await page.goto("/privacy", { waitUntil: "commit" });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const scrolled = () => page.evaluate(() => Math.round(scrollY));
-  // The server's page streams in: long enough to scroll once it's here.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        scrollTo(0, 300);
-        return Math.round(scrollY);
-      }),
-    )
-    .toBe(300);
+  await scrollDown(page);
 
   letGo();
   await pageHydrated(page);
