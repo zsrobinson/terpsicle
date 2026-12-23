@@ -142,7 +142,12 @@ export function FilterChips({
           tooltip="Only courses that count for these GenEds. Typing one, like DSNS, picks it too"
           picked={filters.genEds}
           many="gen-eds"
-          options={GEN_EDS.map((code) => ({
+          options={[
+            ...GEN_EDS,
+            // One we have no words for yet (a new category, from the box or a
+            // link) is still named, and can be turned off.
+            ...filters.genEds.filter((code) => !GEN_EDS.includes(code)),
+          ].map((code) => ({
             value: code,
             label: (
               <span className="flex min-w-0 items-baseline gap-2">

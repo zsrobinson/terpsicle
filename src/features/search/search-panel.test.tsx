@@ -8,6 +8,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog";
 import type { Course } from "~/core/schema";
+import { NO_FILTERS } from "~/core/search/filters";
 import { ScheduleCourseDetails as CourseDetails } from "~/features/course-details/schedule-course";
 import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
 import { currentView, goTo } from "~/features/schedule/schedule-nav";
@@ -534,6 +535,27 @@ describe("Search tab", () => {
         course?.genEds.some((group) => group.some((o) => o.code === "DSSP")),
       ).toBe(true);
     }
+  });
+
+  it("names a gen-ed it has no words for, and lets it be turned off", async () => {
+    // UMD's newest category, before GEN_ED_LABELS knows it.
+    const { user, box } = await renderSearch();
+    act(() =>
+      useSearchStore.getState().setFilters(TEST_TERM_ID, {
+        ...NO_FILTERS,
+        genEds: ["DVXX"],
+      }),
+    );
+    await searchFor(user, box, "cmsc");
+    const chip = await screen.findByRole("button", { name: "Gen-eds: DVXX" });
+    expect(chip).toHaveTextContent("DVXX");
+    await user.click(chip);
+    await user.click(
+      await screen.findByRole("menuitemcheckbox", { name: /DVXX/ }),
+    );
+    expect(
+      useSearchStore.getState().byTerm[TEST_TERM_ID]?.filters.genEds,
+    ).toEqual([]);
   });
 
   it("a GenEd typed in the box becomes its chip, and Backspace takes it off", async () => {
