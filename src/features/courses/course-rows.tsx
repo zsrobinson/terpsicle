@@ -76,11 +76,14 @@ export function PlacedRow({
   const zone =
     outside && section.meetings.some((m) => m.timed) ? "\u00a0ET" : "";
   // A full section's seat line already says so: only the rest is a problem
-  // here.
-  const said = problems.flatMap((p) => {
-    const words = problemWords(p, courseCode);
-    return words ? [{ words, severity: p.severity, kind: p.kind }] : [];
-  });
+  // here. Each thing once: two walks of different lengths to the same class
+  // are two problems, and Problems tells them apart.
+  const said = problems
+    .flatMap((p) => {
+      const words = problemWords(p, courseCode);
+      return words ? [{ words, severity: p.severity, kind: p.kind }] : [];
+    })
+    .filter((s, i, all) => all.findIndex((o) => o.words === s.words) === i);
 
   const line = (name: string | null): LineForm => ({
     words: [sectionCode, name, `${sectionTimesWords(times)}${zone}`].join(

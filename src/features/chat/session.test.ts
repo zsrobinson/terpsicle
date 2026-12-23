@@ -502,7 +502,11 @@ describe("CourseChatSession", () => {
     const text = (id: string, at: string, editedAt: string | null = null) =>
       aChatMessage({ id, createdAt: `2026-09-29T16:${at}:00.000Z`, editedAt });
     const unread = () => session.getSnapshot().conversation.rooms[room]?.unread;
-    socket.serve({ type: "message", message: text("message01", "00") });
+    socket.serve({
+      type: "message",
+      message: text("message01", "00"),
+      fresh: true,
+    });
     expect(unread()).toBe(1);
     socket.serve({
       type: "moderation",

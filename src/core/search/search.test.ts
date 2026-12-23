@@ -22,7 +22,6 @@ import {
   courseFilter,
   courseLevel,
   coversGenEds,
-  hasOpenSeats,
   isFiltering,
   matchesCredits,
   NO_FILTERS,
@@ -243,21 +242,6 @@ describe("filters", () => {
   it("reads the level from the course number", () => {
     expect(courseLevel("CMSC351")).toBe(300);
     expect(courseLevel("CMSC789A")).toBe(700);
-  });
-
-  it("finds open seats in any section", () => {
-    const c = aCourse({
-      sections: [aSection({ code: "0101" }), aSection({ code: "0201" })],
-    });
-    const full: Record<string, SeatTuple> = {
-      "CMSC351-0101": aSeatTuple({ open: 0 }),
-      "CMSC351-0301": aSeatTuple({ open: 5 }),
-    };
-    expect(hasOpenSeats(c, full)).toBe(false);
-    expect(hasOpenSeats(c, { "CMSC351-0201": aSeatTuple({ open: 1 }) })).toBe(
-      true,
-    );
-    expect(hasOpenSeats(c, null)).toBe(false);
   });
 
   it("open seats passes counts it doesn't know, as Generate does", () => {

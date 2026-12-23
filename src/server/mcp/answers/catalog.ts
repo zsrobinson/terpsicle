@@ -22,7 +22,6 @@ import {
   type Day,
   GEN_ED_LABELS,
   planetTerpCourseUrl,
-  type Section,
   sectionKey,
   type TermId,
   type TravelSettings,
@@ -32,7 +31,7 @@ import {
   type SearchCoursesInput,
 } from "~/core/schema/mcp";
 import { courseLevel, createRowSearch, searchCourses } from "~/core/search";
-import { type SeatsMap, seatCounts } from "~/core/seats";
+import { mayBeOpen, type SeatsMap } from "~/core/seats";
 import { siteUrl } from "~/core/seo/site";
 import { meetsOnAny } from "~/core/time/week";
 import type { McpData } from "../data";
@@ -170,18 +169,6 @@ async function searchIndex(data: McpData) {
 
 export type SearchInput = SearchCoursesInput;
 
-/**
- * What an open-seats filter keeps. An unknown count passes, as in the app's
- * search and Generate: we can't say the section is full.
- */
-function mayBeOpen(
-  seats: SeatsMap | null,
-  code: CourseCode,
-  section: Section,
-): boolean {
-  return seatCounts(seats, sectionKey(code, section.code))?.open !== 0;
-}
-
 /** An answer's one note, from what there is to say. */
 function notes(...parts: (string | null)[]): string | null {
   return parts.filter((p) => p !== null).join(" ") || null;
@@ -316,7 +303,9 @@ export async function searchCoursesAnswer(
         if (
           input.open_seats_only &&
           seats !== null &&
-          !course.sections.some((s) => mayBeOpen(seats, course.code, s))
+          !course.sections.some((s) =>
+            mayBeOpen(seats, sectionKey(course.code, s.code)),
+          )
         )
           continue;
         found.push({ course, sections: null });
@@ -327,7 +316,8 @@ export async function searchCoursesAnswer(
         .filter(
           (s) =>
             passes(fits, daysOff, course, s) &&
-            (!input.open_seats_only || mayBeOpen(seats, course.code, s)),
+            (!input.open_seats_only ||
+              mayBeOpen(seats, sectionKey(course.code, s.code))),
         )
         .map((s) => s.code);
       if (sections.length > 0) found.push({ course, sections });
@@ -563,7 +553,7 @@ export async function getSections(
   const who = input.instructor?.trim().toLowerCase();
   const matching = course.sections.filter(
     (s) =>
-      (!input.open_only || mayBeOpen(seats, code, s)) &&
+      (!input.open_only || mayBeOpen(seats, sectionKey(code, s.code))) &&
       (!who || s.instructors.some((n) => n.toLowerCase().includes(who))) &&
       !meetsOnAny(code, s, daysOff) &&
       (!fits || !input.fits_only || passes(fits, [], course, s)),

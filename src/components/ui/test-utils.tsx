@@ -51,7 +51,10 @@ export function InRouter({ children }: { children: ReactNode }) {
   );
 }
 
-/** A Back, as the browser's history takes it: asks each blocker, oldest first. */
+/**
+ * A Back, as the browser's history takes it: asks each blocker, oldest first,
+ * and where one blocks it, moves forward again.
+ */
 export async function pressBack(
   history: RouterHistory,
 ): Promise<"stays" | "leaves"> {
@@ -59,7 +62,9 @@ export async function pressBack(
   for (const { blockerFn } of history._getBlockers())
     if (
       await blockerFn({ currentLocation: at, nextLocation: at, action: "BACK" })
-    )
+    ) {
+      window.dispatchEvent(new PopStateEvent("popstate"));
       return "stays";
+    }
   return "leaves";
 }

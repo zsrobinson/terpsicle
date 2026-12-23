@@ -320,7 +320,7 @@ export const PLAN_WRITE_TOOLS = [
     scope: "plans:write",
     routes: ["sync/push"],
     description:
-      "Add a course to one of the signed-in person's schedule plans, placed in a section (like CMSC351-0101) or saved for later when no section is given. A course already in the plan switches to that section, or, with no section, is saved for later and loses the one it had. Check the week with umd_check_schedule first if it matters.",
+      "Add a course to one of the signed-in person's schedule plans, placed in a section (like CMSC351-0101) or saved for later when no section is given. A course already in the plan switches to that section; section null saves it for later, which takes away the one it had. Check the week with umd_check_schedule first if it matters.",
     inputSchema: z.object({
       plan_id: PlanId,
       course: z.string().min(1).max(20).describe("Like CMSC351."),
@@ -328,9 +328,10 @@ export const PLAN_WRITE_TOOLS = [
         .string()
         .min(1)
         .max(20)
+        .nullable()
         .optional()
         .describe(
-          "Like CMSC351-0101 or 0101. Omit to save the course for later.",
+          "Like CMSC351-0101 or 0101. Omit to add the course without one. Null takes a placed course out of its section and saves it for later.",
         ),
     }),
     annotations: WRITE,
@@ -367,8 +368,7 @@ export const PLAN_WRITE_TOOLS = [
         }
         return planChange(
           docs,
-          // Adding a course the plan has changes nothing without a section.
-          inPlan && !section
+          inPlan && input.section === null
             ? {
                 type: "course/save-for-later",
                 planId: plan.id,
@@ -400,7 +400,7 @@ export const PLAN_WRITE_TOOLS = [
     scope: "plans:write",
     routes: ["sync/push"],
     description:
-      "Take a course out of one of the signed-in person's schedule plans, with its section. To keep it without a section, use terpsicle_add_course with no section.",
+      "Take a course out of one of the signed-in person's schedule plans, with its section. To keep it without a section, use terpsicle_add_course with section null.",
     inputSchema: z.object({
       plan_id: PlanId,
       course: z.string().min(1).max(20).describe("Like CMSC351."),

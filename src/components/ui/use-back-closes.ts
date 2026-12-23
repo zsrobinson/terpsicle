@@ -29,7 +29,12 @@ export function useBackCloses(open: boolean, close: () => void): void {
         if (action === "PUSH" || action === "REPLACE") return false;
         // The router asks the oldest first: it's the topmost one's to answer.
         if (layers.at(-1) !== layer) return false;
-        latest.current();
+        // The browser has already moved, and the router now moves it back.
+        // What closing writes to the address belongs to this page's entry, so
+        // it waits until that's the one we're on.
+        window.addEventListener("popstate", () => latest.current(), {
+          once: true,
+        });
         return true;
       },
     });

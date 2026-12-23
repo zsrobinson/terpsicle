@@ -355,7 +355,7 @@ describe("plan writes", () => {
     expect(stored.settings?.doc.colors).toEqual({ MATH140: "teal" });
   });
 
-  it("saves a placed course for later when no section is given, where it was", async () => {
+  it("saves a placed course for later when its section is null, where it was", async () => {
     const token = await connected("laterer", ["read", "plans:write"]);
     const plan = aPlan({
       id: "plan_laterer",
@@ -369,7 +369,17 @@ describe("plan writes", () => {
       new Date(),
     );
     const later = (course: string) =>
-      call(token, "terpsicle_add_course", { plan_id: plan.id, course });
+      call(token, "terpsicle_add_course", {
+        plan_id: plan.id,
+        course,
+        section: null,
+      });
+    // Left out, a placed course keeps the section it has.
+    const kept = await call(token, "terpsicle_add_course", {
+      plan_id: plan.id,
+      course: "CMSC351",
+    });
+    expect(kept.value.status).toBe("unchanged");
     const saved = await later("CMSC351");
     expect(saved.value).toMatchObject({
       status: "saved",
