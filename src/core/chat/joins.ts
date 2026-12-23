@@ -50,12 +50,11 @@ export function joinGroups(
   return groups.map(({ before, people, at }) => ({ before, people, at }));
 }
 
-/** "Alex joined", "Alex and Sam joined", "Alex, Sam and 3 others joined"; you're "You". */
-export function joinWords(
+/** "Alex", "Alex and Sam", "Alex, Sam and 3 others", by first name; you're "You", and first. */
+export function peopleNames(
   people: readonly ChatAuthor[],
   you: string | null = null,
 ): string {
-  // You come first: "You and Alex joined".
   const ordered = [
     ...people.filter((p) => p.directoryId === you),
     ...people.filter((p) => p.directoryId !== you),
@@ -65,8 +64,17 @@ export function joinWords(
   );
   const [a, b, c] = names;
   if (a === undefined) return "";
-  if (b === undefined) return `${a} joined`;
-  if (c === undefined) return `${a} and ${b} joined`;
-  if (names.length === 3) return `${a}, ${b} and ${c} joined`;
-  return `${a}, ${b} and ${names.length - 2} others joined`;
+  if (b === undefined) return a;
+  if (c === undefined) return `${a} and ${b}`;
+  if (names.length === 3) return `${a}, ${b} and ${c}`;
+  return `${a}, ${b} and ${names.length - 2} others`;
+}
+
+/** "Alex joined", "Alex and Sam joined", "Alex, Sam and 3 others joined"; you're "You". */
+export function joinWords(
+  people: readonly ChatAuthor[],
+  you: string | null = null,
+): string {
+  const names = peopleNames(people, you);
+  return names && `${names} joined`;
 }

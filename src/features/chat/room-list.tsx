@@ -1,7 +1,13 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { PanelBody, PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
@@ -56,6 +62,7 @@ import { RoomContextMenu } from "./room-menu";
 import { RoomLead, RoomRow } from "./room-row";
 import { showNote, showUndo, useNow } from "./undo";
 import { chatUnreadQuery } from "./unread-query";
+import { useDraftOf } from "./unsent";
 
 // The chat list (V2.md §8.6): your classes this term, each a group: the
 // course's dot, code and title as the kit's group heading, its rooms under
@@ -296,11 +303,10 @@ function PastTermRow({ past, go }: { past: PastChatTerm; go: ChatGo }) {
   });
   if (planned.length === 0 && !rooms?.length) return null;
   return (
-    // The list's last row, as its rooms are: the whole row a target, 44px
-    // on a phone, with the chevron of a place you go.
+    // A term, not a room: it starts where a class's heading does. The whole
+    // row's a target, 44px on a phone, with the chevron of a place you go.
     <ListRow
       as="li"
-      lead={<RoomLead />}
       trail={<ChevronRight aria-hidden="true" className="size-4 text-faint" />}
       className="relative hover:bg-hover has-[.row-cover:active]:bg-hover max-md:min-h-11"
     >
@@ -312,7 +318,8 @@ function PastTermRow({ past, go }: { past: PastChatTerm; go: ChatGo }) {
           "block w-full min-w-0 truncate text-left text-muted",
         )}
       >
-        {pastTermRowWords(past)}
+        <span className="text-fg">{past.name}</span>
+        {pastTermRowWords(past).slice(past.name.length)}
       </button>
     </ListRow>
   );
@@ -443,7 +450,7 @@ function CourseGroup({
               room={r.room}
               unread={r.muted ? 0 : r.unread}
             >
-              <RoomRow
+              <DraftedRow
                 room={r.room}
                 // Undefined while the newest messages are on their way;
                 // null once they've come without one for this room.
@@ -462,6 +469,12 @@ function CourseGroup({
       )}
     </li>
   );
+}
+
+/** A room's row, with what you've typed there and not sent. */
+function DraftedRow(props: ComponentProps<typeof RoomRow>) {
+  const draft = useDraftOf(props.room.id, props.current ?? false);
+  return <RoomRow {...props} draft={draft} />;
 }
 
 /**

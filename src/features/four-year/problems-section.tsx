@@ -1,25 +1,23 @@
 import { MessageText } from "~/components/message-text";
 import { OfferingStrip } from "~/components/offering-strip";
+import { PanelNote, SectionHeader } from "~/components/panel";
 import {
   ProblemAction,
   ProblemFixButton,
   ProblemList,
   ProblemRow,
-  ProblemsClear,
 } from "~/components/problem-list";
 import { offeringRecord, offeringStrip } from "~/core/history/offering-pattern";
 import { problemCountFacts } from "~/core/problems/count-words";
 import type { FourYearProblem } from "~/core/schema/four-year";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
-import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 import { applyFix, removeEntries } from "./actions";
-import { CoursesMissing } from "./courses-missing";
 import { useModel, usePlanNav, useProblemCounts } from "./model";
-import { PlanView } from "./views";
+import { PLAN_PROBLEMS_ID } from "./workbench-store";
 
-// The Problems tab (V3 §2.8): prerequisites out of order, light semesters,
+// Overview's Problems (V3 §2.8): prerequisites out of order, light semesters,
 // repeats, codes Testudo doesn't know, courses not offered lately or in a
 // term they usually aren't (with their offering strip). All of it
 // information: nothing blocks a move, nothing turns red. A fix is offered
@@ -190,58 +188,39 @@ function BulkFixes({ problems }: { problems: readonly FourYearProblem[] }) {
   );
 }
 
-/** The list clear of the header's rule, as Schedule's Problems is. */
-const LIST = "pt-2 pb-6";
-
-export function ProblemsPanel() {
+/** Overview's problems, under everything that's there from the start. */
+export function ProblemsSection() {
   const { problems, problemsState } = useModel();
-  // What's known is still worth fixing; that it's all there is can't be said.
-  const missing =
-    problemsState === "missing" ? (
-      <CoursesMissing
-        className="px-4"
-        message="Some of your courses didn't load, so we can't check the whole plan. Check your connection and try again."
-      />
-    ) : null;
-  if (problems.length === 0)
-    return (
-      missing ?? (
-        <ProblemsClear>
-          Courses out of order, repeats and light semesters show up here.
-        </ProblemsClear>
-      )
-    );
-  return (
-    <div className={LIST}>
-      {missing}
-      <BulkFixes problems={problems} />
-      <ProblemList
-        problems={problems}
-        row={(problem) => <Row key={problem.id} problem={problem} />}
-      />
-    </div>
-  );
-}
-
-/** The Problems view, on its route (`/plan/problems`). */
-export function ProblemsView() {
-  const { problemsState } = useModel();
   const facts = problemCountFacts(useProblemCounts());
+  // What's known is still worth fixing; that it's all there is can't be said,
+  // and the summary above says why, with its Try again.
+  const missing = problemsState === "missing";
+  if (missing && problems.length === 0) return null;
   return (
-    <PlanView
-      tab="problems"
-      facts={problemsState === "ready" && facts.length > 0 ? facts : undefined}
+    <section
+      id={PLAN_PROBLEMS_ID}
+      aria-label="Problems"
+      // The bar's count lands here.
+      tabIndex={-1}
+      className="scroll-mt-2 pb-6 outline-none"
     >
-      {/* Credits and prerequisites are the catalog's: until the plan's courses
-          are in, rows on the way, not "No problems" or a list that's about to
-          change. */}
-      {problemsState === "checking" ? (
-        <div className={LIST}>
-          <RowSkeleton label="Checking your plan" />
-        </div>
+      <SectionHeader
+        title="Problems"
+        count={missing || facts.length === 0 ? undefined : facts.join(" · ")}
+      />
+      {problems.length > 0 ? (
+        <>
+          <BulkFixes problems={problems} />
+          <ProblemList
+            problems={problems}
+            row={(problem) => <Row key={problem.id} problem={problem} />}
+          />
+        </>
       ) : (
-        <ProblemsPanel />
+        <PanelNote className="py-1">
+          None. Courses out of order, repeats and light semesters show up here.
+        </PanelNote>
       )}
-    </PlanView>
+    </section>
   );
 }

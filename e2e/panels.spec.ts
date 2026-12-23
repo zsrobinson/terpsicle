@@ -5,7 +5,7 @@ import { signInNewUser } from "./test-user";
 // The sidebar's panels (docs/RULES.md): space separates sections, never a
 // line, and every panel's header is one line, its status after its title, so
 // switching tools or products never moves it. This walks the scheduler's tabs, a
-// course's details and Plan's Progress at 1440.
+// course's details and Plan's Overview at 1440.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -175,7 +175,7 @@ test("the hairline under a panel's header stays put from tool to tool, Search's 
       if ((await button.getAttribute("aria-pressed")) !== "true")
         await button.click();
     },
-    ["Progress", "Search", "Problems", "Search"],
+    ["Overview", "Search", "Overview", "Search"],
   );
 });
 
@@ -243,17 +243,17 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
   await expect(genEds).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Credits", exact: true })
-      .locator("[data-figure]"),
-  ).toHaveCount(3);
+      .getByRole("region", { name: "Plan summary", exact: true })
+      .getByTestId("plan-credits"),
+  ).toHaveText("104 of 120");
   expect(await ruleProblems(page)).toEqual([]);
-  // Progress (no status) and Problems (one) alike. Search's header is its
-  // field: no title on screen to line up, in the same band.
+  // Search's header is its field: no title on screen to line up, in the same
+  // band.
   const titles = new Map<string, number | null>();
   const bands = new Map<string, number | null>();
-  titles.set("Progress", await titleY(page));
-  bands.set("Progress", await headerRuleY(page));
-  for (const tool of ["Search", "Problems", "Progress"]) {
+  titles.set("Overview", await titleY(page));
+  bands.set("Overview", await headerRuleY(page));
+  for (const tool of ["Search", "Overview"]) {
     await page
       .getByRole("navigation", { name: "Plan views" })
       .getByRole("button", { name: new RegExp(`^${tool}\\b`) })
@@ -273,21 +273,15 @@ test("Plan's panels draw no rule between sections, and put their titles on one l
     ys.length === 1 && ys[0] !== null,
     `panel titles at ${JSON.stringify(Object.fromEntries(titles))}`,
   ).toBe(true);
-  // Every group of GenEds has its label, and the rows under each keep one
-  // pitch: no space stands in for a rule.
-  const groups = await genEds.locator("section").evaluateAll((sections) =>
-    sections.map((s) => ({
-      labelled: s.querySelector("[data-section-header]") !== null,
-      tops: [...s.querySelectorAll("li")].map(
-        (li) => li.getBoundingClientRect().top,
-      ),
-    })),
-  );
-  expect(groups.map((g) => g.labelled)).toEqual(groups.map(() => true));
+  // The met GenEds, unfolded: rows at one pitch, no space standing in for a
+  // rule.
+  await genEds.getByRole("button", { expanded: false }).click();
+  const tops = await genEds
+    .getByRole("listitem")
+    .evaluateAll((rows) => rows.map((li) => li.getBoundingClientRect().top));
+  expect(tops.length).toBeGreaterThan(1);
   const pitches = new Set(
-    groups.flatMap(({ tops }) =>
-      tops.slice(1).map((top, i) => Math.round(top - (tops[i] ?? 0))),
-    ),
+    tops.slice(1).map((top, i) => Math.round(top - (tops[i] ?? 0))),
   );
   expect([...pitches]).toHaveLength(1);
 });
@@ -379,9 +373,9 @@ test("a panel's header is one line, the same in every product", async ({
   await page.goto("/plan");
   await page.getByLabel("I started at UMD in").click();
   await page.getByRole("option", { name: "Fall 2025" }).click();
-  await page.goto("/plan/problems?demo=1");
+  await page.goto("/plan?demo=1");
   await raised();
-  await look("Plan, Problems", "Problems", true);
+  await look("Plan, Overview", "Overview", true);
 
   const at = JSON.stringify(seen, null, 1);
   expect(

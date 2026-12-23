@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 import { roomsForCourse } from "~/core/chat";
 import type { ChatLatestMessage } from "~/core/schema";
@@ -54,45 +55,51 @@ describe("RoomRow's second line", () => {
   });
 });
 
-// Review round 15 (docs/RULES.md §1): an unread row with no second line
-// stacked its dot under its time, 14px taller, so reading it moved every
-// row below. The mark sits on the time's line, so a row is one height read
-// or unread.
-describe("RoomRow's unread mark", () => {
+// Review round 15 (docs/RULES.md §1): an unread row stacked its dot under its
+// time, 14px taller, so reading it moved every row below. The mark is on the
+// newest message's own line, so a row is one height read or unread.
+describe("RoomRow's marks", () => {
+  const latest: ChatLatestMessage = {
+    id: "msg_fixture_01",
+    room: room.id,
+    author: aChatAuthor(),
+    text: "anyone get 3b?",
+    deleted: false,
+    createdAt: FIXTURE_NOW,
+  };
+  const draw = (props: Partial<ComponentProps<typeof RoomRow>>) =>
+    render(
+      <TooltipProvider delayDuration={0}>
+        <RoomRow room={room} now={FIXTURE_NOW} onOpen={() => {}} {...props} />
+      </TooltipProvider>,
+    );
+
   for (const unread of [1, 5])
-    it(`sits on its time's line, never under it (${unread} unread)`, () => {
-      render(
-        <TooltipProvider delayDuration={0}>
-          <RoomRow
-            room={room}
-            // A room with a message: its time shows (round 19: a room's
-            // time is its newest message's, never the unread counts').
-            latest={{
-              id: "msg_fixture_01",
-              room: room.id,
-              author: aChatAuthor(),
-              text: "anyone get 3b?",
-              deleted: false,
-              createdAt: FIXTURE_NOW,
-            }}
-            lastMessageAt={FIXTURE_NOW}
-            now={FIXTURE_NOW}
-            unread={unread}
-            onOpen={() => {}}
-          />
-        </TooltipProvider>,
-      );
+    it(`puts ${unread} unread beside the newest message, no taller than its line`, () => {
+      draw({ latest, lastMessageAt: FIXTURE_NOW, unread });
       const mark = document.querySelector("[data-unread-mark]");
-      const time = document.querySelector("time");
-      if (!mark || !time) throw new Error("no mark or time");
-      const line = time.parentElement;
-      expect(line?.contains(mark)).toBe(true);
-      // One line: a row of the two, not a column.
-      expect(line?.className).not.toMatch(/\bflex-col\b/);
-      expect(line?.className).toMatch(/\bitems-center\b/);
-      // Never taller than the time's 20px line.
-      expect(mark.className).not.toMatch(/\bmt-|\bpy-[1-9]/);
+      const line = screen.getByText(/anyone get 3b\?/).parentElement;
+      expect(line?.parentElement?.contains(mark)).toBe(true);
+      expect(
+        line?.parentElement?.contains(document.querySelector("time")),
+      ).toBe(false);
+      expect(mark?.className).toMatch(/\bleading-4\b/);
+      expect(mark?.className).not.toMatch(/\bmt-|\bpy-[1-9]/);
     });
+
+  it("puts a muted room's bell beside its name when nobody's written there", () => {
+    draw({ latest: null, muted: true, unread: 3 });
+    expect(screen.getByLabelText("Muted")).toBeInTheDocument();
+    expect(document.querySelector("[data-unread-mark]")).toBeNull();
+  });
+
+  it("shows what you've typed and not sent in the newest message's place", () => {
+    draw({ latest, lastMessageAt: FIXTURE_NOW, draft: "I can bring snacks" });
+    expect(document.querySelector("[data-room-row]")).toHaveTextContent(
+      "Draft: I can bring snacks",
+    );
+    expect(screen.queryByText(/anyone get 3b\?/)).toBeNull();
+  });
 });
 
 // Review round 17: every row was 54px, a room with no messages holding an

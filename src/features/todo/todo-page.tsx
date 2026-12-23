@@ -58,7 +58,7 @@ import {
   WeekGrid,
   weekHasItems,
 } from "./calendar";
-import { startTask } from "./composer";
+import { type ComposerWeek, startTask } from "./composer";
 import {
   shownCourseColors,
   todoColorCodes,
@@ -70,7 +70,7 @@ import {
   TodoSyncButton,
   TodoSyncPlaceholder,
 } from "./elms";
-import { ItemSheet } from "./item-sheet";
+import { AddSheet, ItemSheet } from "./item-sheet";
 import { SampleWeek } from "./sample";
 import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
@@ -83,7 +83,7 @@ import {
   useUndated,
 } from "./sidebar";
 import { TaskCard } from "./task-card";
-import { TASK_TOAST_ID } from "./task-form";
+import { TASK_TOAST_ID } from "./task-notes";
 import {
   TODO_CONNECT_PATH,
   TODO_PATH,
@@ -255,7 +255,7 @@ function useTodoWeek(
     document.getElementById(`day-${day}`)?.scrollIntoView({ block: "start" });
   }, [phase, day, agenda]);
 
-  const { look, taskCourses, colors } = useMemo(() => {
+  const { look, taskCourses, colors, courseColor } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
       itemCourse(item, scheduler.planCourses);
     const codes = todoColorCodes(items, scheduler.planCourses);
@@ -268,7 +268,10 @@ function useTodoWeek(
     const taskCourses: CourseCode[] = [
       ...new Set([...codes, ...scheduler.planCourses]),
     ].sort();
-    return { look, taskCourses, colors };
+    // A course with nothing on the list yet: the color its first task gives it.
+    const courseColor = (code: CourseCode) =>
+      colors[code] ?? shownCourseColors([...codes, code], scheduler)[code];
+    return { look, taskCourses, colors, courseColor };
   }, [items, scheduler]);
 
   // A hidden course's items show nowhere, and count in nothing.
@@ -431,6 +434,21 @@ function useTodoWeek(
     [onHide, scheduler],
   );
 
+  // The week narrowed to one course (`?course=`), while that course has a
+  // row to show it.
+  const narrowed = rows.find((r) => !r.hidden && r.key === asked);
+  const course = narrowed?.key ?? null;
+  const narrowedTo = narrowed?.code;
+  const composer = useMemo(
+    (): ComposerWeek => ({
+      courses: taskCourses,
+      courseColor,
+      weekFirst,
+      narrowedTo,
+    }),
+    [taskCourses, courseColor, weekFirst, narrowedTo],
+  );
+
   const props: ViewProps = {
     items: shown,
     done,
@@ -439,7 +457,7 @@ function useTodoWeek(
     look,
     onToggle,
     finishes,
-    taskCourses,
+    week: composer,
     onDeleteTask,
     onHideCourse,
     // "Nothing due" only when it's known: not before there's anything to
@@ -456,9 +474,6 @@ function useTodoWeek(
   const mainPlan = scheduler.mainPlans[term];
   const schedule: SidebarSchedule = { term, planId: mainPlan?.id };
 
-  // The week narrowed to one course (`?course=`), while that course has a
-  // row to show it.
-  const course = rows.find((r) => !r.hidden && r.key === asked)?.key ?? null;
   const weekItems = useMemo(
     () =>
       course === null
@@ -503,7 +518,7 @@ function useTodoWeek(
       onCourse,
       onHide,
       celebrated: celebrated.current,
-      courses: taskCourses,
+      week: composer,
       elms,
       // Offline it isn't coming: no placeholders beside the canvas's words.
       phase: !online && phase === "loading" ? ("failed" as const) : phase,
@@ -866,6 +881,7 @@ function TodoWorkbench({
             {mobile ? (
               <>
                 <ItemSheet props={week.props} />
+                <AddSheet week={week.props.week} />
                 <SyncSheet
                   hasFileItems={week.hasFileItems}
                   now={week.props.now}

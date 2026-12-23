@@ -17,7 +17,6 @@ import {
   columnSummary,
   countedEntries,
   creditSegments,
-  creditsByKind,
   creditsHeadline,
   creditsKnown,
   creditTotals,
@@ -256,12 +255,6 @@ describe("columns", () => {
 });
 
 describe("creditSegments", () => {
-  it("says the same in words", () => {
-    expect(
-      creditsByKind({ earned: 30, inProgress: 0, planned: 60, total: 90 }),
-    ).toBe("30 complete, 60 planned");
-  });
-
   it("shares the 120 between what's complete, in progress and planned", () => {
     expect(
       creditSegments({ earned: 30, inProgress: 15, planned: 60, total: 105 }),

@@ -24,22 +24,15 @@ function param<T extends z.ZodType<unknown, string>>(schema: T) {
 }
 
 /**
- * Where Plan is: the three tools on its rail (Progress, Search, Problems,
- * as Schedule's first three), then Import, a reading page of its own
- * (docs/PRODUCT-MODEL.md §2.1, the rail test). Sample plans are gone (the
- * owner, Dec 9: "i'd rather you scrap it").
+ * Where Plan is: the two tools on its rail (Overview, Search), then Import, a
+ * reading page of its own (docs/PRODUCT-MODEL.md §2.1, the rail test).
  */
-export const PlanTabSchema = z.enum([
-  "progress",
-  "search",
-  "problems",
-  "import",
-]);
+export const PlanTabSchema = z.enum(["overview", "search", "import"]);
 export type PlanTab = z.infer<typeof PlanTabSchema>;
 
 /**
  * A drill-in's own param, on top of the layout's: the view it's over
- * (`/plan/course/CMSC351?tab=search`), Progress when absent.
+ * (`/plan/course/CMSC351?tab=search`), Overview when absent.
  */
 export const PlanDrillSearchSchema = z.object({
   tab: param(PlanTabSchema),
@@ -60,8 +53,8 @@ export const PlanSearchSchema = z.object({
   wildcard: param(LocalIdSchema),
   /**
    * Search's filter chips, as the scheduler's Search spells them
-   * (`gened=DSHS,DSHU&credits=3&level=400`). A GenEd's "Find a course"
-   * in Progress puts on one GenEd.
+   * (`gened=DSHS,DSHU&credits=3&level=400`). A GenEd you still need
+   * puts on its own.
    */
   gened: searchList(GenEdCodeSchema),
   credits: searchList(z.string().regex(/^[1-5]$/)),

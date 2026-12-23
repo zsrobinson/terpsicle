@@ -16,10 +16,10 @@ export const PREFS_STORAGE_KEY = "terpsicle:prefs";
  */
 export const CHAT_RULES_SEEN_MAX = 200;
 
-/** Whether you've closed Chat's room rules with "Got it" or a first post. */
+/** Whether you've ended Chat's posting note with a first post. */
 export function chatRulesSeen(prefs: SyncedPrefs): boolean {
   // Once for all of Chat, not once a course. The list stays as it was stored,
-  // so any course's Got it counts.
+  // so any course in it counts.
   return (prefs.chatRules?.seen.length ?? 0) > 0;
 }
 
