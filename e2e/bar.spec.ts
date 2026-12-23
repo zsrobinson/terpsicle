@@ -93,6 +93,41 @@ async function rename(page: Page, name: string) {
   await expect(field).toHaveCount(0);
 }
 
+/** How far the product tabs reach over the page's context: 0 or less, clear. */
+const overContext = (page: Page) =>
+  bar(page).evaluate((el) => {
+    const right = (tab: Element) => tab.getBoundingClientRect().right;
+    const context = el.querySelector("[data-bar-context]");
+    return (
+      Math.max(...[...el.querySelectorAll("[data-product-tab]")].map(right)) -
+      (context?.getBoundingClientRect().left ?? 0)
+    );
+  });
+
+/**
+ * From Schedule, clicks a product's tab and leaves the pointer on the spot:
+ * the bar comes to rest with nothing over the product's context.
+ */
+async function pickAndHoldStill(page: Page, id: "todo" | "chat") {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInNewUser(page, "/schedule");
+  const tab = products(page).locator(`[data-product-tab=${id}]`);
+  await tab.hover();
+  await expect.poll(() => overContext(page)).toBeGreaterThan(20);
+  await tab.click();
+  await expect(bar(page)).toHaveAttribute("data-bar", id, { timeout: LOAD });
+  await expect(bar(page).locator("[data-bar-context]")).toHaveText(/\w/, {
+    useInnerText: true,
+  });
+  // At rest, not on its way past.
+  await expect
+    .poll(() =>
+      bar(page).evaluate((el) => el.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+  expect(await overContext(page)).toBeLessThanOrEqual(0);
+}
+
 const LONG_NAME = "Engineering heavy option";
 
 /** The open schedule's name, wherever the bar says it. */
@@ -207,6 +242,31 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     expect(await picker.evaluate((el) => el.matches(":hover"))).toBe(true);
   });
 
+  test("picking Todo clears its context with the pointer still on the spot", async ({
+    page,
+  }) => {
+    await pickAndHoldStill(page, "todo");
+    const context = bar(page).locator("[data-bar-context]");
+    const week = await context.innerText();
+    // "Back a week" is under the pointer by now. The second click of a double
+    // click isn't for it, and the next one is: one week back, not two.
+    for (const clickCount of [2, 1]) {
+      await page.mouse.down({ clickCount });
+      await page.mouse.up({ clickCount });
+    }
+    await expect(context).not.toHaveText(week, { useInnerText: true });
+    await context.getByRole("link", { name: "Ahead a week" }).click();
+    await expect(context).toHaveText(week, { useInnerText: true });
+  });
+
+  test("picking Chat clears its context, and names open again once the pointer moves", async ({
+    page,
+  }) => {
+    await pickAndHoldStill(page, "chat");
+    await products(page).locator("[data-product-tab=reviews]").hover();
+    await expect.poll(() => overContext(page)).toBeGreaterThan(20);
+  });
+
   test("the keyboard opens a product's name too, and leaving closes it", async ({
     page,
   }) => {
@@ -257,17 +317,22 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       await expect.poll(ends, { message: path }).toEqual(at);
       expect(await faults(page), path).toEqual([]);
       // A divider stands between two things, never at the context's end.
-      const orphans = await bar(page).evaluate((el) =>
-        [...el.querySelectorAll<HTMLElement>("[data-bar-divider]")]
+      const orphans = await bar(page).evaluate((el) => {
+        // The page's context is in a slot with no box of its own
+        // (`contents`): what counts is what's drawn in it.
+        const drawn = (part: Element): boolean =>
+          getComputedStyle(part).display === "contents"
+            ? [...part.children].some(drawn)
+            : part.getBoundingClientRect().width > 1;
+        return [...el.querySelectorAll<HTMLElement>("[data-bar-divider]")]
           .filter((divider) => divider.checkVisibility())
           .map((divider) => {
             let next = divider.nextElementSibling;
-            while (next && next.getBoundingClientRect().width <= 1)
-              next = next.nextElementSibling;
+            while (next && !drawn(next)) next = next.nextElementSibling;
             return next;
           })
-          .filter((next) => next === null),
-      );
+          .filter((next) => next === null);
+      });
       expect(orphans, `${path}: a divider with nothing after it`).toEqual([]);
     }
   });

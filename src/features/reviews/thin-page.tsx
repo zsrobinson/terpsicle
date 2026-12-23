@@ -7,7 +7,6 @@ import {
   planetTerpUrl,
 } from "~/core/schema/keys";
 import { useClassTitles } from "~/features/home/class-titles";
-import { SiteHeader, StayingBar } from "~/features/site/site-page";
 import { initAnalytics, track } from "~/lib/analytics";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
@@ -119,60 +118,55 @@ export function ReviewsThinPage({ data }: { data: ReviewsHomeData }) {
   }, []);
   const most = data.mostReviewed.slice(0, MOST_SHOWN);
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-      <StayingBar>
-        <SiteHeader />
-      </StayingBar>
-      <ProductPage width="text">
-        <PageHeader
-          size="reading"
-          title="Reviews"
-          status={
-            <span>
-              Ratings, reviews and grades are{" "}
-              <WithTooltip label="PlanetTerp, in a new tab">
-                <a
-                  href={PLANETTERP_HOME}
-                  {...OUTSIDE_TAB}
-                  className="text-fg underline underline-offset-2"
-                >
-                  PlanetTerp's
-                  <OutsideArrow className="ml-0.5 inline size-3 align-[-1px]" />
-                </a>
-              </WithTooltip>
-              . Curious what they'd look like here?{" "}
-              <Link
-                to="/reviews/demo"
+    <ProductPage width="text">
+      <PageHeader
+        size="reading"
+        title="Reviews"
+        status={
+          <span>
+            Ratings, reviews and grades are{" "}
+            <WithTooltip label="PlanetTerp, in a new tab">
+              <a
+                href={PLANETTERP_HOME}
+                {...OUTSIDE_TAB}
                 className="text-fg underline underline-offset-2"
               >
-                See a demo
-              </Link>
-            </span>
-          }
-        />
-        <ReviewsSearch variant="page" outside />
-        <YourClasses />
-        {most.length > 0 ? (
-          <PageSection size="reading" title="Most reviewed">
-            <RowList as="ul" aria-label="Most reviewed" edge="column" divided>
-              {most.map(([slug, name, count, rating]) => (
-                <OutRow
-                  key={slug}
-                  href={planetTerpUrl(slug)}
-                  label={`Reviews of ${name}`}
-                  secondary={
-                    rating === null
-                      ? `${count} reviews`
-                      : `${count} reviews · ${rating.toFixed(1)} rating`
-                  }
-                >
-                  {name}
-                </OutRow>
-              ))}
-            </RowList>
-          </PageSection>
-        ) : null}
-      </ProductPage>
-    </div>
+                PlanetTerp's
+                <OutsideArrow className="ml-0.5 inline size-3 align-[-1px]" />
+              </a>
+            </WithTooltip>
+            . Curious what they'd look like here?{" "}
+            <Link
+              to="/reviews/demo"
+              className="text-fg underline underline-offset-2"
+            >
+              See a demo
+            </Link>
+          </span>
+        }
+      />
+      <ReviewsSearch variant="page" outside />
+      <YourClasses />
+      {most.length > 0 ? (
+        <PageSection size="reading" title="Most reviewed">
+          <RowList as="ul" aria-label="Most reviewed" edge="column" divided>
+            {most.map(([slug, name, count, rating]) => (
+              <OutRow
+                key={slug}
+                href={planetTerpUrl(slug)}
+                label={`Reviews of ${name}`}
+                secondary={
+                  rating === null
+                    ? `${count} reviews`
+                    : `${count} reviews · ${rating.toFixed(1)} rating`
+                }
+              >
+                {name}
+              </OutRow>
+            ))}
+          </RowList>
+        </PageSection>
+      ) : null}
+    </ProductPage>
   );
 }

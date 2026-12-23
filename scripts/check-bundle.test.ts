@@ -78,8 +78,8 @@ describe("bundle check", () => {
       "assets/s.js": chunk(
         [],
         [
-          "src/routes/schedule.generate.tsx",
-          "src/routes/schedule.problems.tsx",
+          "src/routes/_app/schedule.generate.tsx",
+          "src/routes/_app/schedule.problems.tsx",
           "src/features/blocks/blocks-group.tsx",
           "src/features/blocks/block-form.tsx",
           "src/features/search/search-panel.tsx",

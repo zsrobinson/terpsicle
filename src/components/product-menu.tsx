@@ -1,33 +1,26 @@
 import { cn } from "cn";
-import { Bot, ChevronDown, Info } from "lucide-react";
-import { HOME_PATH, STAY_PARAM } from "~/core/routing";
-import { useAccount } from "~/features/auth/account-store";
-import {
-  listedProducts,
-  PRODUCTS,
-  type ProductId,
-  productLink,
-} from "~/lib/products";
-import {
-  ActionMenu,
-  ActionMenuLinkItem,
-  ActionMenuSeparator,
-  ActionMenuText,
-} from "~/ui/action-menu";
-import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
+import { ChevronDown } from "lucide-react";
+import { type ComponentProps, useEffect } from "react";
+import { HOME_PATH } from "~/core/routing";
+import { lazyComponent } from "~/lib/lazy-component";
+import { PRODUCTS, type ProductId } from "~/lib/products";
+import { ActionMenu, ActionMenuLinkItem } from "~/ui/action-menu";
 import { RADIUS } from "~/ui/radius";
-import { BETA, BETA_NOTE } from "./beta";
 import { Mark } from "./brand/mark";
 import { Wordmark } from "./brand/wordmark";
-import { LegalMenuItems } from "./legal-menu-items";
+import type { ProductRows } from "./product-menu-rows";
 
 // The product menu: a phone's way between products on the pages with no tab bar
 // (sign-in, admin, `/privacy`), as a sheet. Plain links: the shell also renders
 // outside a router (tests), and `/`'s head script needs a full load to see
 // ?stay.
 
-/** What Home holds, as each product's line says what it's for. */
-const HOME_HINT = "Today's classes and what's due";
+const Rows = lazyComponent<ComponentProps<typeof ProductRows>>(
+  () => import("./product-menu-rows").then((m) => m.ProductRows),
+  // Their code didn't arrive: Home, a plain link, still moves you on.
+  () => <ActionMenuLinkItem href={HOME_PATH}>Home</ActionMenuLinkItem>,
+  { Loading: null },
+);
 
 export function ProductMenu({
   current,
@@ -38,7 +31,10 @@ export function ProductMenu({
   /** You're on Home. */
   home?: boolean;
 }) {
-  const flags = useAccount((s) => s.flags);
+  // After the page is up, not with it.
+  useEffect(() => {
+    void Rows.preload();
+  }, []);
   const here = PRODUCTS.find((p) => p.id === current) ?? null;
   return (
     <ActionMenu
@@ -67,70 +63,7 @@ export function ProductMenu({
         </button>
       }
     >
-      <ActionMenuLinkItem
-        href={HOME_PATH}
-        current={home}
-        hint={HOME_HINT}
-        icon={<Mark id="umbrella" size={30} className="size-7.5" />}
-      >
-        <span className="font-semibold">Home</span>
-      </ActionMenuLinkItem>
-      {listedProducts(flags, current).map((product) => {
-        const link = productLink(product, flags, current);
-        return (
-          <ActionMenuLinkItem
-            key={product.id}
-            href={link.outside ? undefined : link.href}
-            // Reviews while our pages are off: PlanetTerp, in a new tab.
-            render={
-              link.outside ? <a href={link.href} {...OUTSIDE_TAB} /> : undefined
-            }
-            tooltip={link.outside ? link.tooltip : undefined}
-            current={product.id === current}
-            hint={link.outside ? link.hint : product.hint}
-            // Sized: menu items shrink unsized icons to 14px. 30px is 3px units.
-            icon={<Mark id={product.id} size={30} className="size-7.5" />}
-          >
-            <span className="inline-flex items-center gap-0.5 font-semibold">
-              {product.label}
-              {link.outside ? <OutsideArrow /> : null}
-            </span>
-          </ActionMenuLinkItem>
-        );
-      })}
-      <ActionMenuSeparator />
-      <AboutItems />
+      <Rows current={current} home={home} />
     </ActionMenu>
-  );
-}
-
-/**
- * About Terpsicle, AI agents, Privacy, Terms of use and the Beta note: the
- * foot of the product menu and of the account menu.
- */
-export function AboutItems({ icons = false }: { icons?: boolean }) {
-  return (
-    <>
-      <ActionMenuLinkItem
-        href={`/?${STAY_PARAM}`}
-        icon={
-          icons ? <Info aria-hidden="true" className="text-muted" /> : undefined
-        }
-      >
-        About Terpsicle
-      </ActionMenuLinkItem>
-      <ActionMenuLinkItem
-        href="/agents"
-        icon={
-          icons ? <Bot aria-hidden="true" className="text-muted" /> : undefined
-        }
-      >
-        Use with AI agents
-      </ActionMenuLinkItem>
-      <LegalMenuItems icons={icons} />
-      <ActionMenuText className="pt-1 text-xs">
-        <span className="font-medium text-fg">{BETA}:</span> {BETA_NOTE}
-      </ActionMenuText>
-    </>
   );
 }

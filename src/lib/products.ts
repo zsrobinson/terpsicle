@@ -81,7 +81,7 @@ export function listedProducts(
 /**
  * A tab's search params when it opens a page afresh. Todo keeps the
  * `course` of the page you're on through a link that doesn't name it
- * (src/routes/todo.index.tsx), so a tab names it, as nothing.
+ * (src/routes/_app/todo.index.tsx), so a tab names it, as nothing.
  */
 export const AFRESH: Readonly<Record<string, unknown>> = { course: undefined };
 

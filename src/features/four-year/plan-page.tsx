@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PageBar } from "~/components/page-bar";
 import { ChunkLoadError } from "~/components/panel-load-boundary";
 import { movesDrawer } from "~/components/workbench/drawer-return";
 import {
@@ -42,7 +43,6 @@ import {
   useAccountPrefsSettled,
 } from "~/features/prefs/synced-prefs";
 import { InstallAppButton } from "~/features/pwa/install-entry";
-import { SiteHeader } from "~/features/site/site-page";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
@@ -320,10 +320,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
           <Shortcuts nav={nav} />
           {/* A reading page (docs/PRODUCT-MODEL.md §3): its steps, one
               column, and no canvas until they're done. */}
-          <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-            <SiteHeader />
-            <ProductPage width="text">{view}</ProductPage>
-          </div>
+          <ProductPage width="text">{view}</ProductPage>
         </PlanModelProvider>
       </PlanNavProvider>
     );
@@ -559,8 +556,10 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
         // The first visit is the page every product starts from
         // (`StartPage`). The moment before the plans are read is the
         // route's loading frame still, past the rail where there's a plan.
-        <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-          <SiteHeader heading={loading} />
+        <>
+          {/* The first visit's bar has no part of its own: its title is
+              the page's, and it has nothing yet to share or fix. */}
+          <PageBar heading={loading ? "Plan" : undefined} loading={loading} />
           {loading ? (
             <PlansLoading importing={nav.search.tab === "import"} />
           ) : (
@@ -572,7 +571,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               <PlanFirstVisit today={today} nav={nav} />
             </Suspense>
           )}
-        </div>
+        </>
       )}
     </>
   );
