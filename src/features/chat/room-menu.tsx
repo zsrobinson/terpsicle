@@ -36,14 +36,6 @@ import { showNote, showUndo } from "./undo";
 // menu in the list. Who's here shows in the room itself, as joins; how many,
 // in the header.
 
-// "Posting here": neutral and matter-of-fact, never a lecture (the owner,
-// 2026-09-28: "like you're a cop"), and nothing about a bot reading every
-// message (2026-09-27). Your name being on it says the rest.
-export const ROOM_RULES = [
-  "Your name is on everything you post here, so posting answers to graded work is a bad idea.",
-  "Report is in each message's menu (…). It hides the message for you, and nobody sees who reported it.",
-] as const;
-
 /** Mute and leave for a room, as both menus offer them. */
 function useRoomActions(courseCode: CourseCode, room: Room) {
   const unread = useChatUnread();

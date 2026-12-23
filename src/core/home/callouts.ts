@@ -33,26 +33,26 @@ export type CalloutFacts = {
   plan: { hasPlan: boolean } | null;
   /** The term you register for next, and whether it has a plan with courses. */
   nextTerm: { termId: TermId; planned: boolean } | null;
-  /** The term in session, if any. */
+  /** The term whose classes are meeting, if any. */
   now: TermId | null;
 };
 
 /**
  * Whether `today` is when UMD students plan `next`: from October for a
- * spring (its schedule's out and registration opens late in the month),
- * from March for a fall (registration is in April).
+ * spring (its schedule's out and registration opens late in the month) until
+ * it starts, from March for a fall (registration is in April).
  */
 export function inRegistrationSeason(today: IsoDate, next: TermId): boolean {
   const month = Number(today.slice(5, 7));
-  if (next.endsWith("01")) return month >= 10;
+  if (next.endsWith("01")) return month >= 10 || month === 1;
   if (next.endsWith("08")) return month >= 3 && month <= 8;
   return false;
 }
 
 /**
- * The setup callouts that apply, most useful first. Registration season
- * puts the next term's plan first; in a term, ELMS's deadlines come next,
- * since they matter every week; then Chat; the four-year plan, a few times
+ * The setup callouts that apply, most useful first. In registration
+ * season, the next term's plan leads (before it, there's nothing to build it
+ * from); in a term, ELMS's deadlines come next, since they matter every week; then Chat; the four-year plan, a few times
  * a year, last. Anything you've closed is left out.
  */
 export function setupCallouts(
@@ -62,11 +62,8 @@ export function setupCallouts(
 ): SetupCalloutId[] {
   const scored: [SetupCalloutId, number][] = [];
   const next = facts.nextTerm;
-  if (next && !next.planned)
-    scored.push([
-      "next-term",
-      inRegistrationSeason(today, next.termId) ? 100 : 50,
-    ]);
+  if (next && !next.planned && inRegistrationSeason(today, next.termId))
+    scored.push(["next-term", 100]);
   if (facts.todo?.connected === false)
     scored.push(["todo", facts.now ? 90 : 40]);
   if (facts.chat?.active === false && facts.now) scored.push(["chat", 60]);

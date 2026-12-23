@@ -203,13 +203,6 @@ export function creditSegments(totals: CreditTotals): CreditSegment[] {
     }));
 }
 
-/** "30 complete, 15 in progress, 54 planned": the meter in words. */
-export function creditsByKind(totals: CreditTotals): string {
-  return creditSegments(totals)
-    .map((s) => `${s.credits} ${PROGRESS_LABELS[s.status].toLowerCase()}`)
-    .join(", ");
-}
-
 /** "99 of 120 credits". */
 export function creditsHeadline(totals: Pick<CreditTotals, "total">): string {
   return `${totals.total} of ${CREDITS_GOAL} credits`;

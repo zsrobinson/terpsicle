@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import type { WithTooltip } from "~/ui/tooltip";
 
 // "Beta": Terpsicle is still changing. The menus' About group says it in words,
@@ -13,21 +12,12 @@ export const BETA_NOTE =
  * reads the note with the words. `Tooltip` is the kit's `WithTooltip`, or the
  * marketing page's stand-in that loads it on first use.
  */
-export function BetaChip({
-  className,
-  Tooltip,
-}: {
-  className?: string;
-  Tooltip: typeof WithTooltip;
-}) {
+export function BetaChip({ Tooltip }: { Tooltip: typeof WithTooltip }) {
   return (
     <Tooltip label={BETA_NOTE} side="bottom">
       <span
         data-testid="beta"
-        className={cn(
-          "inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md border border-hairline-strong px-1.5 text-muted text-xs",
-          className,
-        )}
+        className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md border border-hairline-strong px-1.5 text-muted text-xs"
       >
         {BETA}
         <span className="sr-only">: {BETA_NOTE}</span>

@@ -542,17 +542,12 @@ describe("explanations", () => {
   it("shows the math for one real connection", () => {
     const c = pair(655);
     expect(travelMath(c, typical)).toEqual({
-      mode: "standard",
       distanceFeet: 2640,
       mph: 3,
-      feetPerMinute: 264,
       exactMinutes: 10,
       walkingMinutes: 10,
       extraMinutes: 0,
       totalMinutes: 10,
-      gapMinutes: 5,
-      tightFromMinutes: 3.75,
-      verdict: "insufficient",
     });
     expect(
       travelMath({ ...c, distanceFeet: null, walkMinutes: null }, typical),

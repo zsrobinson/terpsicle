@@ -505,7 +505,6 @@ function WithTooltip({
   label,
   shortcut,
   side,
-  placement,
   card,
   hover = true,
   disabled = false,
@@ -523,10 +522,6 @@ function WithTooltip({
    */
   hover?: boolean;
   side?: TooltipPrimitive.Positioner.Props["side"];
-  /**
-   * Where it sits beyond its side, for a tooltip that must stay inside a
-   * region (a sidebar row's, under the row and within the sidebar).
-   */
   /**
    * Nothing to say for now: the trigger stays in place, so its control never
    * remounts (and loses focus) as a tooltip comes and goes, and nothing opens.
@@ -549,10 +544,6 @@ function WithTooltip({
    * bar changes by the pixel, so the tooltip doesn't move to clear it.
    */
   under?: boolean;
-  placement?: Pick<
-    TooltipPrimitive.Positioner.Props,
-    "align" | "sideOffset" | "collisionBoundary" | "collisionPadding"
-  >;
   /**
    * Its words are what the control is for (a rating's math), so a finger, which
    * has no hover, opens them with a tap, and a second tap or one elsewhere
@@ -620,12 +611,12 @@ function WithTooltip({
             // The other rows of its trigger's list: it takes a side clear of
             // them where one is clear of its controls too.
             siblingRows(anchorOf(trigger, anchor)),
-          )) || { side: preferred, align: placement?.align ?? "center" },
+          )) || { side: preferred, align: "center" },
       );
     };
     frame = requestAnimationFrame(choose);
     return () => cancelAnimationFrame(frame);
-  }, [placing, region, preferred, placement?.align, anchor, under]);
+  }, [placing, region, preferred, anchor, under]);
   const hold = useLongPress(card ? () => setOpen(true) : null);
   // The pointer of the press now under way: a tap opens a `tap` tooltip
   // only for a finger (or a pen), which can't hover it open.
@@ -769,11 +760,10 @@ function WithTooltip({
         // A card is tall: under its control, where a list or a panel has
         // room, rather than over the bar above.
         side={side ?? (card === undefined ? undefined : "bottom")}
-        {...placement}
         {...(region
           ? {
               side: place?.side ?? preferred,
-              align: place?.align ?? placement?.align,
+              align: place?.align,
               collisionBoundary: region,
               sideOffset: place?.offset ?? OFFSETS[0],
               // A little inside the edges it was chosen for, so Base UI

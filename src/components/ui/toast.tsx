@@ -71,15 +71,14 @@ function vacate(id: string, sonnerId: string): void {
 
 /**
  * A toast's button, with its tooltip and shortcut. A finger pressing it ticks
- * on iPhone (`haptic`, on by default): the reversal gets the tick, never the
- * destructive change before it.
+ * on iPhone (./haptic): the reversal gets the tick, never the destructive
+ * change before it.
  */
 export function ToastAction({
   label,
   tooltip = label,
   shortcut,
   icon = <Undo2 size={13} aria-hidden="true" />,
-  haptic = true,
   onClick,
   onFocus,
   onBlur,
@@ -89,7 +88,6 @@ export function ToastAction({
   tooltip?: string;
   shortcut?: string;
   icon?: ReactNode;
-  haptic?: boolean;
   onClick: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -113,7 +111,7 @@ export function ToastAction({
       >
         {icon}
         {label}
-        {haptic ? <HapticTap /> : null}
+        <HapticTap />
       </button>
     </WithTooltip>
   );
@@ -236,7 +234,7 @@ let notes = 0;
 /**
  * A quiet line: something didn't go through, or needs no action. `retry` offers
  * "Try again" where that can help; `reload` offers "Reload" where only a newer
- * version of the page can.
+ * version of the page can; `action` offers its own.
  */
 export function noteToast(
   message: string,
@@ -246,10 +244,16 @@ export function noteToast(
     retry?: () => void;
     /** Reload this page, or `{href}` when the address has moved on since. */
     reload?: false | ReloadTarget;
+    /** Somewhere to go from here: "Show", where a new task is. */
+    action?: { label: string; onClick: () => void };
   } = {},
 ): void {
   const { description, reload } = options;
-  const retry = reload ? () => reloadPage(reload) : options.retry;
+  const action = reload
+    ? { label: "Reload", onClick: () => reloadPage(reload) }
+    : options.retry
+      ? { label: "Try again", onClick: options.retry }
+      : options.action;
   // A note that takes an undo toast's place settles it, as a new undo would.
   if (options.id) settlePrevious(options.id);
   const slot = options.id;
@@ -260,16 +264,16 @@ export function noteToast(
   toast(message, {
     id,
     description,
-    duration: retry ? UNDO_MS : NOTE_MS,
-    action: retry ? (
+    duration: action ? UNDO_MS : NOTE_MS,
+    action: action ? (
       <ToastAction
-        label={reload ? "Reload" : "Try again"}
-        tooltip={reload ? RELOAD_TOOLTIP : "Try again"}
+        label={action.label}
+        tooltip={reload ? RELOAD_TOOLTIP : undefined}
         icon={null}
         onClick={() => {
           leave();
           toast.dismiss(id);
-          retry();
+          action.onClick();
         }}
       />
     ) : undefined,

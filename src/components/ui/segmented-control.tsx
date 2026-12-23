@@ -60,15 +60,14 @@ export interface SegmentOption<T extends string> {
 /**
  * A choice of one among two to seven, inside a page (Base UI's RadioGroup:
  * a radio group, with arrow keys between segments). Choosing the current
- * one again keeps it: there's always one chosen. With `haptic` (the
- * default), a finger choosing another segment ticks on iPhone.
+ * one again keeps it: there's always one chosen. A finger choosing another
+ * segment ticks on iPhone (./haptic).
  */
 export function SegmentedControl<T extends string>({
   label,
   options,
   value,
   onValueChange,
-  haptic = true,
   controls,
   className,
 }: {
@@ -79,7 +78,6 @@ export function SegmentedControl<T extends string>({
   options: readonly SegmentOption<T>[];
   value: T;
   onValueChange: (value: T) => void;
-  haptic?: boolean;
   className?: string;
 }) {
   return (
@@ -106,7 +104,7 @@ export function SegmentedControl<T extends string>({
           >
             {option.label}
             {/* Tapping the current segment changes nothing: no tick. */}
-            {haptic && option.value !== value ? <HapticTap /> : null}
+            {option.value !== value ? <HapticTap /> : null}
           </Radio.Root>
         </Hinted>
       ))}

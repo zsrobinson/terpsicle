@@ -2,7 +2,6 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import type * as React from "react";
-import { HapticTap } from "./haptic";
 
 // The one button (docs/RULES.md §7): flat, with a transparent border that
 // becomes the focus ring's solid edge, a soft halo around it, and a press
@@ -62,12 +61,6 @@ type ButtonProps = React.ComponentProps<"button"> &
      * to="/plan" />}`), with the button's classes and children.
      */
     render?: React.ReactElement<Record<string, unknown>>;
-    /**
-     * A tick on iPhone when a finger presses it (`./haptic`). Turn it on for a
-     * commit that changes the plan ("Add 0101", "Switch"), never on ghost or
-     * link buttons.
-     */
-    haptic?: boolean;
   };
 
 function Button({
@@ -75,19 +68,9 @@ function Button({
   variant,
   size,
   render,
-  haptic = false,
-  children,
   ref,
   ...props
 }: ButtonProps) {
-  const inner = haptic ? (
-    <>
-      {children}
-      <HapticTap />
-    </>
-  ) : (
-    children
-  );
   return useRender({
     defaultTagName: "button",
     render,
@@ -100,13 +83,8 @@ function Button({
       // Base UI would make a bare <button> type="button"; ours stay plain,
       // so one in a form still submits it, as before.
       type: undefined,
-      className: cn(
-        buttonVariants({ variant, size }),
-        haptic && "relative",
-        className,
-      ),
+      className: cn(buttonVariants({ variant, size }), className),
       ...props,
-      children: inner,
     },
   });
 }

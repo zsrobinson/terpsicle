@@ -1,0 +1,49 @@
+import type { IsoDate } from "~/core/schema";
+import { formatTime } from "~/core/time";
+import { dayLabel } from "~/core/todo";
+import { noteToast } from "~/ui/toast";
+
+/** One toast for tasks: a new change's Undo replaces the last one's. */
+export const TASK_TOAST_ID = "todo-task";
+
+/** A new task's uid: the app makes it, so Undo can put a deleted task back as itself. */
+export function newTaskUid(): string {
+  return `own-${crypto.randomUUID()}`;
+}
+
+/** Why a save didn't go through, said once, in a note. */
+export function saveFailedNote(
+  status: "too-many" | "out-of-range" | "failed",
+  retry: () => void,
+): void {
+  if (status === "too-many")
+    noteToast("You have 500 tasks, the most Todo keeps", {
+      id: TASK_TOAST_ID,
+      description: "Delete some you've finished, then add this one.",
+    });
+  else if (status === "out-of-range")
+    noteToast("Todo keeps dates from a month back to a year ahead", {
+      id: TASK_TOAST_ID,
+      description: "Pick a date in that range, or leave it empty.",
+    });
+  else
+    noteToast("That task didn't save", {
+      id: TASK_TOAST_ID,
+      description: "Check your connection and try again.",
+      retry,
+    });
+}
+
+/** "Added for Friday, Dec 11 at 5pm": where a task went that isn't on screen. */
+export function wentToWords(
+  did: "Added for" | "Moved to",
+  date: IsoDate,
+  minutes: number | null,
+  today: IsoDate,
+  eastern = false,
+): string {
+  const day = dayLabel(date, today);
+  const time =
+    minutes === null ? "" : ` at ${formatTime(minutes)}${eastern ? " ET" : ""}`;
+  return `${did} ${/^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day}${time}`;
+}

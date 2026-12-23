@@ -228,7 +228,7 @@ export type PlanNav = {
   readonly search: PlanPlace;
   /**
    * Moves within Plan. A `tab` in the patch goes to that view's route
-   * (`tab: undefined` is Progress); without one, the view stays.
+   * (`tab: undefined` is Overview); without one, the view stays.
    */
   readonly go: (
     patch: Partial<PlanSearch> & { readonly tab?: PlanTab | undefined },

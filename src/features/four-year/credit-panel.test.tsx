@@ -45,7 +45,7 @@ function Harness({ children }: { children: ReactNode }) {
   // biome-ignore lint/style/noNonNullAssertion: each test opens a doc first
   const model = usePlanModel(doc!, TODAY, undefined);
   const nav: PlanNav = {
-    search: { tab: "problems" },
+    search: { tab: "search" },
     go: vi.fn(),
     back: vi.fn(),
   };

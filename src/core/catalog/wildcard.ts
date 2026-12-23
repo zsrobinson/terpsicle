@@ -19,11 +19,10 @@ import {
 // - Suffix letters match. CMSC4XX includes CMSC498A and AAAS4XX includes
 //   AAAS400H: special topics and honors versions are 400-level courses, and an
 //   upper-level requirement counts them.
-// - A conditional gen-ed doesn't count by default. GEOL100 is "DSNL if taken
+// - A conditional gen-ed doesn't count. GEOL100 is "DSNL if taken
 //   with GEOL110, or DSNS": it's a DSNS course, but not a DSNL one unless the
 //   student also takes GEOL110, which a placeholder can't promise.
-//   `conditional: true` counts it. A choice between codes ("DSHS or DSHU")
-//   counts for each of them.
+//   A choice between codes ("DSHS or DSHU") counts for each of them.
 
 const DIGITS_THEN_XS = /^\d*X+$/;
 
@@ -163,19 +162,13 @@ export function matchesPattern(
   return code.startsWith(fixed) && /^\d{3}[A-Z]?$/.test(code.slice(4));
 }
 
-export type MatchOptions = {
-  /** Count conditional gen-eds ("DSNL if taken with GEOL110"). Off by default. */
-  readonly conditional?: boolean;
-};
-
 /** Whether the course can count for this gen-ed code. */
 export function countsForGenEd(
   course: Pick<Course, "genEds">,
   code: GenEdCode,
-  { conditional = false }: MatchOptions = {},
 ): boolean {
   return course.genEds.some((group) =>
-    group.some((o) => o.code === code && (conditional || !o.condition)),
+    group.some((o) => o.code === code && !o.condition),
   );
 }
 
@@ -183,14 +176,13 @@ export function countsForGenEd(
 export function matchesWildcard(
   wildcard: Wildcard,
   course: Pick<Course, "code" | "genEds">,
-  options: MatchOptions = {},
 ): boolean {
   return wildcard.kind === "pattern"
     ? matchesPattern(wildcard.pattern, course.code)
-    : countsForGenEd(course, wildcard.code, options);
+    : countsForGenEd(course, wildcard.code);
 }
 
-export type WildcardCoursesOptions = MatchOptions & {
+export type WildcardCoursesOptions = {
   /** Courses listed on their own, which the wildcard mustn't pick again. */
   readonly exclude?: ReadonlySet<CourseCode>;
 };
@@ -210,7 +202,7 @@ export function wildcardCourses(
     if (
       course.sections.length > 0 &&
       !options.exclude?.has(course.code) &&
-      matchesWildcard(wildcard, course, options)
+      matchesWildcard(wildcard, course)
     )
       out.push(course);
   return out;

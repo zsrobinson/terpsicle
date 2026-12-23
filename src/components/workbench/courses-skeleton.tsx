@@ -56,7 +56,7 @@ export function CourseRowsSkeleton({ rows }: { rows: number }) {
 }
 
 /** The whole tab: its header, the tab's name where the schedule's goes. */
-export function CoursesSkeleton({ rows = 3 }: { rows?: number }) {
+export function CoursesSkeleton() {
   const counts = [
     <Skeleton key="counts" className="my-0.5 inline-block h-2.5 w-28" />,
   ];
@@ -65,7 +65,7 @@ export function CoursesSkeleton({ rows = 3 }: { rows?: number }) {
       <PanelHeader tool title="Courses" facts={counts} />
       <PanelBody className="pt-2 pb-6 max-md:pt-1">
         <PanelFacts facts={counts} />
-        <CourseRowsSkeleton rows={rows} />
+        <CourseRowsSkeleton rows={3} />
       </PanelBody>
     </div>
   );

@@ -11,18 +11,12 @@ export function starsWords(rating: number): string {
 }
 
 /** One amber star, beside a number ("★ 4.2"); decoration, since the number says it. */
-export function StarMark({
-  size = 12,
-  className,
-}: {
-  size?: number;
-  className?: string;
-}) {
+export function StarMark({ size = 12 }: { size?: number }) {
   return (
     <Star
       size={size}
       aria-hidden="true"
-      className={cn("shrink-0 fill-star text-star-line", className)}
+      className="shrink-0 fill-star text-star-line"
     />
   );
 }

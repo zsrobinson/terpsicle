@@ -497,11 +497,12 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
  * outline one under it; a desktop has the finder on screen in the list.
  */
 function NoClasses({ onFind }: { onFind?: () => void }) {
+  const term = useChatHome((s) => s.terms.find((t) => t.id === s.termId)?.name);
   return (
     <EmptyState
       mark={<Mark id="chat" size={40} />}
-      title="Your rooms come from your schedule"
-      line="Add classes to a schedule in Schedule, or find any course to open its room."
+      title={term ? `No ${term} classes yet` : "No classes yet"}
+      line="Each class on your schedule gets a chat room here. Add yours, or find any course to see its room."
       primary={{
         label: <IntegrationLabel product="schedule" />,
         hint: "Add classes to a schedule",

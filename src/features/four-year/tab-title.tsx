@@ -24,7 +24,7 @@ export function PlanTabTitle() {
             ? displayTitle(given.title)
             : "Credit"
           : null,
-      tool: tab === "progress" ? null : planView(tab).label,
+      tool: tab === "overview" ? null : planView(tab).label,
       plan: doc.name,
     }),
   );

@@ -122,11 +122,6 @@ export interface SectionsProps {
   onJumpToGrades: () => void;
   /** How many rows are drawn so far (`CourseDetails`' batches). */
   drawn: number;
-  /**
-   * The "Sections" heading's level: 3 under the drill-in's h2, 2 on a
-   * course's page, right under its h1 (headings go down one at a time).
-   */
-  level?: 2 | 3;
 }
 
 /**
@@ -274,7 +269,6 @@ function SectionList(props: SectionsProps) {
       >
         <SectionHeader
           sticky={!short}
-          level={props.level}
           title="Sections"
           count={fitting !== null ? `${fitting} of ${n} fit` : `${n}`}
           right={

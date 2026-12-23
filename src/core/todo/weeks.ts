@@ -39,6 +39,24 @@ export function weekDates(first: IsoDate): IsoDate[] {
   return Array.from({ length: 7 }, (_, i) => addDays(first, i));
 }
 
+/**
+ * The month `date` is in as a picker draws it: six whole weeks from the
+ * Monday on or before the 1st, so every month is the same height.
+ */
+export function monthDates(date: IsoDate): IsoDate[] {
+  const first = weekStartOf(`${date.slice(0, 7)}-01`);
+  return Array.from({ length: 42 }, (_, i) => addDays(first, i));
+}
+
+/** The same day `by` months on, or that month's last: Jan 31 goes to Feb 28. */
+export function shiftMonth(date: IsoDate, by: number): IsoDate {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7)) - 1 + by;
+  const last = new Date(Date.UTC(year, month + 1, 0));
+  const day = Math.min(Number(date.slice(8)), last.getUTCDate());
+  return `${last.toISOString().slice(0, 8)}${String(day).padStart(2, "0")}`;
+}
+
 /** "Mon". */
 export function weekdayShort(date: IsoDate): string {
   return SHORT[weekdayOf(date)];

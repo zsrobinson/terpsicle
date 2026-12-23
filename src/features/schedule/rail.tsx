@@ -59,13 +59,12 @@ function pointerTypeOf(event: MouseEvent): string | undefined {
 }
 
 /** Errors and warnings on the Problems tab; red only when something is an error. */
-export function ProblemBadge({ className }: { className?: string }) {
+export function ProblemBadge() {
   const counts = useProblemCounts();
   return (
     <CountBadge
       count={counts.error + counts.warning}
       tone={counts.error > 0 ? "error" : "warn"}
-      className={className}
     />
   );
 }

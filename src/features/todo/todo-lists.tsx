@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CourseCode, CourseColor, IsoDate, TodoItem } from "~/core/schema";
-import { taskFieldsOf } from "~/core/todo";
-import { ListRow } from "~/ui/list-row";
-import { TaskEditor } from "./task-form";
+import { Popover, PopoverAnchor } from "~/ui/popover";
+import { useArrival } from "./arrival";
+import { type ComposerWeek, clearEdits } from "./composer";
+import { EditPopover } from "./item-details";
 import { TaskContextMenu, TaskMenu } from "./task-menu";
 import { TaskRow } from "./todo-item";
 
@@ -31,8 +32,8 @@ export interface ViewProps {
    * iPhone as the bar's confetti goes (./sidebar).
    */
   finishes: (item: TodoItem) => boolean;
-  /** The courses an own task can be for: on the feed and in your plans. */
-  taskCourses: readonly CourseCode[];
+  /** What adding or changing a task needs: its courses, and the week. */
+  week: ComposerWeek;
   /** Deletes an own task, with Undo. */
   onDeleteTask: (item: TodoItem) => void;
   /** Hides an item's course everywhere in Todo, with Undo. */
@@ -50,7 +51,7 @@ export interface ViewProps {
   openDetails?: (item: TodoItem) => void;
 }
 
-/** An own task with no date, or its fields while it's changed. */
+/** An own task with no date; Edit opens its form over it. */
 export function UndatedTask({
   item,
   props,
@@ -59,29 +60,34 @@ export function UndatedTask({
   props: ViewProps;
 }) {
   const [editing, setEditing] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
+  useArrival(item.uid, row);
   const edit = () => setEditing(true);
-  if (editing)
-    return (
-      <ListRow as="li">
-        <TaskEditor
-          uid={item.uid}
-          initial={taskFieldsOf(item)}
-          courses={props.taskCourses}
-          today={props.today}
-          stacked
-          onClose={() => setEditing(false)}
-        />
-      </ListRow>
-    );
   return (
-    <TaskContextMenu item={item} props={props} via="list" onEdit={edit}>
-      <TaskRow
+    <Popover
+      open={editing}
+      onOpenChange={(next, { reason }) => {
+        if (reason === "escape-key") clearEdits(item.uid);
+        setEditing(next);
+      }}
+    >
+      <PopoverAnchor virtualRef={row} />
+      <TaskContextMenu item={item} props={props} via="list" onEdit={edit}>
+        <TaskRow
+          ref={row}
+          item={item}
+          done={props.done.has(item.uid)}
+          haptic={props.finishes(item)}
+          onToggle={() => props.onToggle(item, "list")}
+          onOpen={edit}
+          menu={<TaskMenu item={item} props={props} via="list" onEdit={edit} />}
+        />
+      </TaskContextMenu>
+      <EditPopover
         item={item}
-        done={props.done.has(item.uid)}
-        haptic={props.finishes(item)}
-        onToggle={() => props.onToggle(item, "list")}
-        menu={<TaskMenu item={item} props={props} via="list" onEdit={edit} />}
+        props={props}
+        onClose={() => setEditing(false)}
       />
-    </TaskContextMenu>
+    </Popover>
   );
 }

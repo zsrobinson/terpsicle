@@ -918,6 +918,9 @@ export interface Span {
   bottom: number;
 }
 
+/** The space a ghost scrolled to keeps from the edge, in px. */
+const SCROLL_MARGIN = 8;
+
 /**
  * How far to scroll the calendar so a ghost shows: 0 when any ghost is already
  * in the visible band, otherwise enough to bring the first one just under its
@@ -930,15 +933,11 @@ export interface Span {
 export function ghostScrollDelta(
   ghosts: readonly Span[],
   view: Span,
-  {
-    margin = 8,
-    whole = false,
-    every = false,
-  }: { margin?: number; whole?: boolean; every?: boolean } = {},
+  { whole = false, every = false }: { whole?: boolean; every?: boolean } = {},
 ): number {
   if (ghosts.length === 0 || view.bottom <= view.top) return 0;
-  const top = view.top + margin;
-  const bottom = view.bottom - margin;
+  const top = view.top + SCROLL_MARGIN;
+  const bottom = view.bottom - SCROLL_MARGIN;
   const inside = (g: Span) => g.top >= top && g.bottom <= bottom;
   const first = ghosts.reduce((a, g) => (g.top < a.top ? g : a));
   if (every)

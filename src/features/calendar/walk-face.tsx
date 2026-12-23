@@ -1,6 +1,5 @@
 import { cn } from "cn";
 import { Route } from "lucide-react";
-import type { CSSProperties } from "react";
 import { PROBLEM_ICON } from "~/components/problem-icons";
 import { RADIUS } from "~/ui/radius";
 
@@ -51,11 +50,9 @@ export const BADGE_TONE = {
 export function WalkBadgeFace({
   verdict,
   className,
-  style,
 }: {
   verdict: "tight" | "insufficient";
   className?: string;
-  style?: CSSProperties;
 }) {
   const Icon = VERDICT_ICON[verdict];
   return (
@@ -63,7 +60,6 @@ export function WalkBadgeFace({
       data-walk="badge"
       data-verdict={verdict}
       className={cn(WALK_BADGE_CLASS, BADGE_TONE[verdict], className)}
-      style={style}
     >
       <Icon size={10} aria-hidden="true" />
     </span>

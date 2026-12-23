@@ -29,14 +29,11 @@ const LET_GO_MS = DUR_MS["--dur-slow"] + 40;
 
 export function Collapse({
   open,
-  appear = false,
   speed = "base",
   className,
   children,
 }: {
   open: boolean;
-  /** Opens from shut when it mounts: a row that has just arrived. */
-  appear?: boolean;
   speed?: keyof typeof SPEED;
   /** On the inner block, which holds the content. */
   className?: string;
@@ -58,7 +55,6 @@ export function Collapse({
         "grid transition-[grid-template-rows,opacity] ease-out",
         SPEED[speed],
         open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-        appear && open && "starting:grid-rows-[0fr] starting:opacity-0",
       )}
     >
       <div className={cn("min-h-0 overflow-hidden", className)}>
@@ -110,8 +106,7 @@ export function useGrow(
 
 /**
  * False on a list's first draw with its data, true after: a row given it
- * (`ListRow`'s `arrive`, `Collapse`'s `appear`) plays only when it's added
- * later. `ready` is false while the list's data is still loading.
+ * (`ListRow`'s `arrive`) plays only when it's added later. `ready` is false while the list's data is still loading.
  */
 export function useSettled(ready = true): boolean {
   const [settled, setSettled] = useState(false);

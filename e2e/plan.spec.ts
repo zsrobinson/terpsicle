@@ -156,8 +156,10 @@ test("starts a plan, adds a course and a placeholder, moves with the keyboard, a
     .getByRole("button", { name: "Add CMSC4XX to Spring 2027", exact: true })
     .click();
   await expect(spring.getByText("Any CMSC 400-level")).toBeVisible();
-  // The credits' one home: the summary line over the semesters, not the bar.
-  await expect(page.getByTestId("plan-credits")).toHaveText("6 of 120");
+  // The running total is beside the semester Search adds to, not in the bar.
+  await expect(
+    page.getByText("6 of 120 credits").filter({ visible: true }),
+  ).toBeVisible();
   await expect(page.getByRole("banner").getByText(/of 120/)).toHaveCount(0);
 
   if (isMobile) {
@@ -281,14 +283,14 @@ test("in Search, Enter takes the row the pointer or the arrow keys are on, the o
   await expect(inSpring(second)).toBeVisible();
 });
 
-test("the plan's summary fits beside a tablet's sidebar, every figure whole", async ({
+test("the plan's summary fits a tablet's sidebar, every figure whole", async ({
   page,
   isMobile,
 }) => {
   // Pages loaded in a loop: three times the one journey's budget
   // (scripts/e2e-budgets.ts).
   test.slow();
-  test.skip(isMobile, "a tablet's width, beside the sidebar");
+  test.skip(isMobile, "a tablet's width, in the sidebar");
   for (const width of [768, 900, 1023, 1280]) {
     await page.setViewportSize({ width, height: 1024 });
     await page.goto("/plan");
@@ -306,13 +308,9 @@ test("the plan's summary fits beside a tablet's sidebar, every figure whole", as
     await expect(summary.getByTestId("plan-credits")).toHaveText(/\d/, {
       timeout: 20_000,
     });
-    // A dot only between two facts, never after the credits' meter.
-    const dot = summary.locator("[data-gen-eds-dot]");
-    await expect(dot).toHaveText("·");
-    await expect(dot).toBeHidden();
     const past = await summary.evaluate((section) => {
-      const board = section.parentElement?.getBoundingClientRect();
-      const right = Math.min(board?.right ?? innerWidth, innerWidth);
+      const panel = section.parentElement?.getBoundingClientRect();
+      const right = Math.min(panel?.right ?? innerWidth, innerWidth);
       return [...section.querySelectorAll("[data-figure]")]
         .filter((el) => {
           const r = el.getBoundingClientRect();
@@ -392,7 +390,7 @@ test("Problems says nothing it would take back while the plan's courses load", a
     };
     look();
   });
-  await page.goto("/plan/problems");
+  await page.goto("/plan");
   await expect(page.getByTestId("problem-prereq-order").first()).toBeAttached({
     timeout: 20_000,
   });
