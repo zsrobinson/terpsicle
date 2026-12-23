@@ -446,7 +446,7 @@ export function ClassBlock({
         data-registered={registered ? "" : undefined}
         {...nav}
         className={cn(
-          "absolute z-[1] flex flex-col justify-start overflow-hidden border text-left transition-colors duration-(--dur-quick)",
+          "press-ink absolute z-[1] flex flex-col justify-start overflow-hidden border text-left transition-colors duration-(--dur-quick)",
           face.small ? "text-2xs" : "text-xs",
           RADIUS.block,
           PAD_CLASS[face.pad],
@@ -551,7 +551,7 @@ export function BusyBlock({
         data-private=""
         {...nav}
         className={cn(
-          "stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted text-xs",
+          "press-ink stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted text-xs",
           RADIUS.block,
         )}
         style={{ ...style, paddingBlock: pad }}
@@ -834,7 +834,7 @@ export function MoreBlock({
               aria-label={moreLabel(entry)}
               {...nav}
               className={cn(
-                "absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised font-medium text-fg",
+                "press-ink absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised font-medium text-fg",
                 PAD_CLASS[face.pad],
                 face.small ? "text-2xs" : "text-xs",
                 RADIUS.block,
@@ -1103,7 +1103,7 @@ export function Ghost({
     </>
   );
   const className = cn(
-    "absolute z-10 flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
+    "press-ink absolute z-10 flex flex-col justify-start overflow-hidden border text-left text-xs transition-colors duration-(--dur-quick)",
     RADIUS.block,
     narrow ? "px-0" : PAD_CLASS[face.pad],
     face.small && "text-2xs",

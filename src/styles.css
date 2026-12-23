@@ -1028,6 +1028,28 @@
   .hover\:underline:is(:active, [data-touch-press]) {
     text-decoration-line: underline;
   }
+  /* A row touched on the control that covers it (press-state.ts says which:
+     asking `:has(.row-cover[data-touch-press])` restyled three times the
+     elements on every press), and a block on the calendar, in its own ink.
+     Both sit on what a finger scrolls or drags, so a touch waits a moment:
+     one that's moving on by then never fills. */
+  [data-glide-item][data-touch-press="row"] {
+    background-color: var(--hover);
+    transition: background-color 0s var(--dur-quick);
+  }
+  .press-ink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transition: background-color var(--dur-quick) var(--ease-out);
+  }
+  .press-ink:is(:active, [data-touch-press])::after {
+    background-color: color-mix(in oklab, currentColor 14%, transparent);
+    transition-duration: 0s;
+  }
+  .press-ink[data-touch-press]::after {
+    transition-delay: var(--dur-quick);
+  }
 }
 
 /*
