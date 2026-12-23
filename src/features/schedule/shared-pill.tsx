@@ -34,7 +34,7 @@ export function SharedPill({
     // The actions keep their size, so the label gives way: its icon alone
     // below 1280px (its words for a screen reader), where the bar's end drew
     // over Close, and "Save a copy" is "Save" below 1024px. On a phone the
-    // drawer's header says "Shared plan" right under it.
+    // resting drawer says "Shared schedule" and its term.
     <div className="flex min-w-0 items-center gap-1.5">
       {/* The kit's badge, a pill like every other tag in the bar. */}
       <Badge data-shared-tag="" className="min-w-0 bg-shared-soft text-shared">

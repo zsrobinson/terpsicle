@@ -1,6 +1,11 @@
 import type { SectionRef } from "../catalog/catalog-index";
 import { type FitContext, sectionFits } from "../fit/fit";
-import { type Course, type Section, sectionKey } from "../schema";
+import {
+  type Course,
+  type Section,
+  type SectionKey,
+  sectionKey,
+} from "../schema";
 import { type SeatsMap, seatCounts } from "./seats";
 
 // Export's registration checklist (SPEC §3.10).
@@ -27,6 +32,19 @@ export function registrationOrder(
         a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.r[2] - b.r[2] || a.i - b.i,
     )
     .map((x) => x.ref);
+}
+
+/**
+ * What Copy all copies: the checklist's own rows, in its order, without the
+ * ones already registered. Once every row is ticked there's nothing left to
+ * leave out, so it's all of them again.
+ */
+export function sectionsToCopy(
+  ordered: readonly SectionRef[],
+  registered: ReadonlySet<SectionKey>,
+): readonly SectionRef[] {
+  const left = ordered.filter((ref) => !registered.has(ref.key));
+  return left.length > 0 ? left : ordered;
 }
 
 /**

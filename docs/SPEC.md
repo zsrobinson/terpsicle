@@ -62,7 +62,7 @@ Nobody should have to touch the app when a new semester appears.
 - **The Schedule of Classes is the source of truth for which terms exist.** Every catalog run reads the term dropdown on `app.testudo.umd.edu/soc/` and publishes `terms.json` (id, name, status).
 - Every term listed there is crawled: fall, spring, summer and winter.
 - **New terms appear in the term switcher automatically** as soon as Testudo lists them.
-- **Old terms** that drop off Testudo stay in R2 as *archived*: still viewable, and plans for them still open, but seats stop updating. The switcher shows them under "Past terms".
+- **Old terms** that drop off Testudo stay in R2 as *archived*: still viewable, and plans for them still open, but seats stop updating. With nothing left to act on, a full or nearly full section there isn't a problem and offers no seat watch (one still on can be stopped). The switcher shows them under "Past terms".
 - **Default term:** the newest fall or spring term Testudo lists, which is the one people are registering for. A person's last-used term is remembered.
 - Plans belong to a term. Switching terms shows that term's plans, and switching never mixes sections across terms.
 - **Anything per-term is looked up, never hard-coded:**
@@ -227,7 +227,8 @@ Registration day's checklist (`/schedule/register`; old `/schedule/export` links
   - its seats, and a **seat watch** bell when it's low or full (§3.12);
   - a **backup section** that also fits the plan.
 - **Registered** is part of the plan (it syncs, and ⌘Z undoes a tick, with no toast). A registered section isn't a problem for being full, nearly full or restricted (§3.6), a fix never switches it away, its row says "Registered" instead of its seats, and its calendar block shows a small check (tooltip "Registered").
-- **Copy all course and section codes**, the panel's one filled button: one course to a line ("CMSC351 0101").
+- **Copy all course and section codes**, the panel's one filled button: one course to a line ("CMSC351 0101"), in the list's order. With some registered it's "Copy the rest" and leaves those out; with all of them registered it copies them all again.
+- **Cancelled sections** aren't in the list. One line above it names them and leads to Problems ("GEOL200 0101 was cancelled. See Problems.").
 - **After you register:** **Add to your calendar (.ics)**: weekly events from the first real meeting day, the correct time zone, breaks and holidays excluded (from the provost's academic calendar), and stable event IDs.
 - Sharing isn't here: it's the Share button over the calendar (§3.11).
 

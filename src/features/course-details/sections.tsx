@@ -55,9 +55,9 @@ import {
   type TermId,
   testudoCourseUrl,
 } from "~/core/schema";
-import { canWatchSeats, type SeatsMap, seatCounts } from "~/core/seats";
+import { type SeatsMap, seatCounts } from "~/core/seats";
 import { formatDateSpan, TESTUDO_NO_TIMES } from "~/core/time";
-import { useSeatWatch } from "~/features/alerts/seat-watches";
+import { useWatchable } from "~/features/alerts/use-watchable";
 import { WatchingMark } from "~/features/alerts/watching-mark";
 import { removeCourse } from "~/features/courses/actions";
 import { copySectionNumber } from "~/features/courses/copy-section";
@@ -495,18 +495,6 @@ function InstructorFacts({
       )}
     </div>
   );
-}
-
-function useWatchable(
-  termId: TermId,
-  key: SectionKey,
-  readOnly: boolean,
-  counts: ReturnType<typeof seatCounts>,
-): { bell: boolean; watching: boolean } {
-  const watching = useSeatWatch(termId, key).kind === "watching";
-  // A watched section keeps its bell after seats open up, so "Watching"
-  // stays visible where it was set.
-  return { bell: !readOnly && (canWatchSeats(counts) || watching), watching };
 }
 
 /**

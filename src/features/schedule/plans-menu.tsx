@@ -97,11 +97,16 @@ export function PlansMenu({ termId }: { termId: TermId }) {
     );
 
   const words = (plan: Plan) => {
-    const count = plan.courses.length;
+    // The courses its credits count, as the drawer and the term list say them:
+    // with the bookmarked ones in, two schedules of five read as 7 and 5.
+    const count = plan.courses.filter((c) => c.sectionCode !== null).length;
+    const bookmarked = plan.courses.length - count;
     const courses =
-      count === 0
-        ? "No courses yet"
-        : `${count} ${count === 1 ? "course" : "courses"}`;
+      count > 0
+        ? `${count} ${count === 1 ? "course" : "courses"}`
+        : bookmarked > 0
+          ? `${bookmarked} bookmarked`
+          : "No courses yet";
     return catalog && count > 0
       ? `${courses} · ${creditsLabel(planCredits(plan, catalog.index))}`
       : courses;

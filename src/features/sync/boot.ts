@@ -6,7 +6,7 @@ import {
 } from "~/core/sync";
 import type { WorkspaceState } from "~/state/workspace-store";
 import { SyncEngine, type SyncNotice } from "./engine";
-import { syncToast } from "./messages";
+import { onlySaved, syncToast } from "./messages";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
 import { runningEngine, type SyncHost, setRunning } from "./running";
@@ -61,7 +61,8 @@ function notifier(host: SyncHost) {
     if (notice.kind === "first-sign-in" && notice.fourYear.open)
       openFourYear(host, notice.fourYear.open.id);
     const message = syncToast(notice);
-    if (message) host.toast(message.title, message.description);
+    if (!message || (onlySaved(notice) && host.answering?.())) return;
+    host.toast(message.title, message.description);
   };
 }
 

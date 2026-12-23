@@ -34,6 +34,7 @@ import {
   takePendingWatch,
   useSeatWatchesSync,
   watchSeat,
+  watchToastUp,
 } from "./seat-watches";
 import { SeatWatchesSection } from "./settings-section";
 import {
@@ -197,6 +198,20 @@ describe("useSeatWatchesSync", () => {
       signedInFirst: true,
     });
     expect(sessionStorage.getItem(PENDING_WATCH_KEY)).toBeNull();
+  });
+
+  it("knows its own toast is up, which the sign-in's note waits behind", async () => {
+    fakeSeatWatchesClient();
+    const client = createTestQueryClient();
+    render(<Toaster />);
+    expect(watchToastUp()).toBe(false);
+    rememberPendingWatch(fixtureTermId, "CMSC351-0101");
+    renderHook(() => useSeatWatchesSync(), { wrapper: withClient(client) });
+    act(() => seatAlertsAccount(aMeUser()));
+    expect(await screen.findByText("Watching CMSC351 0101")).toBeVisible();
+    expect(watchToastUp()).toBe(true);
+    act(() => void toast.dismiss());
+    await waitFor(() => expect(watchToastUp()).toBe(false));
   });
 
   it("asks for the list once, however many places show it", async () => {
