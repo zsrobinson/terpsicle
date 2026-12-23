@@ -1,12 +1,11 @@
 import { instructorNameKey } from "~/core/schema";
 
-// Testudo instructor name → PlanetTerp slug. A wrong rating on the wrong
-// person is worse than none, so every rule past an exact or normalized match
-// needs course evidence, and a tie between candidates matches nobody.
+// Testudo instructor name → PlanetTerp slug. A wrong rating on the wrong person
+// is worse than none, so every rule past an exact or normalized match needs
+// course evidence, and a tie between candidates matches nobody.
 //
-// Rules, in order (measured on 2026-09-25: 3,904 Testudo names, 394 without
-// an exact match; see the PR for the spot checks):
-// - exact: `instructorNameKey` equality (the original join).
+// Rules, in order:
+// - exact: `instructorNameKey` equality.
 // - alias: the hand-checked map in aliases.json.
 // - normalized: equal once accents, apostrophes, punctuation, spacing,
 //   parentheticals ("Amber Johnson (ENME)") and suffixes are ignored.

@@ -2,8 +2,8 @@ import type { CurrentPlan } from "~/state/hooks";
 
 /**
  * The name a panel shows for the plan on screen. A shared link's plan says
- * "Shared schedule": the sharer's own name for it ("Schedule A") would read as one of
- * your plans, and we don't know who shared it (SPEC §3.11).
+ * "Shared schedule": the sharer's own name for it would read as one of your
+ * plans, and we don't know who shared it (SPEC §3.11).
  */
 export function planLabel(
   current: Pick<CurrentPlan, "source" | "plan">,

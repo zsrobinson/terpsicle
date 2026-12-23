@@ -122,13 +122,12 @@ function afterFetch<T>(data: T): T {
 }
 
 /**
- * The persister, checking restored data against the schema as the old
- * cache did: a saved copy that doesn't read is deleted and fetched again.
- * With `checkOnRestore`, a copy that did read is shown and then fetched
- * once in the background, whatever its age (a pointer, once per page).
- * Without `saveFetched` (pointers) it restores but never saves what a
- * fetch brings: the pointer's own settle is the only thing that saves it,
- * as it should be kept, after its files.
+ * The persister, checking restored data against the schema: a saved copy that
+ * doesn't read is deleted and fetched again. With `checkOnRestore`, a copy that
+ * did read is shown and then fetched once in the background, whatever its age
+ * (a pointer, once per page). Without `saveFetched` (pointers) it restores but
+ * never saves what a fetch brings: the pointer's own settle is the only thing
+ * that saves it, after its files.
  */
 function validated<S extends z.ZodType>(
   persister: Persister,

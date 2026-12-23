@@ -30,8 +30,8 @@ export async function loadDemoState(cancelled: () => boolean): Promise<void> {
   useWorkspace.setState({
     plans: [...demoPlans],
     blocks: [...demoBlocks],
-    // A returning student's: every course keeps the color it had, as a
-    // saved workspace's do on its first load since review r10.
+    // A returning student's: every course keeps the color it had, as a saved
+    // workspace's do.
     colors: freezeCourseColors(
       freezeOrder(demoPlans, new Set([demoPlan.id]), new Set()),
       Object.fromEntries(demoCourseColors.map((c) => [c.courseCode, c.color])),

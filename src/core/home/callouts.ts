@@ -1,11 +1,9 @@
 import type { IsoDate, SyncedPrefs, TermId } from "../schema";
 
-// Home's setup rows (docs/V3.md §1.5; the owner, 2026-09-28: "a good way
-// to drive adoption of those other features if we'd then have a callout to
-// set them up from there"). For each product you haven't set up, a row in
-// Home's "Set up" group saying what you'd get there. Each one you close
-// stays closed, on every device once you're signed in (a synced pref).
-// Pure: the page gathers the facts and the date.
+// Home's setup rows (docs/V3.md §1.5). For each product you haven't set up, a
+// row in Home's "Set up" group saying what you'd get there. Each one you close
+// stays closed, on every device once you're signed in (a synced pref). Pure:
+// the page gathers the facts and the date.
 
 /** The setup callouts Home can show, one per thing to set up. */
 export type SetupCalloutId =

@@ -1,19 +1,17 @@
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 
 // A component whose code loads on first use, for what a page draws only
-// sometimes: the router's loading and failure states, the toasts, the
-// marketing page's account menu. Like `React.lazy`, it suspends until the
-// code is here. Unlike it, a chunk that doesn't arrive (offline, or a deploy
-// removed it) never throws and never sticks: `Fallback` shows instead, and
-// the code is asked for again when it mounts next and when the browser comes
-// back online, replacing the fallback once it's here.
+// sometimes: the router's loading and failure states, the toasts, the marketing
+// page's account menu. Like `React.lazy`, it suspends until the code is here.
+// Unlike it, a chunk that doesn't arrive never throws and never sticks:
+// `Fallback` shows instead, and the code is asked for again when it mounts next
+// and when the browser comes back online.
 //
-// `Loading` shows while the code comes, instead of suspending (nothing, if
-// it's null), for code that loads after the page is up (the demos, the
-// toasts, the marketing page's account menu): React
-// could leave a render that suspended on a chunk that then failed
-// uncommitted, and with it every other update in that render. Suspending is
-// for what the server rendered and hydration must match (the route states).
+// `Loading` shows while the code comes, instead of suspending (nothing, if it's
+// null), for code that loads after the page is up: React could leave a render
+// that suspended on a chunk that then failed uncommitted, and with it every
+// other update in that render. Suspending is for what the server rendered and
+// hydration must match (the route states).
 
 type Component<P> = (props: P) => ReactNode;
 

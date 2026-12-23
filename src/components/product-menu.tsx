@@ -21,11 +21,10 @@ import { Mark } from "./brand/mark";
 import { Wordmark } from "./brand/wordmark";
 import { LegalMenuItems } from "./legal-menu-items";
 
-// The product menu: a phone's way between products on the pages with no tab
-// bar (sign-in, admin, `/privacy`), as a sheet. Home leads the list, as it
-// leads the tab bar, then the five products, then About. Plain links: the
-// shell also renders outside a router (tests), and `/`'s head script needs a
-// full load to see ?stay.
+// The product menu: a phone's way between products on the pages with no tab bar
+// (sign-in, admin, `/privacy`), as a sheet. Plain links: the shell also renders
+// outside a router (tests), and `/`'s head script needs a full load to see
+// ?stay.
 
 /** What Home holds, as each product's line says what it's for. */
 const HOME_HINT = "Today's classes and what's due";

@@ -52,8 +52,8 @@ export function reviewsDeptQuery(
 }
 
 /**
- * The instructor a Testudo name means, and their Terpsicle numbers. A name
- * here that points at a PlanetTerp slug is the owner's fix and wins; a
+ * The instructor a Testudo name means, and their Terpsicle numbers. A name here
+ * that points at a PlanetTerp slug is a correction made in admin and wins; a
  * minted instructor's name yields to PlanetTerp's own join.
  */
 export function terpsicleInstructor(

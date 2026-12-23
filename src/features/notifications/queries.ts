@@ -10,13 +10,13 @@ import { useAccount } from "~/features/auth/account-store";
 import { ApiCallError, retryApi } from "~/server/fns/api";
 import { onReadInWorker, syncBadge } from "./badge";
 
-// The bell's server data as TanStack Query queries (docs/V2.md §6.7,
-// docs/decisions.md "TanStack Query for server data and its caching"):
-// the unread count, the same number as the app badge, and the inbox
-// behind it. The count comes from `notifications/unread` on a poll and
-// on focus, and from every other answer that has one (a page of the
-// inbox, a read, the service worker): each goes through `setUnread`.
-// Nothing here is persisted, and signing out forgets it all.
+// The bell's server data (docs/V2.md §6.7, docs/decisions.md "TanStack Query
+// for server data and its caching"): the unread count, the same number as the
+// app badge, and the inbox behind it. The count comes from
+// `notifications/unread` on a poll and on focus, and from every other answer
+// that has one (a page of the inbox, a read, the service worker): each goes
+// through `setUnread`. Nothing here is persisted, and signing out forgets it
+// all.
 //
 // The API client loads on first use, so signed-out pages don't carry it
 // (scripts/check-bundle.ts).

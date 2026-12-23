@@ -37,9 +37,8 @@ function courseGrades(
 
 /**
  * The instructor's rating, PlanetTerp's alone (V2 §7.6): the header and the
- * preview say the same number, credited to PlanetTerp, and never mix in
- * ours, which only our Reviews pages show (docs/decisions.md, "Reviews link
- * out to PlanetTerp"; QA found 4.5 (97) here against 4.6 (88) there).
+ * preview say the same number, and never mix in ours, which only our Reviews
+ * pages show (docs/decisions.md, "Reviews link out to PlanetTerp").
  */
 export function instructorRating(
   name: string,
@@ -125,12 +124,11 @@ export function hasReviews(
 }
 
 /**
- * Where full reviews live, on a line of its own so it can't read as the
- * source note's: Terpsicle Reviews while our pages are open here
- * (V2 §7.1), as a View link; otherwise PlanetTerp, as ways out (all their
- * reviews, and the professor's page, one button from PlanetTerp's form,
- * which has no address of its own). A plain link, like the product menu's:
- * none of Reviews' code loads with the scheduler.
+ * Where full reviews live: Terpsicle Reviews while our pages are open here (V2
+ * §7.1), as a View link; otherwise PlanetTerp, as ways out (all their reviews,
+ * and the professor's page, one button from PlanetTerp's form, which has no
+ * address of its own). A plain link: none of Reviews' code loads with the
+ * scheduler.
  */
 export function ReadThem({
   slug,

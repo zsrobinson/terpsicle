@@ -11,25 +11,21 @@ import { WithTooltip } from "~/ui/tooltip";
 // shared by every product; panels import them from here or from ~/ui.
 export { GroupHeader, ListRow } from "~/ui/list-row";
 
-// The anatomy every sidebar panel shares (docs/UX-REVIEW.md §2.3):
+// The anatomy every sidebar panel shares:
 //
-//   PanelHeader (48px, or the Back bar in a drill-in), outside the scroll
-//   PanelBody: the one scroll area
-//     SectionHeader: the one section label, sticky at top-0,
-//       "Sections  3 of 14 fit  …"
-//       GroupHeader nested (~/ui): sticky under it, collapsible
-//       ("▾ Grace Kowalczyk …")
+//     PanelHeader (48px, or the Back bar in a drill-in), outside the scroll
+//     PanelBody: the one scroll area
+//       SectionHeader: the one section label, sticky at top-0
+//         GroupHeader (~/ui): sticky under it, collapsible
 //         ListRow (~/ui) …
-//     SectionHeader: every section, forms too ("Filters"), the same label
-//   PanelFooter (optional): sticky at the bottom, the panel's primary action
+//     PanelFooter (optional): pinned at the bottom, the panel's primary action
 //
 // On a phone the lit tool in the drawer's strip is the title, so a tool's own
-// header isn't drawn (`tool`), and what it carried besides is the body's
-// first line (`PanelFacts`).
+// header isn't drawn (`tool`), and what it carried besides is the body's first
+// line (`PanelFacts`).
 //
-// Space and the label carry the hierarchy: 24px between sections, no rules
-// and no tinted bands. At most two sticky levels inside a PanelBody: a
-// section, then a group.
+// Space and the label carry the hierarchy: 24px between sections, no rules and
+// no tinted bands. At most two sticky levels inside a PanelBody.
 
 /**
  * The 48px header at the top of a tab panel, one line: a title, its facts or
@@ -47,14 +43,14 @@ export function PanelHeader({
   title: ReactNode;
   /**
    * The header is the tool's own name over it: on a phone, where the strip
-   * right above says it, it's for a screen reader alone. Its facts and
-   * actions go in the body there, as `PanelFacts`.
+   * right above says it, it's for a screen reader alone, and its facts and
+   * actions go in the body as `PanelFacts`.
    */
   tool?: boolean;
   /**
-   * Counts after the title ("16 credits", "5 courses"), joined by " · ".
-   * The first is never cut: a later one goes out of sight first, whole, then
-   * the title shortens.
+   * Counts after the title ("16 credits", "5 courses"), joined by " · ". The
+   * first is never cut: a later one goes out of sight first, then the title
+   * shortens.
    */
   facts?: readonly ReactNode[];
   /** How many facts are never cut, where it's more than the first. */
@@ -115,9 +111,8 @@ export function PanelFacts({
 
 /**
  * Search's header, in Schedule and in Plan: the field is the header, in the
- * band every tool's title sits in, so the rule under it stays put as you
- * switch tools. The title is there for screen readers; on screen the tab and
- * the field have said it.
+ * band every tool's title sits in, so the rule under it stays put as you switch
+ * tools. The title is there for screen readers.
  */
 export function PanelSearchHeader({
   title,
@@ -177,11 +172,9 @@ export function PanelBody({
         : undefined)}
       className={cn(
         "scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain",
-        // No reserved scrollbar gutter: it cost every row 11px with classic
-        // scrollbars (rows wrapped, rules stopped short of the header's). A
-        // panel that comes to scroll (Generate's "More filters") narrows once
-        // instead (the owner, review round 5).
-        // Inside its own edge, where nothing clips it.
+        // No reserved scrollbar gutter: it costs every row 11px with classic
+        // scrollbars. A panel that comes to scroll narrows once instead. The
+        // ring sits inside its own edge, where nothing clips it.
         focusable && "focus-visible:-outline-offset-2",
         className,
       )}
@@ -200,11 +193,9 @@ export function PanelBody({
 
 /**
  * The one section label (docs/RULES.md §4): its title, a muted count and
- * anything at its right, with an optional line under it saying what the
- * section does. 24px from the section above it (styles.css,
- * `data-section-header`). `sticky` pins it to the top of the PanelBody.
- * Where the three don't fit, the count gives way first, then the title, and
- * the action never does; what's cut has its words in a tooltip.
+ * anything at its right, with an optional line under it saying what the section
+ * does. `sticky` pins it to the top of the PanelBody. Where the three don't
+ * fit, the count gives way first, then the title, and the action never does.
  */
 export function SectionHeader({
   title,
@@ -281,8 +272,8 @@ export function SectionHeader({
 
 /**
  * What a list or panel says when it's empty or can't load: a line or two, and
- * maybe one action. No illustrations. A product's first visit is the kit's
- * `EmptyState` (src/components/ui/empty-state.tsx) instead.
+ * maybe one action. A product's first visit is the kit's `EmptyState`
+ * (src/components/ui/empty-state.tsx) instead.
  */
 export function PanelNote({
   children,
@@ -302,9 +293,9 @@ export function PanelNote({
 }
 
 /**
- * The bottom of a panel, pinned while its body scrolls: the one place for
- * the panel's primary action ("Generate plans", "Add as Plan C"). Put it
- * after the PanelBody, not inside it.
+ * The bottom of a panel, pinned while its body scrolls: the one place for the
+ * panel's primary action ("Generate plans"). Put it after the PanelBody, not
+ * inside it.
  */
 export function PanelFooter({
   children,

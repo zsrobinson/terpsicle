@@ -54,16 +54,16 @@ export const SettingsRowSchema = z.discriminatedUnion("key", [
   /** Which four-year plan Terpsicle Plan has open. Local only. */
   z.object({ key: z.literal("fourYear"), value: FourYearPrefsSchema }),
   /**
-   * The other products' prefs (AI features, Chat's room rules), synced as
-   * the settings doc's `prefs`. One row, so a key this build doesn't know
-   * stays with the rest.
+   * The other products' prefs (Chat's room rules, Home's rows), synced as the
+   * settings doc's `prefs`. One row, so a key this build doesn't know stays
+   * with the rest.
    */
   z.object({ key: z.literal("prefs"), value: SyncedPrefsSchema }),
   /** Plan sync's account and pull cursor (DATA.md §5). */
   z.object({ key: z.literal("sync"), value: LocalSyncMetaSchema }),
   /**
-   * Set once this device has stored the colors round 9 painted its courses
-   * with (`freezeCourseColors`, review r10), so that runs once. Local only.
+   * Set once this device has stored the colors its courses were painted with
+   * (`freezeCourseColors`), so that runs once. Local only.
    */
   z.object({ key: z.literal("colorsFrozen"), value: z.literal(true) }),
 ]);

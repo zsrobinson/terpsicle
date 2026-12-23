@@ -2,13 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // A browser test that loads a page in a loop (a cold load per width, per
-// schedule) runs as long as its loads take: ~3.5s each on a quiet machine,
-// ~22s at 6x CPU. Playwright's default 30s is one journey's budget; a loop
-// of loads under it passes locally and runs out on a busy CI runner,
-// wherever the clock happens to be (review round 18: "the save dot sits
-// just before Share" timed out twice inside an evaluate, after four cold
-// loads of the demo, each waiting for the problem count). So a test that
-// loads in a loop sets its own budget (`test.setTimeout` or `test.slow`).
+// schedule) runs as long as its loads take: ~3.5s each on a quiet machine, ~22s
+// at 6x CPU. Playwright's default 30s is one journey's budget; a loop of loads
+// under it passes locally and runs out on a busy CI runner, wherever the clock
+// happens to be. So a test that loads in a loop sets its own budget
+// (`test.setTimeout` or `test.slow`).
 
 /** Calls that load a page. */
 const LOADS = /\.(goto|reload|goBack|goForward)\(/;

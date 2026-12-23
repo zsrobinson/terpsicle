@@ -23,11 +23,11 @@ import { Kbd } from "~/ui/kbd";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 
-// One hint at a time (21B, the owner's pick, 2026-12-07; docs/decisions.md,
-// "One hint at a time"): the first time something worth knowing comes up,
-// one line in the canvas hint's place with "Got it". Which one, if any, is
-// ~/core/hints; this file reads the facts, draws it, and remembers what
-// you're done with in the synced prefs, so it's gone on every device.
+// One hint at a time (docs/decisions.md): the first time something worth
+// knowing comes up, one line in the canvas hint's place with "Got it". Which
+// one, if any, is ~/core/hints; this file reads the facts, draws it, and
+// remembers what you're done with in the synced prefs, so it's gone on every
+// device.
 
 /** Marks hints done: closed with "Got it", or their advice taken. */
 export function finishHints(ids: readonly HintId[]): void {
@@ -89,9 +89,8 @@ const NUMBER_WORDS = [
 ];
 
 /**
- * The overlap hint's words, from the count Problems lists (review round 13:
- * "Two things on your week overlap" beside five overlaps in Problems). One
- * overlap is two things; more are counted as Problems counts them.
+ * The overlap hint's words, from the count Problems lists. One overlap is two
+ * things; more are counted as Problems counts them.
  */
 export function overlapHintWords(overlaps: number): HintText {
   if (overlaps <= 1)
@@ -108,10 +107,9 @@ export function overlapHintWords(overlaps: number): HintText {
 }
 
 /**
- * What a hint says, in plain words: on the card and to a screen reader;
- * and in fewer, for a calendar too narrow for them on one line (768px, a
- * phone; review round 12), where the card says `short`. `overlaps` is the
- * plan's overlaps, as Problems lists them.
+ * What a hint says, in plain words: on the card and to a screen reader; and in
+ * fewer (`short`), for a calendar too narrow for them on one line. `overlaps`
+ * is the plan's overlaps, as Problems lists them.
  */
 function useHintWords(
   id: HintId,
@@ -167,7 +165,7 @@ export function OneHint({ id, overlaps }: { id: HintId; overlaps: number }) {
   return (
     <div
       data-one-hint={id}
-      // Drawn with its words, in one frame: no fade (owner, review round 13).
+      // Drawn with its words, in one frame: no fade.
       className="flex min-w-0 flex-1 items-center gap-2 text-xs"
     >
       <span
@@ -204,9 +202,9 @@ export function OneHint({ id, overlaps }: { id: HintId; overlaps: number }) {
         <Button
           size="xs"
           variant="outline"
-          // Its small size on a phone too, its 44px hit area kept (`hit`):
-          // the phone's 32px button made the one-line hint 42px, 8px past
-          // the room the week holds for it (review round 12).
+          // Its small size on a phone too, its 44px hit area kept (`hit`): the
+          // phone's 32px button would make the hint taller than the room the
+          // week holds for it.
           className="max-md:min-h-6"
           aria-describedby={wordsId}
           onClick={(event) => {

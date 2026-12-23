@@ -11,11 +11,11 @@ import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 
-// Settings › Connected apps (`/settings/connected-apps`): every app the
-// person let act for them through the MCP server's account tools (docs/MCP.md,
-// "Signing in"), with what it may do and when it was last used.
-// Disconnect ends it at once. It has no undo, unlike the rest of the app
-// (DESIGN §5): the app's tokens are gone, so only the app can ask again.
+// Settings › Connected apps: every app the person let act for them through the
+// MCP server's account tools (docs/MCP.md, "Signing in"), with what it may do
+// and when it was last used. Disconnect ends it at once. It has no undo, unlike
+// the rest of the app: the app's tokens are gone, so only the app can ask
+// again.
 
 const agentsKey = ["agents", "list"] as const;
 

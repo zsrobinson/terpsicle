@@ -1,21 +1,19 @@
 import { type RefObject, useEffect } from "react";
 
 // A press outside an open popover, menu or select only closes it
-// (docs/RULES.md). Base UI closes a non-modal popup on a press outside
-// and lets the press through, so a click on the calendar to close Feedback
-// also closed the open course (review r11). A modal popup would stop it, but
+// (docs/RULES.md). Base UI closes a non-modal popup on a press outside and lets
+// the press through, to whatever is under it. A modal popup would stop it, but
 // it locks the page's scroll, hides the page from assistive tech and keeps
-// blocking presses while it fades out (a select's next field went dead), so
-// the kit's popups stay non-modal and this stops the dismissing press itself.
+// blocking presses while it fades out, so the kit's popups stay non-modal and
+// this stops the dismissing press itself.
 //
 // While a kit popup is open, a primary press that starts outside every open
-// popup, every floating layer and the popup's own toggle is a dismissing
-// press: each of its events (pointer, mouse, touch and the click) stops at
-// its target, so nothing on the page under it acts. Base UI's own listeners
-// on that target still run, so the popup still closes, and the press can't
-// move focus (`preventDefault` on its mousedown), so focus goes back to the
-// popup's trigger as a pointer's close leaves it. Hover is untouched:
-// only presses are stopped, and the next press acts as usual.
+// popup, every floating layer and the popup's own toggle is a dismissing press:
+// each of its events (pointer, mouse, touch and the click) stops at its target,
+// so nothing on the page under it acts. Base UI's own listeners on that target
+// still run, so the popup still closes, and the press can't move focus
+// (`preventDefault` on its mousedown), so focus goes back to the popup's
+// trigger. Hover is untouched, and the next press acts as usual.
 
 type Entry = {
   popup: RefObject<HTMLElement | null>;

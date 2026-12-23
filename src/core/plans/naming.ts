@@ -1,6 +1,5 @@
-// Schedule names (the owner, 2026-12-10: "schedules" in Schedule):
-// "Schedule A", "Schedule B", …, "Schedule Z", "Schedule AA", … and
-// "Copy of X". Names saved before then ("Plan A") stay as they are.
+// Schedule names: "Schedule A", "Schedule B", …, "Schedule Z", "Schedule AA", …
+// and "Copy of X". Older names ("Plan A") stay as they are.
 
 /** Max plan name length, matching `PlanNameSchema`. */
 export const PLAN_NAME_MAX = 60;

@@ -20,23 +20,18 @@ import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
 import { openShareSheet, prefersShareSheet } from "./native-share";
 
-// Share (CONTEXT.md): an icon in the family bar beside the bell and the
-// account, the same in Schedule and Plan (docs/decisions.md, "One bar at the
-// top"). It opens a popover right below it: the link in a read-only field,
-// "Copy link", and one sentence saying the link is a copy of the plan, held
-// in the URL itself, so it won't follow later edits. The link is made when
-// the popover opens, from the plan as it is then. A product can add more
-// under it (Schedule's picture and calendar file: docs/decisions.md, "Share:
-// link, picture or calendar"). On a phone or tablet with a share sheet the
-// popover still opens, and its button says "Share link" and hands the link
-// to the sheet (./native-share). A copy says so in place: the button turns
-// to "Copied" for a moment (docs/PRODUCT-MODEL.md §5, row 4); only the share
-// sheet's fallback, whose button says something else, says it in a toast.
+// Share (CONTEXT.md): an icon in the family bar, the same in Schedule and Plan.
+// It opens a popover right below it: the link in a read-only field, "Copy
+// link", and one sentence saying the link is a copy of the plan, held in the
+// URL itself, so it won't follow later edits. The link is made when the popover
+// opens. A product can add more under it (Schedule's picture and calendar file:
+// docs/decisions.md, "Share: link, picture or calendar"). On a phone or tablet
+// with a share sheet, its button hands the link to the sheet (./native-share).
+// A copy says so in place; only the share sheet's fallback says it in a toast.
 //
-// On a phone the bar has no room for it beside 44px targets: the icon steps
-// aside, the product's own menu has "Share …" (`openShare`: Schedule's
-// schedules, Plan's plans), and the same things open in a sheet. Except on
-// a shared schedule, which has no such menu: its icon stays (`phone`).
+// On a phone the bar has no room for it: the product's own menu has "Share …"
+// (`openShare`), and the same things open in a sheet. Except on a shared
+// schedule, which has no such menu: its icon stays (`phone`).
 
 const LazySheet = lazy(() =>
   import("./share-sheet").then((m) => ({ default: m.ShareSheet })),
@@ -57,10 +52,9 @@ export function openShare(): void {
 const PHONE_SLOT = "max-md:[:root:not([data-boot-shared])_&]:hidden";
 
 /**
- * Share before what it shares is in (the scheduler's plan, or its code):
- * the icon as the button draws it, where it will be, so the bar is its
- * final shape from the first frame (review round 9: Share came last, into
- * an empty slot). Nothing to press yet.
+ * Share before what it shares is in (the scheduler's plan, or its code): the
+ * icon where it will be, so the bar is its final shape from the first frame.
+ * Nothing to press yet.
  */
 export function SharePlaceholder() {
   return (
@@ -95,10 +89,7 @@ export function ShareButton({
   onCopied?: () => void;
   /** After the share sheet sent the link somewhere: count it. */
   onShared?: () => void;
-  /**
-   * The Share icon's tooltip, naming what it shares: Plan's said "Share a
-   * link to this schedule", a default meant for Schedule (review round 19).
-   */
+  /** The Share icon's tooltip, naming what it shares. */
   tooltip: string;
   /** More ways to share, under the note; mounted only while it's open. */
   children?: ReactNode;

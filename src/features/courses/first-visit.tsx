@@ -17,12 +17,11 @@ import { Card } from "~/ui/card";
 import { type EmptyAction, EmptyState } from "~/ui/empty-state";
 import { chooseFirstVisitPath } from "./actions";
 
-// An empty plan's first visit (SPEC §3.2; docs/PRODUCT-MODEL.md §4.4 rule
-// 11): the kit's empty state on the canvas, centered over the faint week
-// it'll fill, with nothing behind it. Two ways in, Search filled and
-// Generate outline beside it: equally reachable, not equally loud (rule 7).
-// When the four-year plan has this term's courses, adding them is the one
-// step, and Search steps back to the outline (docs/V3.md §2.12).
+// An empty plan's first visit (SPEC §3.2; docs/PRODUCT-MODEL.md §4.4): the
+// kit's empty state on the canvas, centered over the faint week it'll fill. Two
+// ways in, Search filled and Generate outline beside it. When the four-year
+// plan has this term's courses, adding them is the one step, and Search steps
+// back to the outline (docs/V3.md §2.12).
 
 const SEARCH: EmptyAction = {
   label: "Search for a course",
@@ -55,11 +54,9 @@ export function FirstVisit({ plan }: { plan: Plan }) {
         }
       : null;
   return (
-    // On the kit's card, so the week's column rules behind it never run
-    // through its words (review round 16).
-    // Unseen till this browser's four-year plan has answered: drawn first
-    // without its courses, it grew 48px and moved 24px as "Add …" came
-    // (review round 17), so it comes once, as it stays.
+    // On the kit's card, so the week's column rules behind it never run through
+    // its words. Unseen till this browser's four-year plan has answered, so it
+    // comes once, at its final size.
     <Card
       data-testid="first-visit"
       data-ready={ready ? "" : undefined}

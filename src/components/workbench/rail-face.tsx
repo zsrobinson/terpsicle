@@ -4,15 +4,13 @@ import type { ReactNode } from "react";
 import { TONE_FILL } from "~/lib/emphasis";
 import { RADIUS } from "~/ui/radius";
 
-// A rail button's look, apart from what it does (./rail's `RailButton`):
-// the box, its icon and label, and the count on the icon's corner. The
-// landing's picture of the scheduler draws its rail with these too, so the
-// two can't drift apart (review round 14), and they load nothing the
-// landing mustn't (no tooltip; scripts/check-bundle.ts).
+// A rail button's look, apart from what it does (./rail's `RailButton`). The
+// landing's picture of the scheduler draws its rail with these too, so the two
+// can't drift apart, and they load nothing the landing mustn't (no tooltip;
+// scripts/check-bundle.ts).
 
 /**
- * The button's box: 48px square in the rail's 56. Selected is navigation's
- * one current look, the hover's fill, ink and medium words. The rest stay
+ * The button's box: 48px square in the rail's 56. The unselected ones stay
  * muted, hovered or not, so a hovered tool never reads as a second open one.
  */
 export function railButtonClass({
@@ -63,11 +61,10 @@ const COUNT_TONE = {
 } as const;
 
 /**
- * A count on an icon's top right corner (problems on the rail and the
- * drawer's strip, unread on the bell): a round 16px counter, drawn inside
- * the icon's own `relative` box, 4px onto it, so two digits don't cover its
- * drawing. The control says it in words; this is a
- * glance.
+ * A count on an icon's top right corner (problems on the rail and the drawer's
+ * strip, unread on the bell): 16px, drawn inside the icon's own `relative` box,
+ * 4px onto it, so two digits don't cover its drawing. The control says it in
+ * words.
  */
 export function CountBadge({
   count,

@@ -6,9 +6,8 @@ import { RADIUS } from "~/ui/radius";
 export { initials };
 
 /**
- * Someone's initials in ink (the owner: black, not gray; paper in dark).
- * Terpsicle never shows or keeps profile pictures (docs/decisions.md), so
- * this is everyone's mark. Decorative: the name is always next to it.
+ * Someone's initials in ink. Terpsicle never shows or keeps profile pictures
+ * (docs/decisions.md). Decorative: the name is always next to it.
  * `data-private` keeps it out of analytics (docs/ANALYTICS.md "Privacy").
  */
 export function Avatar({

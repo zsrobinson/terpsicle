@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { sameClockAsNewYork } from "~/core/time/zones";
 
-// Every time in the app is New York's: Testudo's, ELMS's, your blocks. A
-// viewer whose clock reads differently (home in California over break,
-// abroad) gets "ET" once per line, so they don't take 11:59pm as their own.
-// The server renders without it, and the first client render adds it where
-// it applies. In JSX, `EasternMark` (~/components/eastern-mark) says it.
+// Every time in the app is New York's: Testudo's, ELMS's, your blocks. A viewer
+// whose clock reads differently gets "ET" once per line, so they don't take
+// 11:59pm as their own. The server renders without it, and the first client
+// render adds it. In JSX, `EasternMark` (~/components/eastern-mark) says it.
 
 const noSubscribe = () => () => {};
 

@@ -5,12 +5,10 @@ import { Check } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { WithTooltip } from "./tooltip";
 
-// The one chip (docs/RULES.md §7): 28px with a control's 8px corner. It
-// toggles a filter, a preference, a preset or a day. On, a check opens at
-// its start and the chip takes the hover surface with ink, medium words;
-// off, it has a hairline and muted words. Its width never changes. The check is what says "on", never a darker fill (docs/decisions.md,
-// "Base UI for every primitive, styled in Ink": "i do prefer our soft gray
-// instead of the inverted color").
+// The one chip (docs/RULES.md §7): it toggles a filter, a preference, a preset
+// or a day. On, a check opens at its start and the chip takes the hover surface
+// with medium words; off, it has a hairline and muted words. The check is what
+// says "on", never a darker fill, and its width never changes.
 
 /** A selected chip: the hover surface, the text color, room for the check. */
 export const CHIP_SELECTED =
@@ -24,35 +22,29 @@ export const CHIP_UNSELECTED =
   "border-hairline font-normal text-muted hover:bg-hover hover:text-fg data-popup-open:bg-hover data-popup-open:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
 
 /**
- * A chip under a finger (a coarse pointer): 32px to see, 44px to hit, the
- * size Apple and WCAG 2.5.5 ask for. The rest is an invisible margin above
- * and below, so a row of chips stays compact; rows of them leave room for
- * it (`CHIP_ROWS`). A mouse keeps 28px.
+ * A chip under a finger (a coarse pointer): 32px to see, 44px to hit. The rest
+ * is an invisible margin above and below; rows of chips leave room for it
+ * (`CHIP_ROWS`). A mouse keeps 28px.
  */
 export const CHIP_TOUCH =
   "relative pointer-coarse:h-8 pointer-coarse:min-w-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5";
 
 /**
- * The space between the lines of a wrapping row of chips: 4px, and 12px
- * under a finger, which two chips' 6px margins (`CHIP_TOUCH`) fill without
- * overlapping.
+ * The space between lines of a wrapping row of chips: under a finger, 12px,
+ * which two chips' 6px margins (`CHIP_TOUCH`) fill without overlapping.
  */
 export const CHIP_ROWS = "gap-y-1 pointer-coarse:gap-y-3";
 
 /**
- * A chip in a row of equal columns (a block's days and presets): it fills
- * its column, so every chip in the row is as wide as every other and a
- * toggle can't move one. Its sides shrink to 2px, which only sets how
- * narrow the column may get before the "on" face no longer fits: five days
- * share one line from the 320px sidebar up. The words
- * still sit centered, well clear of the edges.
+ * A chip in a row of equal columns (a block's days and presets): it fills its
+ * column, so a toggle can't move one. Sides shrink to 2px, which only sets how
+ * narrow a column may get: five days share one line from the 320px sidebar up.
  */
 export const CHIP_COLUMN = "w-full min-w-0 px-0.5";
 
 /**
- * A chip's look, selected or not, at the one size every chip has:
- * tighter beside its check and beside an end icon. The padding and colors
- * move on the quick token as the check opens; Reduce Motion stops them.
+ * A chip's look, selected or not: tighter beside its check and beside an end
+ * icon.
  */
 export const chipClass = (selected: boolean, reserve = false) =>
   cn(
@@ -64,9 +56,8 @@ export const chipClass = (selected: boolean, reserve = false) =>
   );
 
 /**
- * The check at a chip's start: lucide's Check at 12px, opening from no
- * width as the chip turns on and closing as it turns off. Decorative: the
- * chip's `aria-pressed` or `aria-checked` says it.
+ * The check at a chip's start, opening from no width as the chip turns on.
+ * Decorative: the chip's `aria-pressed` or `aria-checked` says it.
  */
 export function ChipCheck({ on }: { on: boolean }) {
   return (
@@ -91,10 +82,8 @@ export function ChipCheck({ on }: { on: boolean }) {
 
 /**
  * A chip's own icon, which turns into the check when it's on: one 16px box
- * either way, so the chip holds no blank room for a check it doesn't show
- * and doesn't change size as it toggles (docs/RULES.md). The two
- * cross-fade on the quick token; Reduce Motion swaps them. Decorative, as
- * the check is.
+ * either way, so the chip doesn't change size as it toggles. Decorative, as the
+ * check is.
  */
 function ChipIcon({ on, icon }: { on: boolean; icon: ReactNode }) {
   const fade =
@@ -114,9 +103,9 @@ function ChipIcon({ on, icon }: { on: boolean; icon: ReactNode }) {
 }
 
 /**
- * A chip: a button with `chipClass`, its check first. Say what it is with
- * ARIA: `aria-pressed` for a toggle, `role="radio"` and `aria-checked` in a
- * pick-one group (a block's preset), `aria-expanded` for a menu's trigger.
+ * A chip: a button with `chipClass`, its check first. Say what it is with ARIA:
+ * `aria-pressed` for a toggle, `role="radio"` and `aria-checked` in a pick-one
+ * group, `aria-expanded` for a menu's trigger.
  */
 export function Chip({
   on,
@@ -139,12 +128,9 @@ export function Chip({
    */
   faces?: readonly ReactNode[];
 }) {
-  // Every chip keeps the width it has when on, so turning it on or off
-  // never changes its size or moves the chips after it (docs/RULES.md):
-  // an unseen copy of its "on" face (check and medium words) sets
-  // the width, and the face you see sits over it. With an icon, the check
-  // takes the icon's box, so that copy only holds the medium words' few
-  // pixels.
+  // Every chip keeps the width it has when on, so toggling never moves the
+  // chips after it (docs/RULES.md): an unseen copy of its "on" face sets the
+  // width, and the face you see sits over it.
   const lead = (shown: boolean) =>
     icon ? <ChipIcon on={shown} icon={icon} /> : <ChipCheck on={shown} />;
   return (
@@ -191,12 +177,10 @@ export function Chip({
 }
 
 /**
- * Chips of which one is picked (a block's preset): a radio group (Base UI's,
- * with arrow keys between them), each chip `role="radio"` and
- * `aria-checked`, drawn as `Chip`s. `value` that matches no option (a label
- * you typed) leaves every chip off. `columns` lays them out as equal
- * columns on one line, each chip filling its own (`CHIP_COLUMN`), so none is
- * left alone on a line of its own in a narrow sidebar.
+ * Chips of which one is picked (a block's preset): Base UI's radio group, drawn
+ * as `Chip`s. A `value` that matches no option (a label you typed) leaves every
+ * chip off. `columns` lays them out as equal columns on one line
+ * (`CHIP_COLUMN`), so none is left alone on a line in a narrow sidebar.
  */
 export function ChipRadioGroup<T extends string>({
   label,

@@ -5,24 +5,22 @@ import { STAY_PARAM } from "~/core/routing";
 import { RowSize } from "./list-row";
 import { WithTooltip } from "./tooltip";
 
-// A page picks a width by how it's read; it never invents one
-// (docs/COHESION.md §1.4). This is the page under the app bar: the frame
-// draws the bar, and this draws `main` and, on pages you read, the footer.
+// A page picks a width by how it's read; it never invents one (docs/RULES.md
+// §2). This is the page under the app bar: the frame draws the bar, and this
+// draws `main` and, on pages you read, the footer.
 //
-//   text     720  a page of words: Settings, Reviews' pages, the legal
-//                  pages, one-column Home, Plan's Import
-//   wide    1120  a page of words in two columns: Home, Reviews' landing
-//                  and its course and instructor pages
-//   note     560  one thing to read or one form: sign-in
-//   app     1120  a list you scan across columns: Todo
-//   full          a tool with panes, edge to edge: Chat's split
+// - `text`, 720: a page of words: Settings, Reviews' pages, the legal pages,
+//   one-column Home, Plan's Import.
+// - `wide`, 1120: a page of words in two columns: Home, Reviews' landing and
+//   its course and instructor pages.
+// - `note`, 560: one thing to read or one form: sign-in.
+// - `app`, 1120: a list you scan across columns: Todo.
+// - `full`: a tool with panes, edge to edge: Chat's split.
 //
-// One column, centred on the sheet, at the kit's three widths
-// (docs/RULES.md §2). A page of words (`text`, `wide`) starts 32px under
-// the bar (16px on a phone) and its column is the named width, with the
-// gutter outside it; the others start 16px under the bar. Every width
-// keeps a gutter and never scrolls sideways; a canvas scrolls inside its
-// own pane.
+// One column, centred on the sheet. A page of words (`text`, `wide`) starts
+// 32px under the bar (16px on a phone) and its column is the named width, with
+// the gutter outside it; the others start 16px under the bar. Every width keeps
+// a gutter and never scrolls sideways; a canvas scrolls inside its own pane.
 
 export type PageWidth = "text" | "wide" | "note" | "app" | "full";
 
@@ -147,8 +145,8 @@ export function ProductPage(props: ProductPageProps) {
 
 /**
  * A 40px muted line (44px on a phone): Privacy, Terms of use and About
- * Terpsicle, each a tap target the line's height. Feedback is in the bar.
- * With large text it takes two lines rather than run past the screen.
+ * Terpsicle, each a tap target the line's height. With large text it takes two
+ * lines.
  */
 export function PageFooter({ className }: { className?: string }) {
   return (

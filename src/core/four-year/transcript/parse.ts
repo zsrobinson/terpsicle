@@ -16,23 +16,23 @@ import {
 } from "../../schema";
 
 // Reads a pasted UMD unofficial transcript (docs/V3.md §2.10). The format is
-// v1's (terpsicle-bitcamp, lib/transcript-parser.ts, 2025) until a fresh
-// paste says otherwise:
+// from 2025 transcripts, until a fresh paste says otherwise:
 // - everything before the first line with an `@` (the email) is header, and
 //   header lines are never read or reported;
 // - AP, exam and transfer lines come first, under headings for the kind of
 //   credit and each school: title, grade (P, NC, a letter, or none), the UMD
-//   equivalent ("MATH140", a department's "CHEM 1XX", an elective's "LTR"
-//   or "XXX 1XX"), credits, GenEd codes, and the registrar's evaluation
-//   and footnote codes (L1, N2, NE, EX, 35), which aren't GenEds;
+//   equivalent ("MATH140", a department's "CHEM 1XX", an elective's "LTR" or
+//   "XXX 1XX"), credits, GenEd codes, and the registrar's evaluation and
+//   footnote codes (L1, N2, NE, EX, 35), which aren't GenEds;
 // - then a term line ("Fall 2025") and its course lines: code, title, grade,
-//   credits attempted, earned, quality points, GenEd codes; an in-progress
-//   term prints the section after the code and no grade, and a D there marks
-//   a dropped course;
+//   credits attempted, earned, quality points, GenEd codes; an in-progress term
+//   prints the section after the code and no grade, and a D there marks a
+//   dropped course;
 // - everything else (`Meth = Reg …`, `=====`, totals) is page furniture.
+//
 // A row that wrapped (a long title, GenEds after an "or") is joined back on.
 // Columns are separated by two or more spaces or a tab; words in a title by
-// one. That's what tells "VITAMIN D" (a title) from "INTRO   D   3.00" (a
+// one. That's what tells "VITAMIN D" (a title) from a D in its own column (a
 // dropped course), so only a paste that collapses every run of spaces loses
 // that, and then a title-ending letter reads as part of the title.
 
@@ -382,7 +382,7 @@ function readTransferLine(
   tokens: readonly Token[],
   viaHint: TranscriptVia,
 ): Read {
-  // v1: some lines lead with a number (a sequence or a year); it isn't part of the title.
+  // Some lines lead with a number (a sequence or a year); it isn't part of the title.
   const body = /^\d/.test(tokens[0]?.text ?? "") ? tokens.slice(1) : tokens;
   const end = transferTitleEnd(body);
   if (end < 1) return UNREADABLE;

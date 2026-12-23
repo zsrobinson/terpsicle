@@ -43,18 +43,16 @@ export const ReviewIdSchema = z
 export type ReviewId = z.infer<typeof ReviewIdSchema>;
 
 /**
- * A rating: 1 to 5 in half stars (owner, 2026-09-29: "users should be able
- * to rate professors by increments of half stars"). PlanetTerp's are whole.
- * D1's `rating INTEGER` column keeps 4.5 as a REAL (SQLite's type affinity
- * only converts a value that fits losslessly), and its CHECK is a range, so
- * halves need no migration; `store.test.ts` checks the round trip.
+ * A rating: 1 to 5 in half stars. PlanetTerp's are whole. D1's `rating INTEGER`
+ * column keeps 4.5 as a REAL (SQLite's type affinity only converts a value that
+ * fits losslessly), and its CHECK is a range, so halves need no migration;
+ * `store.test.ts` checks the round trip.
  */
 export const ReviewRatingSchema = z.number().min(1).max(5).multipleOf(0.5);
 
 /**
- * How a page's reviews are ordered (owner, 2026-09-29: "sortable, both by
- * rating highest/lowest and latest/oldest"). `latest` is the default; ties
- * in rating go newest first.
+ * How a page's reviews are ordered. `latest` is the default; ties in rating go
+ * newest first.
  */
 export const REVIEW_SORTS = ["latest", "oldest", "highest", "lowest"] as const;
 export const ReviewSortSchema = z.enum(REVIEW_SORTS);
@@ -354,9 +352,9 @@ export const PlanetTerpReviewIdSchema = z
   .regex(/^[0-9a-f]{16}$/, "Expected a PlanetTerp review id");
 
 /**
- * A PlanetTerp review as Reviews shows it, marked as PlanetTerp's (owner,
- * 2026-09-28). PlanetTerp publishes no author, and neither do we. The date
- * is a month, like ours, so the two read alike.
+ * A PlanetTerp review as Reviews shows it, marked as PlanetTerp's. PlanetTerp
+ * publishes no author, and neither do we. The date is a month, like ours, so
+ * the two read alike.
  */
 export const PlanetTerpReviewSchema = z.strictObject({
   id: PlanetTerpReviewIdSchema,
@@ -369,9 +367,8 @@ export const PlanetTerpReviewSchema = z.strictObject({
   body: z.string(),
   createdMonth: MonthSchema,
   /**
-   * The day, as PlanetTerp publishes it (owner, 2026-09-30: "include the
-   * date for reviews, not just month and year"). Ours keep only the month
-   * (§7.5): a day beside a review of ours would help tell who wrote it.
+   * The day, as PlanetTerp publishes it. Ours keep only the month (§7.5): a day
+   * beside a review of ours would help tell who wrote it.
    */
   createdDate: IsoDateSchema,
 });
@@ -411,9 +408,8 @@ export const ReviewsPageInputSchema = z
   .strictObject({
     ...pageTarget,
     /**
-     * Ignored. Tabs opened before PlanetTerp's reviews came only from the
-     * nightly crawl send it; the server no longer fetches from PlanetTerp
-     * on a visit.
+     * Ignored. Tabs on an older build still send it; the server doesn't fetch
+     * from PlanetTerp on a visit.
      */
     planetTerpName: z.string().min(1).max(120).optional(),
     /** Absent reads as `latest`. */

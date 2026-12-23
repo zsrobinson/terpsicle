@@ -26,14 +26,10 @@ import { CHIP_COLUMN, CHIP_ROWS, Chip, chipClass } from "./chip";
 import { WithTooltip } from "./tooltip";
 
 // One line of chips under any course search box (SPEC §3.5): dropdowns and
-// toggles, the kit's chips (./chip), selected while they're narrowing the
-// results. A product shows the ones its data can answer: Plan has no
-// sections, so no Fits my schedule or Open seats. Each has its own icon,
-// which its check takes the place of while it's on. A pick-many chip says
-// what it picked in place of its label ("400s", "300s, 400s", "3 levels";
-// the owner, review round 11: "Level" alone said nothing of the pick, and
-// the summary line under the chips that named them only repeated them), so
-// a chip holds no room for words it isn't showing (docs/RULES.md).
+// toggles, selected while they're narrowing the results. A product shows the
+// ones its data can answer: Plan has no sections, so no Fits my schedule or
+// Open seats. A pick-many chip says what it picked in place of its label
+// ("300s, 400s", "3 levels").
 
 export type FilterName =
   | "gen-eds"
@@ -119,17 +115,16 @@ export function FilterChips({
   const change = (name: FilterName, next: SearchFilters) =>
     onChange(next, name);
   return (
-    // Under the search bar, wrapping onto a second line where they don't
-    // fit (the 360px sidebar): every chip keeps its "on" width (RULES §1),
-    // so a toggle never rewraps the row or moves what's under it. Never a
-    // sideways scroll, which hid the last chip behind a fade.
+    // Under the search bar, wrapping onto a second line where they don't fit:
+    // every chip keeps its "on" width, so a toggle never rewraps the row. Never
+    // a sideways scroll, which hides the last chip.
     <div
       data-testid="search-filters"
       className={cn("flex flex-wrap items-center gap-x-1", CHIP_ROWS)}
     >
       {show.includes("fits") ? (
         <ToggleChip
-          // Its whole name on the chip (the owner, round 7: "Fits my schedule").
+          // Its whole name on the chip.
           label="Fits my schedule"
           narrow="Fits"
           icon={<CalendarCheck />}
@@ -338,9 +333,8 @@ interface PickOption<T> {
 }
 
 /**
- * What a pick-many filter offers: rows with a check in a desktop's menu, and
- * in a phone's sheet chips in columns where the words are short, so credits
- * and levels are in one thumb's reach rather than a list to scroll.
+ * What a pick-many filter offers: rows with a check in a desktop's menu, and in
+ * a phone's sheet chips in columns where the words are short.
  */
 function Picks<T extends string | number>({
   heading,
@@ -483,12 +477,8 @@ function MultiChip<T extends string | number>({
       ? `${ordered.length} ${many}`
       : (shown ?? ((p) => p.join(", ")))(ordered);
   // While its menu is open the chip keeps the words and the width it opened
-  // with, and turns on (its check) at once: the menu's row says what was
-  // picked. Its words become the picks as the menu closes, the row
-  // rewrapping with them in one step while nothing is under the pointer
-  // (new words that widened it moved the row
-  // under the open menu, round 12; words cut to "2 cred…" to keep its
-  // width, round 13, read as broken). docs/RULES.md.
+  // with, so the row can't move under the open menu, and turns on (its check)
+  // at once. Its words become the picks as the menu closes.
   const chip = useRef<HTMLButtonElement>(null);
   const [held, setHeld] = useState<{ words: string; width: number } | null>(
     null,

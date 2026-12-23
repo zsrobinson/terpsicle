@@ -32,17 +32,16 @@ import { PageSkeleton } from "~/ui/skeleton";
 import { TooltipProvider } from "~/ui/tooltip";
 import { SiteHeader } from "./site-page";
 
-// What every route shows while it loads and when it fails (docs/COHESION.md
-// §3, Phase 2), set once as the router's defaults. A page in its own right
-// keeps the family bar, so the frame never blinks out; inside another
-// route's page, the same states sit in place, without a second bar.
+// What every route shows while it loads and when it fails, set once as the
+// router's defaults. A page in its own right keeps the family bar, so the frame
+// never blinks out; inside another route's page, the same states sit in place,
+// without a second bar.
 //
-// A route says how it loads with `staticData.pending` (below), so the
-// default can't disagree with the page. A route whose loader runs again as
-// you use the page (typing a search, picking a view) sets `pendingMs:
-// Infinity` instead: the page stays put, and what you're typing with it. The Worker renders this pending
-// state for routes that render only in the browser (`ssr: false`), so those
-// paint the bar at once instead of a blank page.
+// A route says how it loads with `staticData.pending` (below). A route whose
+// loader runs again as you use the page (typing a search, picking a view) sets
+// `pendingMs: Infinity` instead: the page stays put, and what you're typing
+// with it. The Worker renders this pending state for routes that render only in
+// the browser (`ssr: false`), so those paint the bar at once.
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -50,18 +49,15 @@ declare module "@tanstack/react-router" {
      * What the page shows while it loads:
      * - `bar` (the default): the family bar over an empty page. Every page
      *   under it lays out its own column, so nothing jumps sideways.
-     * - `reading`: the bar over a skeleton in the page's own column
-     *   (`column`), for pages whose loader can be slow on a client-side
-     *   visit (Reviews).
-     * - `schedule`: the scheduler's own bar, its term and schedules on
-     *   their way, so a straight load doesn't change the bar's shape.
+     * - `reading`: the bar over a skeleton in the page's own column (`column`),
+     *   for pages whose loader can be slow on a client-side visit (Reviews).
+     * - `schedule`: the scheduler's own bar, its term and schedules on their
+     *   way, so a straight load doesn't change the bar's shape.
      * - `plan`: the bar over Plan's sheet and its semesters, loading, where
      *   this browser has a four-year plan; an empty page where it doesn't.
      * - `chat`: the bar over an empty page. On a phone, a room's address has
-     *   the room's own bar instead, where this browser was last signed in:
-     *   a room there has no other.
-     * - `none`: nothing, for a page with a frame of its own (none today:
-     *   admin had one until it moved under the family bar).
+     *   the room's own bar instead, where this browser was last signed in.
+     * - `none`: nothing, for a page with a frame of its own (none today).
      */
     pending?: "bar" | "reading" | "schedule" | "plan" | "chat" | "none";
     /**
@@ -142,13 +138,11 @@ function Frame({
 }
 
 /**
- * The scheduler's bar (~/features/schedule/top-bar) before its code arrives:
- * the same family bar, slot for slot, at the widths its slots keep once
- * they fill, so nothing in the bar moves as the scheduler takes its place
- * (docs/PRODUCT-MODEL.md §2.2). The Worker draws this for a page that
- * renders only in the browser, before anyone knows the screen's width, so
- * it's the wide shape at every width and CSS alone fits it to a phone's:
- * no hydration switches its shape, which would move the bar under the
+ * The scheduler's bar (~/features/schedule/top-bar) before its code arrives,
+ * slot for slot, at the widths its slots keep once they fill
+ * (docs/PRODUCT-MODEL.md §2.2). The Worker draws this before anyone knows the
+ * screen's width, so it's the wide shape at every width and CSS alone fits it
+ * to a phone's: switching its shape at hydration would move the bar under the
  * reader. Only ever one bar: two, even with one hidden, are two bars to
  * anything looking for the bar.
  */
@@ -164,10 +158,10 @@ function ScheduleBarPlaceholder() {
       pathname={SCHEDULE_PATH}
       context={
         <>
-          {/* A phone's bar has no term of its own: its plans menu says it,
-              and so does a tablet's, but for a shared plan's (review
-              round 17: the term switcher at 768px, then the plans control
-              in its place). */}
+          {/*
+           * A phone's bar has no term of its own: its plans menu says it, and
+           * so does a tablet's, but for a shared plan's.
+           */}
           <TermSlot className={TERM_HERE}>
             <TermPlaceholder />
           </TermSlot>
@@ -252,9 +246,10 @@ export function RoutePending() {
   if (pending === "schedule")
     return (
       <Frame placeholder bar={<ScheduleBarPlaceholder />}>
-        {/* A phone's week or its day, whichever it last showed, from the
-            first frame, where the calendar will draw it, never a blank page
-            under the bar (review round 6). */}
+        {/*
+         * A phone's week or its day, whichever it last showed, from the first
+         * frame, where the calendar will draw it.
+         */}
         <div
           aria-hidden="true"
           className="flex min-h-0 flex-1 flex-col md:hidden"

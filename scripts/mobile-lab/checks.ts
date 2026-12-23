@@ -328,10 +328,8 @@ export function traceChecks(frames: Frame[]): Check[] {
       detail: `${n} reversal(s) over ${drawer.length} frames (${Math.min(...drawer)}–${Math.max(...drawer)})`,
     });
   }
-  // The focused field above the visible band at any frame: the page panned
-  // it out of sight, even if only for a moment. That's the owner's "you're
-  // no longer able to see where you're typing" (the drawer slid the field
-  // up out of a view the phone had panned down for the keyboard).
+  // The focused field above the visible band at any frame: the page panned it
+  // out of sight, even if only for a moment.
   const i = {
     top: FRAME_COLUMNS.indexOf("focusedTop") + 1,
     vvTop: FRAME_COLUMNS.indexOf("vvPan") + 1,
@@ -440,10 +438,9 @@ export function isWebkitCompositorCrash(kernel: string): boolean {
 
 /**
  * An iOS attempt the Simulator lost, not the page, from the error it ended
- * with: Safari's remote debugger stopped answering for 120 s (twice in
- * three repeat=3 runs on 2026-12-22, on `/robots.txt` and mid-scenario), or
- * the app shell never came, asked twice. run.ts runs such a scenario once
- * more; a page that does it every time still fails.
+ * with: Safari's remote debugger stopped answering for 120 s, or the app shell
+ * never came, asked twice. run.ts runs such a scenario once more; a page that
+ * does it every time still fails.
  */
 export function simulatorLoss(engine: string, error: string | null): boolean {
   if (engine !== "ios" || error === null) return false;

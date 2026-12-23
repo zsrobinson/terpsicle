@@ -33,16 +33,14 @@ import { currentPath } from "./sign-in-panel";
 
 // The account control (docs/PRODUCT-MODEL.md §2.5): one control, last in the
 // bar, at every size. Signed in, your initials, whose menu holds who you are,
-// where your changes are (the save dot's long form), Settings, the theme,
-// Install, on a phone Feedback, Support and Notifications, About, and Sign
-// out last. Signed out, an outline "Sign in" that goes to /signin, and ⋯
-// beside it with the same menu's rows 3 to 7. One menu at every size, the
-// kit's ActionMenu (a sheet on phones). Sign-in is invited, never required.
+// where your changes are, Settings, the theme, Install, on a phone Feedback,
+// Support and Notifications, About, and Sign out last. Signed out, an outline
+// "Sign in" that goes to /signin, and ⋯ beside it with the rest. Sign-in is
+// invited, never required.
 //
 // While /api/me answers it draws what this browser last saw, from the frame
-// snapshot the head script read before the first paint (~/lib/boot-hints):
-// the initials in their circle, or "Sign in" and ⋯. Nothing moves when
-// the answer comes.
+// snapshot the head script read (~/lib/boot-hints), so nothing moves when the
+// answer comes.
 
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 // Its words at every width: an arrow alone below 430px wasn't read as
@@ -146,8 +144,10 @@ function AccountPlaceholder() {
           )}
         />
       </span>
-      {/* Drawn, as they'll be: the bar's end is its final shape from the
-          first frame, not filled in after the rest (review round 9). */}
+      {/*
+       * Drawn, as they'll be: the bar's end is its final shape from the first
+       * frame.
+       */}
       <span className="pointer-events-none hidden items-center gap-1 max-md:gap-2 [:root[data-boot-account=out]_&]:flex">
         <span
           className={cn(
@@ -166,12 +166,10 @@ function AccountPlaceholder() {
 }
 
 /**
- * "Sign in", to /signin and back to this page. On the sign-in page itself
- * it's drawn all the same, the page you're on (`here`): the bar's end is
- * the same everywhere, and what its first frame drew stays (the owner,
- * review round 14: an unseen placeholder painted "Sign in", then took it
- * away, leaving a hole in the bar). There it goes nowhere, so it isn't a
- * stop for Tab, and a press can't reload the page and lose the way back.
+ * "Sign in", to /signin and back to this page. On the sign-in page itself it's
+ * drawn all the same (`here`), so the bar's end is the same everywhere. There
+ * it goes nowhere, so it isn't a stop for Tab, and a press can't reload the
+ * page and lose the way back.
  */
 function SignInLink({
   here,
@@ -221,9 +219,8 @@ function MoreMenu({
       align="end"
       side={side}
       // At least 300px, and as wide as its widest row (the Theme row), so
-      // nothing in it ever runs past its edge or scrolls it sideways; in
-      // whole pixels, so its end-aligned edge isn't on a half pixel
-      // (review round 10: x = 963.5).
+      // nothing in it scrolls it sideways; in whole pixels, so its end-aligned
+      // edge isn't on a half pixel.
       className="w-whole min-w-[300px]"
       trigger={
         <button type="button" aria-label="More" className={BAR_ICON_BUTTON}>

@@ -9,11 +9,11 @@ import { ROW_GAP } from "~/ui/row-gap";
 import { Skeleton } from "~/ui/skeleton";
 import { PendingSheet } from "./pending-sheet";
 
-// Plan's semesters before they're read: the cards where they'll stand, at
-// their own sizes, so nothing moves as they fill. The boxes below are the
-// board's too (~/features/four-year/board), so the two can't come apart.
-// It's here, not with Plan, because the Worker draws it in the page's first
-// HTML, from the chunk every route's loading state shares.
+// Plan's semesters before they're read: the cards where they'll stand, at their
+// own sizes, so nothing moves as they fill. The boxes below are the board's too
+// (~/features/four-year/board). It's here, not with Plan, because the Worker
+// draws it in the page's first HTML, from the chunk every route's loading state
+// shares.
 
 /** A canvas's one column, its header's and its semesters'. */
 export const PLAN_COLUMN = cn("mx-auto w-full px-4", PAGE_WIDTH.app);
@@ -209,13 +209,13 @@ export function SemestersSkeleton({
 export const BEFORE_COLUMNS = "grid grid-cols-1 gap-x-6 @lg:grid-cols-2";
 
 /**
- * Plan's page under the bar before its code or its plans are here. In a
- * browser that has a four-year plan (its last visit marked `<html>`,
- * ~/lib/boot-hints): past the rail, the sheet with its sidebar and the
- * semesters under the summary's line; on a phone, the summary and the
- * semesters. It ends at the window's foot, so the page never scrolls.
- * Without one, the empty sheet the start page comes to, and what a phone
- * holds in its place (`start`). Decorative: what holds it says it's loading.
+ * Plan's page under the bar before its code or its plans are here. In a browser
+ * that has a four-year plan (its last visit marked `<html>`, ~/lib/boot-hints):
+ * past the rail, the sheet with its sidebar and the semesters; on a phone, the
+ * summary and the semesters. It ends at the window's foot, so the page never
+ * scrolls. Without one, the empty sheet the start page comes to, and what a
+ * phone holds in its place (`start`). Decorative: what holds it says it's
+ * loading.
  */
 export function PlanPending({ start }: { start?: ReactNode }) {
   return (

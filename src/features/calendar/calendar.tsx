@@ -226,12 +226,11 @@ export function Calendar() {
     placedDeptsLoaded(current.plan, catalog);
 
   // A phone's Day and Week are two ways to read classes: nothing to switch
-  // between until there's one, and a previewed plan is the week's own.
-  // The switch sits in the drawer, in the same place in
-  // both views (./mobile-drawer), so pressing it twice needs one aim.
-  // While the plan's model or its classes load there's no answer yet, and
-  // the last one stands, so the switch doesn't blink out and back between
-  // plans, nor its room close up beside the drawer's tools and open again.
+  // between until there's one, and a previewed plan is the week's own. The
+  // switch sits in the drawer, in the same place in both views
+  // (./mobile-drawer). While the plan's model or its classes load there's no
+  // answer yet, and the last one stands, so the switch doesn't blink out and
+  // back between plans.
   const switchable =
     model === null || !classesLoaded
       ? null
@@ -272,12 +271,11 @@ export function Calendar() {
     (c) => c.entries.length === 0 && c.ghosts.length === 0,
   );
   // An empty plan's way in sits on the week it'll fill (./first-visit in
-  // courses), until something's searched, previewed or added. A shared
-  // plan can't be added to, so it gets none. Generate's own form is that
-  // way in, so with it open the week stays clear for what it previews
-  // (one "Generate plans" on the screen, not two). A phone's drawer at peek
-  // keeps the form out of sight, so there the week keeps its way in until
-  // the drawer is raised to show it.
+  // courses), until something's searched, previewed or added. A shared plan
+  // can't be added to, so it gets none. Generate's own form is that way in, so
+  // with it open the week stays clear for what it previews. A phone's drawer at
+  // peek keeps the form out of sight, so there the week keeps its way in until
+  // the drawer is raised.
   const onGenerate = generateOpen && (mobile ? drawerRaised : sidebarOpen);
   const firstVisit =
     empty &&
@@ -381,11 +379,10 @@ export function Calendar() {
 }
 
 /**
- * The hours the week fits to before its model is built: the open plan's,
- * from its saved sections (`planHours`), else the hours this browser last
- * fitted (the frame snapshot, for a schedule not read yet or a shared
- * link's before its sections load), else 8am–5pm. Keeps the snapshot to
- * the open plan's (docs/RULES.md §1).
+ * The hours the week fits to before its model is built: the open plan's, from
+ * its saved sections (`planHours`), else the hours this browser last fitted
+ * (the frame snapshot), else 8am–5pm. Keeps the snapshot to the open plan's
+ * (docs/RULES.md §1).
  */
 function useWeekHours(
   current: CalendarView["current"],
@@ -425,11 +422,10 @@ function useWeekFits(): boolean {
 }
 
 /**
- * On a phone, how much of the calendar the drawer covers beyond its peek
- * (the calendar ends on the drawer's resting row and the tab bar under it).
- * The grid gets that much room below it, so anything under the drawer at
- * half can scroll into view, and the empty plan's card fits above it. Read
- * for the snap the drawer is going to, in the render that starts it moving.
+ * On a phone, how much of the calendar the drawer covers beyond its peek. The
+ * grid gets that much room below it, so anything under the drawer at half can
+ * scroll into view, and the empty plan's card fits above it. Read for the snap
+ * the drawer is going to, in the render that starts it moving.
  */
 function useDrawerInset(): number {
   const mobile = useIsMobile();
@@ -496,11 +492,10 @@ function scrollIntoBand(
   if (delta === 0) return;
   const still =
     now || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // A place, never a distance: Safari on an iPhone, asked during a touch
-  // (an option's swipe steps on its pointerup, before touchend), moves the
-  // week by the distance and then again by the same once the touch ends,
-  // twice as far (lab run 51079415952: 251 → 162, then 74 with no call).
-  // Asked for again, a place is where the week already is.
+  // A place, never a distance: Safari on an iPhone, asked during a touch (an
+  // option's swipe steps on its pointerup, before touchend), moves the week by
+  // the distance and then again by the same once the touch ends. Asked for
+  // again, a place is where the week already is.
   scroller.scrollTo({
     top: scroller.scrollTop + delta,
     behavior: still ? "instant" : "smooth",
@@ -518,10 +513,10 @@ interface ShownCourse {
 
 /**
  * The open course and its section in the plan as it opened, for
- * `ScrollToGhosts` to tell an added section from one already there. Kept
- * above the grid, from the details' own open course: the ghosts follow a
- * beat later, so a section added in between was already there at the grid's
- * first look.
+ * `ScrollToGhosts` to tell an added section from one already there. Kept above
+ * the grid, from the details' own open course: the ghosts follow a beat later,
+ * so a section added in between would already be there at the grid's first
+ * look.
  */
 function useOpenedWith(
   current: CalendarView["current"],
@@ -548,16 +543,14 @@ function useOpenedWith(
 const OPENING_MS = 500;
 
 /**
- * When a course's sections start showing (opened, or hovered in search),
- * brings them into view; and when the open course's section in the plan is
- * added or switched, brings that into view (on a phone, a section
- * added at 1pm landed under the drawer, out of sight).
+ * When a course's sections start showing (opened, or hovered in search), brings
+ * them into view; and when the open course's section in the plan is added or
+ * switched, brings that into view.
  *
- * On a phone, opening a course is one movement, its page's or the drawer's:
- * the week is on its sections in the frame they're drawn in, never
- * scrolling after it. Closing it puts the week back where it was, unless
- * someone has scrolled it since or changed the course's section, which is
- * then what the week is on.
+ * On a phone, opening a course is one movement: the week is on its sections in
+ * the frame they're drawn in, never scrolling after it. Closing it puts the
+ * week back where it was, unless someone has scrolled it since or changed the
+ * course's section, which is then what the week is on.
  */
 function ScrollToGhosts({
   grid,
@@ -686,16 +679,13 @@ function drawerCoverAt(mobile: boolean, snap: DrawerSnap): number {
 }
 
 /**
- * An open schedule from Generate (an option) is seen from its first class,
- * in the frame its classes are drawn, one movement with the drawer: the week
- * stays where it is only if every class is already between the day names
- * and the drawer, and otherwise puts the earliest just under the day names
- * (on a phone the drawer at half covers the week's lower part, where a 2pm
- * class sits). The same on a step to the next one, so options that start at
- * the same time, or fit where the week is, move nothing; and never a scroll
- * after the classes. Back to the list puts the week where it was, unless
- * someone has scrolled it since. Its own component: it follows the drawer's
- * snap, which changes none of the week.
+ * An open schedule from Generate (an option) is seen from its first class, in
+ * the frame its classes are drawn: the week stays where it is only if every
+ * class is already between the day names and the drawer, and otherwise puts the
+ * earliest just under the day names. The same on a step to the next one, so
+ * options that fit where the week is move nothing. Back to the list puts the
+ * week where it was, unless someone has scrolled it since. Its own component:
+ * it follows the drawer's snap, which changes none of the week.
  */
 function ScrollToOption({
   grid,

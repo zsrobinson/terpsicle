@@ -16,12 +16,11 @@ import { routeHead } from "~/lib/route-head";
 // §8) and `?demo=1`. Old-style `/schedule?tab=&course=` links redirect in
 // schedule.index.tsx. src/features/schedule/README.md, "URL state".
 /**
- * The browser paints nothing of the page until its loading frame is all
- * parsed (`blocking="render"` on an expected element, the platform's own
- * way): the server streams it, and a slow phone painted the bar with no
- * day under it for a frame or two (review round 10,
- * e2e/phone-first-load.spec.ts). Where the browser doesn't know `expect`,
- * it's ignored.
+ * The browser paints nothing of the page until its loading frame is all parsed
+ * (`blocking="render"` on an expected element): the server streams it, and a
+ * slow phone would paint the bar with no day under it for a frame or two
+ * (e2e/phone-first-load.spec.ts). Where the browser doesn't know `expect`, it's
+ * ignored.
  */
 const FIRST_FRAME_LINK = {
   rel: "expect",

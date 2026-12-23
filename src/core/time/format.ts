@@ -6,7 +6,7 @@ import {
   type Minutes,
 } from "../schema";
 
-// Clock and day formatting in the prototype's style: "9:30am", "11am–12:15pm", "MWF".
+// Clock and day formatting: "9:30am", "11am–12:15pm", "MWF".
 
 /** "9:30am", "11am", "12pm", "12:05am". */
 export function formatTime(minutes: Minutes): string {
@@ -19,7 +19,7 @@ export function formatTime(minutes: Minutes): string {
     : `${h12}:${String(m).padStart(2, "0")}${suffix}`;
 }
 
-/** "11am–12:15pm". The en dash matches the prototype. */
+/** "11am–12:15pm", with an en dash. */
 export function formatTimeRange(start: Minutes, end: Minutes): string {
   return `${formatTime(start)}–${formatTime(end)}`;
 }

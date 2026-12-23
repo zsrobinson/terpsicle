@@ -5,12 +5,11 @@ import { useDrillRowEnd } from "./drawer-note";
 import { useDrillControlsRef, useScrolledTitle } from "./drill-title";
 
 /**
- * A drill-in's header in a workbench sidebar: "‹ Search   CMSC351". One
- * Back, to wherever you came from (the browser's Back does the same),
- * labeled with that view's short name, then this view's name. Going from
- * course to course never builds a trail to aim at. A course's own title is
- * right under this; once it has scrolled away, its code and title are here,
- * in place of what the drawer has to say of the week (`DrawerNoteProvider`).
+ * A drill-in's header in a workbench sidebar: "‹ Search CMSC351". One Back, to
+ * wherever you came from (the browser's Back does the same), labeled with that
+ * view's short name; it never builds a trail. Once a course's own title has
+ * scrolled away, its code and title are here, in place of what the drawer has
+ * to say of the week (`DrawerNoteProvider`).
  */
 export function DrillBackBar({
   back,

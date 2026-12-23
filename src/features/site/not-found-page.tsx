@@ -13,12 +13,11 @@ import { useMissingShown } from "./missing";
 import type { MissingPageData } from "./missing-page-data";
 import { SitePage } from "./site-page";
 
-// The missing page (docs/PRODUCT-MODEL.md §3, 25C): a dead address turned
-// into the nearest live thing. The closest match first, when the address
-// reads like a course or an instructor we have, then the products. The
-// match comes from the splat route's loader (./missing-page-data), so it's
-// there at first paint or not at all. Drawn without `data` where no loader
-// ran (a page someone may not load, the root's fallback): the products alone.
+// The missing page (docs/PRODUCT-MODEL.md §3): a dead address turned into the
+// nearest live thing. The closest match first, when the address reads like a
+// course or an instructor we have, then the products. The match comes from the
+// splat route's loader (./missing-page-data), so it's there at first paint or
+// not at all. Drawn without `data` where no loader ran: the products alone.
 
 /** The loader's answer, or nothing: the root's fallback gets whatever a 404 thrown elsewhere carried. */
 function missingPageData(data: unknown): MissingPageData | null {

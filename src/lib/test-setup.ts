@@ -15,11 +15,9 @@ afterEach(() => {
 afterAll(() => new Promise<void>((done) => setTimeout(done, 250)));
 
 // In the app, every page renders inside the router's QueryClientProvider
-// (src/router.tsx), so the bar's bell and any other query reads have a
-// client wherever they are. Tests build their own routers without it, so
-// each render and renderHook gets a fresh test client around it here. A
-// test that wants its own client wraps its tree in QueryClientProvider:
-// the nearest provider wins.
+// (src/router.tsx). Tests build their own routers without it, so each render
+// and renderHook gets a fresh test client around it here. A test that wants its
+// own wraps its tree in QueryClientProvider: the nearest provider wins.
 vi.mock("@testing-library/react", async (importOriginal) => {
   const rtl = await importOriginal<typeof import("@testing-library/react")>();
   const { createElement } = await import("react");

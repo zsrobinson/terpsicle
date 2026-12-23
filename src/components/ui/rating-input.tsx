@@ -3,14 +3,11 @@ import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { WithTooltip } from "~/ui/tooltip";
 import { StarPart, starsWords } from "./stars";
 
-// A rating in half stars, 1 to 5 (owner, 2026-09-29: "users should be able
-// to rate professors by increments of half stars using an intuitive and
-// accessible input method"). One control, a slider over five stars:
+// A rating in half stars, 1 to 5. One control, a slider over five stars:
 // pointing at a star's left half previews a half, its right half the whole
-// star, and a tap or click sets it; the arrow keys move by a half, Page
-// Up/Down by a whole star, Home and End to 1 and 5. The value is read out
-// ("4.5 out of 5 stars") and written beside it. Nine separate half-star
-// buttons would each be too narrow to tap.
+// star, and a tap or click sets it; the arrow keys move by a half, Page Up/Down
+// by a whole star, Home and End to 1 and 5. Nine separate half-star buttons
+// would each be too narrow to tap.
 
 const MIN = 1;
 const MAX = 5;

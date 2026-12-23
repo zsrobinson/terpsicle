@@ -36,13 +36,10 @@ const WATCHING_FALLBACK = "The sections you're watching for a seat";
 
 /**
  * `/settings`: Settings' sections, each its own page (docs/decisions.md,
- * "Settings is a list of sections"), in three groups, each a page section
- * with its heading, as Home's parts are: a heading is never lighter than
- * what it heads (docs/DESIGN.md §7.8). Each row is the section's icon in a
- * quiet tile, its name, a line on where it stands, and a chevron; the whole
- * row is the link. Two-line rows, so the kit's hairline between them, from
- * the words past the tile (RULES §8). The sections that need an account
- * show once you're signed in.
+ * "Settings is a list of sections"), in three groups. Each row is the section's
+ * icon in a quiet tile, its name, a line on where it stands, and a chevron; the
+ * whole row is the link. The sections that need an account show once you're
+ * signed in.
  */
 export function SettingsPage() {
   const status = useAccount((s) => s.status);

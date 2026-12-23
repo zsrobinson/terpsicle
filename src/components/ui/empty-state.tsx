@@ -5,16 +5,14 @@ import { Button } from "./button";
 import { GoogleButton, type GoogleButtonProps } from "./google-button";
 import { WithTooltip } from "./tooltip";
 
-// The one empty state (docs/RULES.md §9), the same in all five products:
-// the product's mark, a headline naming what's empty, one sentence saying
-// what to do, then one filled action and at most one outline beside it. It
-// sits centered in its region (a canvas, a pane, a page's column) with
-// nothing behind it. Where it's the whole page, a product's first visit or
-// signed out, it's `StartPage` (./start-page.tsx), which holds it a fixed way
-// down and puts an example below it. In a canvas too short for all of it (a
+// The one empty state (docs/RULES.md §9): the product's mark, a headline naming
+// what's empty, one sentence saying what to do, then one filled action and at
+// most one outline beside it, centered in its region. A whole page's is
+// `StartPage` (./start-page.tsx). In a canvas too short for all of it (a
 // phone's, over its raised drawer), it's the title and the actions.
 //
-// A list's one-line "nothing here" note is `PanelNote` in src/components/panel.tsx.
+// A list's one-line "nothing here" note is `PanelNote` in
+// src/components/panel.tsx.
 
 /**
  * An action: a route to go to, something to do here, or an address outside
@@ -52,10 +50,9 @@ export type EmptyAction = {
 );
 
 /**
- * Sign-in as the action: Google's own button (./google-button.tsx), never
- * a filled button in the product's hue, since Google's mark sits only on
- * Google's fill. Only the signed-out template gives one
- * (`SignedOutPage`, src/features/auth/signed-out-page.tsx; rule 12).
+ * Sign-in as the action: Google's own button (./google-button.tsx), never a
+ * filled button in the product's hue, since Google's mark sits only on Google's
+ * fill. Only `SignedOutPage` (src/features/auth/signed-out-page.tsx) gives one.
  */
 export type GoogleAction = { google: GoogleButtonProps };
 
@@ -81,9 +78,9 @@ type EmptyStateProps = {
    */
   children?: ReactNode;
   /**
-   * The one filled action, or Google's button on the signed-out template.
-   * None where what to do next is already beside it: a room's composer, the
-   * search box right above a panel's empty list.
+   * The one filled action, or Google's button on the signed-out template. None
+   * where what to do next is already beside it (a room's composer, a search
+   * box).
    */
   primary?: EmptyAction | GoogleAction;
   /** The other path: an outline button beside the filled one. */

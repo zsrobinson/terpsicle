@@ -7,13 +7,12 @@ import { useMemo } from "react";
 import type { SeatWatch, SectionKey, TermId } from "~/core/schema";
 import { api, retryApi } from "~/server/fns/api";
 
-// The signed-in person's seat watches (V2.md §6.5), as the server last told
-// us: what the bells, the calendar, Problems, the Watching list, Settings
-// and Home read. One query over `alerts/list` (every term, newest first) is
-// the only copy (docs/decisions.md, "TanStack Query for server data"); the
-// server holds them, and nothing is kept on disk. Starting and stopping
-// watches are mutations over it, in ~/features/alerts, which also turns
-// the query on while someone is signed in and resets it on sign-out.
+// The signed-in person's seat watches (V2.md §6.5), as the server last told us.
+// One query over `alerts/list` (every term, newest first) is the only copy
+// (docs/decisions.md, "TanStack Query for server data"); nothing is kept on
+// disk. Starting and stopping watches are mutations over it, in
+// ~/features/alerts, which also turns the query on while someone is signed in
+// and resets it on sign-out.
 
 /** The alerts API, or a test's stand-in. */
 export type SeatWatchesApi = Pick<

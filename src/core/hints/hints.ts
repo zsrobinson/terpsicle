@@ -1,12 +1,11 @@
 import type { Plan, Problem, RailTab, SyncedPrefs } from "../schema";
 
-// Schedule's hints (21B, the owner's pick, 2026-12-07): one short line in
-// the canvas hint's place, the first time something worth knowing comes up,
-// with "Got it". Never a tour: at most one shows, never beside the first
-// visit's card (an empty plan gets none), and never over what the canvas is
-// already saying. A hint is gone for good once you close it or do what it
-// says, on every device once you're signed in (a synced pref). Pure: the
-// calendar gathers the facts.
+// Schedule's hints: one short line in the canvas hint's place, the first time
+// something worth knowing comes up, with "Got it". Never a tour: at most one
+// shows, never beside the first visit's card (an empty plan gets none), and
+// never over what the canvas is already saying. A hint is gone for good once
+// you close it or do what it says, on every device once you're signed in (a
+// synced pref). Pure: the calendar gathers the facts.
 
 /** The hints, most pressing first: the first one that applies shows. */
 export const HINT_IDS = ["overlap", "walk", "class", "register"] as const;
@@ -43,7 +42,6 @@ export type HintFacts = {
   canvasBusy: boolean;
 };
 
-/** Courses with a section in the plan. */
 function placedCount(plan: Plan): number {
   return plan.courses.filter((c) => c.sectionCode !== null).length;
 }

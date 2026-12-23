@@ -4,9 +4,8 @@ import { TONE_TEXT } from "~/lib/emphasis";
 
 /**
  * A walk's one line of words (`walkPhrase`), only its warning in color
- * ("Tight", "Not enough time"; docs/RULES.md §5): on Home and in the
- * phone's day list, beside the verdict's icon in the same tone. `brief`
- * shows the warning alone and leaves the rest to a screen reader.
+ * ("Tight", "Not enough time"; docs/RULES.md §5). `brief` shows the warning
+ * alone and leaves the rest to a screen reader.
  */
 export function WalkWords({
   verdict,

@@ -1,24 +1,20 @@
-// Whether a phone's on-screen keyboard is up, one answer for the whole app:
-// the workbench drawer raises for it, and the tab bar steps out of its way
+// Whether a phone's on-screen keyboard is up, one answer for the whole app
 // (~/hooks/use-keyboard). Phones shrink the visual viewport for the keyboard
-// and leave the layout alone (interactive-widget's default,
-// `resizes-visual`), so that's what says it, not focus: a field can keep
-// focus after Android's Back has put its keyboard away. The layout is the
-// root's `clientHeight`, not `innerHeight`: once Safari has scrolled the
-// window for a field (a Chat room, pinned to what's visible), iOS 26 gives
-// `innerHeight` as the visual viewport's 404 too, and the keyboard was never
-// up there.
+// and leave the layout alone (interactive-widget's default, `resizes-visual`),
+// so that's what says it, not focus: a field can keep focus after Android's
+// Back has put its keyboard away. The layout is the root's `clientHeight`, not
+// `innerHeight`, which iOS 26 gives as the visual viewport's once Safari has
+// scrolled the window for a field.
 //
-// Focus says only that a keyboard is coming. From a tap on a field to the
-// viewport's first resize the tab bar is already out of the way, as it
-// always was, and it comes back once the keyboard goes, focus or no.
+// Focus says only that a keyboard is coming: from a tap on a field to the
+// viewport's first resize the tab bar is already out of the way, and it comes
+// back once the keyboard goes, focus or no.
 
 /** What the visual viewport can't lose to a browser's toolbars alone. */
 const KEYBOARD_MIN = 80;
 /** How long a focused field may take to bring its keyboard. */
 export const KEYBOARD_WAIT_MS = 1000;
 
-/** One reading of the viewport. */
 export interface ViewportReading {
   /** The layout viewport's height: the root element's `clientHeight`. */
   layoutHeight: number;

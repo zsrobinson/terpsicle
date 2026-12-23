@@ -20,9 +20,8 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
 const WIDTHS = [0.62, 0.5, 0.7, 0.56, 0.66, 0.45];
 
 /**
- * Rows loading, in `ListRow`'s shape and pitch: a dot, a line and a shorter
- * second line, a value at the right, the row's gap under each. `compact` is
- * a compact list's one line, its words alone. It's the one element a screen reader hears:
+ * Rows loading, in `ListRow`'s shape and pitch. `compact` is a compact list's
+ * one line, its words alone. It's the one element a screen reader hears:
  * "Loading" or what's loading.
  */
 function RowSkeleton({

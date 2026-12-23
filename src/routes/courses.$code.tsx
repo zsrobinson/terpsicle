@@ -6,17 +6,14 @@ import { CourseCodeSchema } from "~/core/schema/primitives";
 import { registeringTermId } from "~/lib/registering-term";
 
 // An old course link (`/courses/CMSC351?view=grades`; docs/PRODUCT-MODEL.md
-// §2.6): a course opens in the workbench that can act on it, so this is
-// no page, only a redirect to Schedule's drill-in, in the term students are
+// §2.6): a redirect to Schedule's drill-in, in the term students are
 // registering for, over Search so Back stays in Schedule. Where the link
 // pointed (`?view=`, or the old page's `?tab=`) becomes a hash, which the
 // scheduler turns into its jump on arrival.
 //
-// A redirect from the loader, not from an effect: this route renders on
-// the server, so a first visit gets a 307 before any HTML and nothing
-// hydrates here. PR 405 waited for an effect because the server never
-// sees a URL's hash; this redirect is decided by the path and query alone,
-// which it does see. Not permanent: the registering term moves.
+// A redirect from the loader, not from an effect: this route renders on the
+// server, so a first visit gets a 307 before any HTML and nothing hydrates
+// here. Not permanent: the registering term moves.
 export const Route = createFileRoute("/courses/$code")({
   validateSearch: CourseLinkSearchSchema,
   // `/courses/cmsc131` is the same course, spelled as Testudo spells it.

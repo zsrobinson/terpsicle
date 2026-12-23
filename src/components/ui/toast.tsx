@@ -35,9 +35,8 @@ function settlePrevious(id: string): void {
 
 /**
  * The sonner id on screen for each of our ids. A toast that's still up is
- * replaced in place (the same sonner id). One that has left gets a fresh id:
- * sonner's Toaster merges an update into a toast that's still animating out,
- * and it leaves with it (a Delete right after Undo showed nothing).
+ * replaced in place. One that has left gets a fresh id: sonner's Toaster merges
+ * an update into a toast that's still animating out, and it leaves with it.
  */
 const onScreen = new Map<string, string>();
 let shown = 0;
@@ -71,9 +70,9 @@ function vacate(id: string, sonnerId: string): void {
 }
 
 /**
- * A toast's button, with its tooltip and shortcut (every control has one).
- * A finger pressing it ticks on iPhone (`haptic`, on by default): the
- * reversal gets the tick, never the destructive change before it.
+ * A toast's button, with its tooltip and shortcut. A finger pressing it ticks
+ * on iPhone (`haptic`, on by default): the reversal gets the tick, never the
+ * destructive change before it.
  */
 export function ToastAction({
   label,
@@ -138,9 +137,9 @@ export type ToastWords = {
 };
 
 /**
- * The front toast, for a resting phone drawer, whose one row says it in
- * place of its own words (~/components/workbench/drawer): sonner still times
- * it, holds it and reads it out, unseen (styles.css). Null when none is up.
+ * The front toast, for a resting phone drawer, whose one row says it in place
+ * of its own words (~/components/workbench/drawer): sonner still times it and
+ * reads it out, unseen. Null when none is up.
  */
 export function useFrontToast(): ToastWords | null {
   useSonner();
@@ -235,9 +234,9 @@ export function undoToast({
 let notes = 0;
 
 /**
- * A quiet line: something didn't go through, or needs no action. With
- * `retry`, it offers "Try again" where trying again can help; with `reload`,
- * "Reload" where only a newer version of the page can.
+ * A quiet line: something didn't go through, or needs no action. `retry` offers
+ * "Try again" where that can help; `reload` offers "Reload" where only a newer
+ * version of the page can.
  */
 export function noteToast(
   message: string,

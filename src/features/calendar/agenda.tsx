@@ -44,11 +44,10 @@ import { VERDICT_ICON, WalkBadgeFace } from "./walk-face";
 const OverlapIcon = PROBLEM_ICON.overlap;
 
 // A phone's day (docs/design/hybrid.md §2): the plan's classes and blocks on
-// one day, in time order, with the walk between back-to-back classes. The
-// week's grid is a tap away (Day | Week); a course's sections, a previewed
-// plan and large text are the week's own, so the calendar shows the grid
-// for those (calendar.tsx). Times, rooms and buildings are Testudo's, as the
-// grid draws them; walks are Terpsicle's estimate and say so.
+// one day, in time order, with the walk between back-to-back classes. A
+// course's sections, a previewed plan and large text are the week's own, so the
+// calendar shows the grid for those (calendar.tsx). Times, rooms and buildings
+// are Testudo's; walks are Terpsicle's estimate and say so.
 
 /** Today's weekday, or Monday on a weekend: where the agenda opens. */
 export function defaultAgendaDay(days: readonly Day[], today: Day): Day {
@@ -293,14 +292,12 @@ const isTo = (c: Connection, e: ClassEntry | BlockEntry) =>
   e.start === c.to.time;
 
 /**
- * A phone's day, in order, each class with the walks into it above it.
- * Classes at the same time go in the order that puts
- * each walk between its own two classes where it can. A walk sits between
- * its own two cards; one whose earlier class isn't the card above (two
- * classes at once leave two ways) names it, and only when it's tight or
- * there isn't enough time: Problems' Walks list the rest. Matched by section and
- * time, never by time alone ("~1 min walk" from CMSC330
- * to CMSC351 sat under PSYC100, and STAT400's "Tight" was CMSC351's). Pure.
+ * A phone's day, in order, each class with the walks into it above it. Classes
+ * at the same time go in the order that puts each walk between its own two
+ * classes where it can. A walk whose earlier class isn't the card above (two
+ * classes at once leave two ways) names it, and only shows when it's tight or
+ * there isn't enough time: Problems' Walks list the rest. Matched by section
+ * and time, never by time alone. Pure.
  */
 export function agendaRows(
   entries: readonly (ClassEntry | BlockEntry)[],
@@ -346,12 +343,10 @@ export function agendaRows(
 }
 
 /**
- * What each class on the day overlaps, by its card's key: the other
- * classes' codes and the blocks' labels, in the day's order, each once
- * (STAT400 and CMSC351, both 10–10:50am, were listed one
- * after the other with nothing saying they clash). A class ending as the
- * next starts doesn't overlap it, and a summer section's dates must meet.
- * A class just removed overlaps nothing. Pure.
+ * What each class on the day overlaps, by its card's key: the other classes'
+ * codes and the blocks' labels, in the day's order, each once. A class ending
+ * as the next starts doesn't overlap it, and a summer section's dates must
+ * meet. A class just removed overlaps nothing. Pure.
  */
 export function agendaOverlaps(
   entries: readonly (ClassEntry | BlockEntry)[],
@@ -581,15 +576,12 @@ function BlockCard({ entry }: { entry: BlockEntry }) {
 }
 
 /**
- * The walk between two classes, on one line from 320 to 430px, its icon
- * at one left edge whatever the verdict. The words are the longest form
- * that fits, as measured (`FittingLine`): "Tight: about 8 min walk, 10 min
- * between", else "Tight: about 8 min walk" (`walkPhrase`), from a class
- * other than the card above with its code ("From ENGL101 · …", else
- * "ENGL101 · …", else "ENGL101 · Not enough time", its minutes a tap
- * away). The verdict is in words and an icon, never color alone, and
- * only they take its color, as on Home. Opens the
- * connection's details, as the grid's pill does.
+ * The walk between two classes, on one line from 320 to 430px, its icon at one
+ * left edge whatever the verdict. The words are the longest form that fits
+ * (`FittingLine`): "Tight: about 8 min walk, 10 min between", else "Tight:
+ * about 8 min walk" (`walkPhrase`), from a class other than the card above with
+ * its code ("From ENGL101 · …", else "ENGL101 · …", else "ENGL101 · Not enough
+ * time"). Opens the connection's details, as the grid's pill does.
  */
 function WalkLine({
   connection: c,

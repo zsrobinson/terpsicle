@@ -16,9 +16,9 @@ import {
 // ~/features/sync/save-dot). Each holds its place from the first paint.
 
 /**
- * Todo's ELMS sync slot's look: a ghost button, 28px, muted until hovered
- * or open. ELMS's sync is a feed you set up, not where your changes are
- * (that's the save dot), so it keeps its glyph and word.
+ * Todo's ELMS sync slot's look: a ghost button, 28px, muted until hovered or
+ * open. ELMS's sync is a feed you set up, not where your changes are (that's
+ * the save dot).
  */
 export const SYNC_SLOT_CLASS =
   "flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-muted text-sm transition-colors hover:bg-hover hover:text-fg aria-expanded:bg-hover aria-expanded:text-fg";
@@ -43,11 +43,10 @@ export function SyncSlotFace({
 }
 
 /**
- * The problem count's place in the bar: as wide as the widest it says at
- * this width ("99 problems", or "99" below 1280px), so nothing beside it
- * moves as the count arrives, changes, or differs from schedule to
- * schedule. A set width, not its words' own, which the web font arriving
- * late would change. The count stands at its end.
+ * The problem count's place in the bar: as wide as the widest it says at this
+ * width ("99 problems", or "99" below 1280px), so nothing beside it moves as
+ * the count arrives or changes. A set width, not its words' own, which the web
+ * font arriving late would change.
  */
 export function ProblemsSlot({ children }: { children?: ReactNode }) {
   return (
@@ -71,13 +70,11 @@ const WORDS = "max-xl:hidden";
 const NUMBER = "xl:hidden";
 
 /**
- * The problem count, which opens the Problems view. Calm by default: red
- * only when there's an error, amber for warnings alone, and muted words with
- * a check when there's nothing to fix. While the problems are still being
- * worked out it says nothing: "No problems" would be a guess. Where some of
- * the plan didn't load it says "Not checked", and the Problems view has Try
- * again. The notes are
- * the Problems view's; the bar counts what needs fixing.
+ * The problem count, which opens the Problems view. Red only when there's an
+ * error, amber for warnings alone, and muted words with a check when there's
+ * nothing to fix. While the problems are still being worked out it says
+ * nothing: "No problems" would be a guess. Where some of the plan didn't load
+ * it says "Not checked", and the Problems view has Try again.
  */
 export function ProblemsStatus({
   counts,

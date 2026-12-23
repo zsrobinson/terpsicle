@@ -13,25 +13,22 @@ import {
 // this is the browser's side of it:
 //
 // - Safari animates its own edge swipe Back and says so on the popstate
-//   (`hasUAVisualTransition`), so that navigation gets none of ours: the
-//   page moves once.
-// - A phone's push and pop are one movement. A workbench whose drawer moves
-//   as the page changes (a class tapped on the week raises it) says so
-//   (`holdTransitions`), and then the drawer's own move is the animation:
-//   the new page is simply in it.
-// - The scheduler's sidebar follows the history itself, a frame after the
-//   URL moves rather than once the router has loaded the route
-//   (`historyFollower`), so its moves start their transition there.
+//   (`hasUAVisualTransition`), so that navigation gets none of ours.
+// - A workbench whose drawer moves as the page changes says so
+//   (`holdTransitions`), and then the drawer's own move is the animation.
+// - The scheduler's sidebar follows the history itself, a frame after the URL
+//   moves rather than once the router has loaded the route (`historyFollower`),
+//   so its moves start their transition there.
 // - Into the app from the marketing page (`enter`), its sample of the app
-//   (`data-vt-sample`) and then the app's whole page carry one name, so the
-//   one grows into the other. With no sample on screen to grow, there's no
+//   (`data-vt-sample`) and then the app's whole page carry one name, so the one
+//   grows into the other. With no sample on screen to grow, there's no
 //   transition.
 // - `<html data-vt-type>` names the running type, for tests.
 //
-// Browsers without transition types (Safari before 18.2) get no transitions
-// at all: the router would otherwise run an untyped one on every navigation,
-// search typing included, and the scheduler's drill-ins keep their own
-// small slide there.
+// Browsers without transition types (Safari before 18.2) get no transitions at
+// all: the router would otherwise run an untyped one on every navigation,
+// search typing included. The scheduler's drill-ins keep their own small slide
+// there.
 
 /** The name the sample and the app share (src/styles/transitions.css). */
 const APP_NAME = "app";
@@ -131,9 +128,8 @@ function claim(key: string): void {
 
 /**
  * Whether the move through history now is one the browser animated itself
- * (Safari's edge swipe Back), once: its slide brought in a picture of the
- * page as it was, so what Back moves (a phone's drawer) lands there at
- * once rather than sliding again after it.
+ * (Safari's edge swipe Back), once: what Back moves (a phone's drawer) then
+ * lands there at once rather than sliding again after it.
  */
 export function takeBrowserAnimatedPop(): boolean {
   const animated = performance.now() - browserPopAt < SWIPE_WINDOW_MS;
@@ -313,13 +309,12 @@ export function viewTransitionTypes({
 let keeping = 0;
 
 /**
- * Keeps the window where the router put it, inside the transition's
- * update, until the transition ends. Safari on an iPhone scrolls the
- * window itself, and as a transition's new page shows it puts its own
- * place back over the router's: a push from a scrolled page opened as far
- * down as that page was. Nothing in the router or the platform orders the
- * two, so a scroll during the transition is undone here; a newer
- * navigation's transition takes over.
+ * Keeps the window where the router put it, inside the transition's update,
+ * until the transition ends. Safari on an iPhone scrolls the window itself, and
+ * as a transition's new page shows it puts its own place back over the
+ * router's. Nothing in the router or the platform orders the two, so a scroll
+ * during the transition is undone here; a newer navigation's transition takes
+ * over.
  */
 function keepRoutersScroll(transition: ViewTransition): void {
   const id = ++keeping;
@@ -390,13 +385,12 @@ const followers = new WeakMap<AnyRouter, HistoryFollower>();
  * before a route's chunk arrives). For `useSyncExternalStore`.
  *
  * A move inside one product that animates is shown by a transition started
- * here, in whose update the view renders its new place: the router loads
- * the route afterwards, so waiting for its transition would capture the
- * new place as the old page too. The router's own transition leaves every
- * move inside the product to this one. A move that arrives while an
- * earlier one is still waiting to render skips it, and goes from where
- * the view still is. Leaving for another product, the view holds its
- * place until the router renders the next product, instantly.
+ * here, in whose update the view renders its new place: waiting for the
+ * router's would capture the new place as the old page too. The router's own
+ * transition leaves these moves to this one. A move that arrives while an
+ * earlier one is still waiting to render skips it. Leaving for another product,
+ * the view holds its place until the router renders the next product,
+ * instantly.
  */
 export function historyFollower(router: AnyRouter): HistoryFollower {
   const known = followers.get(router);

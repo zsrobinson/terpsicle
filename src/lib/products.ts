@@ -86,12 +86,10 @@ export function listedProducts(
 export const AFRESH: Readonly<Record<string, unknown>> = { course: undefined };
 
 /**
- * Where a product's tab goes: its own page, or, from another product, the
- * last place you were in it (`place`, ~/lib/last-places), its filters and
- * scroll with it. Reviews is one too, our pages on or off: off, `/reviews`
- * is the thin page in the frame, whose rows lead to PlanetTerp (the owner,
- * Dec 9: "Make Reviews a thin page inside Terpsicle"), so no tab leaves the
- * app.
+ * Where a product's tab goes: its own page, or, from another product, the last
+ * place you were in it (`place`, ~/lib/last-places). Reviews is one too, our
+ * pages on or off: off, `/reviews` is the thin page whose rows lead to
+ * PlanetTerp, so no tab leaves the app.
  */
 export function productLink(
   product: Product,

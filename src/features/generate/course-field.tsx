@@ -31,13 +31,11 @@ import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 
 // Type a code or title words, pick from the suggestions: the kit's course
-// search box and rows (~/ui/course-search), with the engine every course
-// search uses, so "intro psych", "cmsc4xx" and "DSHS" find what they find
-// in Search. Generate has no filter chips, so a GenEd stays in the box and
-// narrows the courses, as it does before it becomes a chip elsewhere. The
-// index is the one Search uses (~/state/search-engine). Where the field takes wildcards, "CMSC4XX" or "DSHS" suggests
-// itself first, and a department ("CMSC", "CMSC4") suggests its pattern
-// last.
+// search box and rows (~/ui/course-search), with the engine and index every
+// course search uses (~/state/search-engine). Generate has no filter chips, so
+// a GenEd stays in the box and narrows the courses. Where the field takes
+// wildcards, "CMSC4XX" or "DSHS" suggests itself first, and a department
+// ("CMSC", "CMSC4") suggests its pattern last.
 
 const infos = new WeakMap<CatalogIndex, WildcardSearchInfo>();
 function infoFor(index: CatalogIndex): WildcardSearchInfo {

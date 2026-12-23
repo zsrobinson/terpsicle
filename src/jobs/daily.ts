@@ -28,26 +28,25 @@ import {
 import { type Job, runJob } from "./job";
 
 /**
- * The daily housekeeping job (V2.md §13, `7 13 * * *`). Today: purges
- * accounts whose week of grace after "Delete account" has ended (everything
- * of theirs: chat messages in each course's object, then every D1 row; src/server/auth/purge.ts lists each table), expired
- * sessions, deleted plans' tombstones 30 days on (V2.md §5.2), and
- * reviews' words: rejected ones cleared and deleted rows removed 30 days on
- * (V2.md §7.3), and Todo items due over 30 days ago with their stale done
- * marks (V3.md §3.4), notification deliveries after 90 days, and feedback
- * past its retention (docs/FEEDBACK.md): undo tokens after 10 minutes,
- * screenshots after 180 days or 30 after closing, items after a year or
- * once the owner's delete can't be undone. A purged author's reviews stay
- * up without one. Seat watches end once their term is no longer active
- * (V2.md §6.5). It sends the chat digest (V2.md §6.6) and prunes chat
- * mentions and replies after 30 days. It groups open feedback again with
- * Workers AI (src/server/feedback/group.ts). Until `avatars/` is empty, it
- * deletes the profile pictures kept before they were dropped
- * (src/server/auth/legacy-pictures.ts). It moves account keys still in D1
- * into R2 USER_KEYS, and after a USER_DATA_KEY rotation wraps them again
- * under the new key (src/server/security/user-keys.ts), it deletes
- * synced bodies and own tasks' titles still in plain text, and it seals
- * push devices and seat watches saved before 0027.
+ * The daily housekeeping job (V2.md §13, `7 13 * * *`):
+ *
+ * - Accounts whose week of grace after "Delete account" has ended: everything
+ *   of theirs goes (src/server/auth/purge.ts lists each table). A purged
+ *   author's reviews stay up without one.
+ * - Past their time: expired sessions; deleted plans' tombstones, rejected
+ *   reviews' words and deleted reviews' rows, 30 days on (V2.md §5.2, §7.3);
+ *   Todo items due over 30 days ago with their done marks (V3.md §3.4); chat
+ *   mentions and replies after 30 days; notification deliveries after 90;
+ *   feedback by its retention (docs/FEEDBACK.md).
+ * - Seat watches end once their term is no longer active (V2.md §6.5).
+ * - The chat digest goes out (V2.md §6.6), and open feedback is grouped again
+ *   with Workers AI (src/server/feedback/group.ts).
+ * - Keys: after a USER_DATA_KEY rotation, account keys are wrapped again under
+ *   the new one, and keys still in D1 move into R2 USER_KEYS
+ *   (src/server/security/user-keys.ts).
+ * - Until nothing old is left: profile pictures in `avatars/`
+ *   (src/server/auth/legacy-pictures.ts), synced bodies and own tasks' titles
+ *   still in plain text, and push devices and seat watches saved unsealed.
  */
 export const runDailyJob: Job = async (context) => {
   await runJob("daily", context, async () => {

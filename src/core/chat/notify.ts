@@ -13,9 +13,9 @@ import type { Room } from "./rooms";
 
 export type ChatNotificationType = "chat-mention" | "chat-reply";
 
-// No cap on chat pushes (V2.md §6.7, the owner 2026-09-27): a room's
-// mentions and the replies to one message are one notification each, updated with
-// a count (~/core/notifications' groupWords), so a busy room stays calm.
+// No cap on chat pushes (V2.md §6.7): a room's mentions and the replies to one
+// message are one notification each, updated with a count
+// (~/core/notifications' groupWords), so a busy room stays calm.
 
 /** Characters of a message a push or a digest line shows. */
 export const CHAT_PREVIEW_CHARS = 120;

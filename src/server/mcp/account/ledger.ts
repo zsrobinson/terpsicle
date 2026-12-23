@@ -1,10 +1,10 @@
-// Every signed-in JSON API route (`auth: "user"`), and what the signed-in
-// MCP server does with it: a tool stands in for it, or it stays in the app
-// for a written reason. ./ledger.test.ts fails when a route is missing, so
-// a new route can't skip the question (docs/MCP.md, "Signing in").
-// The tools say which routes they cover (./tools.ts `routes`); this file
-// holds the reasons for the rest. The excluded list is the owner's
-// (2026-12-05), plus the calls marked "ours" for the owner to revisit.
+// Every signed-in JSON API route (`auth: "user"`), and what the signed-in MCP
+// server does with it: a tool stands in for it, or it stays in the app for a
+// written reason. ./ledger.test.ts fails when a route is missing, so a new
+// route can't skip the question (docs/MCP.md, "Signing in"). The tools say
+// which routes they cover (./tools.ts `routes`); this file holds the reasons
+// for the rest. The excluded list is the owner's, plus the calls marked "ours"
+// for the owner to revisit.
 
 /** Why a route has no tool. */
 export const AGENT_EXCLUSIONS: Record<string, string> = {

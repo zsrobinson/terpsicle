@@ -16,11 +16,11 @@ export * from "./feedback-enums";
 // tree-shake.
 //
 // Never meant to hold: secrets (the ELMS feed link, tokens, push endpoints,
-// share-link payloads), other people's words, transcript grades. The
-// context's fields are short structured values, apart from the person's own
-// block labels and the error messages the app raised; `sanitizeContext`
-// (~/core/feedback) scrubs routes and redacts link- and token-shaped text
-// in the browser and again in the Worker.
+// share-link payloads), other people's words, transcript grades. The context's
+// fields are short structured values, apart from the person's own block labels
+// and the error messages the app raised; `sanitizeContext` (~/core/feedback)
+// scrubs routes and redacts link- and token-shaped text in the browser and
+// again in the Worker.
 
 /** The kinds the sheet sends; "review" is a pinned note (`feedback/pin`). */
 export const FeedbackSendKindSchema = z.enum(["bug", "idea"]);
@@ -322,7 +322,10 @@ export type FeedbackPinsResult = z.infer<typeof FeedbackPinsResultSchema>;
 
 // ---------- The admin inbox: /api/admin/feedback/* ----------
 
-/** One item as the owner sees it. `reply` says whether they may be emailed, never who. */
+/**
+ * One item as the owner sees it. `reply` says whether they may be emailed,
+ * never who.
+ */
 export const FeedbackItemSchema = z.strictObject({
   id: FeedbackIdSchema,
   kind: FeedbackKindSchema,

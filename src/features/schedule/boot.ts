@@ -60,10 +60,9 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
 
     void (async () => {
       // Nothing may take the workspace for loaded until what follows its
-      // changes is here: React runs effects the moment it's marked, and a
-      // first visit's Plan A, made then, was never saved. With the demo, not
-      // until that's in either: it replaces what's saved, and Plan A (and on
-      // a phone its guide, raising the drawer) would start before it.
+      // changes is here: React runs effects the moment it's marked, and a first
+      // visit's Plan A, made then, would never be saved. With the demo, not
+      // until that's in either: it replaces what's saved.
       const demo = demoRequested(window.location.search);
       try {
         await hydrate(db, { hold: true, cancelled: () => cancelled });
@@ -84,12 +83,10 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
             mark(next);
         });
         if (!demo) useWorkspace.setState({ hydrated: true });
-        // Plan sync loads only with a session, so signed-out visitors
-        // download none of it (scripts/check-bundle.ts). It starts once the
-        // term list has settled: a first visit's Plan A waits for a term,
-        // and a device's first sign-in joins only what exists by then, so
-        // starting sooner saved Plan A later with no "saved to your
-        // account" toast.
+        // Plan sync loads only with a session, so signed-out visitors download
+        // none of it (scripts/check-bundle.ts). It starts once the term list
+        // has settled: a first visit's Plan A waits for a term, and a device's
+        // first sign-in joins only what exists by then.
         const host: SyncHost = {
           db,
           persistence,

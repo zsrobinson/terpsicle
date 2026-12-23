@@ -1,9 +1,9 @@
 import { campusDate, formatShortDate } from "../time/format";
 
-// How long ago something happened, in one set of words for every product
-// (the owner, 2026-09-28: "stick with '3 hours ago'"): "just now", "1 minute
-// ago", "3 hours ago", "yesterday", "3 days ago", then the date. Days are
-// College Park's, as in Chat and the bell. `now` is always passed in.
+// How long ago something happened, in one set of words for every product: "just
+// now", "1 minute ago", "3 hours ago", "yesterday", "3 days ago", then the
+// date. Days are College Park's, as in Chat and the bell. `now` is always
+// passed in.
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

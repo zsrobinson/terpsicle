@@ -82,9 +82,9 @@ export function AppShell(props: AppShellProps) {
 }
 
 /**
- * What follows every move without drawing: the URL's side of navigation. In
- * its own component, as the tab's title is, so a tool switch renders these
- * and not the bar, the week and every panel (README.md, "Speed").
+ * What follows every move without drawing: the URL's side of navigation. In its
+ * own component, so a tool switch renders these and not the bar, the week and
+ * every panel (README.md, "Speed").
  */
 function FollowsTheView() {
   useScheduleNavigation(useScheduleView());
@@ -150,10 +150,10 @@ function Shell({
 }
 
 /**
- * The desktop sidebar. Its width is subscribed to here, not in the shell, so
- * a drag doesn't redraw the calendar. The handle waits for the saved prefs:
- * the head script has already drawn the saved width, and the store's
- * default would flash it back first.
+ * The desktop sidebar. Its width is subscribed to here, not in the shell, so a
+ * drag doesn't redraw the calendar. The handle waits for the saved prefs: the
+ * head script has already drawn the saved width, and the store's default would
+ * flash first.
  */
 const SchedulerSidebar = memo(function SchedulerSidebar() {
   // Until the saved prefs are read, closed if the last visit left it so

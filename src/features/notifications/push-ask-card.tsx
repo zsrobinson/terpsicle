@@ -12,11 +12,9 @@ import {
   usePushAskCard,
 } from "./push-ask";
 
-// The ask in our words, where the moment happened (V2 §6.7; the design's
-// "Ask at the moment · first Chat post"): a question, why it's worth it,
-// Turn on and Not now. A card, since it floats over what the page is doing
-// until it's answered. Each moment's page places one, and it shows only
-// once `askForPush` asks there.
+// The ask in our words, where the moment happened (V2 §6.7): a question, why
+// it's worth it, Turn on and Not now. Each moment's page places one, and it
+// shows only once `askForPush` asks there.
 
 export function PushAskCard({
   moment,

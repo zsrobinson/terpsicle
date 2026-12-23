@@ -12,15 +12,18 @@ import {
 
 // Where one of our Reviews addresses goes while our pages are off
 // (docs/decisions.md, "Reviews link out to PlanetTerp"): its twin on
-// PlanetTerp. /reviews/kruskal → /professor/kruskal, /reviews/cmsc351 →
-// /course/CMSC351, the old /reviews/instructors/… and /reviews/courses/…
-// addresses the same way, a history page (someone PlanetTerp doesn't know,
-// `?course=CMSC351`) to its course, and the rest to PlanetTerp's front page.
-// /reviews/mine stays ours: an author can still see and delete theirs. So
-// does /reviews itself: while our pages are off it's the thin page in the
-// frame, which the purple tab opens (the owner, Dec 9: "Make Reviews a thin
-// page inside Terpsicle"; docs/decisions.md, "Reviews is a thin page in the
-// frame"), and the demo of our own pages it links to.
+// PlanetTerp.
+//
+// - /reviews/kruskal and /reviews/instructors/kruskal → /professor/kruskal
+// - /reviews/cmsc351 and /reviews/courses/CMSC351 → /course/CMSC351
+// - a history page (someone PlanetTerp doesn't know, `?course=CMSC351`) → its
+//   course
+// - the rest → PlanetTerp's front page
+//
+// What stays ours: /reviews/mine, since an author can still see and delete
+// theirs, and /reviews itself, the thin page the purple tab opens
+// (docs/decisions.md, "Reviews is a thin page in the frame"), with the demo it
+// links to.
 
 /** Our own Reviews pages that keep rendering while the others go. */
 const KEPT = new Set(["/reviews", "/reviews/mine", "/reviews/demo"]);

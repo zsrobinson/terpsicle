@@ -13,8 +13,8 @@ import { TooltipProvider } from "./tooltip";
 
 /**
  * Renders `node` as the only route of a memory router at `path`, for pieces
- * that draw router `Link`s. The router renders asynchronously: use `findBy…`
- * for the first query.
+ * that draw router `Link`s. It renders asynchronously: use `findBy…` for the
+ * first query.
  */
 export function renderInRouter(
   node: ReactNode,

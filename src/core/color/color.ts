@@ -13,9 +13,9 @@ import {
 
 /**
  * The colors a course can wear: six hues, every two clearly different at a
- * glance (review r9: ten at one lightness sat as close as deltaEOK 0.026,
- * and cyan beside blue read as one color). Pickers offer these, and new
- * courses get one of them. In `COURSE_COLORS` order.
+ * glance (more, at one lightness, start to read alike: cyan beside blue).
+ * Pickers offer these, and new courses get one of them. In `COURSE_COLORS`
+ * order.
  */
 export const COURSE_PALETTE = [
   "blue",
@@ -114,9 +114,9 @@ export function hueGap(a: CourseColor, b: CourseColor): number {
 }
 
 /**
- * A quarter turn: the course added just before is at least this far round
- * the wheel when one that far is free, so two courses added one after the
- * other never get neighbouring tints (review r8: violet then indigo).
+ * A quarter turn: the course added just before is at least this far round the
+ * wheel when one that far is free, so two courses added one after the other
+ * never get neighbouring tints.
  */
 export const NEXT_COURSE_MIN_HUE_GAP = 90;
 
@@ -166,39 +166,34 @@ export type ColoredCourse = {
 
 /**
  * The color a course gets when it's added to a schedule, picked once and
- * stored (review r10: colors worked out afresh on every paint moved when a
- * course joined). `existing` is the schedule's courses as they paint, in
- * list order, so the last is the one added most recently; `meetings` the
- * new course's, every section's (what its dot and ghosts show); `placed`
- * the section it's placed in (defaults to `meetings`: a preview); `stored`
- * the color it already has elsewhere, if any.
+ * stored, so it doesn't move when another course joins. `existing` is the
+ * schedule's courses as they paint, in list order, so the last is the one added
+ * most recently; `meetings` the new course's, every section's (what its dot and
+ * ghosts show); `placed` the section it's placed in (defaults to `meetings`: a
+ * preview); `stored` the color it already has elsewhere, if any.
  *
- * The owner's rule (review round 12): a new course takes a hue the
- * schedule doesn't use while one is free; once all six are used, never a
- * hue a course beside it wears (overlapping, back to back on a shared
- * day, or side by side at the same time). By rank:
+ * A new course takes a hue the schedule doesn't use while one is free; once all
+ * six are used, never a hue a course beside it wears (overlapping, back to back
+ * on a shared day, or side by side at the same time). By rank:
  *
- * 1. A hue no course on the schedule wears (a retired id counts as the
- *    color it paints as), so six courses get six hues.
- * 2. The one whose courses meet fewest times beside `placed`: zero, when
- *    any hue is clear of it (review r11: PSYC100's Friday 9am blue above
- *    CMSC351's blue 10am; r12: ECON200 blue beside CMSC131's blue).
+ * 1. A hue no course on the schedule wears (a retired id counts as the color it
+ *    paints as), so six courses get six hues.
+ * 2. The one whose courses meet fewest times beside `placed`: zero, when any
+ *    hue is clear of it.
  * 3. The one the schedule uses least.
  * 4. The one whose courses meet fewest times beside any of `meetings`.
  * 5. One a quarter turn or more from the last course's hue, then the one
  *    farthest round the wheel from every color the schedule shows, so a few
- *    courses read as far-apart hues (review r8). Then the palette's order.
+ *    courses read as far-apart hues. Then the palette's order.
  *
- * `stored` is kept when it's as good as the best by 1 and 2: unused while a
- * hue is, and clear of its neighbours. Otherwise the course takes the
- * best, on this schedule only (round 12: a course colored on another
- * schedule kept that hue beside its own color here).
+ * `stored` is kept when it's as good as the best by 1 and 2. Otherwise the
+ * course takes the best, on this schedule only.
  *
- * A preview and the add agree: the add keeps the hue the preview showed
- * (picked against every section) whenever that hue is as good by 1 and 2
- * for the placed section, which it always is while a hue is free. Every
- * preview of a course not yet on the schedule (its dot, its ghosts) asks
- * this with the same `meetings` and `stored` its add will.
+ * A preview and the add agree: the add keeps the hue the preview showed (picked
+ * against every section) whenever that hue is as good by 1 and 2 for the placed
+ * section, which it always is while a hue is free. Every preview of a course
+ * not yet on the schedule (its dot, its ghosts) asks this with the same
+ * `meetings` and `stored` its add will.
  */
 export function nextCourseColor(
   existing: readonly ColoredCourse[],
@@ -344,12 +339,12 @@ export function planCourseColors(
 }
 
 /**
- * The color a course would get if added to the schedule now, with
- * `meetings` as its add passes them: `nextCourseColor` after the
- * schedule's courses as they paint, keeping its stored color (`stored`,
- * colors are per course) only where that's unused here while a hue is,
- * and clear of its neighbours (review round 12). What its dot and ghosts
- * show. A course already on the schedule gets the color it paints with.
+ * The color a course would get if added to the schedule now, with `meetings` as
+ * its add passes them: `nextCourseColor` after the schedule's courses as they
+ * paint, keeping its stored color (`stored`, colors are per course) only where
+ * that's unused here while a hue is, and clear of its neighbours. What its dot
+ * and ghosts show. A course already on the schedule gets the color it paints
+ * with.
  */
 export function colorForNewCourse(
   courseCode: CourseCode,

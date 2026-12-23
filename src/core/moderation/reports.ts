@@ -18,11 +18,11 @@ export interface ReportLike {
 }
 
 /**
- * Chat's reports need no person (the owner, 2026-12-05). Each one hides the
- * message for whoever reported it, at once, and this many different people
- * hide it from the room. A single report never does, whatever its reason:
- * with nobody to put a message back, one person mustn't be able to take
- * down anyone's. Reviews keep `shouldHide`, since the owner decides those.
+ * Chat's reports need no person. Each one hides the message for whoever
+ * reported it, at once, and this many different people hide it from the room. A
+ * single report never does, whatever its reason: with nobody to put a message
+ * back, one person mustn't be able to take down anyone's. Reviews keep
+ * `shouldHide`, since the owner decides those.
  */
 export const CHAT_HIDE_AT_REPORTERS = 3;
 

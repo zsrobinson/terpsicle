@@ -13,22 +13,20 @@ import type { CourseCode, Term, TermId } from "~/core/schema";
 import { useOfferingHistory } from "~/state/offerings";
 import { WithTooltip } from "~/ui/tooltip";
 
-// "Usually offered" in course details (docs/decisions.md, "Offering
-// patterns from the history"): a fact row like Prerequisite and
-// Restriction, always there once the history is in, for a course that runs
-// every semester too ("Fall and spring"), and plainly "Not enough history
-// to tell" when that's the case (the owner, 2026-10-05). Its strip shows
-// the eight years at a glance; its tooltip counts them.
+// "Usually offered" in course details (docs/decisions.md, "Offering patterns
+// from the history"): a fact row, always there once the history is in, for a
+// course that runs every semester too ("Fall and spring"), and plainly "Not
+// enough history to tell" when that's the case. Its strip shows the eight years
+// at a glance; its tooltip counts them.
 
 /**
- * A course's offering pattern as course details shows it, from its
- * department's history and its cross-listings'; null until that's in.
- * `inTerm` says the term's catalog has it, a fact the history may not
- * have caught up with. `terms` is the term list, as the product on screen
- * has it (Schedule's catalog store, Four-year's query), so this reads no
- * store of its own. Four-year adds what its course index knows (`also`:
- * every term that listed the course) and asks what comes after the
- * semester you're planning (`after`), which can be past what Testudo lists.
+ * A course's offering pattern as course details shows it, from its department's
+ * history and its cross-listings'; null until that's in. `inTerm` says the
+ * term's catalog has it, a fact the history may not have caught up with.
+ * `terms` is the term list, as the product on screen has it, so this reads no
+ * store of its own. Four-year adds what its course index knows (`also`: every
+ * term that listed the course) and asks what comes after the semester you're
+ * planning (`after`), which can be past what Testudo lists.
  */
 export function useCourseOffering(
   codes: readonly CourseCode[],
@@ -85,10 +83,8 @@ const NONE: readonly TermId[] = [];
 export type CourseOffering = NonNullable<ReturnType<typeof useCourseOffering>>;
 
 /**
- * Whether the strip shows something the words don't: a course that ran in
- * some semesters on record and not in others. Every square filled says
- * "Fall and spring" again, louder than any fact above it; every one dashed
- * says "Not enough history to tell".
+ * Whether the strip shows something the words don't: a course that ran in some
+ * semesters on record and not in others.
  */
 export function stripShowsAPattern(cells: readonly StripCell[]): boolean {
   return (
@@ -98,9 +94,8 @@ export function stripShowsAPattern(cells: readonly StripCell[]): boolean {
 }
 
 /**
- * "Usually offered  Spring only · Next likely Spring 2028", with the strip
- * under it when it has a pattern to show: the same weight as the other
- * facts. The words are always there (the owner, 2026-10-05).
+ * "Usually offered Spring only · Next likely Spring 2028", with the strip under
+ * it when it has a pattern to show. The words are always there.
  */
 export function UsuallyOffered({ offering }: { offering: CourseOffering }) {
   const { line, record, cells, summary } = offering;

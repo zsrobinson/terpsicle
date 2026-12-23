@@ -8,9 +8,8 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 
 /**
  * A phone's week before the calendar's code arrives: its day names and its
- * columns, where `WeekFrame` (~/features/calendar/week-frame) draws them.
- * No hour lines: how tall an hour is depends on the schedule, so drawn here
- * they'd move.
+ * columns, where `WeekFrame` (~/features/calendar/week-frame) draws them. No
+ * hour lines: how tall an hour is depends on the schedule, so they'd move.
  */
 export function WeekSkeleton() {
   return (

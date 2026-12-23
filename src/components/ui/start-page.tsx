@@ -5,17 +5,15 @@ import { type EmptyAction, EmptyState, type GoogleAction } from "./empty-state";
 import { PAGE_WIDTH, PageFooter, ProductPage } from "./product-page";
 import { Skeleton } from "./skeleton";
 
-// A product's start page (docs/RULES.md §9): its whole page before you can
-// use it, on a first visit, signed out or not open yet. One composition in every
-// product, so going from one to the next changes the words and nothing else:
-// the product's mark a fixed way down from the sheet's top, the title, one
-// sentence, the actions, then, 32px on, what helps you decide: words at the
+// A product's start page (docs/RULES.md §9): its whole page before you can use
+// it, on a first visit, signed out or not open yet. The product's mark, the
+// title, one sentence, the actions, then what helps you decide: words at the
 // text column (720), or an example at the page's.
 //
-// It starts at a fixed offset and isn't centered in the height left over,
-// which put Plan's mark 150px lower than Todo's and moved it with the
-// window. An empty state in a region of a workbench (a canvas, a room) is
-// centered there instead: that's a plain `EmptyState`.
+// It starts at a fixed offset from the sheet's top, so it's in the same place
+// in every product and at every window height. An empty state in a region of a
+// workbench (a canvas, a room) is centered there instead: that's a plain
+// `EmptyState`.
 
 /** The mark's place from the sheet's top is a token (styles.css). */
 const START = "flex flex-col gap-8 pt-(--start-top)";
@@ -36,9 +34,8 @@ export type StartPageProps = {
   /** What the page will hold, drawn under "Example" at the page's width. */
   example?: ReactNode;
   /**
-   * In a workbench's canvas, which is already the page's `main` (Todo's,
-   * which keeps one frame as the account arrives): the page scrolls inside
-   * it, at the same offsets.
+   * In a workbench's canvas, which is already the page's `main`: the page
+   * scrolls inside it, at the same offsets.
    */
   inCanvas?: boolean;
   /** `h1`, the page's, everywhere but inside the kit page's demo. */
@@ -101,9 +98,8 @@ export function StartPage({
 }
 
 /**
- * The page while its code or your data is on the way: bars where the mark,
- * the title, the sentence and the actions will be, so it starts where the
- * page does.
+ * The page while its code or your data is on the way: bars where its words and
+ * actions will be, so it starts where the page does.
  */
 export function StartPageSkeleton({ label }: { label: string }) {
   return (

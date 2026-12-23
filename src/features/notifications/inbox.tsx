@@ -45,12 +45,10 @@ import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast } from "~/ui/toast";
 import { inboxQuery, notificationsKeys, setUnread, useUnread } from "./queries";
 
-// Notifications, behind the bell (docs/V2.md §6.7; the design's desktop
-// inbox): "Notifications" and "Mark all read", then Today, Yesterday and
-// Earlier, each row its product's mark, a bold title, the words, "Chat ·
-// 2m" and a dot while it's unread, and "Notification settings" at the
-// foot. A popover under the bell on desktop, the kit's sheet on phones.
-// Loaded on the bell's first hover, focus or open (./bell.tsx).
+// Notifications, behind the bell (docs/V2.md §6.7): "Mark all read", then
+// Today, Yesterday and Earlier, and "Notification settings" at the foot. A
+// popover under the bell on desktop, the kit's sheet on phones. Loaded on the
+// bell's first hover, focus or open (./bell.tsx).
 
 type InboxPages = InfiniteData<NotificationsInboxResult>;
 

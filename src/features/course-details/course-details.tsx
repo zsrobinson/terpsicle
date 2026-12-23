@@ -25,13 +25,12 @@ import { Grades } from "./grades";
 import { type DetailsCourse, DetailsHeader } from "./header";
 import type { CourseOffering } from "./offering";
 
-// Course details (docs/PRODUCT-MODEL.md §2.6; SPEC §3.4): a course opens in
-// the panel of the workbench that can act on it, and this is that panel in
-// both, Schedule's drill-in (./schedule-course.tsx) and Plan's
-// (features/four-year/course-panel.tsx). One scroll, no tabs: the header,
-// then the product's own part (Schedule's sections, Plan's who taught it),
-// then PlanetTerp's grades. It reads no store, so Plan can show it without
-// the scheduler's.
+// Course details (docs/PRODUCT-MODEL.md §2.6; SPEC §3.4): the one panel behind
+// Schedule's drill-in (./schedule-course.tsx) and Plan's
+// (features/four-year/course-panel.tsx). One scroll, no tabs: the header, then
+// the product's own part (Schedule's sections, Plan's who taught it), then
+// PlanetTerp's grades. It reads no store, so Plan can show it without the
+// scheduler's.
 
 /** A department's PlanetTerp file, as the product on screen read it. */
 export interface PlanetTerpRead {
@@ -55,10 +54,9 @@ const FIRST_ROWS = 5;
 const NEXT_ROWS = 16;
 
 /**
- * How many of the panel's `count` rows are drawn: a few with its title, then
- * a batch at a time, in renders a tap interrupts. ENGL101's 92 rows took a
- * third of a second in one go, with the title waiting on them
- * (schedule/README.md, "Speed").
+ * How many of the panel's `count` rows are drawn: a few with its title, then a
+ * batch at a time, in renders a tap interrupts. ENGL101's 92 rows take a third
+ * of a second in one go (schedule/README.md, "Speed").
  */
 function useRowsDrawn(count: number, rest: boolean, whole: boolean): number {
   const [drawn, setDrawn] = useState(FIRST_ROWS + NEXT_ROWS);

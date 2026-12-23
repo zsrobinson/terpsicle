@@ -30,31 +30,24 @@ import { useClearOfToast } from "./clear-of-toast";
 import { RAISE } from "./drawer-raise";
 
 // A workbench on a phone (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the same
-// sidebar, in a bottom drawer with three detents. No bespoke mobile
-// screens, so a product's views only have to work in the sidebar. This file
-// loads only on phones (Base UI's Drawer comes with it, in its own chunk);
-// each product wraps it with its header and what moves the drawer.
+// sidebar, in a bottom drawer with three detents, so a product's views only
+// have to work in the sidebar. This file loads only on phones; each product
+// wraps it with its header and what moves the drawer.
 //
-// - Peek: one 56px row on the tab bar, the tool's name and its one-line
-//   status ("Courses · 4 courses, 14 credits"). The row is the handle: a
-//   tap raises the drawer. Nothing of the panel shows, so the drawer never
-//   covers the canvas's empty state, its title or the tab bar. It's there
-//   all the same, laid out behind the tab bar, so a finger pulls it up
-//   whole from the first pixel. While a toast is up, the row says it, with
-//   its Undo, and is the handle still.
-// - Half: the handle, the header (the tool strip, or a drill-in's own Back
-//   row in its place) and the panel, with the canvas above it.
-// - Full: the panel alone, under the family bar; the tab bar steps aside.
-//   With the keyboard up the header does too.
+// - Peek: one 56px row on the tab bar, the tool's name and its one-line status.
+//   The row is the handle: a tap raises the drawer. The panel is laid out
+//   behind the tab bar, so a finger pulls it up whole from the first pixel.
+//   While a toast is up, the row says it, with its Undo.
+// - Half: the handle, the header (the tool strip, or a drill-in's own Back row
+//   in its place) and the panel, with the canvas above it.
+// - Full: the panel alone, under the family bar; the tab bar steps aside. With
+//   the keyboard up the header does too.
 //
-// It snaps between them on `--dur-sheet`, and doesn't move under Reduce
-// Motion.
-//
-// It's Base UI's Drawer, as the kit's Sheet is (~/ui/sheet), but never
-// modal and never closed: it's part of the page. So it lives in the page,
-// inside the sheet indent (~/ui/sheet-indent), and scales back with the
-// page when a sheet opens over it; and it has a Drawer.Provider of its own,
-// so that being always open doesn't hold the page scaled back.
+// It's Base UI's Drawer, as the kit's Sheet is (~/ui/sheet), but never modal
+// and never closed: it's part of the page. So it lives inside the sheet indent
+// (~/ui/sheet-indent), and scales back with the page when a sheet opens over
+// it; and it has a Drawer.Provider of its own, so that being always open
+// doesn't hold the page scaled back.
 
 function useViewportHeight(): number {
   return useSyncExternalStore(
@@ -71,14 +64,13 @@ function useViewportHeight(): number {
 const POPUP = "[data-workbench-drawer]";
 
 /**
- * Puts the drawer at full now, with no slide, then records the snap. The
- * inline transform is where full rests (no offset), laid out before the
- * snap's render, so the render's move to the same place has nothing to
- * animate; `useInstantRaiseCleanup` takes it off once that has landed.
- * Whatever sets another snap after this wins, and takes the inline place
- * with it: in the same task here (the snap it set may never render), and
- * in the render otherwise. The drawer never rests at full's place while
- * it says, and lays out, another snap.
+ * Puts the drawer at full now, with no slide, then records the snap. The inline
+ * transform is where full rests, laid out before the snap's render, so the
+ * render's move to the same place has nothing to animate;
+ * `useInstantRaiseCleanup` takes it off once that has landed. Whatever sets
+ * another snap after this wins, and takes the inline place with it: here when
+ * it's in the same task (the snap it set may never render), and in the render
+ * otherwise.
  */
 function raiseAtOnce(
   inside: HTMLElement,
@@ -114,9 +106,9 @@ function dropRaise(drawer: HTMLElement) {
 let nextAtOnce = false;
 
 /**
- * The drawer's next move lands at once: the browser has already shown where
- * it goes (Safari's edge swipe Back slides in a picture of the page as it
- * was), so a slide after it would move it twice.
+ * The drawer's next move lands at once: the browser has already shown where it
+ * goes (Safari's edge swipe Back slides in a picture of the page as it was), so
+ * a slide after it would move it twice.
  */
 export function snapNextAtOnce(): void {
   nextAtOnce = true;
@@ -178,11 +170,10 @@ function useSnapOnRoot(snap: DrawerSnap) {
 }
 
 /**
- * The status bar's and the home indicator's insets (`--safe-top` and
- * `--safe-bottom`, styles.css) and the tab bar's height (`--tab-bar-height`),
- * in pixels, off a probe padded by them: full stops that much lower, under
- * the family bar, and peek rests that much higher, on the tab bar, with its
- * panel ending above it. They change as the phone turns.
+ * The safe areas' insets (`--safe-top` and `--safe-bottom`, styles.css) and the
+ * tab bar's height (`--tab-bar-height`), in pixels, off a probe padded by them:
+ * full stops that much lower, under the family bar, and peek rests that much
+ * higher, on the tab bar. They change as the phone turns.
  */
 function useSafeInsets(): [SafeInsets, (probe: HTMLElement | null) => void] {
   const [insets, setInsets] = useState<SafeInsets>({
@@ -213,9 +204,9 @@ function useSafeInsets(): [SafeInsets, (probe: HTMLElement | null) => void] {
 }
 
 /**
- * Transitions only once the first place has been painted: arriving (the
- * chunk loads after the page), the drawer appears where it rests rather
- * than sliding there.
+ * Transitions only once the first place has been painted: arriving (the chunk
+ * loads after the page), the drawer appears where it rests rather than sliding
+ * there.
  */
 function usePainted(): boolean {
   const [painted, setPainted] = useState(false);
@@ -290,11 +281,10 @@ export function WorkbenchDrawer({
   );
   const viewport = useViewportHeight();
   const [safe, measureSafeInsets] = useSafeInsets();
-  // At full it reaches the family bar, which large text makes taller.
-  // Its resting row, and the bars it reaches and rests on, grow with large
-  // text: all three are measured at the root's size.
-  // A message too long for the row makes it as tall as its words, and so
-  // does a name and status stacked at large text.
+  // The family bar, the resting row and the tab bar grow with large text, so
+  // all three are measured at the root's size. A message too long for the row
+  // makes it as tall as its words, and so does a name and status stacked at
+  // large text.
   const toast = useFrontToast();
   const [rowHeight, setRowHeight] = useState(0);
   const strip = Math.max(peekHeight(), rowHeight);
@@ -332,15 +322,13 @@ export function WorkbenchDrawer({
   // Where the drawer's top rests, down from full's.
   const offset = heights.full - heights[snap];
 
-  // At peek none of the panel shows (typing in a search box there would put
-  // the results below the screen's edge): anything focused inside, from
-  // the keyboard or a shortcut, raises a resting drawer. A field a finger
-  // taps goes all the way up at once, with no slide: the keyboard is
-  // coming, and phones pan the page to bring a field the keyboard would
-  // cover into view, measuring where it is when the keyboard opens.
-  // Mid-slide, that was still low on the screen; the
-  // drawer then carried the field up and out of the panned view, so what
-  // was typed couldn't be seen (docs/MOBILE-TESTING.md, keyboard-at-half).
+  // At peek none of the panel shows, so anything focused inside, from the
+  // keyboard or a shortcut, raises a resting drawer. A field a finger taps goes
+  // all the way up at once, with no slide: phones pan the page to bring a field
+  // the keyboard would cover into view, measuring where it is as the keyboard
+  // opens. Mid-slide that's still low on the screen, and the drawer would then
+  // carry the field up and out of view (docs/MOBILE-TESTING.md,
+  // keyboard-at-half).
   const raiseOnFocus = useCallback(
     (el: HTMLDivElement | null) => {
       if (!el) return;
@@ -505,9 +493,9 @@ export function WorkbenchDrawer({
                     // to end on the tab bar, ran 1px under it.
                     "pointer-events-auto absolute inset-x-0 top-0 flex h-full flex-col bg-raised shadow-drawer outline-none ring-1 ring-keyline",
                     // One surface: the panels inside paint the page's color
-                    // (`bg-bg`, the sidebar's on a desktop), so in here the
-                    // page is the sheet. Without it, dark's panes were a
-                    // step darker than the sheet around them (review r7).
+                    // (`bg-bg`), so in here the page is the sheet. Without it,
+                    // dark's panes are a step darker than the sheet around
+                    // them.
                     SHEET_SURFACE,
                     RADIUS.sheetTop,
                     // Where it rests, plus the finger's drag.
@@ -536,10 +524,9 @@ export function WorkbenchDrawer({
                     // The drawer is full height and slides down; size the
                     // inside to what's showing so its scroll area ends above
                     // the tab bar and the home indicator, or at the keyboard
-                    // when it's up (the paper runs on under them). On its way
-                    // up it has full's size at once, and on its way down it
-                    // gives that up as it goes, so there's never a blank under
-                    // it. Never less than the resting row.
+                    // when it's up. On its way up it has full's size at once,
+                    // and on its way down it gives that up as it goes, so
+                    // there's never a blank under it.
                     className={cn(
                       "relative flex flex-col",
                       // Keyed to the drawer's swipe by a rule on this element,
@@ -572,11 +559,13 @@ export function WorkbenchDrawer({
                       onSnap={step}
                       resting={resting}
                     />
-                    {/* What a push or a Back slides (transitions.css). At
-                        rest it's behind the tab bar and unseen, so nothing in
-                        it is there to look at or press, though focus still
-                        finds it and raises it; there from a pull's first
-                        pixels, and until the drawer is down again. */}
+                    {/*
+                     * What a push or a Back slides (transitions.css). At rest
+                     * it's behind the tab bar, inert to the eye and the finger,
+                     * though focus still finds it and raises it; it's there
+                     * from a pull's first pixels until the drawer is down
+                     * again.
+                     */}
                     <div
                       data-drawer-page=""
                       className={cn(
@@ -605,14 +594,14 @@ export function WorkbenchDrawer({
                           {header}
                         </div>
                       ) : null}
-                      {/* The panel. A finger drags the drawer from anywhere
-                          (from a list, only once it's scrolled to its top); a
-                          mouse only from the header above the panel, so a
-                          click on a row that isn't a button isn't taken for a
-                          drag, and text can be selected. What's in it stays in
-                          its box rather than spill under the tab bar: clipped,
-                          not `hidden`, which a scrollIntoView inside would
-                          scroll, Back and all. */}
+                      {/*
+                       * The panel. A finger drags the drawer from anywhere
+                       * (from a list, only once it's scrolled to its top); a
+                       * mouse only from the header above the panel, so a click
+                       * isn't taken for a drag, and text can be selected.
+                       * Clipped, not `hidden`, which a scrollIntoView inside
+                       * would scroll, Back and all.
+                       */}
                       <Drawer.Content
                         ref={raiseOnFocus}
                         data-drawer-panel=""
@@ -636,10 +625,9 @@ export function WorkbenchDrawer({
  * Keeps the drawer in the Tab order. Base UI's portal takes everything in it
  * out of the order (`tabindex="-1"`, the old value in `data-tabindex`) when
  * focus moves to the page, and puts it back when focus comes in through its
- * guards, which this drawer doesn't use (above). Left out, Tab skipped the
- * sidebar, and a list with nothing left to Tab to couldn't be scrolled from
- * the keyboard (axe's scrollable-region-focusable). This runs as focus
- * leaves, after Base UI's own capturing listener has done that.
+ * guards, which this drawer doesn't use. Without this, Tab skips the sidebar
+ * and its lists can't be scrolled from the keyboard. This runs as focus leaves,
+ * after Base UI's own capturing listener has done that.
  */
 function inPageOrder(root: HTMLDivElement | null) {
   if (!root) return;
@@ -664,12 +652,11 @@ const NEXT_SNAP: Record<DrawerSnap, DrawerSnap> = {
 };
 
 /**
- * The bar at the top at half and full: drag the drawer anywhere to resize
- * it, or tap this to step half → full → peek. A real button, so a keyboard
- * and a screen reader can move the drawer too. Its row is 20px, the same in
- * every product, so the panel has the rest; it's 24px itself (WCAG 2.5.8),
- * and a finger has 44px, a little over the drawer's edge and a little under
- * the row, above the tools' icons.
+ * The bar at the top at half and full: drag the drawer anywhere to resize it,
+ * or tap this to step half → full → peek. A real button, so a keyboard and a
+ * screen reader can move the drawer too. Its row is 20px, it's 24px itself
+ * (WCAG 2.5.8), and a finger has 44px, a little over the drawer's edge and a
+ * little under the row, above the tools' icons.
  */
 function Grabber({
   ref,
@@ -705,15 +692,12 @@ function Grabber({
 }
 
 /**
- * The app fills the screen and never scrolls as a page (styles.css), but
- * iOS Safari scrolls it anyway to bring a focused field above the keyboard,
- * measuring where the field was when it was tapped. A field tapped low in
- * the drawer then rose with it to the top, and the scroll carried it (and
- * the drawer's header) off the top of the screen: "you're no longer able to
- * see where you're typing" (the mobile lab's keyboard-at-half on iOS). The
- * drawer has already put the field where the keyboard can't cover it, so
- * any scroll of the page is undone. (Base UI's keyboard provider does this
- * for modal drawers only.)
+ * The app fills the screen and never scrolls as a page (styles.css), but iOS
+ * Safari scrolls it anyway to bring a focused field above the keyboard,
+ * measuring where the field was when it was tapped. The drawer has already put
+ * the field where the keyboard can't cover it, so that scroll would carry it
+ * off the top of the screen: any scroll of the page is undone. (Base UI's
+ * keyboard provider does this for modal drawers only.)
  */
 function usePageStaysPut() {
   useEffect(() => {
@@ -735,15 +719,14 @@ function Dot({ className }: { className?: string }) {
 }
 
 /**
- * The drawer at rest: one row on the tab bar, the tool's name and its
- * status, under the grabber's bar. The whole row is the handle, a real
- * button: a tap (or Enter) raises the drawer to half. Its name says both
- * what's there and what it does.
+ * The drawer at rest: one row on the tab bar, the tool's name and its status,
+ * under the grabber's bar. The whole row is the handle, a real button: a tap
+ * (or Enter) raises the drawer to half. Its name says both what's there and
+ * what it does.
  *
- * While a toast is up its words take the place of the row's, and its button
- * the corner's: what just happened is said where the hand is, and the handle
- * under it still works. A row that adds something (Todo's +) keeps its
- * button: what was added is often followed by another.
+ * While a toast is up its words take the place of the row's, and its button the
+ * corner's; the handle still works. A row that adds something (Todo's +) keeps
+ * its button: what was added is often followed by another.
  */
 function PeekRow({
   ref,

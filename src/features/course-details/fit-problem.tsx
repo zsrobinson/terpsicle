@@ -10,8 +10,7 @@ export function isFitProblem(label: FitLabel | null): label is FitLabel {
 
 /**
  * What's in the way, as a course's row in Courses and Problems say it: the
- * problem's own icon, in its severity's color, then the words. On a
- * section's row in course details, and a one-section course's in Search.
+ * problem's own icon, in its severity's color, then the words.
  */
 export function FitProblem({ label }: { label: FitLabel }) {
   const Icon =

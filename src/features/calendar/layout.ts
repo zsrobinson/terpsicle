@@ -180,10 +180,10 @@ export interface CalendarModel {
   startMinute: Minutes;
   endMinute: Minutes;
   /**
-   * The hours the plan's own classes and blocks span: what the hours'
-   * height fits to. Ghosts (a course's sections, arriving with its
-   * department) widen the grid past them without changing that height,
-   * so the hour lines never move as they come in (docs/RULES.md §1).
+   * The hours the plan's own classes and blocks span: what the hours' height
+   * fits to. Ghosts, arriving with their department, widen the grid past them
+   * without changing that height, so the hour lines never move as they come in
+   * (docs/RULES.md §1).
    */
   fitStartMinute: Minutes;
   fitEndMinute: Minutes;
@@ -272,12 +272,11 @@ function ghostEntries(input: CalendarInput): {
       ? [...shown, previewGroup]
       : shown;
   const color = colorOf(course.code, input.colors);
-  // Sibling sections often share the placed section's lecture (MATH140's
-  // 0211–0222 all meet MWF 10am). A ghost of that shared meeting would sit on
-  // top of the person's own class and hide it, and says nothing new, so it's
-  // left out; each ghost still shows where it differs. A previewed section is
-  // drawn in full, except a meeting that is the placed one (same time and
-  // room: the shared lecture), which the placed class already shows.
+  // Sibling sections often share the placed section's lecture. A ghost of that
+  // shared meeting would sit on top of the person's own class and hide it, and
+  // says nothing new, so it's left out; each ghost still shows where it
+  // differs. A previewed section is drawn in full, except a meeting that is the
+  // placed one (same time and room), which the placed class already shows.
   const placedSection = placedCode
     ? course.sections.find((s) => s.code === placedCode)
     : undefined;
@@ -390,9 +389,9 @@ export const MAX_GHOST_LANES = 3;
 export const MIN_GHOST_WIDTH = 40;
 
 /**
- * How many ghosts fit side by side in a day column this wide: three on
- * desktop, fewer on a phone, where three read as "01…". Zero width means
- * not measured yet (or a test DOM): keep the default.
+ * How many ghosts fit side by side in a day column this wide: three on desktop,
+ * fewer on a phone. Zero width means not measured yet (or a test DOM): keep the
+ * default.
  */
 export function ghostLanesFor(colWidth: number): number {
   if (colWidth <= 0) return MAX_GHOST_LANES;
@@ -442,9 +441,9 @@ function mergeGhosts(
 }
 
 /**
- * Ghosts at exactly the same time on a day, as one ghost. Side by side they
- * only repeat each other ("0111 ×2 | 0121 ×2 | 0131"); merged, the popover
- * lists each section with its other meetings.
+ * Ghosts at exactly the same time on a day, as one ghost: side by side they
+ * only repeat each other. The popover lists each section with its other
+ * meetings.
  */
 function mergeSameTime(ghosts: readonly GhostEntry[]): GhostEntry[] {
   const byTime = new Map<string, GhostEntry[]>();
@@ -471,12 +470,10 @@ type Slot = Timed & {
 };
 
 /**
- * The day's classes, blocks and ghosts in one set of lanes, so a dimmed
- * class sits beside the ghosts it overlaps instead of under them (SPEC §3.3:
- * other classes dim, they don't vanish). In each cluster the lanes are
- * reordered: the ghost course's own class first, then the plan's other
- * classes and blocks, then ghosts. Each is drawn in its lane, so every
- * label stays readable.
+ * The day's classes, blocks and ghosts in one set of lanes, so a dimmed class
+ * sits beside the ghosts it overlaps instead of under them (SPEC §3.3). In each
+ * cluster the lanes are reordered: the ghost course's own class first, then the
+ * plan's other classes and blocks, then ghosts.
  */
 function packSlots(
   ghosts: readonly GhostEntry[],
@@ -526,13 +523,10 @@ function ghostLanes(cluster: readonly Lane<Slot>[]): number {
 
 /**
  * One day in lanes: the plan's classes and blocks, and the ghost course's
- * sections. Ghosts at the same time always merge. Where more than
- * `maxLanes` ghosts would still sit side by side, the crowded stretch
- * merges into one ghost. The ghost course's own class keeps the first lane,
- * and the plan's other classes sit beside the ghosts, dimmed but readable.
- * A preview merged into a stretch comes back as an `overlay` entry at its
- * own time, in the merged ghost's lane, so it's always visible. With no
- * ghosts, the entries pack as they always have.
+ * sections. Ghosts at the same time always merge. Where more than `maxLanes`
+ * ghosts would still sit side by side, the crowded stretch merges into one
+ * ghost. A preview merged into a stretch comes back as an `overlay` entry at
+ * its own time, in the merged ghost's lane, so it's always visible.
  */
 export function packDay(
   entries: readonly DayEntry[],
@@ -689,9 +683,9 @@ function clockWidth(text: string): number {
 }
 
 /**
- * A class or block's time line for its width: the range when it fits, else
- * its start ("9:30am"), else nothing. "9:…" says nothing, and the block's
- * height and the hour lines already show the end.
+ * A class or block's time line for its width: the range when it fits, else its
+ * start ("9:30am"), else nothing: the block's height and the hour lines already
+ * show the end.
  */
 export function clockLabel(
   start: number,
@@ -726,11 +720,11 @@ function clusters<T>(packed: readonly Lane<T & Timed>[]): Lane<T & Timed>[][] {
 }
 
 /**
- * The hours the plan's own classes and blocks span, from what it saved
- * (each placed section's snapshot), so the week can paint at its fitted
- * hours before the catalog is in (docs/RULES.md §1). Null while a placed
- * course has no snapshot yet (a shared link's, until its department loads).
- * The loaded model's `fitStartMinute`/`fitEndMinute` agree with it.
+ * The hours the plan's own classes and blocks span, from what it saved (each
+ * placed section's snapshot), so the week can paint at its fitted hours before
+ * the catalog is in (docs/RULES.md §1). Null while a placed course has no
+ * snapshot yet (a shared link's). The loaded model's
+ * `fitStartMinute`/`fitEndMinute` agree with it.
  */
 export function planHours(
   plan: Pick<Plan, "courses">,
@@ -902,8 +896,8 @@ export function stepPreview(
 
 /**
  * The pills to draw while a course's sections show as ghosts: only those
- * touching that course. The rest join two dimmed classes, and would sit on
- * top of the sections being compared, covering part of each one's target.
+ * touching that course. The rest would sit on top of the sections being
+ * compared.
  */
 export function pillsWhileComparing(
   pills: readonly Pill[],
@@ -925,15 +919,13 @@ export interface Span {
 }
 
 /**
- * How far to scroll the calendar so a ghost shows: 0 when any ghost is
- * already in the visible band (only if needed), otherwise enough to bring
- * the first one just under its top. A phone's drawer at half covers the
- * lower part of the calendar, so a course at 12:30 can open with every
- * ghost out of sight. With `whole`, a sliver doesn't count: the first one
- * comes all the way into view, by as little as that takes (a section just
- * added, whose top peeking over the drawer isn't seeing it). With `every`,
- * all of them must be wholly in view, or the first comes just under the top:
- * an open option is seen from its first class.
+ * How far to scroll the calendar so a ghost shows: 0 when any ghost is already
+ * in the visible band, otherwise enough to bring the first one just under its
+ * top. A phone's drawer at half covers the lower part of the calendar. With
+ * `whole`, a sliver doesn't count: the first one comes all the way into view,
+ * by as little as that takes (a section just added). With `every`, all of them
+ * must be wholly in view, or the first comes just under the top (an open option
+ * is seen from its first class).
  */
 export function ghostScrollDelta(
   ghosts: readonly Span[],
@@ -975,10 +967,9 @@ export interface Box {
 export const PILL_HEIGHT = 20;
 
 /**
- * About a pill's drawn width with its minutes at 16px text, in px: its
- * icon, gap, padding and border, and a little over its words ("8 min" is
- * 32px, "15 min" 38), so the room it's weighed for is never less than it
- * takes.
+ * About a pill's drawn width with its minutes at 16px text, in px: its icon,
+ * gap, padding and border, and a little over its words, so the room it's
+ * weighed for is never less than it takes.
  */
 export function pillWidth(walkMinutes: number | null): number {
   return walkMinutes === null ? 28 : 28 + 6.7 * `${walkMinutes} min`.length;
@@ -1048,23 +1039,22 @@ const worrying = (c: Connection) =>
   c.verdict === "tight" || c.verdict === "insufficient";
 
 /**
- * The walks a day's column draws, and where. Only a tight or not-enough walk is drawn. Its
- * pill goes only in the gap between the
- * two classes it joins: below the earlier one's box, above the later
- * one's, and across the part of the column both span, at least 1px from
- * each, meeting no block and nothing drawn before it. Two classes in lanes
- * that don't overlap have no such part: a pill centred between them sat
- * over a third class's lane (ECON200 to CMSC298C, over
- * MATH240's discussion). A tight or not-enough walk whose pill doesn't fit
- * is a warning badge in the later class's bottom-right corner (one per class,
- * its worst walk showing; a class folded into a "+N" block, badges
- * that block). A walk with time to spare (or no walk time yet) draws
- * nothing on the grid, pill or badge, at any width: Problems' Walks list it. The
- * 2px gap marks are gone: they read as gridlines. In a long gap the pill sits just
- * under the earlier class, so it reads as leaving it. Pure. A column not
- * laid out yet (`colWidth` 0: no layout at all, as in a test's DOM) can't
- * be weighed, and draws each such walk's pill; the grid measures its width before its
- * first paint.
+ * The walks a day's column draws, and where. Pure. Only a tight or not-enough
+ * walk is drawn; Problems' Walks list the others.
+ *
+ * - A pill goes only in the gap between the two classes it joins: below the
+ *   earlier one's box, above the later one's, and across the part of the column
+ *   both span, at least 1px from each, meeting no block and nothing drawn
+ *   before it. Two classes in lanes that don't overlap have no such part: a
+ *   pill centred between them would sit over a third class's lane. In a long
+ *   gap it sits just under the earlier class, so it reads as leaving it.
+ * - A walk whose pill doesn't fit is a warning badge in the later class's
+ *   bottom-right corner (one per class, its worst walk showing; a class folded
+ *   into a "+N" block badges that block).
+ *
+ * A column not laid out yet (`colWidth` 0, as in a test's DOM) can't be
+ * weighed, and draws each such walk's pill; the grid measures its width before
+ * its first paint.
  */
 export function placePills(
   pills: readonly Pill[],
@@ -1143,11 +1133,10 @@ export function placePills(
       badgeOf.set(to.key, to);
     }
   }
-  // Where a block's words can't share its bottom corner with the badge
-  // (a narrow lane on a short window), it rides the block's top-right
-  // corner instead: over the block's top padding and the gap above, never
-  // over its words nor another block's (their 4px padding and border
-  // aside), nor a pill, nor the column's edge.
+  // Where a block's words can't share its bottom corner with the badge, it
+  // rides the block's top-right corner instead: over the block's top padding
+  // and the gap above, never over its words, another block's, a pill or the
+  // column's edge.
   const riding = (b: Box): Box | null => {
     const over = {
       left: b.right - 1 - BADGE_SIZE,
@@ -1233,14 +1222,12 @@ export interface MoreEntry extends Timed {
 }
 
 /**
- * Side-by-side classes in lanes too narrow to name them fold into one
- * "+N" block (three blank coloured
- * lozenges at Thursday 9:30 at 768px, and four at Friday 10am at 1024).
- * A cluster keeps as many lanes as each name their class whole, by its
- * longest code (`readableLane`), less one: the last lane holds a "+N" for
- * every class in that lane or past it, one per run of them that overlap.
- * Where even two lanes don't read, the whole cluster is one block that
- * counts them. A column not laid out yet (`colWidth` 0) folds nothing.
+ * Side-by-side classes in lanes too narrow to name them fold into one "+N"
+ * block. A cluster keeps as many lanes as each name their class whole, by its
+ * longest code (`readableLane`), less one: the last lane holds a "+N" for every
+ * class in that lane or past it, one per run of them that overlap. Where even
+ * two lanes don't read, the whole cluster is one block that counts them. A
+ * column not laid out yet (`colWidth` 0) folds nothing.
  */
 export function foldLanes(
   entries: readonly Lane<ClassEntry | BlockEntry>[],
@@ -1290,15 +1277,14 @@ export function foldLanes(
 }
 
 /**
- * A day as its column draws it at `colWidth`: the classes and blocks in
- * lanes, the "+N" blocks for those too narrow to name (`foldLanes`), and
- * the course's sections being compared. While sections show, the plan's
- * other classes take lanes beside them (`packDay`) wherever every lane
- * still names what's in it; in a column too narrow for that (a phone's
- * course details at 320px: about 14 blank blocks), the
- * sections keep their lanes, and the plan's classes lie under them,
- * folded as without sections (the course's own class named first), each
- * section naming what it overlaps (`overlapsWith`). Never a blank block.
+ * A day as its column draws it at `colWidth`: the classes and blocks in lanes,
+ * the "+N" blocks for those too narrow to name (`foldLanes`), and the course's
+ * sections being compared. While sections show, the plan's other classes take
+ * lanes beside them (`packDay`) wherever every lane still names what's in it.
+ * In a column too narrow for that, the sections keep their lanes, and the
+ * plan's classes lie under them, folded as without sections (the course's own
+ * class named first), each section naming what it overlaps (`overlapsWith`).
+ * Never a blank block.
  */
 export function foldColumn(
   column: Pick<DayColumn, "entries" | "ghosts" | "entryItems" | "ghostItems">,
@@ -1353,13 +1339,12 @@ export function foldColumn(
 }
 
 /**
- * How much of a class's (or a block's, or a "+N" block's) height its
- * words may use, in px, where a course's section is drawn over it
- * (`foldColumn`'s narrow days): down to where the first section over it
- * starts, so no word is drawn under one ("ENGL" / "393"
- * under GEOL204's "×6" at 390px). A section over its top leaves it no
- * words; it's named by the section ("Overlaps ENGL393") and by its own
- * label. Null when nothing covers it.
+ * How much of a class's (or a block's, or a "+N" block's) height its words may
+ * use, in px, where a course's section is drawn over it (`foldColumn`'s narrow
+ * days): down to where the first section over it starts, so no word is drawn
+ * under one. A section over its top leaves it no words; it's named by the
+ * section ("Overlaps ENGL393") and by its own label. Null when nothing covers
+ * it.
  */
 export function textRoom(
   entry: Lane<Timed>,

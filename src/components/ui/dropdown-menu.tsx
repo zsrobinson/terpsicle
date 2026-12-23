@@ -36,10 +36,9 @@ function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
 }
 
 /**
- * A menu's positioner, placed as every kit popup is and clear of the family
- * bar (`underBar`). A component of its own because a portal renders what's in
- * it only while it's open: the bar was measured by every closed menu each
- * time it drew, and a list with one per row laid the page out again for each.
+ * A menu's positioner, placed as every kit popup is and clear of the family bar
+ * (`underBar`). A component of its own because a portal renders what's in it
+ * only while it's open: otherwise every closed menu in a list measures the bar.
  */
 function MenuPositioner({
   collisionPadding = 8,

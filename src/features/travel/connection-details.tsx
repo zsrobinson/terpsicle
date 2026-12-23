@@ -45,10 +45,9 @@ export function ConnectionDetails() {
   const connections = usePlanConnections();
   const connection = connections.find((c) => c.id === entry.connectionId);
   // Gone from the schedule on screen (another schedule opened or made from
-  // here, a fix taken, an old link): the app corrects itself back to the
-  // tool it was opened from, in place, rather than standing on a page that says there's nothing
-  // (the redesign report: a new schedule made from here landed on "This
-  // connection isn't in the schedule anymore").
+  // here, a fix taken, an old link): the app goes back to the tool it was
+  // opened from, in place, rather than standing on a page that says there's
+  // nothing.
   const gone = Boolean(catalog?.complete) && !connection;
   useEffect(() => {
     if (gone) goTo({ tab: currentView().tab, drill: null }, { replace: true });

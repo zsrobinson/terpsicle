@@ -1,11 +1,9 @@
-// Chat's spam guard: one person posting the same thing in many courses'
-// chats, or flooding many courses at once (the owner, 2026-09-27:
-// "spamming something in a million different course channels"). It counts
-// courses, not rooms: the same question in a course's room, its professor
-// room and your section room is normal. Each course is its own Durable
-// Object, so the Worker keeps a short log in D1 (`chat_send_hashes`): who,
-// which course, when, and a fingerprint of the words, never the words.
-// These are the pure rules over that log.
+// Chat's spam guard: one person posting the same thing in many courses' chats,
+// or flooding many courses at once. It counts courses, not rooms: the same
+// question in a course's room, its professor room and your section room is
+// normal. Each course is its own Durable Object, so the Worker keeps a short
+// log in D1 (`chat_send_hashes`): who, which course, when, and a fingerprint of
+// the words, never the words. These are the pure rules over that log.
 import type { CrossRoomRule } from "~/core/schema";
 
 const MINUTE = 60_000;

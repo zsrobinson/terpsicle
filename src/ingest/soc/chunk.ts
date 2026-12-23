@@ -20,11 +20,11 @@ export interface BuiltDepartment {
 }
 
 /**
- * The courses on a department page to ask the sections endpoint about: the
- * ones the chunk will publish (real `dept` course codes, each once) that
- * Testudo lists sections for. Testudo sometimes lists a stray id ("GEOL110`"
- * in Summer 2027), and one such id in a request answers 400 for the whole
- * batch, which kept the department unpublished on every crawl.
+ * The courses on a department page to ask the sections endpoint about: the ones
+ * the chunk will publish (real `dept` course codes, each once) that Testudo
+ * lists sections for. Testudo sometimes lists a stray id ("GEOL110`"), and one
+ * such id in a request answers 400 for the whole batch, which would keep the
+ * department unpublished.
  */
 export function sectionCourseIds(
   dept: string,

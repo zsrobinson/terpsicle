@@ -123,7 +123,7 @@ export function sectionRoomDescription(
 }
 
 /**
- * What's left of a message its author deleted after the room saw it (the
- * owner, 2026-09-29), in the room and as a room's latest message.
+ * What's left of a message its author deleted after the room saw it, in the
+ * room and as a room's latest message.
  */
 export const DELETED_MESSAGE_WORDS = "Message deleted by author";

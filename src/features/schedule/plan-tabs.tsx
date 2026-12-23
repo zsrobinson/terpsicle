@@ -47,13 +47,11 @@ import { useStripLayout } from "./bar-room";
 import { PLAN_TAB_OPEN, planTabWords } from "./plan-tab-face";
 import { PlanTabsPlaceholder } from "./term-slot";
 
-// The schedules in the top bar (SPEC §2, §3.1): a tab each, the open one on
-// the hover's fill; what doesn't fit in one "N more" picker; then the open
-// schedule's ⋯ (Rename, Duplicate, Make main, Delete, also a tab's right
-// click) and + (Empty, Copy, Generate). A chevron is only on a picker, and
-// options are always the ⋯ (the owner: two arrows that did different things
-// "doesn't feel congruent"). Double-click renames in place. With two or more
-// schedules the main one carries a small red square (V2 §5.5).
+// The schedules in the top bar (SPEC §2, §3.1): a tab each; what doesn't fit in
+// one "N more" picker; then the open schedule's ⋯ (also a tab's right click)
+// and + (Empty, Copy, Generate). A chevron is only on a picker, and options are
+// always the ⋯. Double-click renames in place. With two or more schedules the
+// main one carries a small red square (V2 §5.5).
 //
 // Opening a tab never resizes it: every tab keeps the room its name takes in
 // the open tab's medium weight. How many show is the window's width and the
@@ -84,10 +82,9 @@ export function PlanTabs({ termId }: { termId: TermId }) {
     id: string;
     via: "menu" | "double-click";
   } | null>(null);
-  // This browser's schedules are still being read: no tab yet, and no +
-  // where the first tab will be (review round 8: the + painted there and
-  // jumped 116px right as the tab came), and nothing measured, so the bar
-  // keeps the level its first frame drew (./bar-room).
+  // This browser's schedules are still being read: no tab yet, no + where the
+  // first tab will be, and nothing measured, so the bar keeps the level its
+  // first frame drew (./bar-room).
   const hydrated = useWorkspace((s) => s.hydrated);
   const held = editing !== null || !hydrated;
   const nav = useRef<HTMLElement>(null);
@@ -256,9 +253,9 @@ const MORE_CLASS = cn(BAR_PICKER, "tnum px-2.5 text-muted hover:text-fg");
 const PLUS_CLASS = "tnum font-normal text-muted text-sm";
 
 /**
- * Keeps the tabs' width in the frame snapshot (~/lib/boot-hints,
- * `plans`), for the placeholder the next first paint draws in their place
- * (./term-slot): not while they're held or being renamed.
+ * Keeps the tabs' width in the frame snapshot (~/lib/boot-hints, `plans`), for
+ * the placeholder the next first paint draws in their place (./term-slot): not
+ * while they're held or being renamed.
  */
 function useRememberedTabsWidth(held: boolean) {
   const ref = useRef<HTMLUListElement | null>(null);
@@ -306,10 +303,10 @@ function PlanTab({
   onRenamed: (name: string | null) => void;
 }) {
   const term = termLabel(plan.termId);
-  // A right click on the tab opens the open schedule's … menu for this one
-  // (the owner, review round 13), as a browser's tab does. Renaming, the
-  // field takes the tab's place inside the same right-click menu's target,
-  // so the menu that sent it closes in place and leaves it focused.
+  // A right click on the tab opens the open schedule's … menu for this one.
+  // Renaming, the field takes the tab's place inside the same right-click
+  // menu's target, so the menu that sent it closes in place and leaves it
+  // focused.
   const tab = renaming ? (
     <li className="flex h-7 shrink-0" style={{ width }}>
       <RenameOver>
@@ -471,11 +468,11 @@ export function ScheduleActions({
       >
         Duplicate
       </ActionMenuItem>
-      {/* With drafts to choose between, on every schedule's menu, the
-          main one's too, where it's already done: the … and a right
-          click list the same items whichever schedule is open (the
-          owner, review round 14: the …'s menu on the main schedule
-          lacked it). */}
+      {/*
+       * With drafts to choose between, on every schedule's menu, the main one's
+       * too, where it's already done: the … and a right click list the same
+       * items whichever schedule is open.
+       */}
       {drafts ? (
         <ActionMenuItem
           icon={
@@ -484,8 +481,8 @@ export function ScheduleActions({
             </span>
           }
           disabled={main}
-          // Its tooltip, not a line under it: one 32px item among the
-          // menu's others (review r10; docs/RULES.md).
+          // Its tooltip, not a line under it: one 32px item among the menu's
+          // others.
           tooltip={
             main
               ? `${plan.name} is your main schedule for ${term}: Chat, Plan, Todo and your calendar use it.`
@@ -510,10 +507,9 @@ export function ScheduleActions({
 }
 
 /**
- * The rename field's place in the strip: over what's beside it, from the
- * tab's own start to the strip's end at most, so a long name shows whole
- * where its tab has no more room and nothing in the bar moves. Its far edge
- * fades into what it covers, as an open product's name does.
+ * The rename field's place in the strip: over what's beside it, from the tab's
+ * own start to the strip's end at most, so a long name shows whole and nothing
+ * in the bar moves. Its far edge fades into what it covers.
  */
 function RenameOver({ children }: { children: ReactNode }) {
   return (
@@ -557,9 +553,8 @@ export function RenameInput({
             finish(null);
           }
         }}
-        // The kit's field, at the bar's 28px at every width, as wide as
-        // the name in it, so it shows the name from its start as you type
-        // (review round 10: 128×32 at y = 8, showing "ing heavy option").
+        // The kit's field, at the bar's 28px at every width, as wide as the
+        // name in it, so it shows the name from its start as you type.
         className={cn(
           FIELD_CLASS,
           "h-7 w-32 max-w-[min(100%,24rem)] px-2.5 md:h-7 supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-32 supports-[field-sizing:content]:[field-sizing:content]",
@@ -655,10 +650,8 @@ function NewPlanMenu({
     <ActionMenu
       title="New schedule"
       tooltip="New schedule"
-      // As wide as its items need, each hint on one line (review round 9:
-      // at 220px "Copy of …"'s hint ran to three lines beside items of
-      // one), never wider than the window, and a whole pixel wide
-      // (docs/RULES.md; review round 11: 241.52px).
+      // As wide as its items need, each hint on one line, never wider than the
+      // window, and a whole pixel wide.
       className="w-whole min-w-[220px] max-w-[calc(100vw-2rem)]"
       // Generate's course field takes focus instead of the + button, once
       // the menu has let go of it.

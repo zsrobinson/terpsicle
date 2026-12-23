@@ -18,15 +18,12 @@ import { WithTooltip } from "~/ui/tooltip";
 import { SectionHeader } from "./panel";
 import { opensDrill } from "./workbench/drill-focus";
 
-// One problem list for Schedule's Problems tab and Plan's Problems view
-// (docs/COHESION.md, "same job, same look, same place, same word"). Most
-// serious first, under the same three labels. Each row has its mark (its
-// kind's icon in Schedule, its severity's in Plan) in its severity's color,
-// then its title, which opens what it's about. Under the title are the
-// detail and anything the product adds (Plan's offering strip), and at its
-// end the row's buttons: the fix first, then any other way to act. Calm on purpose:
-// no banners and no red boxes (DESIGN §5). Errors and warnings are problems;
-// info items are notes ("2 problems · 1 note", `problemCountWords`).
+// One problem list for Schedule's Problems tab and Plan's Problems view. Most
+// serious first, under the same three labels. Each row has its mark (its kind's
+// icon in Schedule, its severity's in Plan), its title, which opens what it's
+// about, the detail and anything the product adds, and its buttons: the fix
+// first. No banners and no red boxes (DESIGN §5). Errors and warnings are
+// problems; info items are notes (`problemCountWords`).
 
 /** The labels' words, in both products: CONTEXT.md, "Problem". */
 export const PROBLEM_GROUP_LABEL: Record<Severity, string> = {
@@ -163,8 +160,7 @@ export function ProblemRow({
 
 /**
  * A problem's one-click fix: "Switch to 0205", or "Switch ENGL393 to 0205"
- * where it could be either course. Its words are all of it, so it has no
- * tooltip; the toast has Undo. `change` is what it does, in a line under it
+ * where it could be either course. `change` is what it does, in a line under it
  * ("TuTh 3:30pm · Open 12"), for a switch whose times aren't on screen.
  */
 export function ProblemFixButton({

@@ -18,13 +18,10 @@ import {
   weekEntries,
 } from "./plan-a";
 
-// Plan A's week, drawn the way the scheduler draws it (src/features/
-// calendar): tinted blocks at a block's corner (RADIUS.block) with the code in mono, the times and room
-// under it, overlapping classes side by side, the tight walk as a warning
-// badge on the class it goes to and the Work block hatched. It's a picture, not
-// the calendar: one label says the whole week to a screen reader, and
-// nothing in it takes a click. Sizes come from marketing.css (`--mk-hour`),
-// so the server's HTML already has the final layout.
+// Plan A's week, drawn the way the scheduler draws it (src/features/calendar).
+// It's a picture, not the calendar: one label says the whole week to a screen
+// reader, and nothing in it takes a click. Sizes come from marketing.css
+// (`--mk-hour`), so the server's HTML already has the final layout.
 
 /** The hours on screen: 8am to 5pm. Every Plan A class fits in them. */
 export const FIRST_HOUR = 8;
@@ -131,12 +128,12 @@ export function Week({
                       width: `calc(${100 / e.lanes}% - 4px)`,
                     }}
                   >
-                    {/* The words keep their top, badge or not: the walk's
-                        badge sits in the bottom right corner, as the
-                        scheduler's does. A phone's line-tall blocks have no
-                        room for it: there the walk is Problems' alone
-                        (marketing.css), as the scheduler keeps it where a
-                        block can't hold its badge. */}
+                    {/*
+                     * The words keep their top, badge or not: the walk's badge
+                     * sits in the bottom right corner. A phone's line-tall
+                     * blocks have no room for it: there the walk is Problems'
+                     * alone (marketing.css), as in the scheduler.
+                     */}
                     <span className="flex items-baseline gap-1">
                       {/* Side by side on a phone, the code stacks, as
                           the scheduler's narrow blocks do. */}
@@ -145,11 +142,10 @@ export function Week({
                         <span>{e.course.code.slice(4)}</span>
                       </span>
                       {e.kind ? (
-                        // The kind, whole, beside the code where both fit
-                        // one line ("CMSC330 Discussion"), as the
-                        // scheduler's blocks say it (entries.tsx,
-                        // `kindPlace`); never "Dis" or any piece of it
-                        // (owner, review round 15; marketing.css).
+                        // The kind, whole, beside the code where both fit one
+                        // line ("CMSC330 Discussion"), as the scheduler's
+                        // blocks say it (entries.tsx, `kindPlace`;
+                        // marketing.css).
                         <span
                           data-kind=""
                           className="mk-block-line mk-kind-beside whitespace-nowrap opacity-80"
@@ -178,11 +174,9 @@ export function Week({
                       </span>
                     ) : null}
                     {e.lanes > 1 ? (
-                      // Two classes side by side: the start time whole
-                      // where it fits ("9:30am"), else none, as the
-                      // scheduler's blocks say it; never "9:30a…", and
-                      // never digits alone beside "10–10:50am" (review
-                      // rounds 12 and 13; marketing.css).
+                      // Two classes side by side: the start time whole where it
+                      // fits ("9:30am"), else none, as the scheduler's blocks
+                      // say it (marketing.css).
                       <span className="mk-block-line mk-block-time tnum whitespace-nowrap opacity-80">
                         {clock(e.start)}
                       </span>
@@ -201,11 +195,10 @@ export function Week({
                       {e.place}
                     </span>
                     {badged ? (
-                      // The calendar's walk badge (entries.tsx, TravelBadge):
-                      // a tight walk with no room for its pill in a 10-minute
-                      // gap, in the bottom right corner of the class it goes
-                      // to, 1px in, so it never moves the class's words
-                      // (review round 15), never a pill across both classes.
+                      // The calendar's walk badge (entries.tsx, TravelBadge): a
+                      // tight walk with no room for its pill, in the bottom
+                      // right corner of the class it goes to, 1px in, so it
+                      // never moves the class's words.
                       <WalkBadgeFace
                         verdict="tight"
                         className="mk-walk-badge right-px bottom-px size-4"

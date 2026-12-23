@@ -10,11 +10,10 @@ import { parseSectionKey, SEVERITY_ORDER } from "~/core/schema";
 import { shortOnTime } from "~/core/travel/walk-words";
 import type { Tone } from "~/lib/emphasis";
 
-// A problem in a few words, from one course's point of view, for its row in
-// the Courses tab: "Tight connection to ECON200", "Overlaps Lunch". The row
-// says what's wrong instead of a bare ⚠ that sends people to Problems to find
-// out (UX-REVIEW §4.4; recognition over recall). Full and few-seat problems
-// get no words: the row's seat words already say "Open 0" or "Open 3", in color.
+// A problem in a few words, from one course's point of view, for its row in the
+// Courses tab: "Tight connection to ECON200", "Overlaps Lunch". Full and
+// few-seat problems get no words: the row's seat words already say "Open 0" or
+// "Open 3", in color.
 
 const courseOf = (s: Subject | undefined): CourseCode | null => {
   if (!s) return null;

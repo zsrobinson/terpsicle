@@ -7,9 +7,9 @@ const FAR = 48;
 
 /**
  * A finger's sideways swipe over something that scrolls up and down, as the
- * handlers to spread on it. Give it `touch-pan-y touch-pinch-zoom`: the
- * browser then keeps the up and down (its scroll, a drawer's drag) and the
- * pinch, and cancels this one as either starts. Never from the screen's edges, where the browser's own Back is.
+ * handlers to spread on it. Give it `touch-pan-y touch-pinch-zoom`: the browser
+ * then keeps the scroll and the pinch, and cancels this one as either starts.
+ * Never from the screen's edges, where the browser's own Back is.
  */
 export function useSidewaysSwipe(onSwipe: (to: "left" | "right") => void) {
   const start = useRef<{ id: number; x: number; y: number } | null>(null);

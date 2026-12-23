@@ -1,14 +1,13 @@
-// Draws every icon file from the umbrella mark (src/lib/brand/marks.ts), in
-// the colors of src/styles.css, so a refined mark or palette is one edit and
-// one command:
+// Draws every icon file from the umbrella mark (src/lib/brand/marks.ts), in the
+// colors of src/styles.css, so a refined mark or palette is one edit and one
+// command:
 //
-//   pnpm tsx scripts/build-icons.ts
+//     pnpm tsx scripts/build-icons.ts
 //
 // Writes public/icons/: the favicon (SVG and a 32px PNG), the iOS home-screen
-// icon (180), the web app icons (192, 512, and a maskable 512 whose glyph
-// sits inside Android's 80% safe circle), and the notification badge (72).
-// All of them are the umbrella's tile alone, with no offset (the owner,
-// 2026-09-28), and the same in both themes: the tile is black in both.
+// icon (180), the web app icons (192, 512, and a maskable 512 whose glyph sits
+// inside Android's 80% safe circle), and the notification badge (72). All of
+// them are the umbrella's tile alone, the same in both themes.
 // scripts/build-icons.test.ts fails when these files are out of date.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

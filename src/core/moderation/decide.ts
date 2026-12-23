@@ -67,10 +67,9 @@ const RETRY_CODES: ReadonlySet<ReasonCode> = new Set([
 
 /**
  * A chat message the models couldn't read (an error, a timeout, or the daily
- * cap): it went out on the rules alone, and the moderation cron reads it
- * again within minutes. Nobody reviews chat by hand (the owner, 2026-12-05),
- * so a failed check never keeps a message from the room; docs/MODERATION.md
- * §2 says why.
+ * cap): it went out on the rules alone, and the moderation cron reads it again
+ * within minutes. Nobody reviews chat by hand, so a failed check never keeps a
+ * message from the room; docs/MODERATION.md §2 says why.
  */
 export function uncheckedBy(reasons: readonly ModerationReason[]): boolean {
   return reasons.some((r) => r.source === "system" && RETRY_CODES.has(r.code));
@@ -120,8 +119,7 @@ export const DEFAULT_GUARD_ACTIONS: GuardActions = {
 };
 
 /**
- * Chat's: the same, except self-harm, which only flags. It isn't one of the
- * things the owner wants filtered (2026-12-05), students vent that way
+ * Chat's: the same, except self-harm, which only flags: students vent that way
  * ("this exam is going to kill me"), and taking down someone's message about
  * how they feel helps nobody.
  */
@@ -172,15 +170,13 @@ export const DEFAULT_POLICY_THRESHOLDS: PolicyThresholds = {
 };
 
 /**
- * Chat filters only the nastiest things, with nobody to review a mistake
- * (the owner, 2026-12-05: "i just wanted the nastiest of things to get
- * filtered out by a lightweight model"), so every bar is "clearly yes".
- * Contact details, rooms and links are how study groups form, so only a
- * very sure `personal-info` score acts: someone else's private details, not
- * a phone number shared to meet up. Spam acts only when it's clear: a
- * textbook for sale stays. Harassing a person acts at 0.8, not reviews' 0.5:
- * the small model's scores are nearly all 0, 0.5 or 1, and 0.5 is "can't
- * tell", which is where venting about a professor lands. Chat's `hold`
+ * Chat filters only the nastiest things, with nobody to review a mistake, so
+ * every bar is "clearly yes". Contact details, rooms and links are how study
+ * groups form, so only a very sure `personal-info` score acts: someone else's
+ * private details, not a phone number shared to meet up. Spam acts only when
+ * it's clear: a textbook for sale stays. Harassing a person acts at 0.8, not
+ * reviews' 0.5: the small model's scores are nearly all 0, 0.5 or 1, and 0.5 is
+ * "can't tell", which is where venting about a professor lands. Chat's `hold`
  * means "not posted" (classify.ts); none of these remove.
  */
 export const DEFAULT_CHAT_POLICY_THRESHOLDS: PolicyThresholds = {
