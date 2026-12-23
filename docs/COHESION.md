@@ -53,7 +53,7 @@ Screenshots of every product, taken while signed in as the test student at deskt
   - The avatar is in some headers and not others.
   - A lone "Privacy" footer appears on some pages only.
   - The feedback button is about to land in all of them.
-- **Primitives.** `src/components/ui` has ten shared primitives and no tabs, segmented control, page header, empty state or list row, so each product hand-rolled its own. (The code inventory, with file and line references, is in §6 once it's written up.)
+- **Primitives.** `src/components/ui` has ten shared primitives and no tabs, segmented control, page header, empty state or list row, so each product hand-rolled its own. (§6 lists what the code audit found.)
 
 ## 3. The plan
 
@@ -175,9 +175,7 @@ The approved Rhea × Flexoki direction, built in this order (`docs/design/hybrid
 - **Every UI PR shows the family, not just itself.** Its screenshots include the grids from `pnpm tsx scripts/shots.ts --url <dev server> [--signed-in]`.
 
 ## 6. Interface inventory
-The full code audit is `docs/cohesion-inventory.md` (2026-09-27), with file and line references for every pattern. Phase 3 works from it, and a PR that fixes an entry deletes it there.
-
-The most visible items:
+What the code audit found on 2026-09-27, as things stood that day, the most visible items first.
 1. **Account and theme.** Plan and Todo have no account entry. Chat shows its avatar only when you're signed in. The theme can only be changed inside Schedule. There are four different account entries.
 2. **Titles.** Titles follow no pattern:
    - an `h1` at `text-xl` (where the type scale reserves `text-xl` for the first-visit headline);

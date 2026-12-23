@@ -25,7 +25,7 @@ Read `CLAUDE.md`, `CONTEXT.md` and `docs/decisions.md` first. For the checks bel
    - Undo goes through `undoToast` and notes through `noteToast`;
    - Back uses `BackLink` or `BackButton`, and a selected state is `bg-accent-soft`.
 
-   A second copy of something the kit has is blocking, unless the PR body says why the kit didn't fit (and then a kit change is usually the better fix). A PR that fixes an inventory entry deletes it from `docs/cohesion-inventory.md`.
+   A second copy of something the kit has is blocking, unless the PR body says why the kit didn't fit (and then a kit change is usually the better fix).
 9. **Decisions.** The diff contradicts an owner entry in `docs/decisions.md` (blocking), or changes an agent entry without saying why.
 
 ## Report
