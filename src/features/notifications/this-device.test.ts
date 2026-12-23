@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fromBase64url } from "~/core/push/bytes";
+import { PUSH_ENDPOINT_KEY } from "~/lib/push-endpoint";
 import { notificationsApi } from "~/server/fns/notifications";
-import {
-  keepPushHere,
-  PUSH_ENDPOINT_KEY,
-  turnOffHere,
-  turnOnHere,
-} from "./this-device";
+import { keepPushHere, turnOffHere, turnOnHere } from "./this-device";
 
 vi.mock("~/server/fns/notifications", () => ({
   notificationsApi: {
@@ -135,6 +131,15 @@ describe("turnOffHere", () => {
     await turnOffHere();
     expect(api.unsubscribe).not.toHaveBeenCalled();
   });
+
+  it("forgets the one the account has when the browser has dropped it", async () => {
+    localStorage.setItem(PUSH_ENDPOINT_KEY, "https://push/old");
+    await turnOffHere();
+    expect(api.unsubscribe).toHaveBeenCalledWith({
+      endpoint: "https://push/old",
+    });
+    expect(localStorage.getItem(PUSH_ENDPOINT_KEY)).toBeNull();
+  });
 });
 
 describe("keepPushHere, on a signed-in load", () => {
@@ -192,6 +197,14 @@ describe("keepPushHere, on a signed-in load", () => {
   it("subscribes again when the browser dropped the account's", async () => {
     localStorage.setItem(PUSH_ENDPOINT_KEY, BEFORE);
     account.add(BEFORE);
+    expect(await keepPushHere(KEY)).toBe(true);
+    expect([...account]).toEqual(["https://fcm.googleapis.com/new"]);
+  });
+
+  it("replaces one made with an old key, which nothing we send now opens", async () => {
+    localStorage.setItem(PUSH_ENDPOINT_KEY, HERE);
+    current = aSubscription(OTHER_KEY);
+    account = new Set([HERE]);
     expect(await keepPushHere(KEY)).toBe(true);
     expect([...account]).toEqual(["https://fcm.googleapis.com/new"]);
   });

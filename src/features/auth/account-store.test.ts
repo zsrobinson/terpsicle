@@ -311,9 +311,22 @@ describe("signing out", () => {
       await useAccount.getState().signOut();
       expect(signOut).toHaveBeenCalledWith({
         removeLocal: false,
-        pushEndpoint: endpoint,
+        pushEndpoints: [endpoint],
       });
       expect(unsubscribe).toHaveBeenCalledOnce();
+    });
+
+    it("ends the one the account has when the browser has since replaced it", async () => {
+      localStorage.setItem("terpsicle:push-endpoint", "https://push/old");
+      const { signOut } = client(signedIn);
+      await useAccount.getState().load();
+      await useAccount.getState().signOut();
+      expect(signOut).toHaveBeenCalledWith({
+        removeLocal: false,
+        pushEndpoints: [endpoint, "https://push/old"],
+      });
+      // Nothing left here to turn it on again at the next sign-in.
+      expect(localStorage.getItem("terpsicle:push-endpoint")).toBeNull();
     });
 
     it("ends with the account", async () => {

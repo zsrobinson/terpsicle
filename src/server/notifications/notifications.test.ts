@@ -601,6 +601,35 @@ describe("notify", () => {
     expect(service.received).toHaveLength(1);
   });
 
+  it("holds a seat for the morning on the retry when the run stopped as it was held", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await phone.call("/api/notifications/settings/set", {
+      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, seatThroughQuiet: false },
+    });
+    clock = Date.parse("2026-09-27T03:00:00-04:00");
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("SET push_held_at")) throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await expect(
+      notify(testEnv, "tstudent", seatOpen(), options()),
+    ).rejects.toThrow("D1_ERROR");
+    spy.mockRestore();
+    const isHeld = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT id FROM notifications WHERE push_held_at IS NOT NULL",
+        ).all()
+      ).results.length;
+    expect(await isHeld()).toBe(0);
+    expect(
+      await notify(testEnv, "tstudent", seatOpen(), options()),
+    ).toMatchObject({ push: "held" });
+    expect(await isHeld()).toBe(1);
+  });
+
   it("doesn't push a seat on the retry once it's been read in the bell", async () => {
     const phone = await device();
     await subscribe(phone, await aSubscription(1));
@@ -713,7 +742,7 @@ describe("signing out, deleting the account and the purge", () => {
     for (const sub of [a, b, c])
       await subscribe(phone, sub as FakeSubscription);
     const out = await laptop.request("/api/auth/sign-out", {
-      pushEndpoint: a?.endpoint,
+      pushEndpoints: [a?.endpoint, "https://fcm.googleapis.com/gone"],
     });
     expect(out.status).toBe(200);
     expect((await rows()).results).toHaveLength(2);

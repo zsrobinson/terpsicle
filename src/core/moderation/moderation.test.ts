@@ -288,7 +288,7 @@ describe("precheck (golden)", () => {
     for (const text of [
       "Kiké Hernández, Kiké's glove and (KIKE\u0301)",
       "Bernice Pākī and Luka Špic, née Spić",
-      "Zoë, José Núñez, Søren, Łukasz, Nguyễn Thị Kỳ, Çağlar İnce, Beyoncé",
+      "Zoë, José Núñez, Søren, Łukasz, Nguyễn Thị Kỳ, Kỳ's notes, Çağlar İnce, Beyoncé",
       "naïve résumé, façade, jalapeño, crème brûlée, über, Señor Pacño",
       // Insults only without their accents: a surname, and German's "solver".
       "Prof. Morón and Dr. Löser",

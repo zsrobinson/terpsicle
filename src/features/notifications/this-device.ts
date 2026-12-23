@@ -6,35 +6,17 @@ import {
   type PushAskDevice,
 } from "~/core/pwa";
 import { isStandalone } from "~/features/pwa/install-state";
+import {
+  endpointsHere,
+  savedEndpoint,
+  saveEndpoint,
+} from "~/lib/push-endpoint";
 import { notificationsApi } from "~/server/fns/notifications";
 
 // Web push on this browser (V2.md §3.3): whether it can, the permission, and
 // turning it on (subscribe with our VAPID key, then save the subscription)
 // or off, and keeping it on from one load to the next. Asking for permission
 // happens only here, on a person's own tap.
-
-/**
- * localStorage: the endpoint last saved from this browser (DATA.md §5.3).
- * Never whose it is: the server says whether it's this account's.
- */
-export const PUSH_ENDPOINT_KEY = "terpsicle:push-endpoint";
-
-function savedEndpoint(): string | null {
-  try {
-    return localStorage.getItem(PUSH_ENDPOINT_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function saveEndpoint(endpoint: string | null): void {
-  try {
-    if (endpoint === null) localStorage.removeItem(PUSH_ENDPOINT_KEY);
-    else localStorage.setItem(PUSH_ENDPOINT_KEY, endpoint);
-  } catch {
-    // Storage blocked: a subscription the browser replaces is asked about again.
-  }
-}
 
 /** Presses of Turn on and Turn off: `keepPushHere` gives way to one. */
 let presses = 0;
@@ -197,10 +179,12 @@ export async function pushAskDevice(
 export async function turnOffHere(): Promise<void> {
   presses += 1;
   const subscription = await currentSubscription();
-  if (!subscription) return;
-  await notificationsApi.unsubscribe({ endpoint: subscription.endpoint });
+  // One the browser has since replaced or dropped counts too: left on the
+  // account, it would turn this browser on again (`keepPushHere`).
+  for (const endpoint of endpointsHere(subscription))
+    await notificationsApi.unsubscribe({ endpoint });
   saveEndpoint(null);
-  await subscription.unsubscribe().catch(() => false);
+  await subscription?.unsubscribe().catch(() => false);
 }
 
 /** Whether the account signed in now has the device with this endpoint. */
@@ -213,7 +197,8 @@ async function isOurs(endpoint: string): Promise<boolean> {
  * On a signed-in load, makes this browser and the account agree about push,
  * without asking anyone anything:
  *
- * - The account has this subscription: nothing to do.
+ * - The account has this subscription: nothing to do, unless our key pair
+ *   was rotated since. Then a new one takes its place.
  * - The browser replaced or dropped the one the account has: the new one is
  *   saved in its place.
  * - The account has neither. It was turned off or removed, here or from
@@ -229,22 +214,29 @@ export async function keepPushHere(publicKey: string): Promise<boolean> {
   const before = presses;
   const subscription = await currentSubscription();
   const last = savedEndpoint();
+  const key = fromBase64url(publicKey);
+  let old = last;
+  let replaced = false;
   if (subscription && (await isOurs(subscription.endpoint))) {
-    saveEndpoint(subscription.endpoint);
-    return false;
-  }
-  const replaced =
-    last !== null && last !== subscription?.endpoint && (await isOurs(last));
+    const { applicationServerKey } = subscription.options;
+    if (!key || sameKey(applicationServerKey, key)) {
+      saveEndpoint(subscription.endpoint);
+      return false;
+    }
+    old = subscription.endpoint;
+    replaced = true;
+  } else if (last !== null && last !== subscription?.endpoint)
+    replaced = await isOurs(last);
   // Turned on or off while we asked, or another tab settled it first (a
   // browser restoring its tabs loads them together): that's the answer now.
   if (presses !== before || savedEndpoint() !== last) return false;
-  if (!replaced) {
+  if (!replaced || old === null) {
     saveEndpoint(null);
     await subscription?.unsubscribe().catch(() => false);
     return false;
   }
   if ((await subscribeHere(publicKey)) !== "on") return false;
   // Nothing reaches the old one. Left behind, the next push finds it gone.
-  await notificationsApi.unsubscribe({ endpoint: last }).catch(() => {});
+  await notificationsApi.unsubscribe({ endpoint: old }).catch(() => {});
   return true;
 }

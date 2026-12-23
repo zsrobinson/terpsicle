@@ -121,9 +121,9 @@ const PATTERNS: ReadonlyArray<{
 const TOKEN =
   /[\p{L}\p{N}@$!|*_.'-](?:[\p{M}\p{Default_Ignorable_Code_Point}]*[\p{L}\p{N}@$!|*_.'-])*\p{M}*/gu;
 
-/** Names that are a slur only without their accents ("Kiké Hernández"). */
+/** Names that are blocked only without their accents ("Kiké Hernández", "Kỳ's notes"). */
 const ACCENTED_NAMES =
-  /^\P{L}*(?:kiké|p[āa]kī|pāki|špi[cć]|spić)(?:'?s)?\P{L}*$/u;
+  /^\P{L}*(?:(?:kiké|p[āa]kī|pāki|špi[cć]|spić)(?:'?s)?|k[ỳýỷỹỵ]'s)\P{L}*$/u;
 
 /**
  * Whether a word's accents make it another word: a name above, or anything

@@ -37,8 +37,8 @@ import {
   userDataForJob,
 } from "../security/user-keys";
 import {
+  claimAndHold,
   groupState,
-  holdPush,
   type InboxRow,
   unreadCount,
   unreadOf,
@@ -237,10 +237,8 @@ async function notifyByPush(
   // delivery, so this event's is claimed as skipped: a retry after 8am
   // mustn't push it again.
   if (holdsPush(settings, type, options.now)) {
-    const id = await claimDelivery(env.DB, { ...claim, status: "skipped" });
-    if (id === null) return "duplicate";
-    await holdPush(env.DB, userId, fresh, options.now);
-    return "held";
+    const held = { ...claim, status: "skipped" as const };
+    return (await claimAndHold(env.DB, held, fresh)) ? "held" : "duplicate";
   }
   if (!config.enabled) {
     const id = await claimDelivery(env.DB, { ...claim, status: "skipped" });

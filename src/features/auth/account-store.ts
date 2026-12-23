@@ -18,6 +18,7 @@ import {
 } from "~/lib/boot-hints";
 import { forgetChatDevice } from "~/lib/chat-device-keys";
 import { clientConfig } from "~/lib/config";
+import { endpointsHere, saveEndpoint } from "~/lib/push-endpoint";
 import { sendWaitingWrites } from "~/ui/waiting-writes";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
@@ -174,6 +175,7 @@ async function pushSubscription(): Promise<PushSubscription | null> {
  * signed-in load does it (`keepPushHere`).
  */
 function endPush(subscription: PushSubscription | null): void {
+  saveEndpoint(null);
   void subscription?.unsubscribe().catch(() => false);
 }
 
@@ -367,9 +369,10 @@ export const useAccount = create<AccountState>()((set, get) => ({
     await sendWaitingWrites();
     await hooks?.beforeSignOut({ removeLocal, userId });
     const subscription = await pushSubscription();
+    const pushEndpoints = endpointsHere(subscription);
     await accountClient().auth.signOut({
       removeLocal,
-      ...(subscription ? { pushEndpoint: subscription.endpoint } : {}),
+      ...(pushEndpoints.length > 0 ? { pushEndpoints } : {}),
     });
     endPush(subscription);
     try {
