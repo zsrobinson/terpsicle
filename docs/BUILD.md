@@ -226,7 +226,7 @@ M0 (foundations) to M8 (launch) are done; their lists and acceptance criteria ar
 
 ## 7. How the orchestrator runs
 
-1. Keep `docs/STATUS.md` on `main` current: milestones, in flight, decisions made, known issues.
+1. Keep `docs/STATUS.md` on `main` current: production switches, known issues, and what waits on the owner. Decisions go in `docs/decisions.md`.
 2. For each task, write a brief:
    - the goal;
    - links to the relevant SPEC, DESIGN and reference files and screenshots;

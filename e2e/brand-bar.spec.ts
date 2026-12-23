@@ -227,7 +227,7 @@ test("a phone's bar names Reviews, then the course once its title is out of sigh
   await expect(title).not.toBeInViewport();
   await expect(name).toHaveText("CMSC131");
   // The course's code takes the name's place; nothing in the bar moves. To
-  // a tenth of a pixel: WebKit rounds the two faces' lines 1/64 px apart.
+  // 0.05 px, since WebKit rounds the two faces' lines 1/64 px apart.
   const now = await mark.boundingBox();
   if (!at || !now) throw new Error("no mark in the bar");
   for (const side of ["x", "y", "width", "height"] as const)

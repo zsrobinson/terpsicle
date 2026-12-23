@@ -4,7 +4,7 @@ import base, { E2E_BUILT } from "./playwright.config";
 
 // The quality gate (docs/QUALITY-GATE.md): every state of every screen in
 // e2e/screens/registry.ts, at a desktop's and a phone's size, in light and
-// dark, on `pnpm dev:mock`. Its own CI job ("Screens"), sharded; never
+// dark, on the mock app (a build of it in CI). Its own CI job ("Screens"), sharded; never
 // tagged @critical. Pictures and findings go to test-results/screens/.
 const servers = Array.isArray(base.webServer) ? base.webServer : [];
 

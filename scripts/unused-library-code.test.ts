@@ -37,7 +37,10 @@ describe("our own code", () => {
   it("uses nothing that's left out of the browser's build", () => {
     const uses = sourceFiles(
       (f) =>
-        /\.tsx?$/.test(f) && !isTestFile(f) && !f.startsWith("src/server/"),
+        /\.tsx?$/.test(f) &&
+        !isTestFile(f) &&
+        // The browser has the server's `fns`, and nothing else of it.
+        (!f.startsWith("src/server/") || f.startsWith("src/server/fns/")),
     )
       .filter(({ text }) => /\bcreateServerFn\(|\btoJSONSchema\(/.test(text))
       .map(({ rel }) => rel);

@@ -117,10 +117,12 @@ export default defineConfig(({ command, mode }) => ({
               // Reviews on, pages and all.
               if (mode === "mock") {
                 // `wrangler deploy` takes whatever was built last: a mock
-                // build has no way to terpsicle.com, or to its Worker.
+                // build has no way to terpsicle.com, or to its Worker, and
+                // runs no jobs on its data.
                 if (command === "build") {
                   worker.name = "terpsicle-mock";
                   delete worker.routes;
+                  worker.triggers = { crons: [] };
                 }
                 worker.vars ??= {};
                 worker.vars.AUTH_TEST_MODE = "true";
