@@ -46,7 +46,8 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
-import { searchKeyWords } from "~/lib/shortcuts";
+import { COARSE_POINTER } from "~/hooks/use-media-query";
+import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
 import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import {
@@ -442,6 +443,10 @@ export function SearchView() {
       if (inTarget.has(code))
         return showPlanNote(`${code}'s already in ${targetName}`);
       showAdded(addCourse(doc, code, target, useSearchFocus.getState().via));
+      // What's typed next is the next course. Not on a phone, where it would
+      // bring the keyboard up over the list.
+      if (!window.matchMedia(COARSE_POINTER).matches)
+        focusToReplace(input.current);
     },
     [inTarget, targetName, doc, target],
   );

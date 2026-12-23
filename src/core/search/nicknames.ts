@@ -25,6 +25,7 @@ const NICKNAMES: ReadonlyMap<string, string> = new Map([
   ["oop", "object oriented"],
   ["macro", "macroeconomics"],
   ["micro", "microeconomics"],
+  ["discrete math", "discrete structures"],
   ["linalg", "linear algebra"],
   ["diffeq", "differential equations"],
 ]);

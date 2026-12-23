@@ -1,6 +1,12 @@
 import { cn } from "cn";
 import { Undo2 } from "lucide-react";
-import { isValidElement, type ReactNode } from "react";
+import {
+  type FocusEvent,
+  isValidElement,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { toast, useSonner } from "sonner";
 import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
@@ -81,6 +87,28 @@ function vacate(id: string, sonnerId: string): void {
 }
 
 /**
+ * Where a toast's button took focus from, given back when the button goes
+ * with focus still on it: pressed, or its toast's time ran out. Sonner gives
+ * it back on every blur instead, so Tab from Undo went back where it came
+ * from and never got past the toast: it isn't told about this focus.
+ */
+function useCameFrom(button: { current: HTMLButtonElement | null }) {
+  const from = useRef<EventTarget | null>(null);
+  // Before the button leaves the page, while it still has focus.
+  useLayoutEffect(() => {
+    const el = button.current;
+    return () => {
+      if (el && document.activeElement === el && from.current)
+        (from.current as HTMLElement).focus({ preventScroll: true });
+    };
+  }, [button]);
+  return (event: FocusEvent) => {
+    event.stopPropagation();
+    from.current = event.relatedTarget;
+  };
+}
+
+/**
  * A toast's button, with its tooltip and shortcut. A finger pressing it ticks
  * on iPhone (./haptic): the reversal gets the tick, never the destructive
  * change before it.
@@ -103,15 +131,21 @@ export function ToastAction({
   onFocus?: () => void;
   onBlur?: () => void;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const cameFrom = useCameFrom(button);
   return (
     <WithTooltip label={tooltip} shortcut={shortcut}>
       <button
+        ref={button}
         type="button"
         // What a resting drawer hides (styles.css): named, since a rule on
         // a toast's every `button` restyled all of the page's on each move.
         data-toast-action=""
         onClick={onClick}
-        onFocus={onFocus}
+        onFocus={(event) => {
+          cameFrom(event);
+          onFocus?.();
+        }}
         onBlur={onBlur}
         // On a phone it's 36px to see and 44px to hit, as every small button
         // is, so a toast is no taller than the resting drawer it sits on.

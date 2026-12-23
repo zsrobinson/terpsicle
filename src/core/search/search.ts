@@ -110,16 +110,20 @@ export function fuzziness(term: string): number | false {
 
 /**
  * Small words a title may say another way ("intro to psych", "Psychology:
- * an Introduction"): dropped from a query that has other words.
+ * an Introduction"), and what comes before a name ("dr. hollis"): dropped from
+ * a query that has other words.
  */
 const STOP_WORDS = new Set([
   "a",
   "an",
   "and",
+  "dr",
   "for",
   "in",
   "of",
   "on",
+  "prof",
+  "professor",
   "the",
   "to",
   "with",
@@ -276,13 +280,30 @@ function isDept(search: CourseSearch, word: string): boolean {
  */
 export function searchCourses(
   search: CourseSearch,
-  query: string,
+  typedQuery: string,
 ): CourseCode[] {
+  const query = withoutSection(search, typedQuery);
   const meant = withoutNicknames(queryTokens(query));
   const typed = searchTyped(search, query);
   return meant
     ? [...new Set([...searchTyped(search, meant.join(" ")), ...typed])]
     : typed;
+}
+
+/** "cmsc 131 0101", "CMSC131-0101", "cmsc131 (fc01)": a course, then a section. */
+const WITH_SECTION =
+  /^\s*([a-z]{4})\s*-?\s*(\d{3}[a-z]?)[\s(-]+(?=[a-z]*\d)[a-z0-9]{4}\)?\s*$/i;
+
+/**
+ * The course alone, where a query names one of its sections: that's how
+ * friends, syllabi and our own rows write one, and only the course is here to
+ * find.
+ */
+function withoutSection(search: CourseSearch, query: string): string {
+  const [, dept, number] = WITH_SECTION.exec(query) ?? [];
+  if (!dept || !number) return query;
+  const code = `${dept}${number}`.toUpperCase();
+  return search.codes[lowerBound(search.codes, code)] === code ? code : query;
 }
 
 function searchTyped(search: CourseSearch, query: string): CourseCode[] {

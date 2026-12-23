@@ -105,6 +105,7 @@ export function ProblemRow({
   extra,
   actions,
   testId,
+  rowId,
 }: {
   severity: Severity;
   /** Its kind's icon (./problem-icons), if not its severity's. */
@@ -118,6 +119,8 @@ export function ProblemRow({
   /** `ProblemFixButton` first, then `ProblemAction`s or another row button. */
   actions?: ReactNode;
   testId?: string;
+  /** Whose row it is ("problem:…"), for focus (~/lib/focus-once-drawn). */
+  rowId?: string;
 }) {
   return (
     <ListRow
@@ -134,6 +137,7 @@ export function ProblemRow({
             <button
               type="button"
               onClick={onOpen}
+              data-row-of={rowId}
               className={cn("block text-left font-medium text-sm", ROW_COVER)}
             >
               {title}
