@@ -79,7 +79,8 @@ export default defineConfig({
         ? `pnpm preview:mock --port ${PORT} --strictPort`
         : `pnpm dev:mock --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}${MARKER}`,
-      reuseExistingServer: !isCI,
+      // A running built server has the last build's files, or none of them.
+      reuseExistingServer: !E2E_BUILT,
       timeout: 120_000,
     },
     {
