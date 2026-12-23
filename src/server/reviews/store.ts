@@ -780,14 +780,17 @@ export async function reject(
     .run();
 }
 
-export async function countReport(
+/** Counts a review's reports, one per person. */
+export async function countReports(
   db: D1Database,
   id: string,
   now: Date,
 ): Promise<void> {
   await db
     .prepare(
-      "UPDATE reviews SET report_count = report_count + 1, updated_at = ?2 WHERE id = ?1",
+      `UPDATE reviews SET updated_at = ?2, report_count =
+         (SELECT COUNT(*) FROM reports WHERE surface = 'review' AND ref = ?1)
+       WHERE id = ?1`,
     )
     .bind(id, iso(now))
     .run();

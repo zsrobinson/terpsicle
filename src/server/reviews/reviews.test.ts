@@ -831,6 +831,35 @@ describe("moderation", () => {
 });
 
 describe("reports", () => {
+  it("still reaches the owner when the first try failed after the report was saved", async () => {
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const threat = { surface: "review", ref: id, reason: "threat", note: null };
+    /** D1, failing on the first batch after the report is saved: the queue's. */
+    const failing = new Proxy(env.DB, {
+      get(db, key) {
+        if (key === "batch")
+          return async (statements: D1PreparedStatement[]) => {
+            if (await db.prepare("SELECT 1 FROM reports").first())
+              throw new Error("D1 went away");
+            return db.batch(statements);
+          };
+        const value = Reflect.get(db, key);
+        return typeof value === "function" ? value.bind(db) : value;
+      },
+    });
+    await expect(
+      reader.call("reports/create", threat, { DB: failing }),
+    ).rejects.toThrow("D1 went away");
+    expect(await openQueue(admin)).toEqual([]);
+
+    expect(await report(reader, id, "threat")).toEqual({ status: "reported" });
+    expect(await openQueue(admin)).toMatchObject([
+      { targetId: id, urgent: true, reasons: [{ report: "threat" }] },
+    ]);
+    expect((await list()).reviews).toEqual([]);
+    expect(await reviewRow(id)).toMatchObject({ report_count: 1 });
+  });
+
   it("hides a review after three different people report it, until the owner decides", async () => {
     const id = idOf(await author.submit(aReviewSubmitInput()));
     expect(await report(author, id)).toEqual({ status: "own" });
