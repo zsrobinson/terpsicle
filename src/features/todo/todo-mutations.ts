@@ -478,9 +478,9 @@ export function undoDisconnect(): void {
   void decideDisconnect("undo");
 }
 
-/** Undo's time is up: delete the link and its deadlines now. */
-export function confirmDisconnect(): void {
-  void decideDisconnect("remove");
+/** Undo's time is up: delete the link and its deadlines now. Resolves once that's settled. */
+export function confirmDisconnect(): Promise<unknown> {
+  return decideDisconnect("remove");
 }
 
 /** Sends a waiting disconnect at once (the tab is closing). */

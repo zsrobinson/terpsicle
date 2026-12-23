@@ -328,6 +328,15 @@ describe("ELMS", () => {
     expect(list().items).toEqual([task]);
   });
 
+  it("says once the disconnect is answered, which signing out waits for", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    disconnectElms(queries);
+    await confirmDisconnect();
+    expect(client.disconnect).toHaveBeenCalledTimes(1);
+    expect(queries.getQueryData<ElmsSync>(todoKeys.elms)?.feed).toBeNull();
+  });
+
   it("sends a waiting disconnect as the tab closes, from any page", async () => {
     const client = fakeClient();
     await twoWeeks();

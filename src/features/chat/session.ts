@@ -405,7 +405,7 @@ export class CourseChatSession {
   deleteLater(
     room: RoomId,
     id: ChatMessageId,
-  ): { undo: () => void; send: () => void } {
+  ): { undo: () => void; send: () => Promise<void> } {
     this.#dispatch({ type: "hide", id });
     this.#deletes.set(id, { room });
     return {
@@ -413,7 +413,7 @@ export class CourseChatSession {
         if (!this.#deletes.delete(id)) return;
         this.#dispatch({ type: "unhide", id });
       },
-      send: () => void this.#deleteNow(id),
+      send: () => this.#deleteNow(id),
     };
   }
 

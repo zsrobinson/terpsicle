@@ -17,6 +17,7 @@ import {
   syncBootHints,
 } from "~/lib/boot-hints";
 import { clientConfig } from "~/lib/config";
+import { sendWaitingWrites } from "~/ui/waiting-writes";
 import { accountClient, meKey, meQuery, signedOutAnswer } from "./me-query";
 
 export { type AccountClient, setAccountClient } from "./me-query";
@@ -354,6 +355,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
     // loading them (or fail when that fails offline).
     const hooks = removeLocal ? await signOutHooks() : null;
     await hooks?.beforeSignOut({ removeLocal, userId });
+    await sendWaitingWrites();
     const endpoint = await pushEndpoint();
     await accountClient().auth.signOut({
       removeLocal,
@@ -372,6 +374,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
   },
 
   deleteAccount: async () => {
+    // A review being deleted would otherwise stay up for good, unnamed.
+    await sendWaitingWrites();
     const result = await accountClient().account.delete();
     set({ deleteAfter: result.deleteAfter });
     forgetWho();

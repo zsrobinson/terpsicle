@@ -13,7 +13,7 @@ const UNDO_TOAST_ID = "chat-undo";
 export function showUndo(
   label: string,
   onUndo: () => void,
-  onDone?: () => void,
+  onDone?: () => unknown,
   description?: string,
 ): void {
   undoToast({ id: UNDO_TOAST_ID, message: label, description, onUndo, onDone });

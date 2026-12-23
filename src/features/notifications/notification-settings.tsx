@@ -732,14 +732,20 @@ function Devices({ devices }: { devices: readonly PushDevice[] }) {
       decide("undo");
       dismissToast(toastId);
     };
-    removeDevice.mutate({ device, decided, undo });
+    // The mutation says itself when it couldn't (`removeDeviceMutation`).
+    const settled = removeDevice
+      .mutateAsync({ device, decided, undo })
+      .catch(() => undefined);
     undoToast({
       id: toastId,
       message: `Removed ${device.label ?? "a device"}`,
       description: "It won't get notifications anymore.",
       tooltip: "Put it back",
       onUndo: undo,
-      onDone: () => decide("remove"),
+      onDone: () => {
+        decide("remove");
+        return settled;
+      },
     });
   };
 

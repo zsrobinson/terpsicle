@@ -6,6 +6,7 @@ import { buttonVariants } from "~/ui/button";
 import { HapticTap } from "~/ui/haptic";
 import { RELOAD_TOOLTIP, type ReloadTarget, reloadPage } from "~/ui/reload";
 import { WithTooltip } from "~/ui/tooltip";
+import { holdWaitingWrite } from "~/ui/waiting-writes";
 
 // The one way every product says what just happened (docs/COHESION.md): a
 // change with Undo, or a quiet note. Never red: a failure is information,
@@ -165,8 +166,11 @@ export type UndoToast = {
   /** The tooltip on Undo when "Undo" alone is vague: "Put it back". */
   tooltip?: string;
   shortcut?: string;
-  /** Called when the toast leaves without Undo: its time ran out, or it was dismissed. */
-  onDone?: () => void;
+  /**
+   * Called when the toast leaves without Undo: its time ran out, it was
+   * dismissed, or you're signing out, which waits for what this returns.
+   */
+  onDone?: () => unknown;
 };
 
 /**
@@ -186,12 +190,24 @@ export function undoToast({
   const sonnerId = slotFor(id);
   // Settled once: Undo pressed, or the toast left without it.
   let settled = false;
+  const settle = () => {
+    settled = true;
+    release();
+    if (pendingDone.get(id) === done) pendingDone.delete(id);
+  };
   const done = () => {
     if (settled) return;
-    settled = true;
-    if (pendingDone.get(id) === done) pendingDone.delete(id);
-    onDone?.();
+    settle();
+    return onDone?.();
   };
+  // Signing out ends Undo's time, and what waited on it goes first.
+  const release = onDone
+    ? holdWaitingWrite(() => {
+        vacate(id, sonnerId);
+        toast.dismiss(sonnerId);
+        return done();
+      })
+    : () => {};
   pendingDone.set(id, done);
   const show = (duration: number) =>
     toast(message, {
@@ -205,8 +221,7 @@ export function undoToast({
           shortcut={shortcut}
           onClick={() => {
             if (settled) return;
-            settled = true;
-            if (pendingDone.get(id) === done) pendingDone.delete(id);
+            settle();
             vacate(id, sonnerId);
             onUndo();
             toast.dismiss(sonnerId);
