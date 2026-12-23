@@ -9,6 +9,7 @@ import {
   createDrawerReturn,
   movesDrawer,
 } from "~/components/workbench/drawer-return";
+import { termLabel } from "~/core/catalog/terms";
 import { COURSE_PATH, RESULT_PATH } from "~/core/routing/schedule-location";
 import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { indexOf } from "~/lib/history-index";
@@ -19,6 +20,7 @@ import { useCreditsLabel, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { type DrawerSnap, useUi } from "~/state/ui-store";
 import { useDrawerNote } from "./drawer-note";
 import { ScheduleDrawerStrip } from "./drawer-strip";
+import { planLabel } from "./plan-label";
 import { arrivingNow, currentView, isArrival } from "./schedule-nav";
 import { drillName, useEntryState, useViewInUrl } from "./schedule-view";
 import { SidebarContent } from "./sidebar";
@@ -214,6 +216,11 @@ function useSchedulePeek(note: string | null): DrawerPeek {
   if (view.tab === "generate" && missing)
     return { name, status: "Option unavailable" };
   if (view.tab !== "courses") return { name };
+  // A phone's bar has room for a shared link's mark, not its words or its term,
+  // and a friend opening one sees this row first. Both are in the link, so
+  // they're here before the catalog is.
+  if (current?.source === "shared")
+    return { name: planLabel(current), status: termLabel(current.termId) };
   // Until the plan and its courses' departments are in, the credits would
   // count only what's loaded ("0 credits", then "16"): a skeleton instead.
   // The catalog failed: the counts never come, and the canvas says so.
