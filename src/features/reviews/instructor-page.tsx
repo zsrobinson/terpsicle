@@ -1,76 +1,47 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
-import { useId, useRef, useState } from "react";
-import {
-  IntegrationLabel,
-  VIEW_LINK,
-} from "~/components/brand/integration-label";
-import { PanelNote } from "~/components/panel";
-import { addGradeCounts } from "~/core/grades/grades";
+import { cn } from "cn";
+import { useState } from "react";
+import { addGradeCounts, formatGpa, gradeSummary } from "~/core/grades";
 import {
   combineRatings,
   courseSlug,
+  type InstructorCourse,
   type InstructorPageData,
   instructorSlug,
   type RatingSource,
-  reviewedHere,
-  reviewedKey,
   terpsicleRating,
-  tookHere,
 } from "~/core/reviews";
 import type {
   CourseCode,
   InstructorId,
-  MyReview,
   PageReviews,
+  ReviewBand,
   ReviewSort,
+  TermId,
 } from "~/core/schema";
-import { crossLinkClicked } from "~/lib/cross-link";
 import { Button } from "~/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "~/ui/dropdown-menu";
+import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
-import { WithTooltip } from "~/ui/tooltip";
-import { Composer, type ComposerTarget } from "./composer";
-import { PAGE_NOTE, ReviewsFrame } from "./frame";
-import { useSignedIn } from "./level";
-import { GradesBlock } from "./planetterp-blocks";
-import { RatingSummary } from "./rating";
-import {
-  ReviewBox,
-  type ReviewBoxState,
-  useBringFormIn,
-  useClassesTaken,
-  WriteReviewButton,
-} from "./review-box";
-import {
-  type Composing,
-  ReviewFilter,
-  ReviewsSection,
-  useMine,
-} from "./reviews-section";
-import { SignInPrompt } from "./sign-in-prompt";
+import { INLINE_LINK, ReviewsFrame } from "./frame";
+import { GradesSection } from "./grades-section";
+import { GradeStrip, GradeStripEnds } from "./instructor-compare";
+import { NoReviews } from "./no-reviews";
+import { RatingAndWrite } from "./rating";
+import { ReviewFilter, ReviewsSection, useMine } from "./reviews-section";
+import { useDemo, useReviewsRoutes } from "./site";
+import { TaughtCourses } from "./taught-courses";
+import { useWriting, useYourTake, WriteReview } from "./write-review";
 
-// /reviews/<instructor> (V2 §1.1), in two columns from the top (owner,
-// 2026-09-29: "having the 2/3 1/3 thing extend all the way to the top").
-// The wide one: who they are, the box to review them yourself, then the
-// reviews, ours and PlanetTerp's, in the order `?sort=` asks, with the
-// course filter (`?course=`) left of the sort. The narrow one: their
-// rating, then their grades, each column flowing on its own (owner,
-// 2026-10-04). On a phone: the name, the box, the rating, the reviews,
-// then the grades. No back link: where it went changed in ways you
-// wouldn't expect (owner). The route's loader read it all, so the server's
-// HTML has it.
-
-/** Courses the status line names. */
-const STATUS_COURSES = 3;
+// /reviews/<instructor> (V2 §1.1), the course page's twin: who they are,
+// then what students say, with the narrow column their rating, the way to
+// add yours, their grades, and those grades course by course. `?course=` is
+// them in one course: its reviews, their grades there held up against
+// everyone's, and the way back to all of theirs. On a phone: the name, the
+// rating, the reviews, then the grades. No back link: where it went changed
+// in ways you wouldn't expect (owner). The route's loader read it all, so
+// the server's HTML has it.
 
 /** The route's page: what the loader read. */
 export function InstructorPage({
@@ -78,6 +49,8 @@ export function InstructorPage({
   reviews,
   write,
   sort = "latest",
+  rating,
+  term = null,
 }: {
   data: InstructorPageData;
   reviews: PageReviews;
@@ -85,11 +58,16 @@ export function InstructorPage({
   write: boolean;
   /** `?sort=`: the reviews' order. */
   sort?: ReviewSort;
+  /** `?rating=`: only the ones in this band. */
+  rating?: ReviewBand;
+  /** `?term=`: the grades of one term, in one course. */
+  term?: TermId | null;
 }) {
   const { id, course } = data;
-  const signedIn = useSignedIn();
+  const demo = useDemo() !== null;
+  const routes = useReviewsRoutes();
+  const navigate = useNavigate();
   const mine = useMine();
-  const taken = useClassesTaken();
   const name =
     data.name ??
     mine.find((r) => r.instructorId === id)?.instructorName ??
@@ -101,10 +79,12 @@ export function InstructorPage({
   if (course) courses.add(course);
   const courseList = [...courses].sort();
 
-  // Ours: every course's (the loader's, live), or the published numbers
-  // when the page shows one course's reviews.
-  const ours: RatingSource | null =
-    !course && reviews.terpsicle
+  // Ours: every course's (the loader's, live), or the published numbers when
+  // the page shows some of them. The demo's samples count for nothing: its
+  // ratings are real.
+  const ours: RatingSource | null = demo
+    ? null
+    : !course && !rating && reviews.terpsicle
       ? terpsicleRating(reviews.terpsicle)
       : data.terpsicle
         ? { source: "terpsicle", ...data.terpsicle }
@@ -117,135 +97,22 @@ export function InstructorPage({
     },
     ...(ours ? [ours] : []),
   ]);
-  const taught = data.courses.slice(0, STATUS_COURSES).map((c) => c.code);
 
-  // What the box knows: your class with them you haven't reviewed, else
-  // your review of them (in this course, when the page shows one).
-  const reviewedKeys = new Set(
-    mine
-      .filter((r) => r.status !== "rejected")
-      .map((r) => reviewedKey(r.course, r.reviewedName)),
-  );
-  const took =
-    taken && data.name
-      ? tookHere(
-          taken,
-          {
-            course,
-            instructorName: data.name,
-            taught: new Set(data.courses.map((c) => c.code)),
-          },
-          reviewedKeys,
-        )
-      : null;
-  const reviewed = reviewedHere(mine, { instructorId: id, course });
-  const boxState: ReviewBoxState = took
-    ? { kind: "took", took }
-    : reviewed
-      ? { kind: "reviewed", review: reviewed }
-      : { kind: "ask" };
-
-  // The form writes about the page's course, or the one you took with them.
-  const targetCourse = course ?? took?.course ?? null;
-  const target: ComposerTarget | null =
-    targetCourse && data.name
-      ? {
-          instructorId: id,
-          reviewedName: took?.instructor ?? data.name,
-          dept: targetCourse.slice(0, 4),
-          course: targetCourse,
-        }
-      : null;
-  const existing =
-    target === null
-      ? null
-      : (reviewedHere(mine, { instructorId: id, course: target.course }) ??
-        null);
-  const [composing, setComposing] = useState<Composing>(
-    write && target ? "new" : null,
-  );
-  const boxRef = useRef<HTMLDivElement>(null);
-  useBringFormIn(boxRef, composing);
-  const navigate = useNavigate();
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterId = useId();
-
-  const composer =
-    composing === null ? null : signedIn !== true ? (
-      <SignInPrompt>
-        Sign in with your UMD account to write a review. Readers won't see who
-        wrote it.
-      </SignInPrompt>
-    ) : composing === "new" ? (
-      target ? (
-        <Composer
-          target={target}
-          existing={existing}
-          termId={took?.course === target.course ? took.termId : null}
-          onClose={() => setComposing(null)}
-        />
-      ) : null
-    ) : (
-      <Composer
-        target={targetOf(composing)}
-        existing={composing}
-        onClose={() => setComposing(null)}
-      />
-    );
-
-  const box = (
-    <div ref={boxRef} className="scroll-mt-6">
-      {composer ?? (
-        <ReviewBox
-          state={boxState}
-          who={name}
-          question={
-            course ? (
-              <>
-                Took <span className="ident">{course}</span> with {name}?
-              </>
-            ) : (
-              <>Took a class with {name}?</>
-            )
-          }
-          write={
-            target ? (
-              <WriteReviewButton
-                tooltip={`Review ${target.reviewedName} in ${target.course}`}
-                onClick={() => setComposing("new")}
-              />
-            ) : courseList.length > 0 ? (
-              <CoursePickMenu id={id} courses={courseList} />
-            ) : null
-          }
-          onEdit={setComposing}
-          ready={taken !== null}
-        />
-      )}
-    </div>
-  );
-
-  const filter = (
-    <ReviewFilter
-      label="Course"
-      all="All courses"
-      value={course}
-      options={courseList.map((c) => ({ value: c, label: c, ident: true }))}
-      onPick={(picked) =>
-        void navigate({
-          to: "/reviews/$slug",
-          params: { slug: instructorSlug(id) },
-          search: {
-            ...(picked ? { course: picked } : {}),
-            ...(sort !== "latest" ? { sort } : {}),
-          },
-          resetScroll: false,
-        })
-      }
-      open={filterOpen}
-      onOpenChange={setFilterOpen}
-      triggerId={filterId}
-    />
+  const { took, reviewed, ready } = useYourTake({
+    course,
+    instructor: { id, name },
+    taught: new Set(data.courses.map((c) => c.code)),
+  });
+  const writing = useWriting(
+    {
+      instructors: [{ id, name: took?.instructor ?? name }],
+      courses: course ? [course] : courseList,
+      instructor: took?.instructor ?? name,
+      course: course ?? took?.course ?? null,
+      termId: took?.termId ?? null,
+    },
+    write,
+    ready,
   );
 
   return (
@@ -253,235 +120,264 @@ export function InstructorPage({
       <SplitLayout
         size="reading"
         top={
-          <>
-            <PageHeader
-              size="reading"
-              eyebrow={data.ta ? "Teaching assistant" : "Instructor"}
-              title={name}
-              status={
-                taught.length > 0 ? (
-                  <TaughtLine
-                    courses={taught}
-                    more={data.courses.length > STATUS_COURSES}
-                    onMore={() => {
-                      document
-                        .getElementById(filterId)
-                        ?.scrollIntoView?.({ block: "center" });
-                      setFilterOpen(true);
-                    }}
-                  />
-                ) : undefined
-              }
-            />
-            {box}
-          </>
+          <PageHeader
+            size="reading"
+            eyebrow={data.ta ? "Teaching assistant" : "Instructor"}
+            title={name}
+            status={
+              course ? (
+                <span>
+                  In{" "}
+                  <Link
+                    to={routes.page}
+                    params={{ slug: courseSlug(course) }}
+                    className={cn("ident", INLINE_LINK)}
+                  >
+                    {course}
+                  </Link>{" "}
+                  ·{" "}
+                  <Link
+                    to={routes.page}
+                    params={{ slug: instructorSlug(id) }}
+                    className={INLINE_LINK}
+                  >
+                    All their courses
+                  </Link>
+                </span>
+              ) : data.courses.length > 0 ? (
+                <TaughtCourses courses={data.courses.map((c) => c.code)} />
+              ) : undefined
+            }
+          />
         }
         sideProps={{ "aria-label": `More about ${name}` }}
-        side={<RatingSummary combined={combined} />}
+        side={
+          <RatingAndWrite combined={combined}>
+            {data.name && courseList.length > 0 ? (
+              <WriteReview
+                took={took}
+                reviewed={reviewed}
+                ready={ready}
+                who={name}
+                onWrite={writing.open}
+              />
+            ) : null}
+          </RatingAndWrite>
+        }
         // Under the rating on a wide screen; after the reviews on a phone.
-        after={<InstructorGrades data={data} name={name} />}
+        after={
+          course ? (
+            <GradesInCourse
+              data={data}
+              course={course}
+              name={name}
+              term={term}
+            />
+          ) : data.courses.length > 0 ? (
+            <AllTheirGrades data={data} name={name} />
+          ) : null
+        }
         main={
           <ReviewsSection
             instructorId={id}
             course={course}
             reviews={reviews}
             count={
-              course
-                ? (reviews.planetTerpCount ?? 0) +
-                  (reviews.terpsicle?.length ?? 0)
-                : combined.reviewCount
+              demo
+                ? null
+                : course
+                  ? (reviews.planetTerpCount ?? 0) +
+                    (reviews.terpsicle?.length ?? 0)
+                  : combined.reviewCount
             }
             sort={sort}
-            filter={courseList.length > 0 ? filter : undefined}
-            composing={composing}
-            onEdit={setComposing}
+            rating={rating}
+            filter={
+              courseList.length > 1 ? (
+                <ReviewFilter
+                  label="Course"
+                  all="All courses"
+                  value={course}
+                  options={courseList.map((c) => ({
+                    value: c,
+                    label: c,
+                    ident: true,
+                  }))}
+                  onPick={(picked) =>
+                    void navigate({
+                      to: routes.page,
+                      params: { slug: instructorSlug(id) },
+                      search: {
+                        ...(picked ? { course: picked } : {}),
+                        ...(sort !== "latest" ? { sort } : {}),
+                        ...(rating ? { rating } : {}),
+                      },
+                      resetScroll: false,
+                    })
+                  }
+                />
+              ) : undefined
+            }
+            nobody={
+              <NoReviews about={course ? `${name} in ${course}` : name} />
+            }
+            onEdit={writing.open}
           />
         }
       />
+      {writing.popup}
     </ReviewsFrame>
   );
 }
 
-/**
- * "Taught CMSC320, CMSC351 and CMSC250 and more": each code opens its
- * course's page; "and more" opens the course filter, which lists them all
- * (owner, 2026-09-30).
- */
-function TaughtLine({
-  courses,
-  more,
-  onMore,
+/** Their grades in one course, the course's own marked on each column. */
+function GradesInCourse({
+  data,
+  course,
+  name,
+  term,
 }: {
-  courses: readonly CourseCode[];
-  more: boolean;
-  onMore: () => void;
+  data: InstructorPageData;
+  course: CourseCode;
+  name: string;
+  term: TermId | null;
 }) {
-  const link =
-    "ident text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg";
+  const record = data.courses.find((c) => c.code === course)?.grades ?? null;
+  // The only one who's taught it is the course: nothing to hold them against.
+  const everyone = data.courseGrades;
+  const alone =
+    record !== null &&
+    everyone !== null &&
+    record.counts.every((n, i) => n === everyone[i]);
   return (
-    <span>
-      Taught{" "}
-      {courses.map((c, i) => (
-        <span key={c}>
-          {i > 0 ? (i === courses.length - 1 && !more ? " and " : ", ") : ""}
-          <WithTooltip label={`${c}'s page: every instructor's reviews`}>
-            <Link
-              to="/reviews/$slug"
-              params={{ slug: courseSlug(c) }}
-              className={link}
-            >
-              {c}
-            </Link>
-          </WithTooltip>
-        </span>
-      ))}
-      {more ? (
+    <GradesSection
+      title={
         <>
-          {" "}
-          and{" "}
-          <WithTooltip label="Every course of theirs, in the course filter">
-            <button
-              type="button"
-              onClick={onMore}
-              className="text-fg underline decoration-hairline-strong underline-offset-2 hover:decoration-fg"
-            >
-              more
-            </button>
-          </WithTooltip>
+          Grades in <span className="ident">{course}</span>
         </>
-      ) : null}
-    </span>
+      }
+      record={record}
+      everyone={alone ? null : everyone}
+      everyoneWords={`Everyone in ${course}`}
+      byTerm={data.gradesByTerm}
+      term={term}
+      gradesThrough={data.gradesThrough}
+      caption={`${name}'s grades in ${course}`}
+      none={`PlanetTerp has no grades for ${name} in ${course}.`}
+    />
   );
 }
 
-/** The form's subject for a review of yours. */
-function targetOf(review: MyReview): ComposerTarget {
-  return {
-    instructorId: review.instructorId,
-    reviewedName: review.reviewedName,
-    dept: review.course.slice(0, 4),
-    course: review.course,
-  };
-}
-
-/** Their grades: in the page's course, or in every course they've taught. */
-function InstructorGrades({
+/** Every course of theirs, summed (the shape of how they grade), then each. */
+function AllTheirGrades({
   data,
   name,
 }: {
   data: InstructorPageData;
   name: string;
 }) {
-  const { course, gradesThrough } = data;
-  const record = course
-    ? data.courses.find((c) => c.code === course)?.grades
-    : undefined;
-  if (course)
-    return (
-      <PageSection
-        size="reading"
-        title={
-          <>
-            Grades in <span className="ident">{course}</span>
-          </>
-        }
-        aside={
-          <WithTooltip label={`${course}'s sections this term`}>
-            <Link
-              to="/schedule/course/$code"
-              params={{ code: course }}
-              onClick={() => crossLinkClicked("reviews", "schedule")}
-              className={VIEW_LINK}
-            >
-              <IntegrationLabel product="schedule" />
-            </Link>
-          </WithTooltip>
-        }
-      >
-        {record ? (
-          <GradesBlock
-            record={record}
-            gradesThrough={gradesThrough}
-            caption={`${name}'s grades in ${course}`}
-          />
-        ) : (
-          <PanelNote className={PAGE_NOTE}>
-            PlanetTerp has no grades for {name} in {course}.
-          </PanelNote>
-        )}
-      </PageSection>
-    );
-  if (data.courses.length === 0) return null;
-  // Every course of theirs, summed: the shape of how they grade.
-  const all = {
-    counts: addGradeCounts(data.courses.map((c) => c.grades.counts)),
-    semesters: Math.max(...data.courses.map((c) => c.grades.semesters)),
-    latestTermId:
-      data.courses
-        .map((c) => c.grades.latestTermId)
-        .sort()
-        .at(-1) ?? data.courses[0]?.grades.latestTermId,
-  };
+  const { courses } = data;
+  const [only] = courses;
   return (
-    <PageSection
-      size="reading"
-      title="Grades"
-      aside={
-        data.courses.length === 1
-          ? "One course"
-          : `${data.courses.length} courses`
-      }
-    >
-      {all.latestTermId ? (
-        <GradesBlock
-          record={all}
-          gradesThrough={gradesThrough}
-          courses={data.courses.length}
-          caption={`${name}'s grades`}
-        />
+    <>
+      <GradesSection
+        record={{
+          counts: addGradeCounts(courses.map((c) => c.grades.counts)),
+          semesters: Math.max(...courses.map((c) => c.grades.semesters)),
+        }}
+        of={
+          courses.length > 1
+            ? `in ${courses.length} courses`
+            : only
+              ? `in ${only.code}`
+              : undefined
+        }
+        gradesThrough={data.gradesThrough}
+        caption={`${name}'s grades`}
+        none={null}
+      />
+      {courses.length > 1 ? (
+        <CourseGrades id={data.id} courses={courses} />
       ) : null}
-    </PageSection>
+    </>
   );
 }
 
-/**
- * On the page with no course picked: which of their courses you're
- * reviewing. A pick opens the form on that course's view of the page.
- */
-function CoursePickMenu({
+/** The strips' column; large text on a phone leaves room for the GPA alone. */
+const STRIP = "w-28 @max-[16rem]/section:hidden";
+
+/** Courses listed before "Show more". */
+const COURSES_SHOWN = 6;
+
+/** Each course they've taught, most students first: how it's graded there. */
+function CourseGrades({
   id,
   courses,
 }: {
   id: InstructorId;
-  courses: readonly CourseCode[];
+  courses: readonly InstructorCourse[];
 }) {
-  const navigate = useNavigate();
+  const routes = useReviewsRoutes();
+  const [all, setAll] = useState(false);
+  const shown =
+    all || courses.length <= COURSES_SHOWN + 1
+      ? courses
+      : courses.slice(0, COURSES_SHOWN);
   return (
-    <DropdownMenu>
-      <WithTooltip label="Pick the course they taught you">
-        <DropdownMenuTrigger render={<Button size="lg" />}>
-          Write a review
-          <ChevronDown aria-hidden="true" />
-        </DropdownMenuTrigger>
-      </WithTooltip>
-      <DropdownMenuContent align="end" className="max-h-80">
-        <DropdownMenuLabel>Which course?</DropdownMenuLabel>
-        {courses.map((c) => (
-          <DropdownMenuItem
-            key={c}
-            className="ident"
-            onClick={() =>
-              void navigate({
-                to: "/reviews/$slug",
-                params: { slug: instructorSlug(id) },
-                search: { course: c, write: "1" },
-              })
-            }
-          >
-            {c}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <PageSection
+      size="reading"
+      title="By course"
+      aside={
+        // Over the columns, as on a course's page.
+        <span aria-hidden="true" className="flex gap-4 text-xs">
+          <span>GPA</span>
+          <GradeStripEnds className={STRIP} />
+        </span>
+      }
+    >
+      <RowList as="ul" edge="column">
+        {shown.map(({ code, grades }) => {
+          const gpa = gradeSummary(grades.counts).averageGpa;
+          return (
+            <ListRow
+              key={code}
+              as="li"
+              className="hover:bg-hover"
+              trail={
+                gpa === null ? null : (
+                  <span className="flex items-center gap-4">
+                    <span>
+                      <span className="sr-only">average GPA </span>
+                      {formatGpa(gpa)}
+                    </span>
+                    <span className={STRIP}>
+                      <GradeStrip counts={grades.counts} />
+                    </span>
+                  </span>
+                )
+              }
+            >
+              <Link
+                to={routes.page}
+                params={{ slug: instructorSlug(id) }}
+                search={{ course: code }}
+                className={cn(ROW_COVER, "ident block truncate font-medium")}
+              >
+                {code}
+              </Link>
+            </ListRow>
+          );
+        })}
+      </RowList>
+      {shown.length < courses.length ? (
+        <Button
+          variant="outline"
+          className="w-fit"
+          onClick={() => setAll(true)}
+        >
+          Show {courses.length - shown.length} more
+        </Button>
+      ) : null}
+    </PageSection>
   );
 }

@@ -109,6 +109,7 @@ export function RoomRow({
   current = false,
   draft = "",
   onOpen,
+  onIntent,
   ...rest
 }: Omit<ComponentProps<"div">, "children"> & {
   room: Room;
@@ -132,6 +133,8 @@ export function RoomRow({
   /** What you've typed there and not sent; it shows in the newest message's place. */
   draft?: string;
   onOpen: () => void;
+  /** The pointer is on it, or a finger just landed: it's likely next. */
+  onIntent?: () => void;
 }) {
   const showUnread = unread > 0 && !muted;
   // From the newest message alone: the unread counts' time is the room
@@ -190,6 +193,7 @@ export function RoomRow({
             type="button"
             aria-current={current ? "page" : undefined}
             onClick={onOpen}
+            onPointerEnter={onIntent}
             className={cn(
               ROW_COVER,
               "block min-w-0 flex-1 truncate text-left",

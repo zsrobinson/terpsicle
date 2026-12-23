@@ -32,7 +32,7 @@
     "landing.spec.ts": 1,
     "live/preview.spec.ts": 1,
     "live/route-map.spec.ts": 1,
-    "marketing.spec.ts": 3,
+    "marketing.spec.ts": 2,
     "panels.spec.ts": 1,
     "phone-menus.spec.ts": 2,
     "plan-first-frame.spec.ts": 1,
