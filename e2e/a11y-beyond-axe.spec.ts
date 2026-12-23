@@ -571,7 +571,7 @@ test.describe("reflow", () => {
     await showPlanBoard(page);
     const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
     await expect(fall).toContainText("14 credits", { timeout: 20_000 });
-    // A grade, for a GPA: the last of the summary's facts.
+    // A grade, for a GPA.
     await fall.getByRole("button", { name: "Set a grade for MATH140" }).click();
     await page
       .getByRole("dialog", { name: "Grade for MATH140" })
@@ -588,12 +588,30 @@ test.describe("reflow", () => {
         ),
       );
       expect(sideways, `${width} wide`).toBe(false);
-      await expect(gpa).toBeInViewport({ ratio: 1 });
       // A semester's name whole beside its tag and credits, or over them.
       const name = fall.getByRole("heading", { name: "Fall 2026" });
       expect(
         await name.evaluate((h) => h.scrollWidth <= h.clientWidth),
         `Fall 2026's name at ${width}`,
+      ).toBe(true);
+    }
+    // The summary is the panel's: raised, its figures are whole. (At rest
+    // it's laid out behind the resting row, in the viewport but unseen.)
+    await page.locator("[data-drawer-peek]").click();
+    await expect(page.locator("[data-workbench-drawer]")).toHaveAttribute(
+      "data-snap",
+      "half",
+    );
+    const summary = page.getByRole("region", { name: "Plan summary" });
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(gpa).toBeInViewport({ ratio: 1 });
+      await expect(summary.getByTestId("plan-credits")).toBeInViewport({
+        ratio: 1,
+      });
+      expect(
+        await summary.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        `the summary at ${width}`,
       ).toBe(true);
     }
   });
