@@ -73,6 +73,18 @@ export function classesUnderWay(
   return today >= start && today <= end;
 }
 
+/** The break or holiday a term's published calendar has on `date` ("Thanksgiving Recess"), or null. */
+export function breakOn(
+  date: IsoDate,
+  calendar: AcademicCalendar | null,
+): string | null {
+  if (calendar?.status !== "published") return null;
+  return (
+    calendar.noClasses.find((b) => date >= b.start && date <= b.end)?.name ??
+    null
+  );
+}
+
 /** A term's tag, if it has one. */
 export function termTagOf(termId: TermId, tags: TermTags): TermTag | null {
   if (termId === tags.now) return "now";

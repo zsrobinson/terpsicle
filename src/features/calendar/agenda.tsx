@@ -10,6 +10,7 @@ import {
   type CourseCode,
   CourseCodeSchema,
   type Day,
+  type IsoDate,
   parseSectionKey,
 } from "~/core/schema";
 import { userClock } from "~/core/time/clock";
@@ -71,12 +72,20 @@ export function useWeekday(): Day {
   return useClockValue(readWeekday);
 }
 
+/** Today's date on the same clock. */
+export function useToday(): IsoDate {
+  return useClockValue(readDate);
+}
+
+const readDate = (now: number): IsoDate => userClock(now).date;
 const readWeekday = (now: number): Day => weekdayAt(new Date(now));
 
 interface AgendaProps {
   model: CalendarModel;
   /** The day that's today, or null while the term isn't in session. */
   today: Day | null;
+  /** The break or holiday today is ("Thanksgiving Recess"): nothing meets. */
+  breakToday: string | null;
   /** How much a half-open drawer covers, so the last class can scroll clear. */
   bottomInset: number;
   /** Course titles, from the term's catalog. */
@@ -90,6 +99,7 @@ interface AgendaProps {
 export function DayAgenda({
   model,
   today,
+  breakToday,
   titleOf,
   registered,
   watched,
@@ -100,8 +110,11 @@ export function DayAgenda({
   const setDay = useUi((s) => s.setAgendaDay);
   // Where it opens, in any term. Only `today` says "Today": a weekend opens
   // on Monday, which is then "Mon".
-  const first = defaultAgendaDay(model.days, useWeekday());
-  const day = chosen && model.days.includes(chosen) ? chosen : first;
+  const weekday = useWeekday();
+  const first = defaultAgendaDay(model.days, weekday);
+  // A day picked yesterday was a look ahead: today opens on today.
+  const picked = chosen?.on === weekday ? chosen.day : null;
+  const day = picked && model.days.includes(picked) ? picked : first;
   const column = model.columns.find((c) => c.day === day);
   // The walks come with the campus map. The list draws once they're in,
   // or after the cut-off without them: a walk known later never inserts a
@@ -136,7 +149,7 @@ export function DayAgenda({
         <SegmentedControl
           label="Day"
           value={day}
-          onValueChange={setDay}
+          onValueChange={(d) => setDay(d, weekday)}
           // The row's whole width, five equal days: Day and Week are in the
           // drawer. Never a sideways scroll, down to 320
           // (e2e/phone-day.spec.ts).
@@ -165,7 +178,11 @@ export function DayAgenda({
                 ) : (
                   DAY_SHORT_NAMES[d]
                 ),
-              ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${n} ${n === 1 ? "class" : "classes"}`,
+              ariaLabel: `${DAY_LONG_NAMES[d]}${d === today ? ", today" : ""}, ${
+                d === today && breakToday
+                  ? breakToday
+                  : `${n} ${n === 1 ? "class" : "classes"}`
+              }`,
               hint: `${DAY_LONG_NAMES[d]}'s classes`,
             };
           })}
@@ -176,6 +193,13 @@ export function DayAgenda({
         // 4px over the first class, the room its focus ring takes.
         className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pt-1 pb-4"
       >
+        {day === today && breakToday ? (
+          // Over the classes, which are the week's: they meet again after it.
+          <p className="pb-2 text-sm">
+            <span className="font-semibold">{breakToday}.</span>{" "}
+            <span className="text-muted">No classes meet today.</span>
+          </p>
+        ) : null}
         {rows.length === 0 ? (
           <p className="emph-secondary py-6 text-center text-sm">
             Nothing on {DAY_LONG_NAMES[day]}.
