@@ -54,6 +54,11 @@ export interface FourYearStore {
   /** IndexedDB refused a write: changes last only until the tab closes. */
   storageFailed: boolean;
   /**
+   * Docs written with a later change, after their own write failed. Sync
+   * marks them unsaved: it read the older copy when it heard of the change.
+   */
+  savedLate: readonly LocalId[];
+  /**
    * Who made the last change to the docs: the person (an action, undo or
    * redo), which sync pushes, or the account or IndexedDB, which it doesn't.
    */
@@ -134,6 +139,7 @@ export const INITIAL_FOUR_YEAR_STORE = {
   activeId: null,
   notice: null,
   storageFailed: false,
+  savedLate: [],
   changedBy: "account",
 } satisfies Partial<FourYearStore>;
 
@@ -177,8 +183,9 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
     if (changed.put.length === 0 && changed.remove.length === 0) return;
     queue = queue
       .then(async () => {
+        const late = [...unsaved];
         const ids = new Set([
-          ...unsaved,
+          ...late,
           ...changed.put.map((d) => d.id),
           ...changed.remove,
         ]);
@@ -192,6 +199,7 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
         });
         unsaved.clear();
         if (get().storageFailed) set({ storageFailed: false });
+        if (late.length > 0) set({ savedLate: late });
       })
       .catch(failed);
   };
