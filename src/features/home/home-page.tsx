@@ -8,7 +8,7 @@ import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import { EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
-import { useUnreadAccount } from "~/features/sync/status";
+import { useSyncStatus, useUnreadAccount } from "~/features/sync/status";
 import { PageHeader } from "~/ui/page-header";
 import { PhraseLine, WrappingPhrase } from "~/ui/phrase-line";
 import { ProductPage } from "~/ui/product-page";
@@ -234,6 +234,16 @@ export function HomePage() {
   // snapshot) and paints at once; a first visit waits for them, never
   // longer than its hold.
   const holdTerms = useHoldBelow(!termsKnown);
+  // A device with nothing of yours on it, whose account may have plenty: what
+  // Home leads with and offers to set up both wait for the account's answer.
+  const syncOff = useSyncStatus((s) => s.status === "off");
+  const holdAccount = useHoldBelow(
+    live &&
+      local !== null &&
+      local.plans.length === 0 &&
+      local.fourYear === null &&
+      (syncOff || unread === "reading"),
+  );
 
   const startOf = (termId: TermId) => {
     const calendar = calendars.find((c) => c.termId === termId);
@@ -276,7 +286,7 @@ export function HomePage() {
         status={
           // It waits with the parts for the plans and the terms; a blank
           // line keeps its height meanwhile.
-          day === null || holdTerms ? (
+          day === null || holdTerms || holdAccount ? (
             "\u00a0"
           ) : (
             <PhraseLine
@@ -291,10 +301,10 @@ export function HomePage() {
           )
         }
       />
-      {/* The device's plans come first, and Testudo's terms: until
-          they're read, nothing is drawn below the date, so nothing moves
-          when they arrive (the lead needs both). */}
-      {local === null || holdTerms ? null : (
+      {/* The device's plans come first (the account's, on a new device), and
+          Testudo's terms: until they're read, nothing is drawn below the
+          date, so nothing moves when they arrive (the lead needs both). */}
+      {local === null || holdTerms || holdAccount ? null : (
         <SplitLayout
           size="reading"
           mainProps={{ "data-home-column": "now" } as ComponentProps<"div">}

@@ -1114,7 +1114,7 @@ function Messages({
           // A room sits on its newest, by the composer. 8px, and each row's
           // 8px inside its fill: its words start where the composer does.
           className={cn(
-            "flex min-h-full flex-col justify-end px-2 pt-2 pb-4 transition-[padding] duration-(--dur-base) ease-sheet motion-reduce:transition-none",
+            "flex min-h-full flex-col justify-end px-2 pt-2 pb-4",
             COLUMN,
           )}
           style={
