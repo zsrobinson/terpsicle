@@ -1,9 +1,10 @@
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_UI_PREFS } from "~/core/schema";
 import {
   fourYearDocKey,
   planDocKey,
+  planSyncReducer,
   SETTINGS_DOC_KEY,
   settingsDocOf,
 } from "~/core/sync";
@@ -126,6 +127,61 @@ describe("dexieSyncStorage", () => {
       ...prefs,
       ai: { features: true },
     });
+  });
+
+  it("remembers what was sent and not answered, and forgets it with the answer", async () => {
+    const storage = dexieSyncStorage(db);
+    const key = planDocKey(planA.id);
+    await storage.update((s) => ({
+      ...markEdited(s, [key]),
+      userId: "tstudent",
+    }));
+    await storage.update((s) => ({
+      ...s,
+      sync: planSyncReducer(s.sync, {
+        type: "push-started",
+        keys: [key],
+        bodies: { [key]: planA },
+      }),
+    }));
+    // Another page, opened after this one closed.
+    const reopened = await dexieSyncStorage(db).read();
+    expect(reopened.sync.docs[key]).toEqual({
+      rev: 0,
+      dirty: false,
+      inFlight: true,
+      sent: [planA],
+    });
+    await storage.update((s) => ({
+      ...s,
+      sync: planSyncReducer(s.sync, { type: "push-accepted", key, rev: 1 }),
+    }));
+    expect(await db.syncDocs.get(key)).toEqual({
+      key,
+      rev: 1,
+      dirty: false,
+      inFlight: false,
+    });
+  });
+
+  it("logs a sync row that doesn't read by its key: it may hold grades", async () => {
+    const key = fourYearDocKey("fouryear_mine_01");
+    await db.syncDocs.put({
+      key,
+      rev: "3",
+      dirty: true,
+      inFlight: false,
+      sent: [aFourYear({ grades: { entry_cmsc131: "A-" } })],
+    } as never);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await dexieSyncStorage(db).read();
+      expect(warn.mock.calls).toEqual([
+        ["Skipped an invalid syncDocs row", key],
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("forgets the account on sign-out, and clears the device on remove", async () => {

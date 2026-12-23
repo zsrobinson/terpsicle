@@ -37,6 +37,7 @@ import {
   SETTINGS_DOC_KEY,
   type SyncedTables,
   sameJson,
+  sentByThisDevice,
   settingsDocOf,
   shouldApplyPulled,
   withSettingsDoc,
@@ -227,7 +228,6 @@ export function withCleanDocsPulled(
   return tables;
 }
 
-/** Pushes the page never heard back from (it closed mid-push): send again. */
 /**
  * Four-year docs this signed-in device holds with no sync flags, marked
  * dirty as never saved: made while no engine ran (Plan before `/api/me`
@@ -243,6 +243,7 @@ export function withUnflaggedFourYear(s: SyncSnapshot): SyncSnapshot {
   return { ...s, sync: planSyncReducer(s.sync, { type: "edited", keys }) };
 }
 
+/** Pushes the page never heard back from (it closed mid-push): send again. */
 export function recoverInFlight(s: SyncSnapshot): SyncSnapshot {
   const keys = docsInFlight(s.sync);
   if (keys.length === 0) return s;
@@ -336,7 +337,7 @@ function docApplied(t: SyncedTables, doc: DeviceSyncDoc): SyncedTables {
 /**
  * Picks the docs to push (up to SYNC_MAX_PUSH_DOCS) and marks them in
  * flight. A plan or four-year doc never saved and deleted here needs no push
- * at all; a body the API would refuse (too big) is `rejected` and waits for
+ * at all, unless a push of it was never answered; a body the API would refuse (too big) is `rejected` and waits for
  * the next edit.
  */
 export function startPush(
@@ -355,7 +356,13 @@ export function startPush(
     const baseRev = s.sync.docs[key]?.rev ?? 0;
     const parsed = parseDocKey(key);
     const body = docBody(s.tables, key);
-    if (parsed.kind !== "settings" && body === null && baseRev === 0) {
+    if (
+      parsed.kind !== "settings" &&
+      body === null &&
+      baseRev === 0 &&
+      // One sent and not answered may be there after all: that needs deleting.
+      !s.sync.docs[key]?.sent
+    ) {
       unneeded.push(key);
       continue;
     }
@@ -370,9 +377,15 @@ export function startPush(
     }
     if (docs.length < SYNC_MAX_PUSH_DOCS) docs.push(doc.data);
   }
-  const keys = docs.map((d) => docKeyOf(d));
   const next = withFlagsRemoved(
-    { ...s, sync: planSyncReducer(s.sync, { type: "push-started", keys }) },
+    {
+      ...s,
+      sync: planSyncReducer(s.sync, {
+        type: "push-started",
+        keys: docs.map((d) => docKeyOf(d)),
+        bodies: Object.fromEntries(docs.map((d) => [docKeyOf(d), d.body])),
+      }),
+    },
     unneeded,
   );
   return { next, docs, rejected };
@@ -422,11 +435,13 @@ export function applyPushResults(
       continue;
     }
     if (result.status === "too-many-plans") {
-      sync = planSyncReducer(sync, { type: "push-failed", keys: [key] });
+      sync = planSyncReducer(sync, { type: "push-refused", key });
       full.push(key);
       continue;
     }
     const server = result.doc;
+    // Our own push, saved after all: its reply was lost, not another change.
+    const ours = server !== null && sentByThisDevice(sync, key, server.body);
     if (doc.kind === "four-year") {
       const local = tables.fourYear.find((d) => d.id === doc.id) ?? null;
       if (server?.kind !== "four-year") {
@@ -448,6 +463,7 @@ export function applyPushResults(
       const conflict = resolveFourYearConflict({
         local,
         server: stored.body,
+        ours,
         docs: tables.fourYear,
         copyId: ids.newId(),
         now: ids.now,
@@ -486,7 +502,7 @@ export function applyPushResults(
         continue;
       }
       const merged = mergeSettings({
-        base,
+        base: ours ? server.body : base,
         local: settingsDocOf(tables),
         server: server.body,
       });
@@ -516,6 +532,7 @@ export function applyPushResults(
     const conflict = resolvePlanConflict({
       local,
       server: server.body,
+      ours,
       plans: tables.plans,
       copyId: ids.newId(),
       now: ids.now,

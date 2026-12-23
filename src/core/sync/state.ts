@@ -1,5 +1,6 @@
 import type { Rev } from "../schema";
 import type { DocKey } from "./docs";
+import { sameJson } from "./equal";
 
 // Each doc's sync flags on this device. There's no op log: a dirty doc is
 // pushed whole, with the rev it was based on, whenever the device is online.
@@ -13,7 +14,21 @@ export interface DocSync {
   readonly dirty: boolean;
   /** A push is on its way and hasn't been answered. */
   readonly inFlight: boolean;
+  /**
+   * The bodies sent on `rev` that were never answered, oldest first; absent
+   * with none. The server may have saved any one of them, so finding exactly
+   * one of these there isn't another device's change (`sentByThisDevice`).
+   * Only ever compared, never read.
+   */
+  readonly sent?: readonly unknown[];
 }
+
+/**
+ * The most unanswered bodies kept per doc. Past it the first and the newest
+ * stay: the one whose reply was lost is usually where the connection went, or
+ * the last before the page closed. A dropped one only means a copy.
+ */
+export const MAX_SENT = 10;
 
 export interface PlanSyncState {
   /** Pull everything with a rev above this. */
@@ -28,12 +43,21 @@ const NEW_DOC: DocSync = { rev: 0, dirty: false, inFlight: false };
 export type PlanSyncEvent =
   /** The person changed these docs (`changedDocKeys`). */
   | { type: "edited"; keys: readonly DocKey[] }
-  /** These docs were sent; edits from now on make them dirty again. */
-  | { type: "push-started"; keys: readonly DocKey[] }
+  /**
+   * These docs were sent; edits from now on make them dirty again. `bodies`
+   * holds what went, for `DocSync.sent` (a delete needs no remembering).
+   */
+  | {
+      type: "push-started";
+      keys: readonly DocKey[];
+      bodies?: Readonly<Partial<Record<DocKey, unknown>>>;
+    }
   /** The server saved the doc at `rev`. */
   | { type: "push-accepted"; key: DocKey; rev: Rev }
   /** No answer (offline, error, or the page closed mid-push): send again later. */
   | { type: "push-failed"; keys: readonly DocKey[] }
+  /** The server answered that it won't save the doc: it has none of what was sent. */
+  | { type: "push-refused"; key: DocKey }
   /**
    * The server's rev had moved; the conflict is resolved (`resolvePlanConflict`,
    * `mergeSettings`) and the device now builds on the server's `rev`.
@@ -65,7 +89,8 @@ function patch(
       current &&
       current.rev === next.rev &&
       current.dirty === next.dirty &&
-      current.inFlight === next.inFlight
+      current.inFlight === next.inFlight &&
+      current.sent === next.sent
     )
       continue;
     docs = { ...docs, [key]: next };
@@ -75,6 +100,31 @@ function patch(
 
 function doc(state: PlanSyncState, key: DocKey): DocSync {
   return state.docs[key] ?? NEW_DOC;
+}
+
+/** `sent` with one more body, up to MAX_SENT. */
+function withSent(
+  sent: readonly unknown[] | undefined,
+  body: unknown,
+): readonly unknown[] {
+  if (sent === undefined) return [body];
+  if (sent.some((b) => sameJson(b, body))) return sent;
+  return sent.length < MAX_SENT
+    ? [...sent, body]
+    : [...sent.slice(0, 1), ...sent.slice(2), body];
+}
+
+/**
+ * Whether the server's version of a doc is one this device sent and never
+ * heard back about: a push it saved, whose reply was lost. Exactly that body,
+ * or it's another device's.
+ */
+export function sentByThisDevice(
+  state: PlanSyncState,
+  key: DocKey,
+  body: unknown,
+): boolean {
+  return (state.docs[key]?.sent ?? []).some((b) => sameJson(b, body));
 }
 
 /**
@@ -131,9 +181,19 @@ export function planSyncReducer(
         state,
         event.keys.flatMap((key) => {
           const d = doc(state, key);
-          return d.dirty && !d.inFlight
-            ? [[key, { ...d, dirty: false, inFlight: true }]]
-            : [];
+          if (!d.dirty || d.inFlight) return [];
+          const body = event.bodies?.[key] ?? null;
+          return [
+            [
+              key,
+              {
+                ...d,
+                dirty: false,
+                inFlight: true,
+                ...(body === null ? {} : { sent: withSent(d.sent, body) }),
+              },
+            ],
+          ];
         }),
       );
     case "push-accepted": {
@@ -156,6 +216,13 @@ export function planSyncReducer(
             : [];
         }),
       );
+    case "push-refused":
+      return patch(state, [
+        [
+          event.key,
+          { rev: doc(state, event.key).rev, dirty: true, inFlight: false },
+        ],
+      ]);
     case "push-conflict": {
       const changes: [DocKey, DocSync][] = [
         [

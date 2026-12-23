@@ -58,9 +58,11 @@ import {
   docsToPush,
   hasUnsaved,
   INITIAL_PLAN_SYNC_STATE,
+  MAX_SENT,
   type PlanSyncEvent,
   type PlanSyncState,
   planSyncReducer,
+  sentByThisDevice,
   shouldApplyPulled,
 } from "./state";
 
@@ -731,8 +733,13 @@ class ModelServer {
   }
 }
 
+/** How a push went wrong on its way: it never arrived, or its reply was lost. */
+type Lost = "request" | "reply";
+
 class Device {
   tables: SyncedTables;
+  /** Every edit has its own time, as real ones do. */
+  private clock = Date.parse(NOW);
   sync: PlanSyncState = INITIAL_PLAN_SYNC_STATE;
   /** The settings doc as last saved or pulled: the merge's base. */
   settingsBase: SettingsDoc | null = null;
@@ -754,7 +761,13 @@ class Device {
     };
   }
 
-  edit(action: PlanAction | FourYearAction): void {
+  edit(made: PlanAction | FourYearAction): void {
+    this.clock += 60_000;
+    const seconds = this.name === "dev0" ? 0 : 1_000;
+    const action =
+      "now" in made
+        ? { ...made, now: new Date(this.clock + seconds).toISOString() }
+        : made;
     const next =
       "docId" in action || action.type === "create"
         ? {
@@ -781,9 +794,24 @@ class Device {
       this.sync = planSyncReducer(this.sync, { type: "edited", keys });
   }
 
-  push(): void {
+  push(lost?: Lost): void {
     const keys = docsToPush(this.sync);
-    this.sync = planSyncReducer(this.sync, { type: "push-started", keys });
+    this.sync = planSyncReducer(this.sync, {
+      type: "push-started",
+      keys,
+      bodies: Object.fromEntries(keys.map((k) => [k, docBody(this.tables, k)])),
+    });
+    if (lost) {
+      if (lost === "reply")
+        for (const key of keys)
+          this.server.push(
+            key,
+            baseRev(this.sync, key),
+            docBody(this.tables, key),
+          );
+      this.sync = planSyncReducer(this.sync, { type: "push-failed", keys });
+      return;
+    }
     for (const key of keys) {
       const body = docBody(this.tables, key);
       const answer = this.server.push(key, baseRev(this.sync, key), body);
@@ -797,10 +825,12 @@ class Device {
         continue;
       }
       const doc = answer.doc;
+      const ours = sentByThisDevice(this.sync, key, doc.body);
       if (doc.kind === "four-year") {
         const result = resolveFourYearConflict({
           local: body as FourYearDoc | null,
           server: doc.body,
+          ours,
           docs: this.tables.fourYear,
           copyId: this.newId(),
           now: NOW,
@@ -822,7 +852,7 @@ class Device {
       }
       if (doc.kind === "settings") {
         const merged = mergeSettings({
-          base: this.settingsBase,
+          base: ours ? doc.body : this.settingsBase,
           local: body as SettingsDoc,
           server: doc.body,
         });
@@ -839,6 +869,7 @@ class Device {
       const result = resolvePlanConflict({
         local: body as Plan | null,
         server: doc.body,
+        ours,
         plans: this.tables.plans,
         copyId: this.newId(),
         now: NOW,
@@ -883,7 +914,8 @@ class Device {
 }
 
 type Step =
-  | { device: 0 | 1; kind: "push" | "pull" }
+  | { device: 0 | 1; kind: "push"; lost?: Lost | undefined }
+  | { device: 0 | 1; kind: "pull" }
   | {
       device: 0 | 1;
       kind: "edit";
@@ -966,7 +998,12 @@ const stepArb: fc.Arbitrary<Step> = fc.oneof(
   fourYearStepArb,
   fc.record({
     device: fc.constantFrom<0 | 1>(0, 1),
-    kind: fc.constantFrom<"push" | "pull">("push", "pull"),
+    kind: fc.constant("pull" as const),
+  }),
+  fc.record({
+    device: fc.constantFrom<0 | 1>(0, 1),
+    kind: fc.constant("push" as const),
+    lost: fc.constantFrom<Lost | undefined>(undefined, "request", "reply"),
   }),
   fc
     .tuple(
@@ -1116,7 +1153,7 @@ describe("two devices syncing through the server", () => {
             if (step.kind === "edit") {
               const action = step.action(d);
               if (action) d.edit(action);
-            } else if (step.kind === "push") d.push();
+            } else if (step.kind === "push") d.push(step.lost);
             else d.pull();
           }
 
@@ -1152,6 +1189,43 @@ describe("two devices syncing through the server", () => {
           for (const id of unsavedBlocks) expect(blocks.has(id)).toBe(true);
         },
       ),
+      { numRuns: 200 },
+    );
+  });
+
+  it("never makes a copy, or undoes an edit, on the only device, however many pushes are lost", () => {
+    fc.assert(
+      fc.property(fc.array(stepArb, { maxLength: 40 }), (steps) => {
+        const server = new ModelServer();
+        const d = new Device("dev0", server);
+        let unanswered = 0;
+        for (const step of steps) {
+          if (step.kind === "edit") {
+            const action = step.action(d);
+            if (action) d.edit(action);
+          } else if (step.kind === "pull") d.pull();
+          else {
+            // Past MAX_SENT a copy may be made: nothing is lost by one.
+            unanswered = step.lost ? unanswered + 1 : 0;
+            d.push(unanswered <= MAX_SENT ? step.lost : undefined);
+          }
+        }
+        const here = {
+          plans: d.sortedPlans(),
+          fourYear: d.sortedFourYear(),
+          settings: settingsDocOf(d.tables),
+        };
+        for (let round = 0; round < 3; round++) {
+          d.push();
+          d.pull();
+        }
+        expect(hasUnsaved(d.sync)).toBe(false);
+        expect(d.sortedPlans()).toEqual(here.plans);
+        expect(server.livePlans()).toEqual(here.plans);
+        expect(d.sortedFourYear()).toEqual(here.fourYear);
+        expect(server.liveFourYear()).toEqual(here.fourYear);
+        expect(settingsDocOf(d.tables)).toEqual(here.settings);
+      }),
       { numRuns: 200 },
     );
   });
