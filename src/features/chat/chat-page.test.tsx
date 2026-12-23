@@ -766,6 +766,50 @@ describe("ChatPage", () => {
     );
   });
 
+  it("shows the open room's row in a list it's out of sight in, once, and leaves your scrolling alone", async () => {
+    quietSockets();
+    signedIn();
+    fakeClient();
+    // A list 100px tall, and rows 100px apart: Everyone fills it.
+    const at = (el: Element) =>
+      el.matches("[data-panel-body]")
+        ? 0
+        : 100 *
+          [...document.querySelectorAll("[data-room-row]")].findIndex((r) =>
+            r.contains(el),
+          );
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return new DOMRect(0, at(this), 100, 100);
+      },
+    );
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(
+        this.closest("[data-room-row]")?.getAttribute("data-room-row") ?? "",
+      );
+    };
+    try {
+      const { open } = await page({ course: "CMSC351", room: "0101" });
+      await screen.findByRole("button", { name: "Section 0101" });
+      await waitFor(() => expect(scrolled).toEqual([section0101]));
+      // The list changing under you never moves it again.
+      act(() => {
+        useChatHome.setState({ mutes: { [section0101]: true } });
+      });
+      expect(scrolled).toEqual([section0101]);
+      // A row in sight, as any you can press is, stays where it is.
+      open({ course: "CMSC351", room: "everyone" });
+      expect(screen.getByRole("button", { name: "Everyone" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(scrolled).toEqual([section0101]);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("on a phone, the room covers the list, which stays underneath for Back", async () => {
     quietSockets();
     onAPhone();
