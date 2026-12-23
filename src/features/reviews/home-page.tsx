@@ -12,14 +12,15 @@ import { PageHeader } from "~/ui/page-header";
 import { PageSection, SECTION_LINK } from "~/ui/page-section";
 import { SplitLayout } from "~/ui/split-layout";
 import { WithTooltip } from "~/ui/tooltip";
-import { PAGE_NOTE, ReviewsFrame } from "./frame";
+import { INLINE_LINK, PAGE_NOTE, ReviewsFrame } from "./frame";
+import { GradesSection } from "./grades-section";
 import { useReviewsLevel, useSignedIn } from "./level";
 import type { LatestReview, ReviewsHomeData, SearchResults } from "./page-data";
-import { GradesBlock } from "./planetterp-blocks";
 import { PlanetTerpReviewCard } from "./planetterp-review";
 import { CombinedRatingBadge } from "./rating";
 import { ReviewCard, ReviewRows } from "./review-card";
 import { ReviewsSearch } from "./search";
+import { useReviewsRoutes } from "./site";
 import { StatsRow } from "./stats-row";
 import { YourReviewsColumn } from "./to-review";
 
@@ -141,6 +142,7 @@ export function ReviewsHomePage({
  * and followed like the rest of the page.
  */
 function Results({ q, results }: { q: string; results: SearchResults }) {
+  const routes = useReviewsRoutes();
   const found = results.instructors.length + results.courses.length;
   return (
     <PageSection
@@ -155,11 +157,9 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
         )
       }
       aside={
-        <WithTooltip label="Back to browsing">
-          <Link to="/reviews" className={SECTION_LINK}>
-            Clear
-          </Link>
-        </WithTooltip>
+        <Link to={routes.home} className={SECTION_LINK}>
+          Clear
+        </Link>
       }
     >
       {found === 0 ? (
@@ -174,7 +174,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
               wide={results.courses.length === 0}
             >
               {results.instructors.map(([id, name]) => (
-                <ListRow key={id} as="li" className="relative">
+                <ListRow key={id} as="li" className="hover:bg-hover">
                   <InstructorLink id={id} name={name} />
                 </ListRow>
               ))}
@@ -186,7 +186,7 @@ function Results({ q, results }: { q: string; results: SearchResults }) {
               wide={results.instructors.length === 0}
             >
               {results.courses.map(([code, title]) => (
-                <ListRow key={code} as="li" className="relative">
+                <ListRow key={code} as="li" className="hover:bg-hover">
                   <CourseLink code={code} title={title} />
                 </ListRow>
               ))}
@@ -206,8 +206,9 @@ function Browse({ data }: { data: ReviewsHomeData }) {
       {data.latest.length > 0 ? (
         <PageSection size="reading" title="Recent reviews">
           {/* A taste of each: the whole review is a click away, on the
-              instructor's page for the course. */}
-          <ReviewRows className="[&_[data-private]]:line-clamp-6">
+              instructor's page for the course. Its paragraphs run on, so
+              it's never cut at a blank line. */}
+          <ReviewRows className="[&_[data-private]]:line-clamp-4 [&_[data-private]]:whitespace-normal">
             {data.latest.map((item) => (
               <LatestRow key={item.shown.review.id} item={item} level={level} />
             ))}
@@ -222,7 +223,7 @@ function Browse({ data }: { data: ReviewsHomeData }) {
               <ListRow
                 key={code}
                 as="li"
-                className="relative"
+                className="hover:bg-hover"
                 trail={
                   <span className="tnum text-muted">
                     {students.toLocaleString("en-US")}
@@ -252,14 +253,14 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
   return (
     <>
       {data.totals?.counts.some((n) => n > 0) ? (
-        <PageSection size="reading" title="Grades across UMD">
-          <GradesBlock
-            record={{ counts: data.totals.counts, semesters: 0 }}
-            gradesThrough={data.gradesThrough}
-            courses={data.totals.courses}
-            caption="Grades across UMD"
-          />
-        </PageSection>
+        <GradesSection
+          title="Grades across UMD"
+          record={{ counts: data.totals.counts, semesters: 0 }}
+          of={`in ${data.totals.courses.toLocaleString("en-US")} courses`}
+          gradesThrough={data.gradesThrough}
+          caption="Grades across UMD"
+          none={null}
+        />
       ) : null}
       {data.mostReviewed.length > 0 ? (
         <PageSection size="reading" title="Most reviewed">
@@ -270,7 +271,7 @@ function HomeSide({ data }: { data: ReviewsHomeData }) {
                 <ListRow
                   key={id}
                   as="li"
-                  className="relative"
+                  className="hover:bg-hover"
                   trail={
                     <CombinedRatingBadge
                       combined={combineRatings([
@@ -300,6 +301,7 @@ function About({
   level: ReturnType<typeof useReviewsLevel>;
   signedIn: ReturnType<typeof useSignedIn>;
 }) {
+  const routes = useReviewsRoutes();
   return (
     <PageSection
       size="reading"
@@ -328,23 +330,13 @@ function About({
         aria-label="More about Reviews"
         className="flex flex-wrap gap-x-4 gap-y-1 text-sm"
       >
-        <WithTooltip label="What reviews can and can't say, and how checks work">
-          <Link
-            to="/reviews/policy"
-            className="hit font-medium text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
-          >
-            What's allowed
-          </Link>
-        </WithTooltip>
+        <Link to={routes.policy} className={cn("hit", INLINE_LINK)}>
+          What's allowed
+        </Link>
         {signedIn === true && level !== "off" ? (
-          <WithTooltip label="Everything you've written, and where each stands">
-            <Link
-              to="/reviews/mine"
-              className="hit font-medium text-muted underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg"
-            >
-              Your reviews
-            </Link>
-          </WithTooltip>
+          <Link to={routes.mine} className={cn("hit", INLINE_LINK)}>
+            Your reviews
+          </Link>
         ) : null}
       </nav>
       <p className="text-faint text-xs">
@@ -396,62 +388,49 @@ function ReviewAbout({
   name: string | null;
   course: CourseCode | null;
 }) {
-  const who = name ?? "An instructor";
+  const routes = useReviewsRoutes();
   return (
-    <WithTooltip
-      label={
-        course
-          ? `Reviews of ${who} in ${course}`
-          : `${who}'s reviews and grades`
-      }
+    <Link
+      to={routes.page}
+      params={{ slug: instructorSlug(id) }}
+      search={course ? { course } : {}}
+      className="hit hover:underline"
     >
-      <Link
-        to="/reviews/$slug"
-        params={{ slug: instructorSlug(id) }}
-        search={course ? { course } : {}}
-        className="hover:underline"
-      >
-        <span>{who}</span>
-        {course ? (
-          <>
-            {" "}
-            in <span className="ident text-fg">{course}</span>
-          </>
-        ) : null}
-      </Link>
-    </WithTooltip>
+      {name ?? "An instructor"}
+      {course ? (
+        <>
+          {" "}
+          in <span className="ident">{course}</span>
+        </>
+      ) : null}
+    </Link>
   );
 }
 
 function InstructorLink({ id, name }: { id: InstructorId; name: string }) {
+  const routes = useReviewsRoutes();
   return (
-    <WithTooltip label={`${name}'s reviews and grades`}>
-      <Link
-        to="/reviews/$slug"
-        params={{ slug: instructorSlug(id) }}
-        className={cn(ROW_COVER, "block truncate text-sm hover:underline")}
-      >
-        {name}
-      </Link>
-    </WithTooltip>
+    <Link
+      to={routes.page}
+      params={{ slug: instructorSlug(id) }}
+      className={cn(ROW_COVER, "block truncate font-medium")}
+    >
+      {name}
+    </Link>
   );
 }
 
 function CourseLink({ code, title }: { code: CourseCode; title: string }) {
+  const routes = useReviewsRoutes();
   return (
-    <WithTooltip label={`Reviews and grades for ${code}`}>
-      <Link
-        to="/reviews/$slug"
-        params={{ slug: courseSlug(code) }}
-        className={cn(
-          ROW_COVER,
-          "flex min-w-0 items-baseline gap-2 text-sm hover:underline",
-        )}
-      >
-        <span className="ident shrink-0 font-medium">{code}</span>
-        <span className="truncate text-sm text-muted">{title}</span>
-      </Link>
-    </WithTooltip>
+    <Link
+      to={routes.page}
+      params={{ slug: courseSlug(code) }}
+      className={cn(ROW_COVER, "flex min-w-0 items-baseline gap-2")}
+    >
+      <span className="ident shrink-0 font-medium">{code}</span>
+      <span className="truncate text-muted">{title}</span>
+    </Link>
   );
 }
 
@@ -468,7 +447,7 @@ function ResultGroup({
   const id = useId();
   return (
     <div className={cn("flex flex-col gap-1", wide && "sm:col-span-2")}>
-      <h3 id={id} className="emph-heading text-xs">
+      <h3 id={id} className="emph-heading text-sm">
         {title}
       </h3>
       <RowList

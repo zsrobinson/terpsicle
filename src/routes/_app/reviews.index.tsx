@@ -3,7 +3,7 @@ import { ReviewsHomeSearchSchema } from "~/core/schema";
 import { reviewsHomeHead } from "~/core/seo";
 import { useAccount } from "~/features/auth/account-store";
 import { ReviewsHomePage } from "~/features/reviews/home-page";
-import { loadReviewsHome } from "~/features/reviews/page-data";
+import { loadReviewsHome, readerFor } from "~/features/reviews/page-data";
 import { ReviewsThinPage } from "~/features/reviews/thin-page";
 import { routeHead } from "~/lib/route-head";
 
@@ -20,7 +20,8 @@ export const Route = createFileRoute("/_app/reviews/")({
   // and the text being typed, stay put while it does, never a loading state.
   pendingMs: Number.POSITIVE_INFINITY,
   codeSplitGroupings: [["loader"], ["component"], ["notFoundComponent"]],
-  loader: ({ deps, serverContext }) => loadReviewsHome(deps.q, serverContext),
+  loader: async ({ deps, serverContext }) =>
+    loadReviewsHome(deps.q, await readerFor(serverContext)),
   head: () => routeHead(reviewsHomeHead()),
   component: ReviewsHomeRoute,
 });

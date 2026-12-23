@@ -63,6 +63,10 @@ import { Route as AppChatCourseIndexRouteImport } from './routes/_app/chat.$cour
 import { Route as AppChatCourseRoomRouteImport } from './routes/_app/chat.$course.$room'
 import { Route as AppPlanCourseCodeRouteImport } from './routes/_app/plan.course.$code'
 import { Route as AppReviewsCoursesCodeRouteImport } from './routes/_app/reviews.courses.$code'
+import { Route as AppReviewsDemoIndexRouteImport } from './routes/_app/reviews.demo.index'
+import { Route as AppReviewsDemoSlugRouteImport } from './routes/_app/reviews.demo.$slug'
+import { Route as AppReviewsDemoMineRouteImport } from './routes/_app/reviews.demo.mine'
+import { Route as AppReviewsDemoPolicyRouteImport } from './routes/_app/reviews.demo.policy'
 import { Route as AppReviewsInstructorsIdRouteImport } from './routes/_app/reviews.instructors.$id'
 import { Route as AppScheduleBlockBlockIdRouteImport } from './routes/_app/schedule.block.$blockId'
 import { Route as AppScheduleConnectionConnectionIdRouteImport } from './routes/_app/schedule.connection.$connectionId'
@@ -340,6 +344,26 @@ const AppReviewsCoursesCodeRoute = AppReviewsCoursesCodeRouteImport.update({
   path: '/reviews/courses/$code',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReviewsDemoIndexRoute = AppReviewsDemoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppReviewsDemoRoute,
+} as any)
+const AppReviewsDemoSlugRoute = AppReviewsDemoSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => AppReviewsDemoRoute,
+} as any)
+const AppReviewsDemoMineRoute = AppReviewsDemoMineRouteImport.update({
+  id: '/mine',
+  path: '/mine',
+  getParentRoute: () => AppReviewsDemoRoute,
+} as any)
+const AppReviewsDemoPolicyRoute = AppReviewsDemoPolicyRouteImport.update({
+  id: '/policy',
+  path: '/policy',
+  getParentRoute: () => AppReviewsDemoRoute,
+} as any)
 const AppReviewsInstructorsIdRoute = AppReviewsInstructorsIdRouteImport.update({
   id: '/reviews/instructors/$id',
   path: '/reviews/instructors/$id',
@@ -393,7 +417,7 @@ export interface FileRoutesByFullPath {
   '/plan/search': typeof AppPlanSearchRoute
   '/plan/shared': typeof AppPlanSharedRoute
   '/reviews/$slug': typeof AppReviewsSlugRoute
-  '/reviews/demo': typeof AppReviewsDemoRoute
+  '/reviews/demo': typeof AppReviewsDemoRouteWithChildren
   '/reviews/mine': typeof AppReviewsMineRoute
   '/reviews/policy': typeof AppReviewsPolicyRoute
   '/schedule/blocks': typeof AppScheduleBlocksRoute
@@ -421,12 +445,16 @@ export interface FileRoutesByFullPath {
   '/chat/$course/$room': typeof AppChatCourseRoomRoute
   '/plan/course/$code': typeof AppPlanCourseCodeRoute
   '/reviews/courses/$code': typeof AppReviewsCoursesCodeRoute
+  '/reviews/demo/$slug': typeof AppReviewsDemoSlugRoute
+  '/reviews/demo/mine': typeof AppReviewsDemoMineRoute
+  '/reviews/demo/policy': typeof AppReviewsDemoPolicyRoute
   '/reviews/instructors/$id': typeof AppReviewsInstructorsIdRoute
   '/schedule/block/$blockId': typeof AppScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof AppScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof AppScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof AppScheduleResultResultIdRoute
   '/chat/$course/': typeof AppChatCourseIndexRoute
+  '/reviews/demo/': typeof AppReviewsDemoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -450,7 +478,6 @@ export interface FileRoutesByTo {
   '/plan/search': typeof AppPlanSearchRoute
   '/plan/shared': typeof AppPlanSharedRoute
   '/reviews/$slug': typeof AppReviewsSlugRoute
-  '/reviews/demo': typeof AppReviewsDemoRoute
   '/reviews/mine': typeof AppReviewsMineRoute
   '/reviews/policy': typeof AppReviewsPolicyRoute
   '/schedule/blocks': typeof AppScheduleBlocksRoute
@@ -478,12 +505,16 @@ export interface FileRoutesByTo {
   '/chat/$course/$room': typeof AppChatCourseRoomRoute
   '/plan/course/$code': typeof AppPlanCourseCodeRoute
   '/reviews/courses/$code': typeof AppReviewsCoursesCodeRoute
+  '/reviews/demo/$slug': typeof AppReviewsDemoSlugRoute
+  '/reviews/demo/mine': typeof AppReviewsDemoMineRoute
+  '/reviews/demo/policy': typeof AppReviewsDemoPolicyRoute
   '/reviews/instructors/$id': typeof AppReviewsInstructorsIdRoute
   '/schedule/block/$blockId': typeof AppScheduleBlockBlockIdRoute
   '/schedule/connection/$connectionId': typeof AppScheduleConnectionConnectionIdRoute
   '/schedule/course/$code': typeof AppScheduleCourseCodeRoute
   '/schedule/result/$resultId': typeof AppScheduleResultResultIdRoute
   '/chat/$course': typeof AppChatCourseIndexRoute
+  '/reviews/demo': typeof AppReviewsDemoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -512,7 +543,7 @@ export interface FileRoutesById {
   '/_app/plan/search': typeof AppPlanSearchRoute
   '/_app/plan_/shared': typeof AppPlanSharedRoute
   '/_app/reviews/$slug': typeof AppReviewsSlugRoute
-  '/_app/reviews/demo': typeof AppReviewsDemoRoute
+  '/_app/reviews/demo': typeof AppReviewsDemoRouteWithChildren
   '/_app/reviews/mine': typeof AppReviewsMineRoute
   '/_app/reviews/policy': typeof AppReviewsPolicyRoute
   '/_app/schedule/blocks': typeof AppScheduleBlocksRoute
@@ -540,12 +571,16 @@ export interface FileRoutesById {
   '/_app/chat/$course/$room': typeof AppChatCourseRoomRoute
   '/_app/plan/course/$code': typeof AppPlanCourseCodeRoute
   '/_app/reviews/courses/$code': typeof AppReviewsCoursesCodeRoute
+  '/_app/reviews/demo/$slug': typeof AppReviewsDemoSlugRoute
+  '/_app/reviews/demo/mine': typeof AppReviewsDemoMineRoute
+  '/_app/reviews/demo/policy': typeof AppReviewsDemoPolicyRoute
   '/_app/reviews/instructors/$id': typeof AppReviewsInstructorsIdRoute
   '/_app/schedule/block/$blockId': typeof AppScheduleBlockBlockIdRoute
   '/_app/schedule/connection/$connectionId': typeof AppScheduleConnectionConnectionIdRoute
   '/_app/schedule/course/$code': typeof AppScheduleCourseCodeRoute
   '/_app/schedule/result/$resultId': typeof AppScheduleResultResultIdRoute
   '/_app/chat/$course/': typeof AppChatCourseIndexRoute
+  '/_app/reviews/demo/': typeof AppReviewsDemoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -602,12 +637,16 @@ export interface FileRouteTypes {
     | '/chat/$course/$room'
     | '/plan/course/$code'
     | '/reviews/courses/$code'
+    | '/reviews/demo/$slug'
+    | '/reviews/demo/mine'
+    | '/reviews/demo/policy'
     | '/reviews/instructors/$id'
     | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
     | '/chat/$course/'
+    | '/reviews/demo/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -631,7 +670,6 @@ export interface FileRouteTypes {
     | '/plan/search'
     | '/plan/shared'
     | '/reviews/$slug'
-    | '/reviews/demo'
     | '/reviews/mine'
     | '/reviews/policy'
     | '/schedule/blocks'
@@ -659,12 +697,16 @@ export interface FileRouteTypes {
     | '/chat/$course/$room'
     | '/plan/course/$code'
     | '/reviews/courses/$code'
+    | '/reviews/demo/$slug'
+    | '/reviews/demo/mine'
+    | '/reviews/demo/policy'
     | '/reviews/instructors/$id'
     | '/schedule/block/$blockId'
     | '/schedule/connection/$connectionId'
     | '/schedule/course/$code'
     | '/schedule/result/$resultId'
     | '/chat/$course'
+    | '/reviews/demo'
   id:
     | '__root__'
     | '/'
@@ -720,12 +762,16 @@ export interface FileRouteTypes {
     | '/_app/chat/$course/$room'
     | '/_app/plan/course/$code'
     | '/_app/reviews/courses/$code'
+    | '/_app/reviews/demo/$slug'
+    | '/_app/reviews/demo/mine'
+    | '/_app/reviews/demo/policy'
     | '/_app/reviews/instructors/$id'
     | '/_app/schedule/block/$blockId'
     | '/_app/schedule/connection/$connectionId'
     | '/_app/schedule/course/$code'
     | '/_app/schedule/result/$resultId'
     | '/_app/chat/$course/'
+    | '/_app/reviews/demo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1113,6 +1159,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReviewsCoursesCodeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/reviews/demo/': {
+      id: '/_app/reviews/demo/'
+      path: '/'
+      fullPath: '/reviews/demo/'
+      preLoaderRoute: typeof AppReviewsDemoIndexRouteImport
+      parentRoute: typeof AppReviewsDemoRoute
+    }
+    '/_app/reviews/demo/$slug': {
+      id: '/_app/reviews/demo/$slug'
+      path: '/$slug'
+      fullPath: '/reviews/demo/$slug'
+      preLoaderRoute: typeof AppReviewsDemoSlugRouteImport
+      parentRoute: typeof AppReviewsDemoRoute
+    }
+    '/_app/reviews/demo/mine': {
+      id: '/_app/reviews/demo/mine'
+      path: '/mine'
+      fullPath: '/reviews/demo/mine'
+      preLoaderRoute: typeof AppReviewsDemoMineRouteImport
+      parentRoute: typeof AppReviewsDemoRoute
+    }
+    '/_app/reviews/demo/policy': {
+      id: '/_app/reviews/demo/policy'
+      path: '/policy'
+      fullPath: '/reviews/demo/policy'
+      preLoaderRoute: typeof AppReviewsDemoPolicyRouteImport
+      parentRoute: typeof AppReviewsDemoRoute
+    }
     '/_app/reviews/instructors/$id': {
       id: '/_app/reviews/instructors/$id'
       path: '/reviews/instructors/$id'
@@ -1226,6 +1300,24 @@ const AppScheduleRouteWithChildren = AppScheduleRoute._addFileChildren(
   AppScheduleRouteChildren,
 )
 
+interface AppReviewsDemoRouteChildren {
+  AppReviewsDemoSlugRoute: typeof AppReviewsDemoSlugRoute
+  AppReviewsDemoMineRoute: typeof AppReviewsDemoMineRoute
+  AppReviewsDemoPolicyRoute: typeof AppReviewsDemoPolicyRoute
+  AppReviewsDemoIndexRoute: typeof AppReviewsDemoIndexRoute
+}
+
+const AppReviewsDemoRouteChildren: AppReviewsDemoRouteChildren = {
+  AppReviewsDemoSlugRoute: AppReviewsDemoSlugRoute,
+  AppReviewsDemoMineRoute: AppReviewsDemoMineRoute,
+  AppReviewsDemoPolicyRoute: AppReviewsDemoPolicyRoute,
+  AppReviewsDemoIndexRoute: AppReviewsDemoIndexRoute,
+}
+
+const AppReviewsDemoRouteWithChildren = AppReviewsDemoRoute._addFileChildren(
+  AppReviewsDemoRouteChildren,
+)
+
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
   AppAgentsRoute: typeof AppAgentsRoute
@@ -1246,7 +1338,7 @@ interface AppRouteChildren {
   AppOauthConsentRoute: typeof AppOauthConsentRoute
   AppPlanSharedRoute: typeof AppPlanSharedRoute
   AppReviewsSlugRoute: typeof AppReviewsSlugRoute
-  AppReviewsDemoRoute: typeof AppReviewsDemoRoute
+  AppReviewsDemoRoute: typeof AppReviewsDemoRouteWithChildren
   AppReviewsMineRoute: typeof AppReviewsMineRoute
   AppReviewsPolicyRoute: typeof AppReviewsPolicyRoute
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
@@ -1283,7 +1375,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppOauthConsentRoute: AppOauthConsentRoute,
   AppPlanSharedRoute: AppPlanSharedRoute,
   AppReviewsSlugRoute: AppReviewsSlugRoute,
-  AppReviewsDemoRoute: AppReviewsDemoRoute,
+  AppReviewsDemoRoute: AppReviewsDemoRouteWithChildren,
   AppReviewsMineRoute: AppReviewsMineRoute,
   AppReviewsPolicyRoute: AppReviewsPolicyRoute,
   AppSettingsAccountRoute: AppSettingsAccountRoute,

@@ -1,5 +1,6 @@
 import { Search as SearchIcon } from "lucide-react";
 import { type Ref, useCallback, useEffect, useRef, useState } from "react";
+import { useShownPath } from "~/features/site/missing";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { lazyComponent } from "~/lib/lazy-component";
 import { searchKeyWords, useSearchKey } from "~/lib/shortcuts";
@@ -12,6 +13,7 @@ import {
   type SearchBoxProps,
   searchPlaceholder,
 } from "./search-words";
+import { isReviewsDemo } from "./site";
 
 // Reviews' search, as the page draws it (owner, 2026-09-29: results "above
 // the page, like how you'd expect an autocomplete box"). The autocomplete
@@ -68,6 +70,13 @@ const Box = lazyComponent(
   { Loading: StandIn },
 );
 
+/** The demo's: its data loads with it, so only the demo's pages do. */
+const DemoBox = lazyComponent(
+  () => import("./demo/search-box").then((m) => m.DemoSearchBox),
+  StandIn,
+  { Loading: StandIn },
+);
+
 /** Points `ref` at `el`, as React would. */
 function assign<T>(ref: Ref<T> | undefined, el: T | null) {
   if (typeof ref === "function") ref(el);
@@ -81,10 +90,12 @@ function assign<T>(ref: Ref<T> | undefined, el: T | null) {
 export function ReviewsSearch(props: SearchBoxProps) {
   const [typed, setTyped] = useState(props.initialQuery ?? "");
   const [focused, setFocused] = useState(false);
+  // By the address: the bar is above every page, so no context reaches it.
+  const Field = isReviewsDemo(useShownPath()) ? DemoBox : Box;
   // After the page is up, not with it.
   useEffect(() => {
-    void Box.preload();
-  }, []);
+    void Field.preload();
+  }, [Field]);
   const box = useRef<HTMLInputElement | null>(null);
   const given = props.inputRef;
   const inputRef = useCallback(
@@ -104,7 +115,7 @@ export function ReviewsSearch(props: SearchBoxProps) {
     return true;
   }, props.variant !== "sheet");
   return (
-    <Box
+    <Field
       {...props}
       inputRef={inputRef}
       initialQuery={typed}

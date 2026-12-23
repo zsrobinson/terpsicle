@@ -438,10 +438,17 @@ test.describe("reflow", () => {
 
   test("Schedule's search at 200% text shows a whole result under the field", {
     tag: "@phone",
-  }, async ({ page }) => {
+  }, async ({ page, isMobile }) => {
     await largeText(page);
     await open(page);
     const field = page.getByRole("combobox", { name: "Search courses" });
+    if (!isMobile) {
+      // "/" raises the drawer all the way for a finger's keyboard, and to
+      // half for a mouse, where the room is short until it's raised.
+      await page.keyboard.press("/");
+      await expect(field).toBeFocused();
+      await page.locator("[data-drawer-grabber]").press("Enter");
+    }
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 640 });
       await page.keyboard.press("/");
@@ -473,17 +480,18 @@ test.describe("reflow", () => {
 
   test("Schedule's search from an address at 200% text starts at its first row once the drawer is up", {
     tag: "@phone",
-  }, async ({ page }) => {
+  }, async ({ page, isMobile }) => {
     await largeText(page);
     await page.setViewportSize({ width: 360, height: 640 });
     await open(page, "/schedule/search?q=CMSC&demo=1");
     const drawer = page.locator("[data-workbench-drawer]");
     const first = page.locator("#search-results [data-course-result]").first();
     await first.waitFor({ state: "attached", timeout: 20_000 });
+    const press = (el: Locator) => (isMobile ? el.tap() : el.click());
     // Raised as a person does: the resting row, then the handle.
-    await page.locator("[data-drawer-peek]").tap();
+    await press(page.locator("[data-drawer-peek]"));
     await expect(drawer).toHaveAttribute("data-snap", "half");
-    await page.locator("[data-drawer-grabber]").tap();
+    await press(page.locator("[data-drawer-grabber]"));
     await expect(drawer).toHaveAttribute("data-snap", "full");
     await expect(first).toBeInViewport({ ratio: 1 });
   });

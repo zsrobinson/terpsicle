@@ -17,6 +17,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import type { ReviewsHomeData } from "./page-data";
 import { ReviewsSearch } from "./search";
 import { useYourClasses } from "./to-review";
+import { useClassesTaken } from "./your-classes";
 
 // Reviews while our own pages are off (docs/PRODUCT-MODEL.md §3, "/reviews";
 // the owner, Dec 9: "Make Reviews a thin page inside Terpsicle"): one
@@ -79,7 +80,7 @@ function OutRow({
 }
 
 function YourClasses() {
-  const rows = useYourClasses(NONE);
+  const rows = useYourClasses(useClassesTaken(), NONE);
   const titleOf = useClassTitles(rows);
   // Nothing to say until it's known, and nothing at all with none: the
   // section is for the classes you took, not a prompt.

@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import {
@@ -59,9 +59,10 @@ import {
   useMainPlan,
 } from "./chat-home";
 import type { ChatGo } from "./nav";
-import { chatLatestQuery } from "./queries";
+import { chatLatestQuery, roomJoinsQuery } from "./queries";
 import { RoomContextMenu } from "./room-menu";
 import { RoomLead, RoomRow } from "./room-row";
+import { liveSessionFor } from "./session";
 import { showNote, showUndo, useNow } from "./undo";
 import { chatUnreadQuery } from "./unread-query";
 import { useDraftOf } from "./unsent";
@@ -505,8 +506,15 @@ function CourseGroup({
 
 /** A room's row, with what you've typed there and not sent. */
 function DraftedRow(props: ComponentProps<typeof RoomRow>) {
-  const draft = useDraftOf(props.room.id, props.current ?? false);
-  return <RoomRow {...props} draft={draft} />;
+  const { room, current = false } = props;
+  const draft = useDraftOf(room.id, current);
+  const queryClient = useQueryClient();
+  // What the room draws at once, on its way before the press ends.
+  const load = () => {
+    liveSessionFor(room.courseCode)?.load(room.id);
+    void queryClient.prefetchQuery(roomJoinsQuery(room));
+  };
+  return <RoomRow {...props} draft={draft} onIntent={load} />;
 }
 
 /**

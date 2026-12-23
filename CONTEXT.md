@@ -18,7 +18,7 @@ Course and professor reviews, purple. While our **Reviews pages** are off, its t
 Our own `/reviews` pages, with writing and moderation: kept in the code behind `REVIEWS_PAGES_ENABLED` and off in production, where their addresses go to PlanetTerp's.
 
 **Reviews demo**:
-The page at `/reviews/demo`: what our Reviews could look like for one course, with PlanetTerp's real numbers, **sample reviews** (text we wrote, always marked "Sample") and nothing sent or saved. It's up whether or not the Reviews pages are. Not Schedule's `?demo=1`, which is a sample schedule.
+The pages under `/reviews/demo`: all of Reviews as it would be with everything here, over PlanetTerp's real numbers for four departments and **sample reviews** (text we wrote, always marked "Sample"), with nothing sent or saved. They're the Reviews pages themselves over data of their own, up whether or not those are. Not Schedule's `?demo=1`, which is a sample schedule.
 
 **Chat**:
 Class chat rooms at `/chat`, blue.
@@ -458,16 +458,19 @@ _Avoid_: popular, top-rated
 The quiet list in `/reviews`' narrow column, signed in, of the classes you took and haven't reviewed, newest first, each one tap from the form: from the four-year plan's past terms (the course only) and from Schedule's main plans for terms the Schedule of Classes still lists (the course and its instructors). A class without its instructor opens the course's page, which asks who taught you. Under it, your reviews, newest first. Signed out it's "Classes you took", to read about, with a line on signing in. Never a banner.
 _Avoid_: Review your instructors (the old name)
 
-**Review box**:
-On an instructor's or a course's page, the box between the rating and the reviews that asks you to review them yourself. From your plans it can name the class you took and haven't reviewed ("You took CMSC351 with Keiko Ashdown in Spring 2026"), or show your review with Edit; otherwise, and always signed out, it asks "Took CMSC351?". When your plans know the course but not who taught it, it asks instead of claiming: "You took CMSC351 in Fall 2025" with "Who taught you?" on a course's page, "Did you take CMSC351 with Keiko Ashdown?" on an instructor's. Code says `ReviewBox`.
-_Avoid_: banner, nudge (in copy)
+**Your review**:
+Under the rating on an instructor's or a course's page: the "Write a review" button and one line of what your plans know ("You took it with Keiko Ashdown in Spring 2026. How did it go?"). Once you've reviewed it, the button is "Edit your review". When your plans know the course but not who taught it, an instructor's page asks instead of claiming ("Was it with them?"). Code says `WriteReview`.
+_Avoid_: review box (the old outlined box), banner, nudge (in copy)
 
-**Who taught it**:
-A course's page's side column: each term, newest first, with everyone who taught the course then, from our instructor history (as PlanetTerp's course pages do), each with their rating and their average GPA across all their courses. Each name opens their reviews in the course, or their history page.
-_Avoid_: Instructors (the old heading)
+**Instructors** (a course's page):
+Its first section: everyone who teaches the course next, then everyone who has, side by side, each with their rating (from every course they teach), their average GPA in this course and a **grade strip**. Sorted by Most reviewed, Highest rated or Highest GPA. A name opens their page for the course. Code says `InstructorCompare`.
+_Avoid_: Who taught it (the old list, a term at a time)
+
+**Grade strip**:
+A to F in one thin bar, darkest first: how someone's grades fell, small enough to compare down a list. Its tooltip has the percentages. Code says `GradeStrip`.
 
 **History page**:
-The page of an instructor PlanetTerp doesn't know, only our instructor history (`/reviews/jo-early?course=CMSC351`, found through the course it's opened from): their name, the review box, "No reviews yet", and "What they taught", term by term. Once someone reviews them, they get a minted id and an instructor's page like anyone's. Code says `TaughtOnlyPage`.
+The page of an instructor PlanetTerp doesn't know, only our instructor history (`/reviews/jo-early?course=CMSC351`, found through the course it's opened from): their name, **your review**, a line saying nobody's reviewed them yet, and "What they taught", term by term. Once someone reviews them, they get a minted id and an instructor's page like anyone's. Code says `TaughtOnlyPage`.
 _Avoid_: unknown instructor, missing instructor
 
 **Review filter**:
@@ -477,6 +480,9 @@ _Avoid_: course chips (the old control), course switch
 **Review order**:
 How a page's reviews are sorted, beside "Reviews" at the right: Latest first (the default), Oldest first, Highest rated, Lowest rated. `?sort=` in the address. Code says `ReviewSort`.
 _Avoid_: filter (it hides nothing)
+
+**Rating filter**:
+"4 stars and up", "3 to 3.5 stars" or "Under 3 stars", beside the review order: only the reviews in that band. `?rating=high|middle|low` in the address. Code says `ReviewBand`.
 
 **Half stars**:
 A rating is 1 to 5 in halves, written with the rating slider (a star's left half is its half; the arrow keys move by a half) and shown as stars filled to the number (4.6 fills four and three fifths).
