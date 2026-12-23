@@ -89,6 +89,8 @@ export function PlanTabs({ termId }: { termId: TermId }) {
     id: string;
     via: "menu" | "double-click";
   } | null>(null);
+  // Deleted on another device meanwhile: its field went with it, unsaved.
+  if (editing && !plans.some((p) => p.id === editing.id)) setEditing(null);
   // This browser's schedules are still being read: no tab yet, no + where the
   // first tab will be, and nothing measured, so the bar keeps the level its
   // first frame drew (./bar-room).
@@ -556,6 +558,11 @@ export function useFocusAfterRename(
       owed.current = false;
       given.current = target() ?? null;
       given.current?.focus();
+      // The strip lays out again in this same task. Later, focus is the
+      // person's: a tab that goes then doesn't give it to another control.
+      setTimeout(() => {
+        given.current = null;
+      });
     } else if (given.current && !given.current.isConnected) {
       given.current = null;
       if (document.activeElement === document.body) target()?.focus();
