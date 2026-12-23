@@ -103,12 +103,17 @@ function calendarEndingIn(days: number): AcademicCalendar {
   return aPublishedCalendar({ termId: TERM, classesEnd: end });
 }
 
-async function putCatalog(calendar: AcademicCalendar = calendarEndingIn(60)) {
+/** CMSC351, with who teaches 0102 and 0101 (both Ada Brandt's, unless it says). */
+async function putCatalog(
+  calendar: AcademicCalendar = calendarEndingIn(60),
+  of0102 = "Ada Brandt",
+  of0101 = "Ada Brandt",
+) {
   const course = aCourse({
     code: COURSE,
     sections: [
-      aSection({ code: "0101", instructors: ["Ada Brandt"] }),
-      aSection({ code: "0102", instructors: ["Ada Brandt"] }),
+      aSection({ code: "0101", instructors: [of0101] }),
+      aSection({ code: "0102", instructors: [of0102] }),
       aSection({ code: "0201", instructors: ["Lee Moss"] }),
     ],
   });
@@ -1982,6 +1987,36 @@ describe("a conversation", () => {
     const b = await classmate.join([courseRoom]);
     expect(b.welcome.rooms[0]?.unread).toBe(0);
     expect((await unreadFor(classmate))[0]?.unread).toBe(0);
+  });
+
+  it("stops counting a professor's old room once their section has someone else", async () => {
+    const { student, classmate } = await twoPeople();
+    const third = await signIn("tadmin");
+    await third.push([
+      aPlan({
+        id: "plan_third_1",
+        courses: [aPlanCourse({ courseCode: COURSE, sectionCode: "0102" })],
+      }),
+    ]);
+    const a = await student.join([courseRoom, brandtRoom, room0101]);
+    await published(a.client, brandtRoom, "Brandt's sections only");
+    const unreadIn = async (p: typeof student) =>
+      ChatUnreadResultSchema.parse(
+        await (await p.api("chat/unread", { termId: TERM })).json(),
+      ).rooms.map((r) => [r.room, r.unread]);
+    expect(await unreadIn(third)).toEqual([[brandtRoom, 1]]);
+    // Testudo gives 0102 to Lee Moss.
+    await putCatalog(calendarEndingIn(60), "Lee Moss");
+    await evictDurableObject(stub());
+    // Anyone opening the course's chat is enough, whoever it is.
+    await classmate.join([courseRoom]);
+    expect(await unreadIn(third)).toEqual([]);
+    // Whose room it still is keeps it, and one nobody teaches goes.
+    expect(await unreadIn(student)).toEqual([[brandtRoom, 1]]);
+    await putCatalog(calendarEndingIn(60), "Lee Moss", "Lee Moss");
+    await evictDurableObject(stub());
+    await classmate.join([courseRoom]);
+    expect(await unreadIn(student)).toEqual([]);
   });
 
   it("survives the object hibernating between frames", async () => {

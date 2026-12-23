@@ -83,6 +83,7 @@ import {
   readProfiles,
   readSeenNotifications,
   recordAuthorCourse,
+  recordRoomSections,
   recordVisible,
   recordWithdrawn,
 } from "./store";
@@ -204,6 +205,8 @@ export class CourseChat extends DurableObject<Env> {
   #termId: string | null;
   #courseCode: string | null;
   #catalog: { at: number; value: ChatCourse | null } | null = null;
+  /** The catalog's course D1's room rows were last matched to. */
+  #indexed: ChatCourse | null = null;
   readonly #profiles = new Map<string, { at: number; profile: ChatProfile }>();
   readonly #typing = new Map<string, number>();
   /** Authors whose chat_author_courses row this instance has written. */
@@ -360,6 +363,7 @@ export class CourseChat extends DurableObject<Env> {
     const [counts, markers] = await Promise.all([
       memberCounts(this.env.DB, att.term, att.course),
       readMarkers(this.env.DB, att.user, att.term, att.course),
+      this.#indexRooms(course),
     ]);
     const unread = this.#store.unread(rooms, markers, att.user);
     // Where this object finds nothing unread, D1's copy of the count is
@@ -385,6 +389,22 @@ export class CourseChat extends DurableObject<Env> {
         writable: next.canSend && !readOnly && isListedRoom(course.tree, room),
       })),
     });
+  }
+
+  /**
+   * D1's room rows say whose rooms they are, for `chat/unread`, which reads no
+   * catalog. Once per copy of the catalog, as someone opens the course's chat.
+   */
+  async #indexRooms(course: ChatCourse): Promise<void> {
+    if (this.#indexed === course) return;
+    const { termId, courseCode, rooms } = course.tree;
+    try {
+      await recordRoomSections(this.env.DB, termId, courseCode, rooms);
+      this.#indexed = course;
+    } catch (error) {
+      // Only a count is out of date: the chat opens, and the next one retries.
+      console.warn({ chat: "room sections not kept", error: String(error) });
+    }
   }
 
   async #history(

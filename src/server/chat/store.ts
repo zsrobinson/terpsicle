@@ -459,6 +459,32 @@ export async function recordVisible(
 }
 
 /**
+ * Puts the section codes of a course's `chat_rooms` rows as the catalog has
+ * them now, and leaves none on a room it no longer lists. A row otherwise
+ * keeps the ones of its last message, so a professor's old room would go on
+ * counting as unread for a section that has someone else now.
+ */
+export async function recordRoomSections(
+  db: D1Database,
+  termId: TermId,
+  courseCode: CourseCode,
+  rooms: readonly { id: RoomId; sectionCodes: readonly SectionCode[] }[],
+): Promise<void> {
+  const byRoom = Object.fromEntries(rooms.map((r) => [r.id, r.sectionCodes]));
+  const now = `COALESCE(
+    (SELECT j.value FROM json_each(?3) AS j WHERE j.key = chat_rooms.room_id),
+    '[]')`;
+  await db
+    .prepare(
+      `UPDATE chat_rooms SET sections = ${now}
+       WHERE term_id = ?1 AND course_code = ?2 AND kind <> 'course'
+         AND sections <> ${now}`,
+    )
+    .bind(termId, courseCode, JSON.stringify(byRoom))
+    .run();
+}
+
+/**
  * Records that someone left something in a course's object, so account
  * deletion reaches it (V2.md §8.5): at every first send, not only when a
  * message shows (a held one is theirs too), and at a report, since the
