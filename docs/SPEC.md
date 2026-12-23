@@ -75,7 +75,7 @@ Nobody should have to touch the app when a new semester appears.
 ### 3.1 Plans
 - Many named plans per term, stored locally (IndexedDB).
 - Tabs in the top bar (they overflow into a menu past ~5).
-- Every change is undoable (`⌘Z` and an Undo button in the pop-up message), so there are no confirmation dialogs anywhere. Stopping a seat watch has Undo too (§3.12).
+- Every change is undoable (`⌘Z` and an Undo button in the pop-up message), so there are no confirmation dialogs anywhere. Undoing or redoing a change in a term that isn't on screen says which ("Undone in Spring 2027"), and leaves the schedule you have open alone. Stopping a seat watch has Undo too (§3.12).
 - A new plan can start empty, as a copy of the current one, or from the generator.
 
 ### 3.2 Courses tab (formerly "Plan")

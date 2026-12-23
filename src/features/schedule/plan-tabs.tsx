@@ -8,7 +8,14 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { termLabel } from "~/core/catalog/terms";
 import type { Plan, TermId } from "~/core/schema";
 import { rememberWidth } from "~/lib/boot-hints";
@@ -102,6 +109,24 @@ export function PlanTabs({ termId }: { termId: TermId }) {
 
   const rename = (id: string, via: "menu" | "double-click") =>
     setEditing({ id, via });
+  const renamed = useRef<string | null>(null);
+  // Its tab, or the open schedule's … where that's behind the picker.
+  const focusAfter = useFocusAfterRename(editing !== null, () => {
+    const tab = [
+      ...(nav.current?.querySelectorAll<HTMLElement>("[data-plan-id]") ?? []),
+    ].find((li) => li.dataset.planId === renamed.current);
+    return (
+      tab?.querySelector("button") ??
+      nav.current?.querySelector<HTMLElement>("[data-schedule-menu]")
+    );
+  });
+  const finishRename = (id: string, name: string | null, keyed: boolean) => {
+    if (name !== null && editing) renamePlan(id, name, editing.via);
+    renamed.current = id;
+    focusAfter(keyed);
+    // A new name lays the strip out again (./bar-room).
+    setEditing(null);
+  };
   // Renaming the open schedule where it's behind the overflow control.
   const pillRenaming =
     active !== undefined &&
@@ -180,12 +205,9 @@ export function PlanTabs({ termId }: { termId: TermId }) {
                   renaming={editing?.id === plan.id}
                   onOpen={() => openPlan(termId, plan.id)}
                   onRename={(via) => rename(plan.id, via)}
-                  onRenamed={(name) => {
-                    if (name !== null && editing)
-                      renamePlan(plan.id, name, editing.via);
-                    // A new name lays the strip out again (./bar-room).
-                    setEditing(null);
-                  }}
+                  onRenamed={(name, keyed) =>
+                    finishRename(plan.id, name, keyed)
+                  }
                 />
               ))}
             </ul>
@@ -196,11 +218,7 @@ export function PlanTabs({ termId }: { termId: TermId }) {
             <RenameOver>
               <RenameInput
                 plan={active}
-                onDone={(name) => {
-                  if (name !== null && editing)
-                    renamePlan(active.id, name, editing.via);
-                  setEditing(null);
-                }}
+                onDone={(name, keyed) => finishRename(active.id, name, keyed)}
               />
             </RenameOver>
           ) : null}
@@ -300,7 +318,7 @@ function PlanTab({
   renaming: boolean;
   onOpen: () => void;
   onRename: (via: "menu" | "double-click") => void;
-  onRenamed: (name: string | null) => void;
+  onRenamed: (name: string | null, keyed: boolean) => void;
 }) {
   const term = termLabel(plan.termId);
   // A right click on the tab opens the open schedule's … menu for this one.
@@ -519,19 +537,49 @@ function RenameOver({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Where focus goes once Enter or Esc takes the rename field away: `target`,
+ * rather than the top of the page. A click elsewhere keeps its own focus. A
+ * longer name can then send its tab behind the picker, focus and all, so
+ * where that's gone it's given once more.
+ * Call what it returns with the field's `keyed`.
+ */
+export function useFocusAfterRename(
+  renaming: boolean,
+  target: () => HTMLElement | null | undefined,
+): (keyed: boolean) => void {
+  const owed = useRef(false);
+  const given = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (renaming) return;
+    if (owed.current) {
+      owed.current = false;
+      given.current = target() ?? null;
+      given.current?.focus();
+    } else if (given.current && !given.current.isConnected) {
+      given.current = null;
+      if (document.activeElement === document.body) target()?.focus();
+    }
+  });
+  return (keyed) => {
+    owed.current = keyed;
+  };
+}
+
 /** Inline rename: Enter or clicking away saves, Esc cancels. */
 export function RenameInput({
   plan,
   onDone,
 }: {
   plan: Plan;
-  onDone: (name: string | null) => void;
+  /** `keyed`: by Enter or Esc, so focus has nowhere to go but back. */
+  onDone: (name: string | null, keyed: boolean) => void;
 }) {
   const done = useRef(false);
-  const finish = (name: string | null) => {
+  const finish = (name: string | null, keyed: boolean) => {
     if (done.current) return;
     done.current = true;
-    onDone(name);
+    onDone(name, keyed);
   };
   return (
     <WithTooltip label="Enter to save, Esc to cancel">
@@ -542,15 +590,17 @@ export function RenameInput({
         defaultValue={plan.name}
         maxLength={60}
         onFocus={(event) => event.currentTarget.select()}
-        onBlur={(event) => finish(event.currentTarget.value)}
+        onBlur={(event) => finish(event.currentTarget.value, false)}
         onKeyDown={(event) => {
+          // An input method's own Enter or Esc, for the character it's on.
+          if (event.nativeEvent.isComposing) return;
           if (event.key === "Enter") {
             event.preventDefault();
-            finish(event.currentTarget.value);
+            finish(event.currentTarget.value, true);
           } else if (event.key === "Escape") {
             // Handled here, so the shell's Esc (drill back) skips it.
             event.preventDefault();
-            finish(null);
+            finish(null, true);
           }
         }}
         // The kit's field, at the bar's 28px at every width, as wide as the

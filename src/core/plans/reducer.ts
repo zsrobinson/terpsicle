@@ -19,6 +19,7 @@ import type {
   TermId,
 } from "../schema";
 import { sectionKey } from "../schema";
+import { tabsInTerm } from "./main-plan";
 import { cleanPlanName, copyName, nextPlanName } from "./naming";
 
 // The pure reducer behind the plans store. Everything a person can undo goes
@@ -147,11 +148,12 @@ export type PlanAction =
     }
   | { type: "block/remove"; blockId: LocalId };
 
-/** A term's plans in tab order. */
+/**
+ * A term's plans in tab order: ties (two devices each made one) the way the
+ * main plan breaks them, so it's the first tab everywhere.
+ */
 export function plansInTerm(state: PlansState, termId: TermId): Plan[] {
-  return state.plans
-    .filter((p) => p.termId === termId)
-    .sort((a, b) => a.order - b.order);
+  return tabsInTerm(state.plans, termId);
 }
 
 function move<T>(list: readonly T[], from: number, to: number): T[] {

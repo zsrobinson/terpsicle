@@ -128,4 +128,62 @@ describe("workspace store", () => {
     expect(useWorkspace.getState().activePlanByTerm[SPRING]).toBe("planAAAA");
     expect(useWorkspace.getState().past).toHaveLength(before);
   });
+
+  describe("across terms", () => {
+    const SUMMER = "202705";
+    const make = (id: string, termId: string) =>
+      useWorkspace
+        .getState()
+        .dispatch({ type: "plan/create", id, termId, now: NOW }, `Made ${id}`);
+    const rename = (planId: string) =>
+      useWorkspace
+        .getState()
+        .dispatch(
+          { type: "plan/rename", planId, name: "Mine", now: NOW },
+          "Renamed",
+        );
+    const open = (termId: string) =>
+      useWorkspace.getState().activePlanByTerm[termId];
+
+    it("leaves the other terms' open tabs alone, and says whose change it was", () => {
+      make("springAA", SPRING);
+      make("springBB", SPRING);
+      make("summerAA", SUMMER);
+      make("summerBB", SUMMER);
+      useWorkspace.getState().activatePlan(SPRING, "springAA");
+      rename("springAA");
+      useWorkspace.getState().activatePlan(SPRING, "springBB");
+      useWorkspace.getState().activatePlan(SUMMER, "summerAA");
+
+      useWorkspace.getState().undo();
+      expect(open(SUMMER)).toBe("summerAA");
+      // In its own term, undo goes back to the schedule it changed.
+      expect(open(SPRING)).toBe("springAA");
+      expect(useWorkspace.getState().notice?.terms).toEqual([SPRING]);
+
+      useWorkspace.getState().activatePlan(SUMMER, "summerBB");
+      useWorkspace.getState().redo();
+      expect(open(SUMMER)).toBe("summerBB");
+      expect(useWorkspace.getState().notice?.terms).toEqual([SPRING]);
+    });
+
+    it("keeps a term's first schedule, made since, through undo and redo", () => {
+      make("springAA", SPRING);
+      rename("springAA");
+      useWorkspace.getState().ensurePlan(SUMMER);
+      const first = open(SUMMER);
+      const kept = () =>
+        plansInTerm(useWorkspace.getState().plans, SUMMER).map((p) => p.id);
+
+      useWorkspace.getState().undo();
+      expect(kept()).toEqual([first]);
+      expect(open(SUMMER)).toBe(first);
+      expect(useWorkspace.getState().notice?.terms).toEqual([SPRING]);
+      useWorkspace.getState().undo();
+      expect(kept()).toEqual([first]);
+      useWorkspace.getState().redo();
+      useWorkspace.getState().redo();
+      expect(kept()).toEqual([first]);
+    });
+  });
 });
