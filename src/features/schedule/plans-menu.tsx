@@ -51,7 +51,7 @@ import {
   openPlan,
   renamePlan,
 } from "./actions";
-import { RenameInput } from "./plan-tabs";
+import { RenameInput, useFocusAfterRename } from "./plan-tabs";
 import { TermItems, ViewFourYearItem } from "./term-switcher";
 
 // The phone's term and plan (docs/decisions.md, "One bar at the top"): one
@@ -83,14 +83,18 @@ export function PlansMenu({ termId }: { termId: TermId }) {
   // course field): the sheet leaves it there as it closes.
   const sentFocus = useRef(false);
   const mobile = useIsMobile();
+  const focusAfter = useFocusAfterRename(renaming, () => button.current);
 
   if (!term || !terms) return <Skeleton className="h-4 w-32" />;
   if (renaming && active)
     return (
       <RenameInput
+        // Another device can open another schedule: never its name on this one.
+        key={active.id}
         plan={active}
-        onDone={(name) => {
+        onDone={(name, keyed) => {
           if (name !== null) renamePlan(active.id, name, "menu");
+          focusAfter(keyed);
           setRenaming(false);
         }}
       />

@@ -190,6 +190,10 @@ describe("Courses tab", () => {
     expect(
       await within(sidebar).findByRole("heading", { name: /^Light week/ }),
     ).toBeVisible();
+    // The field is gone: focus goes back to the menu it came from.
+    expect(
+      screen.getByRole("button", { name: "Actions for Light week" }),
+    ).toHaveFocus();
   });
 
   it("says Watching, with a filled bell, on a section with a seat watch", async () => {
