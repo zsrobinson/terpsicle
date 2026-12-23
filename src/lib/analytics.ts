@@ -1,6 +1,7 @@
 // Anonymous product analytics (PostHog). What we track and why:
 // docs/ANALYTICS.md. Add every new event to `AnalyticsEvents` first.
 
+import { createClientOnlyFn } from "@tanstack/react-start";
 import type { CalloutId } from "~/core/home/callouts";
 import type {
   ConnectionVerdict,
@@ -288,6 +289,9 @@ export function analyticsEnabled(
 
 type Pending = { event: AnalyticsEvent; properties: object };
 
+/** Browser only, so the Worker's build leaves PostHog's browser SDK out. */
+const loadPostHog = createClientOnlyFn(() => import("./posthog-client"));
+
 let client: ReturnType<typeof startPostHog> | undefined;
 let loading = false;
 // The account boot and sign-in error effects can run before the route's
@@ -306,7 +310,7 @@ export async function initAnalytics(): Promise<void> {
 
   loading = true;
   try {
-    const { startPostHog } = await import("./posthog-client");
+    const { startPostHog } = await loadPostHog();
     client = startPostHog(token);
     for (const { event, properties } of pending)
       client.capture(event, properties);

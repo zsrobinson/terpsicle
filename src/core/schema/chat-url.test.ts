@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ChatRoomSearchSchema } from "./chat-api";
+import { ChatRoomSearchSchema } from "./chat-url";
 
 describe("ChatRoomSearchSchema", () => {
   it("takes the term and join back as text when the router read numbers", () => {

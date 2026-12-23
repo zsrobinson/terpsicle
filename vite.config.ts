@@ -7,13 +7,18 @@ import {
   defineConfig,
   type Plugin,
   type PreviewServer,
+  type Rolldown,
   type ViteDevServer,
 } from "vite";
 import { bundleGraph } from "./scripts/bundle-graph";
 import { CHECKOUT_MARKER_PATH, checkoutId } from "./scripts/e2e-checkout";
+import { emojiFields } from "./scripts/emoji-fields";
 import { inlineScripts } from "./scripts/inline-scripts";
+import { onlyUsedExports } from "./scripts/only-used-exports";
+import { pureSchemas } from "./scripts/pure-schemas";
 import { pwaManifest } from "./scripts/pwa-manifest";
 import { pwaPrecache } from "./scripts/pwa-precache";
+import { unusedLibraryCode } from "./scripts/unused-library-code";
 
 /**
  * Answers `GET /__checkout/<id>` with 200 only for this checkout's id, so
@@ -54,6 +59,22 @@ function appVersion(): string {
   }
 }
 
+/**
+ * Our modules do nothing on import but define things, so one whose exports go
+ * unused is left out, and a barrel (`~/core/schema`) brings only what's used
+ * from it. Code that must run on import lives in a module whose exports are
+ * used (docs/decisions.md, "Our modules have no side effects on import"); a
+ * Web Worker's entry is one that runs. The Worker's build is left as it was.
+ */
+const browserTreeshake: Rolldown.TreeshakingOptions = {
+  moduleSideEffects: [
+    {
+      test: /^(?!.*\/node_modules\/)(?!.*\.worker\.ts$).*\/src\/.*\.tsx?$/,
+      sideEffects: false,
+    },
+  ],
+};
+
 // Modes: `pnpm dev` = development (live data), `pnpm dev:mock` = mock
 // (fixtures, no network), `pnpm build:mock` = the same, built as production is
 // (what e2e runs in CI), `pnpm build` = production.
@@ -64,26 +85,12 @@ export default defineConfig(({ command, mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   resolve: { tsconfigPaths: true },
   environments: {
-    client: {
-      build: {
-        // Our modules do nothing on import but define things, so one whose
-        // exports go unused is left out, and a barrel (`~/core/schema`)
-        // brings only what's used from it. Code that must run on import
-        // lives in a module whose exports are used (docs/decisions.md, "Our
-        // modules have no side effects on import"). The Worker's build is
-        // left as it was.
-        rolldownOptions: {
-          treeshake: {
-            moduleSideEffects: [
-              {
-                test: /^(?!.*\/node_modules\/).*\/src\/.*\.tsx?$/,
-                sideEffects: false,
-              },
-            ],
-          },
-        },
-      },
-    },
+    client: { build: { rolldownOptions: { treeshake: browserTreeshake } } },
+  },
+  // Vite bundles Web Workers apart from the page, with none of its settings.
+  worker: {
+    plugins: () => [pureSchemas(), unusedLibraryCode()],
+    rolldownOptions: { treeshake: browserTreeshake },
   },
   plugins: [
     // First, so the Worker never sees the marker path.
@@ -137,6 +144,11 @@ export default defineConfig(({ command, mode }) => ({
     tailwindcss(),
     tanstackStart(),
     react(),
+    // What the browser never uses stays out of its download.
+    pureSchemas(),
+    unusedLibraryCode(),
+    onlyUsedExports(),
+    emojiFields(),
     // dist/bundle-graph.json for scripts/check-bundle.ts.
     bundleGraph(import.meta.dirname),
     // The service worker's precache list, from the client build (scripts/pwa-precache.ts).
