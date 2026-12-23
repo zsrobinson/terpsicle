@@ -8,7 +8,7 @@ import { ListRow } from "~/ui/list-row";
 import { RADIUS } from "~/ui/radius";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import type { DataWho, PreparedImport } from "./actions";
+import type { AppliedImport, DataWho, PreparedImport } from "./actions";
 
 // Settings › Your data (`/settings/your-data`, docs/DATA.md §5.6): download
 // everything you've made as one file, add a file back, and (signed in)
@@ -169,12 +169,7 @@ function AddRow({ who }: { who: DataWho }) {
       undoToast({
         id: "your-data",
         message: addedMessage(counts, applied.plan.settingsChanged),
-        description:
-          applied.tasksLeftOut === 0
-            ? `Undo takes it out of ${where} again.`
-            : applied.tasksStopped
-              ? `${count(applied.tasksLeftOut, "task wasn't", "tasks weren't")} added. Check your connection and add the file again: what's already here is skipped.`
-              : `${count(applied.tasksLeftOut, "task wasn't", "tasks weren't")} added: Todo keeps 500 at most, with dates from 30 days back to a year ahead.`,
+        description: addedDescription(applied, where),
         tooltip: "Take out what the file added",
         onUndo: () => {
           track("data_file_undone", {});
@@ -268,6 +263,27 @@ function addedMessage(
     return settings ? "Added the file's settings" : "Nothing new to add";
   const last = parts.pop();
   return `Added ${parts.length > 0 ? `${parts.join(", ")} and ${last}` : last}`;
+}
+
+/** What Undo does, or which tasks didn't come in as the file has them. */
+function addedDescription(applied: AppliedImport, where: string): string {
+  const { tasksLeftOut, tasksStopped, notMarkedDone } = applied;
+  const parts: string[] = [];
+  if (notMarkedDone !== null)
+    parts.push(
+      `We couldn't mark ${notMarkedDone} done, so check it off in Todo.`,
+    );
+  if (tasksLeftOut > 0) {
+    const left = `${count(tasksLeftOut, "task wasn't", "tasks weren't")} added`;
+    parts.push(
+      tasksStopped
+        ? `${left}. Check your connection and add the file again: what's already here is skipped.`
+        : `${left}: Todo keeps 500 at most, with dates from 30 days back to a year ahead.`,
+    );
+  }
+  return parts.length > 0
+    ? parts.join(" ")
+    : `Undo takes it out of ${where} again.`;
 }
 
 /** How many names the preview lists before "and n more". */
