@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import { frameHydrated } from "../account";
 import { axeViolations } from "../axe";
 import { newTestUserId } from "../test-user";
@@ -88,6 +88,37 @@ const firstLine = (error: unknown) =>
     ?.trim()
     .slice(0, 300) ?? "";
 
+/** Waits for half a second with no request under way, as `networkidle` does. */
+type Idle = (timeout: number) => Promise<void>;
+
+/**
+ * Never answers what matches `hold`, for a loading state. Playwright's
+ * `networkidle` counts those requests too and would always time out, so this
+ * gives the wait that leaves them out.
+ */
+async function holdRequests(page: Page, hold: string): Promise<Idle> {
+  const underWay = new Set<Request>();
+  let changed = Date.now();
+  const note = (change: () => void) => {
+    change();
+    changed = Date.now();
+  };
+  page.on("request", (r) => note(() => underWay.add(r)));
+  page.on("requestfinished", (r) => note(() => underWay.delete(r)));
+  page.on("requestfailed", (r) => note(() => underWay.delete(r)));
+  await page.route(hold, (route) => {
+    note(() => underWay.delete(route.request()));
+    return new Promise(() => {});
+  });
+  return (timeout) =>
+    expect
+      .poll(() => underWay.size === 0 && Date.now() - changed >= 500, {
+        intervals: [100],
+        timeout,
+      })
+      .toBe(true);
+}
+
 /**
  * Waits until the page has stopped changing: data loaded, the app
  * hydrated, skeletons gone, fonts in, and entry animations finished.
@@ -116,15 +147,15 @@ async function barHydrated(page: Page): Promise<void> {
 
 async function settle(
   page: Page,
-  { loading = false }: { loading?: boolean } = {},
+  { loading = false, idle }: { loading?: boolean; idle?: Idle } = {},
 ): Promise<Finding[]> {
   const findings: Finding[] = [];
   await page.waitForLoadState("load");
   // Seat polling and Chat's socket keep a page busy forever; a short wait
   // is enough for the first data.
-  await page
-    .waitForLoadState("networkidle", { timeout: 5_000 })
-    .catch(() => {});
+  await (
+    idle?.(5_000) ?? page.waitForLoadState("networkidle", { timeout: 5_000 })
+  ).catch(() => {});
   if ((await page.locator('[data-slot="app-bar"]').count()) > 0)
     await barHydrated(page).catch((error: unknown) =>
       findings.push({
@@ -259,17 +290,17 @@ for (const screen of SCREENS)
         if (screen.setup) await screen.setup(page);
         if (screen.fail)
           await page.route(screen.fail, (route) => route.abort("failed"));
-        // Never answered: the request stays under way for the capture.
-        if (screen.hold)
-          await page.route(screen.hold, () => new Promise(() => {}));
+        const idle = screen.hold
+          ? await holdRequests(page, screen.hold)
+          : undefined;
         const loading = screen.kind === "loading";
         await page.goto(screen.path);
-        findings.push(...(await settle(page, { loading })));
+        findings.push(...(await settle(page, { loading, idle })));
         loaded = await settledFrame(page).catch(() => undefined);
         if (screen.ready) {
           await screen.ready(page, viewport);
           // What the state's own content brought in.
-          findings.push(...(await settle(page, { loading })));
+          findings.push(...(await settle(page, { loading, idle })));
         }
       } catch (error) {
         findings.push({
