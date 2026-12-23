@@ -22,17 +22,9 @@ export const HomeSnapshotSchema = z.object({
       review: RowCountSchema,
       /** Watched sections with a seat open. */
       watches: RowCountSchema,
-      /** What isn't set up: with Next and beyond, it decides the columns. */
-      setup: RowCountSchema,
     })
     .partial()
     .optional(),
-  /**
-   * The columns every part asked for, once they'd all answered: this
-   * visit's first paint takes them, since it's before the device's plans
-   * and the terms are read, and the columns are kept for the visit.
-   */
-  columns: z.union([z.literal(1), z.literal(2)]).optional(),
   /**
    * The terms Testudo listed and their calendars, as the last visit read
    * them: this visit works out Now, Next and Today's term from them at its

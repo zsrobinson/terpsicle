@@ -18,7 +18,7 @@ import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import {
   CourseDot,
-  HOME_ROW,
+  HOME_LINE,
   HOME_ROW_TARGET,
   HomeError,
   HomeList,
@@ -85,15 +85,17 @@ export function ChatSection({
       ) : !rooms.data ? (
         <HomeSkeleton
           rows={reservedRows(snapshot, "chat")}
+          line
           label="Loading your rooms"
         />
       ) : (
-        <HomeList label="Unread chat">
+        // One line each, so nothing divides them.
+        <HomeList label="Unread chat" divided={false}>
           {courses.map((c) => (
             <ListRow
               key={c.courseCode}
               as="li"
-              className={`${HOME_ROW} relative`}
+              className={`${HOME_LINE} relative`}
               {...HOME_ROW_TARGET}
               trail={
                 <span className="tnum font-medium text-fg">
