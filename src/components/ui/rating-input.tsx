@@ -23,15 +23,10 @@ export function ratingAt(x: number): number {
 export function RatingInput({
   value,
   onChange,
-  label = "Rating",
-  size = 24,
   className,
 }: {
   value: number | null;
   onChange: (rating: number) => void;
-  label?: string;
-  /** Each star's size; the control is at least 44px tall on phones. */
-  size?: number;
   className?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -67,7 +62,7 @@ export function RatingInput({
         <div
           role="slider"
           tabIndex={0}
-          aria-label={label}
+          aria-label="Rating"
           aria-valuemin={MIN}
           aria-valuemax={MAX}
           aria-valuenow={value ?? undefined}
@@ -83,7 +78,7 @@ export function RatingInput({
         >
           <div ref={stars} className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <StarPart key={n} size={size} fill={shown - (n - 1)} />
+              <StarPart key={n} size={24} fill={shown - (n - 1)} />
             ))}
           </div>
         </div>

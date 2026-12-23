@@ -53,11 +53,9 @@ function useInHand(toastUp: boolean) {
 
 export function CanvasHint({
   children,
-  className,
 }: {
   /** A one-line hint: its words in `HintWords`, and at most a small button. */
   children: ReactNode;
-  className?: string;
 }) {
   const toastUp = useToastUp();
   const { held, onFocus, onBlur } = useInHand(toastUp);
@@ -84,7 +82,6 @@ export function CanvasHint({
           // Gone at once as a toast comes, and back once the toast has left.
           "transition-[visibility] duration-0",
           !waits && "delay-(--dur-quick)",
-          className,
         )}
       >
         {/* Its hint's own `@container`, if it has one, is turned off: the

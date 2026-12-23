@@ -34,7 +34,6 @@ export const SECTION_LINK =
   "hit inline-flex items-center gap-1 whitespace-nowrap text-muted text-sm transition-colors hover:text-fg";
 
 export function PageSection({
-  id,
   title,
   mark,
   aside,
@@ -44,11 +43,6 @@ export function PageSection({
   className,
   ...rest
 }: Omit<ComponentProps<"section">, "title" | "children"> & {
-  /**
-   * A link target (`/page#part`). On the section itself: a wrapper
-   * would make it its parent's first child, which drops its rule.
-   */
-  id?: string;
   title: ReactNode;
   /**
    * The product's mark before the title, where a section shows a piece of
@@ -73,7 +67,6 @@ export function PageSection({
   return (
     <section
       {...rest}
-      id={id}
       className={cn(
         // A rule between sections; the first one in its column, or the one
         // right under a page header, has the header's rule (or its

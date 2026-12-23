@@ -207,7 +207,7 @@ export async function runGenerate(
     if (!isCurrent()) return;
     const durationMs = Math.round(performance.now() - started);
     set({
-      status: { kind: "done", request, result, durationMs },
+      status: { kind: "done", request, result },
       refreshing: false,
     });
     if (!keep && isCurrent() && useGenerateRun.getState().view !== "results")

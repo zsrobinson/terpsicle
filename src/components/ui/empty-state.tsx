@@ -41,11 +41,6 @@ export type EmptyAction = {
       href: string;
       /** Runs as the page leaves (analytics). */
       onClick?: () => void;
-      /**
-       * Opens in a new tab, for a step done elsewhere that you come back
-       * from (Todo's "Open your ELMS calendar").
-       */
-      newTab?: boolean;
     }
 );
 
@@ -55,13 +50,6 @@ export type EmptyAction = {
  * fill. Only `SignedOutPage` (src/features/auth/signed-out-page.tsx) gives one.
  */
 export type GoogleAction = { google: GoogleButtonProps };
-
-/** A new tab never gets a handle back to this page. */
-function tabProps(action: EmptyAction) {
-  return "href" in action && action.newTab
-    ? { target: "_blank", rel: "noopener noreferrer" }
-    : {};
-}
 
 type EmptyStateProps = {
   /** The product's `Mark` at 40px. */
@@ -167,13 +155,7 @@ function ActionButton({
       <Button
         size="lg"
         variant={variant}
-        render={
-          <a
-            href={action.href}
-            onClick={action.onClick}
-            {...tabProps(action)}
-          />
-        }
+        render={<a href={action.href} onClick={action.onClick} />}
       >
         {content}
       </Button>

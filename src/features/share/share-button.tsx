@@ -60,7 +60,6 @@ export function ShareButton({
   tooltip,
   children,
   phone = false,
-  className,
 }: {
   /** The link, made fresh each time the popover opens. */
   link: () => string;
@@ -81,7 +80,6 @@ export function ShareButton({
   children?: ReactNode;
   /** The icon stays on a phone: the page has no menu with "Share …". */
   phone?: boolean;
-  className?: string;
 }) {
   const [url, setUrl] = useState("");
   const [open, setOpen] = useState(false);
@@ -192,7 +190,6 @@ export function ShareButton({
                 // The family bar's icons: Feedback's and the bell's size.
                 BAR_ICON_BUTTON,
                 !phone && PHONE_SLOT,
-                className,
               )}
             />
           }

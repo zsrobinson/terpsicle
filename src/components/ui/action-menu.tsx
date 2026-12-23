@@ -113,7 +113,6 @@ function ActionMenu({
   title,
   description,
   align = "start",
-  side = "bottom",
   open: controlledOpen,
   onOpenChange,
   finalFocus,
@@ -133,8 +132,6 @@ function ActionMenu({
   /** A muted line under the sheet's title ("Spring 2027"). */
   description?: ReactNode;
   align?: "start" | "center" | "end";
-  /** Where the desktop menu opens: under its trigger, or beside it (a sidebar's). */
-  side?: "bottom" | "right";
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /**
@@ -179,7 +176,6 @@ function ActionMenu({
           disabled={tooltip === null}
           shortcut={shortcut}
           card={tooltipCard}
-          side={side === "right" ? "right" : undefined}
         >
           <Menu.Trigger
             ref={(el: HTMLElement | null) => {
@@ -189,7 +185,7 @@ function ActionMenu({
           />
         </WithTooltip>
         <Menu.Portal>
-          <MenuPositioner side={side} align={align} sideOffset={6}>
+          <MenuPositioner side="bottom" align={align} sideOffset={6}>
             <Menu.Popup
               ref={popup}
               // Named by its title, as the phone's sheet is, not by the
@@ -859,13 +855,10 @@ function ActionMenuLinkItem({
   href,
   render,
   current,
-  currentClassName,
 }: Omit<ItemProps, "disabled" | "variant"> & {
   href?: string;
   render?: ReactElement;
   current?: boolean;
-  /** The current page's look beside its check: `font-medium` unless given. */
-  currentClassName?: string;
 }) {
   const shape = useContext(ShapeContext);
   const noteId = useId();
@@ -889,10 +882,7 @@ function ActionMenuLinkItem({
           // As the sheet does: following a link (a new tab, say) is a pick.
           closeOnClick
           aria-current={current ? "page" : undefined}
-          className={cn(
-            menuItemClass,
-            current && (currentClassName ?? "font-medium"),
-          )}
+          className={cn(menuItemClass, current && "font-medium")}
         >
           {content}
         </Menu.LinkItem>
@@ -903,7 +893,6 @@ function ActionMenuLinkItem({
       href={href}
       render={render}
       current={current}
-      currentClassName={currentClassName}
       describedBy={note?.id}
       onPick={shape.close}
     >
@@ -916,7 +905,6 @@ function SheetLink({
   href,
   render,
   current,
-  currentClassName = "font-medium",
   describedBy,
   onPick,
   children,
@@ -924,7 +912,6 @@ function SheetLink({
   href?: string;
   render?: ReactElement;
   current?: boolean;
-  currentClassName?: string;
   describedBy?: string;
   onPick: () => void;
   children: ReactNode;
@@ -939,7 +926,7 @@ function SheetLink({
         "aria-current": current ? "page" : undefined,
         "aria-describedby": describedBy,
         onClick: onPick,
-        className: cn(sheetItemClass, current && currentClassName),
+        className: cn(sheetItemClass, current && "font-medium"),
       },
       { children },
     ),

@@ -61,7 +61,6 @@ export interface WeekFrameProps {
    */
   fitStartMinute?: number;
   fitEndMinute?: number;
-  minHourHeight?: number;
   /** Strips above the grid that stay while the plan does. */
   top?: ReactNode;
   /**
@@ -109,7 +108,6 @@ export interface WeekFrameProps {
   emptyLabel?: string;
   /** Today, while the week's term is in session: its name has a dot. */
   today?: Day | null;
-  className?: string;
 }
 
 export function hourLabel(minute: number): string {
@@ -179,7 +177,6 @@ export function WeekFrame({
   endMinute,
   fitStartMinute = startMinute,
   fitEndMinute = endMinute,
-  minHourHeight = MIN_HOUR_HEIGHT,
   top,
   bottom,
   overlay,
@@ -190,7 +187,6 @@ export function WeekFrame({
   bottomInset = 0,
   emptyLabel,
   today = null,
-  className,
 }: WeekFrameProps) {
   const start = Math.floor(startMinute / 60) * 60;
   const end = Math.max(start + 60, Math.ceil(endMinute / 60) * 60);
@@ -240,7 +236,7 @@ export function WeekFrame({
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
-    Math.max(minHourHeight, labelsHourHeight()),
+    Math.max(MIN_HOUR_HEIGHT, labelsHourHeight()),
   );
   // A strip that comes after the week's classes (its department a moment later,
   // in the next commit) takes its room too where it would cover the last of
@@ -297,7 +293,7 @@ export function WeekFrame({
   return (
     <section
       aria-label="Week calendar"
-      className={cn("flex h-full min-h-0 flex-col", className)}
+      className="flex h-full min-h-0 flex-col"
     >
       {top}
       {eastern ? <p className="sr-only">Times are Eastern.</p> : null}

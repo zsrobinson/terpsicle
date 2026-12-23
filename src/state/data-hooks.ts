@@ -40,13 +40,13 @@ export { useInstructors };
 
 const CLOCK_TICK_MS = 30_000;
 
-/** A clock that ticks every `ms`, for relative times ("2 minutes ago"). */
-export function useNow(ms = CLOCK_TICK_MS): number {
+/** A clock that ticks every `CLOCK_TICK_MS`, for relative times ("2 minutes ago"). */
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), ms);
+    const id = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
     return () => clearInterval(id);
-  }, [ms]);
+  }, []);
   return now;
 }
 

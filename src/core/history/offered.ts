@@ -57,15 +57,12 @@ const schoolYear = (t: TermId) =>
     ? Number(t.slice(0, 4))
     : Number(t.slice(0, 4)) - 1;
 
-/** The terms on record over the last `years` school years up to the newest, oldest first. */
-export function offeredWindow(
-  recorded: Iterable<TermId>,
-  years: number = OFFERING_YEARS,
-): TermId[] {
+/** The terms on record over the last `OFFERING_YEARS` school years up to the newest, oldest first. */
+export function offeredWindow(recorded: Iterable<TermId>): TermId[] {
   const sorted = [...new Set(recorded)].sort();
   const newest = sorted.at(-1);
   if (!newest) return [];
-  const start = `${schoolYear(newest) - years}08`;
+  const start = `${schoolYear(newest) - OFFERING_YEARS}08`;
   return sorted.filter((t) => t >= start);
 }
 
@@ -99,10 +96,9 @@ export function patchHistoryOffered(
   input: {
     readonly recorded: Iterable<TermId>;
     readonly reread: ReadonlyMap<TermId, readonly OfferedSighting[]>;
-    readonly years?: number;
   },
 ): HistoryOffered {
-  const terms = offeredWindow(input.recorded, input.years);
+  const terms = offeredWindow(input.recorded);
   const keep = new Set(terms);
   const courses = entries(prev);
   const reread = [...input.reread.keys()].filter((t) => keep.has(t)).sort();
