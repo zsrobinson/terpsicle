@@ -516,6 +516,42 @@ describe("todo/refresh", () => {
     });
   });
 
+  it("writes nothing when the feed was disconnected or relinked while ELMS answered", async () => {
+    const phone = await device();
+    const laptop = await device();
+    const changed = ELMS_FEED.replaceAll(
+      "SUMMARY:Project 2 [",
+      "SUMMARY:Old [",
+    );
+    const answerAfter = (meanwhile: () => Promise<unknown>) => {
+      elms.answer = async () => {
+        elms.answer = null;
+        await meanwhile();
+        return new Response(changed, {
+          headers: { "Content-Type": "text/calendar" },
+        });
+      };
+    };
+    await connect(phone);
+
+    // A new link pasted meanwhile keeps its own items.
+    clock += 10 * MINUTE;
+    answerAfter(() => connect(laptop));
+    await phone.call("/api/todo/refresh");
+    expect(
+      (await list(phone, "2026-09-29", "2026-09-29")).items[0]?.title,
+    ).toBe("Project 2");
+
+    // Disconnected meanwhile, nothing from ELMS comes back.
+    clock += 10 * MINUTE;
+    answerAfter(() => laptop.call("/api/todo/disconnect"));
+    expect(await phone.call("/api/todo/refresh")).toEqual({
+      status: "failed",
+      feed: null,
+    });
+    expect((await list(phone)).items).toEqual([]);
+  });
+
   it("doesn't fetch a broken feed", async () => {
     const phone = await device();
     await connect(phone);

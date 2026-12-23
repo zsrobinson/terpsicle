@@ -117,6 +117,9 @@ describe("parseQuickAdd: dates", () => {
     ["in 3 days", "2026-10-02"],
     ["in a week", "2026-10-06"],
     ["in 2 weeks", "2026-10-13"],
+    ["In 2 Weeks", "2026-10-13"],
+    ["Friday, Oct 16", "2026-10-16"],
+    ["wed 10/14", "2026-10-14"],
     ["tmrw", "2026-09-30"],
     ["October 14th", "2026-10-14"],
     ["oct. 14, 2027", "2027-10-14"],
@@ -161,6 +164,15 @@ describe("parseQuickAdd: times", () => {
     ["at 5", 17 * 60],
     ["at 9", 9 * 60],
     ["at 17:00", 17 * 60],
+    // A clock time with no am or pm is read as "at 5" is, and 11:59 is a
+    // deadline's.
+    ["at 5:30", 17 * 60 + 30],
+    ["12:15", 12 * 60 + 15],
+    ["9:30", 9 * 60 + 30],
+    ["11:59", 23 * 60 + 59],
+    ["05:30", 5 * 60 + 30],
+    ["at 8a", 8 * 60],
+    ["5p", 17 * 60],
     ["by 9:15am", 9 * 60 + 15],
     ["noon", 12 * 60],
     ["midnight", 23 * 60 + 59],
@@ -172,6 +184,39 @@ describe("parseQuickAdd: times", () => {
     expect(read("read ch 4").time).toBeNull();
     expect(read("do 3 a day").time).toBeNull();
     expect(read("13pm").time).toBeNull();
+  });
+});
+
+describe("parseQuickAdd: what only looks like a date or time", () => {
+  it.each([
+    // Whose, not when.
+    "review today's notes",
+    "read for Monday’s class",
+    // A problem's part, not 4am.
+    "hw 4a",
+    "do problems 3a and 3b",
+    // A half, not January 2nd.
+    "read 1/2 of the chapter",
+    // From when to when: one time would lose the other.
+    "office hours 5-7pm",
+    "section 8:30–9:20",
+    // Words of the title's own, with nothing after them to belong to.
+    "check in",
+    "find what the prompt asks for",
+  ])("leaves %s alone", (text) => {
+    expect(read(text)).toMatchObject({ title: text, date: null, time: null });
+  });
+
+  it("keeps the in of turning work in", () => {
+    expect(read("turn in fri")).toMatchObject({
+      title: "turn in",
+      date: "2026-10-02",
+    });
+    expect(read("turn in cmsc351 essay")).toMatchObject({
+      title: "turn in essay",
+      course: "CMSC351",
+    });
+    expect(read("reading due for cmsc351").title).toBe("reading");
   });
 });
 

@@ -1988,6 +1988,54 @@ describe("the composer", () => {
     );
   });
 
+  it("keeps a task due when a time is picked over one in the words", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    // It's Monday noon: 5pm is today's, and 9am is tomorrow's.
+    await user.type(field, "Call the bursar 5pm");
+    await user.click(
+      screen.getByRole("button", { name: "Due: Mon, Sep 28, 5pm" }),
+    );
+    fireEvent.change(await screen.findByLabelText("Time"), {
+      target: { value: "09:00" },
+    });
+    expect(field).toHaveValue("Call the bursar");
+    expect(field).toHaveAccessibleDescription(/^Due: Tue, Sep 29, 9am/);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add task" }));
+    expect(client.saveTask).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: "2026-09-29", dueTime: 9 * 60 }),
+    );
+  });
+
+  it("picks any day Todo keeps, a year ahead, and says when the words are past it", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Final may 12");
+    await user.click(screen.getByRole("button", { name: "Due: Wed, May 12" }));
+    expect(
+      await screen.findByRole("button", { name: "Wednesday, May 12" }),
+    ).toBeEnabled();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(field).toHaveFocus());
+    // Too far: nothing's sent, and what was typed is still there to change.
+    await user.clear(field);
+    await user.type(field, "Final may 12 2028{Enter}");
+    expect(
+      await screen.findByText(
+        "Todo keeps dates from a month back to a year ahead",
+      ),
+    ).toBeVisible();
+    expect(client.saveTask).not.toHaveBeenCalled();
+    expect(field).toHaveValue("Final may 12 2028");
+  });
+
   it("says where a task went when it's in another week, with the way there", async () => {
     fakeClient({ items: [aTodoItem()] });
     signedIn();
@@ -2606,6 +2654,11 @@ describe("the connect page", () => {
     await user.type(field, "https://example.com/feed.ics");
     await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(field).toHaveAccessibleDescription(/^That link isn't from ELMS\./);
+    // Pasted without its https://: still our words, not the browser's bubble.
+    await user.clear(field);
+    await user.type(field, "umd.instructure.com/calendar");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    expect(field).toHaveAccessibleDescription(/^That's a page in ELMS/);
     expect(client.connect).not.toHaveBeenCalled();
   });
 
@@ -2668,6 +2721,10 @@ describe("importWords", () => {
     expect(importWords(0, 0)).toBe("Nothing new to add from that file.");
     expect(importWords(12, 1)).toBe(
       "Added 12 deadlines from the file. 1 deadline was already on your ELMS feed or too far from today, so we left it out.",
+    );
+    // An event with no date we could read is neither of those.
+    expect(importWords(12, 0, 2)).toBe(
+      "Added 12 deadlines from the file. We couldn't read 2 events in it.",
     );
   });
 });

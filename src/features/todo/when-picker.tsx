@@ -12,12 +12,12 @@ import type { IsoDate } from "~/core/schema";
 import { formatMonthYear, formatTime } from "~/core/time";
 import {
   dayLabel,
-  listRange,
   minutesFromTimeField,
   monthDates,
   shiftMonth,
   shortDayLabel,
   timeFieldFromMinutes,
+  todoWindow,
   weekdayShort,
 } from "~/core/todo";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
@@ -55,7 +55,8 @@ function Month({
   // Where the keyboard is; its month is the one shown.
   const [at, setAt] = useState(selected ?? today);
   const grid = useRef<HTMLDivElement>(null);
-  const range = listRange(today);
+  // Every day the server takes.
+  const range = todoWindow(today);
   const dates = monthDates(at);
   const onKeyDown = (event: KeyboardEvent) => {
     const step = STEPS[event.key];

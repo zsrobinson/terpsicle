@@ -166,6 +166,77 @@ describe("checking items off", () => {
   });
 });
 
+describe("a read that answers while a change is on its way", () => {
+  /** The server's answer from before any change, as a sync or a refocus reads it. */
+  const readAgain = () =>
+    queries.invalidateQueries({ queryKey: todoKeys.weeks, refetchType: "all" });
+
+  it("keeps the check, and still takes it back if it fails", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    const answer = deferred<{ status: "ok" }>();
+    client.done.mockReturnValueOnce(answer.promise);
+    const saving = setTodoDone(queries, "project", true);
+    await readAgain();
+    expect(list().done.has("project")).toBe(true);
+    answer.reject(new Error("offline"));
+    expect(await saving).toBe(false);
+    expect(list().done.has("project")).toBe(false);
+  });
+
+  it("keeps a hidden course, and a task added, moved or deleted", async () => {
+    const moved = anOwnTask({ uid: "own-dated-000001", dueDate: MON });
+    const client = fakeClient({
+      items: [project, moved, task],
+      done: [moved.uid],
+    });
+    await twoWeeks();
+    const never = deferred<never>().promise;
+    client.hideCourse.mockReturnValueOnce(never);
+    client.saveTask.mockReturnValue(never);
+    client.deleteTask.mockReturnValueOnce(never);
+    const fields = { courseCode: null, dueTime: null };
+    void hideTodoCourse(queries, "CMSC216", true);
+    void deleteTodoTask(queries, task.uid);
+    void saveTodoTask(queries, "own-new-00000001", {
+      ...fields,
+      title: "Read ch. 4",
+      dueDate: null,
+    });
+    void saveTodoTask(queries, moved.uid, {
+      ...fields,
+      title: "Lab report",
+      dueDate: "2026-10-07",
+    });
+    await readAgain();
+    expect([...list().hidden]).toEqual(["CMSC216"]);
+    expect(week(MON)?.items.map((i) => i.uid)).toEqual([
+      "project",
+      "own-new-00000001",
+    ]);
+    expect(
+      week(NEXT)
+        ?.items.map((i) => i.title)
+        .sort(),
+    ).toEqual(["Lab report", "Read ch. 4"]);
+    expect(week(NEXT)?.done).toEqual([moved.uid]);
+  });
+
+  it("keeps a check saved while a week was loading for the first time", async () => {
+    const client = fakeClient();
+    await queries.fetchQuery(todoWeekQuery(MON));
+    const old = await client.list();
+    const loading = deferred<typeof old>();
+    client.list.mockReturnValueOnce(loading.promise);
+    // Next week, asked for before the check; its answer is from before it too.
+    const next = queries.fetchQuery(todoWeekQuery(NEXT));
+    expect(await setTodoDone(queries, task.uid, true)).toBe(true);
+    loading.resolve(old);
+    await next;
+    expect(list().done.has(task.uid)).toBe(true);
+  });
+});
+
 describe("hiding a course", () => {
   it("hides it in every week at once, and shows it again on a failure", async () => {
     const client = fakeClient();
@@ -255,6 +326,14 @@ describe("ELMS", () => {
     );
     expect(client.disconnect).toHaveBeenCalledTimes(1);
     expect(list().items).toEqual([task]);
+  });
+
+  it("sends a waiting disconnect as the tab closes, from any page", async () => {
+    const client = fakeClient();
+    await twoWeeks();
+    disconnectElms(queries);
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.waitFor(() => expect(client.disconnect).toHaveBeenCalledTimes(1));
   });
 
   it("sends nothing on Undo", async () => {

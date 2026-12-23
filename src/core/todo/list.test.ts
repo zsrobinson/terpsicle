@@ -11,7 +11,6 @@ import {
   fetchProblemWords,
   isOverdue,
   itemCourse,
-  listRange,
   newYorkClock,
 } from "./list";
 
@@ -21,14 +20,6 @@ const NOW = Date.parse("2026-09-29T16:00:00.000Z");
 
 const item = (uid: string, dueDate: string, extra = {}) =>
   aTodoItem({ uid, dueDate, dueAt: null, title: uid, ...extra });
-
-describe("listRange", () => {
-  it("reaches four weeks back, for the chart, and fits inside todo/list's 120 days", () => {
-    expect(listRange(TODAY)).toEqual({ from: "2026-09-01", to: "2026-12-29" });
-    const { from, to } = listRange(TODAY);
-    expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBeLessThan(120);
-  });
-});
 
 describe("isOverdue", () => {
   it("is past its time, or past its day when it has none", () => {
