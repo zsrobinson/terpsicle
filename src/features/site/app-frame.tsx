@@ -7,7 +7,7 @@ import {
   BarSlotsContext,
   type PageBarState,
 } from "~/components/page-bar";
-import { ProblemsSlot } from "~/components/workbench/status";
+import { ProblemsSlot } from "~/components/workbench/problems-slot";
 import { feedbackProduct } from "~/core/feedback/path";
 import { courseFromSlug } from "~/core/reviews/slugs";
 import { isAdminPath, NOT_FOUND_PATH, productAt } from "~/core/routing";
@@ -17,7 +17,7 @@ import {
   TermPlaceholder,
   TermSlot,
 } from "~/features/schedule/term-slot";
-import { SharePlaceholder } from "~/features/share/share-button";
+import { SharePlaceholder } from "~/features/share/share-placeholder";
 import { useShownPath } from "./missing";
 
 // The frame every page but `/` stands in: the one top bar, then the page.

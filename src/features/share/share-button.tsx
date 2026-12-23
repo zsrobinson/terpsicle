@@ -19,6 +19,7 @@ import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { copyText } from "./clipboard";
 import { openShareSheet, prefersShareSheet } from "./native-share";
+import { PHONE_SLOT } from "./share-placeholder";
 
 // Share (CONTEXT.md): an icon in the family bar beside the bell and the
 // account, the same in Schedule and Plan (docs/decisions.md, "One bar at the
@@ -48,30 +49,6 @@ const requests = create<{ count: number }>(() => ({ count: 0 }));
 /** Opens the page's Share, from its menu's row (a phone's). */
 export function openShare(): void {
   requests.setState((s) => ({ count: s.count + 1 }));
-}
-
-/**
- * Where the icon is on a phone: gone, but where the head script marked a
- * shared link (the shared schedule's bar keeps it).
- */
-const PHONE_SLOT = "max-md:[:root:not([data-boot-shared])_&]:hidden";
-
-/**
- * Share before what it shares is in (the scheduler's plan, or its code):
- * the icon as the button draws it, where it will be, so the bar is its
- * final shape from the first frame (review round 9: Share came last, into
- * an empty slot). Nothing to press yet.
- */
-export function SharePlaceholder() {
-  return (
-    <span
-      aria-hidden="true"
-      data-share-slot=""
-      className={cn(BAR_ICON_BUTTON, "pointer-events-none", PHONE_SLOT)}
-    >
-      <Share2 size={16} strokeWidth={1.75} />
-    </span>
-  );
 }
 
 export function ShareButton({

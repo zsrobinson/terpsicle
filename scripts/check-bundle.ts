@@ -520,18 +520,21 @@ function checkRoute(
   { route, budget, never }: (typeof ROUTE_BUDGETS)[number],
 ): string[] {
   const client = path.join(ROOT, "dist/client");
-  if (!routes[route]) return [`${route}: not in the route manifest`];
+  // The manifest's ids name the layout every page but `/` is under
+  // (src/routes/_app.tsx).
+  const id = [`/_app${route}`, route].find((r) => routes[r]);
+  if (!id) return [`${route}: not in the route manifest`];
   // A nested route loads with the routes it's nested in (`/schedule/courses`
   // with `/schedule`).
-  const parentOf = (id: string) =>
-    Object.keys(routes).find((r) => routes[r]?.children?.includes(id));
+  const parentOf = (child: string) =>
+    Object.keys(routes).find((r) => routes[r]?.children?.includes(child));
   const parents: string[] = [];
-  for (let p = parentOf(route); p && p !== "__root__"; p = parentOf(p))
+  for (let p = parentOf(id); p && p !== "__root__"; p = parentOf(p))
     parents.push(p);
   const preloads = [
     ...(routes.__root__?.preloads ?? []),
     ...parents.flatMap((r) => routes[r]?.preloads ?? []),
-    ...(routes[route]?.preloads ?? []),
+    ...(routes[id]?.preloads ?? []),
   ].map((url) => url.replace(/^\//, ""));
   const entries = Object.keys(graph).filter((f) => graph[f]?.isEntry);
   const chunks = eagerChunks(graph, [...entries, ...preloads]);

@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { PageBar } from "~/components/page-bar";
-import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
+import { ProblemsSlot } from "~/components/workbench/problems-slot";
+import { ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";

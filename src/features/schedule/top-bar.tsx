@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { PageBar } from "~/components/page-bar";
-import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
+import { ProblemsSlot } from "~/components/workbench/problems-slot";
+import { ProblemsStatus } from "~/components/workbench/status";
 import { ScheduleShare } from "~/features/share/schedule-share";
 import { SaveDot, usePlanSaveState } from "~/features/sync/save-dot";
 import { useCatalog } from "~/state/catalog-store";
