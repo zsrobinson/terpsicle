@@ -117,6 +117,24 @@ describe("conversationReducer", () => {
     );
   });
 
+  it("starts New at the first unread, not counting yours, and counts what came since welcome", () => {
+    const mine = { author: me };
+    expect(
+      run(
+        welcome(2),
+        page([msg("m1", 1), msg("m2", 2), msg("m3", 3, mine), msg("m4", 4)]),
+      ).firstUnread[room],
+    ).toBe("m2");
+    // One more came in while you were in another room of the course.
+    expect(
+      run(
+        welcome(1),
+        frame({ type: "message", message: msg("m4", 4) }),
+        page([msg("m1", 1), msg("m2", 2), msg("m3", 3), msg("m4", 4)]),
+      ).firstUnread[room],
+    ).toBe("m3");
+  });
+
   it("marks what came since you last read a room each time you open it", () => {
     const open = { type: "opened", room } as const;
     let state = run(

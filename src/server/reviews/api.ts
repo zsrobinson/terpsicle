@@ -22,6 +22,7 @@ import {
 import type {
   ModerationResult,
   MyReview,
+  PendingEdit,
   PublicReview,
   ReviewDeleteInput,
   ReviewDeleteResult,
@@ -43,7 +44,7 @@ import {
   queueForOwner,
   withdrawFromQueue,
 } from "../moderation/service";
-import { openReports } from "../moderation/store";
+import { getWaitingRow, openReports } from "../moderation/store";
 import { resolveInstructor } from "./instructors";
 import {
   deleteOwnReview,
@@ -247,19 +248,19 @@ export async function submitReview(
       : { status: "not-found" };
   }
 
-  let result: ModerationResult;
+  let read: Screened | null;
   try {
-    result = await screen(env, id, input.course, checked.text, now);
+    read = await screenNow(env, id, input.course, checked.text, now);
   } catch (error) {
     // Nothing decided it (D1 failed), so nothing should wait on it or count
     // against the author's week: they can simply try again.
     await discardUnchecked(env.DB, id);
     throw error;
   }
-  const review = await getReview(env.DB, id);
-  if (!review) return { status: "not-found" };
+  if (!read) return { status: "not-found" };
+  const { review, result } = read;
 
-  if (burst && result.decision !== "remove") {
+  if (burst && review.status === "held" && result.decision !== "remove") {
     // Too many new reviews of this instructor today: a person looks first,
     // whatever the models said (V2 §7.4), and a retry can't publish it.
     await queueForOwner(
@@ -267,20 +268,15 @@ export async function submitReview(
       {
         kind: "review",
         targetId: id,
-        text: checked.text,
+        text: review.body,
         course: input.course,
         reasons: [{ code: "burst", source: "system", action: "hold" }],
         urgent: false,
       },
       { now, decision: { stage: "rules", verdict: "hold" } },
     );
-    // The models' own reason, if they held it, is the one the author can act on.
-    const reason =
-      result.decision === "hold" ? mainReason(result.reasons, "hold") : "burst";
-    await setWaiting(env.DB, id, "held", reason, now);
-    return { status: "held", reviewId: id, reason };
   }
-  return settleNew(env, review, result, now);
+  return settle(env, review, result, now);
 }
 
 export async function editReview(
@@ -336,34 +332,32 @@ async function editExisting(
   if (review.status === "held") {
     // Nobody has seen it yet, so the new words simply replace the old.
     await rewriteHeld(env.DB, review.id, fields, now);
-    const result = await screen(
-      env,
+  } else {
+    // Published: it stays up with its old words while the edit is checked.
+    await setPendingEdit(
+      env.DB,
       review.id,
-      review.course,
-      fields.body,
+      { ...fields, state: "waiting", reason: null },
       now,
     );
-    const updated = await getReview(env.DB, review.id);
-    return updated
-      ? settleNew(env, updated, result, now)
-      : { status: "not-found" };
   }
+  const read = await screenNow(env, review.id, review.course, fields.body, now);
+  return read
+    ? settle(env, read.review, read.result, now)
+    : { status: "not-found" };
+}
 
-  // Published: it stays up with its old words while the edit is checked.
-  await setPendingEdit(
-    env.DB,
-    review.id,
-    { ...fields, state: "waiting", reason: null },
-    now,
-  );
-  const result = await screen(env, review.id, review.course, fields.body, now);
-  const updated = await getReview(env.DB, review.id);
-  const edit = updated?.pending_edit;
-  // Deleted, or a newer edit replaced this one, while it was checked.
-  if (!updated || edit?.body !== fields.body) return { status: "not-found" };
+/** Applies moderate()'s answer to an edit of a review that's up. */
+async function settleEdit(
+  env: ReviewsEnv,
+  review: ReviewRow,
+  edit: PendingEdit,
+  result: ModerationResult,
+  now: Date,
+): Promise<ReviewWriteResult> {
   switch (result.decision) {
     case "publish":
-      await publish(env.DB, updated, now);
+      await publish(env.DB, review, now);
       return { status: "published", reviewId: review.id };
     case "hold": {
       const reason = mainReason(result.reasons, "hold");
@@ -396,6 +390,71 @@ const screen = (
     { now },
   );
 
+interface Screened {
+  /** The review as it stands now, holding the words that were read. */
+  review: ReviewRow;
+  result: ModerationResult;
+}
+
+/**
+ * Has the review's words read, and answers only for the words it holds by
+ * then: another request can change them meanwhile, and an answer about the
+ * old ones must neither publish the new ones nor settle their place in the
+ * owner's queue. Null when it was deleted meanwhile.
+ */
+async function screenNow(
+  env: ReviewsEnv,
+  id: string,
+  course: ReviewRow["course"],
+  text: string,
+  now: Date,
+): Promise<Screened | null> {
+  let words = text;
+  // Goes round again only when another write landed during the last read.
+  for (;;) {
+    const result = await screen(env, id, course, words, now);
+    const review = await getReview(env.DB, id);
+    if (!review || review.status === "deleted") {
+      // It can have been queued again after the delete took it out.
+      await withdrawFromQueue(env.DB, "review", id);
+      return null;
+    }
+    const edit = review.pending_edit;
+    const holds = edit?.state === "waiting" ? edit.body : review.body;
+    if (holds === words) return { review, result };
+    words = holds;
+  }
+}
+
+/** Applies moderate()'s answer to the review as it stands now. */
+async function settle(
+  env: ReviewsEnv,
+  review: ReviewRow,
+  result: ModerationResult,
+  now: Date,
+): Promise<ReviewWriteResult> {
+  const reviewId = review.id;
+  const edit = review.pending_edit;
+  switch (review.status) {
+    case "held":
+      return settleNew(env, review, result, now);
+    case "published":
+      if (edit?.state === "waiting")
+        return settleEdit(env, review, edit, result, now);
+      // Another request with the same words settled it first.
+      return edit
+        ? { status: "rejected", reviewId, reason: edit.reason ?? "admin" }
+        : { status: "published", reviewId };
+    case "rejected":
+      return { status: "rejected", reviewId, reason: review.reason ?? "admin" };
+    case "hidden":
+      // Readers reported it while the edit was checked: it's the owner's.
+      return { status: "under-review" };
+    case "deleted":
+      return { status: "not-found" };
+  }
+}
+
 /** Applies moderate()'s answer to a review readers haven't seen. */
 async function settleNew(
   env: ReviewsEnv,
@@ -404,10 +463,19 @@ async function settleNew(
   now: Date,
 ): Promise<ReviewWriteResult> {
   switch (result.decision) {
-    case "publish":
+    case "publish": {
+      // Held for the owner because of a burst: passing the models doesn't
+      // answer that, for the first words or for an edit of them.
+      const waiting = await getWaitingRow(env.DB, "review", review.id);
+      if (waiting?.labels.some((r) => r.code === "burst")) {
+        await setWaiting(env.DB, review.id, "held", "burst", now);
+        return { status: "held", reviewId: review.id, reason: "burst" };
+      }
       await publish(env.DB, review, now);
       return { status: "published", reviewId: review.id };
+    }
     case "hold": {
+      // The models' own reason is the one the author can act on.
       const reason = mainReason(result.reasons, "hold");
       await setWaiting(env.DB, review.id, "held", reason, now);
       return { status: "held", reviewId: review.id, reason };

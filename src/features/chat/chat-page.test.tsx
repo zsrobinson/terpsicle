@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -227,7 +228,12 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // The page goes first: closing puts words that never left back in a field,
+  // a moment after.
+  cleanup();
+  await Promise.resolve();
+  await Promise.resolve();
   forgetUnsent();
   connectPublished(null);
   resetPageSource();
@@ -267,10 +273,16 @@ function quietSockets() {
 
 /**
  * Sockets that let you into every room you ask for, each with `messages` of
- * its own; `serve` sends all of them a frame.
+ * its own; `serve` sends all of them a frame, and `drop` cuts them off for
+ * good. With `more`, older pages are asked for and never come.
  */
-function servedSockets(messages: readonly ChatMessage[]) {
+function servedSockets(
+  messages: readonly ChatMessage[],
+  { more = false }: { more?: boolean } = {},
+) {
   const open = new Set<(frame: ChatServerFrame) => void>();
+  const drops = new Set<() => void>();
+  let up = true;
   let sockets = 0;
   let histories = 0;
   class ServedSocket {
@@ -279,7 +291,12 @@ function servedSockets(messages: readonly ChatMessage[]) {
     constructor() {
       sockets++;
       open.add(this.#serve);
+      drops.add(() => {
+        this.readyState = 3;
+        for (const l of this.#on.close ?? []) l({});
+      });
       queueMicrotask(() => {
+        if (!up) return;
         this.readyState = 1;
         for (const l of this.#on.open ?? []) l({});
       });
@@ -305,12 +322,13 @@ function servedSockets(messages: readonly ChatMessage[]) {
         });
       if (frame.type === "history") {
         histories++;
+        if (more && frame.before) return;
         this.#serve({
           type: "page",
           req: frame.req,
           room: frame.room,
           messages: messages.filter((m) => m.room === frame.room),
-          more: false,
+          more,
         });
       }
     }
@@ -332,6 +350,11 @@ function servedSockets(messages: readonly ChatMessage[]) {
     serve: (frame: ChatServerFrame) =>
       act(() => {
         for (const send of open) send(frame);
+      }),
+    drop: () =>
+      act(() => {
+        up = false;
+        for (const cut of [...drops]) cut();
       }),
   };
 }
@@ -596,9 +619,14 @@ describe("ChatPage", () => {
     expect(
       from.querySelector('[data-integration="schedule"]'),
     ).toHaveTextContent("Schedule B");
+    // An Undo that doesn't save says so: Schedule and Plan still use B.
+    client.sync.push.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(client.sync.push).toHaveBeenCalledTimes(2));
-    const undone = client.sync.push.mock.calls[1]?.[0] as {
+    await screen.findByText("We couldn't change your main schedule back.");
+    client.sync.push.mockClear();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(client.sync.push).toHaveBeenCalledTimes(1));
+    const undone = client.sync.push.mock.calls[0]?.[0] as {
       docs: { body: { mainPlans: unknown } }[];
     };
     expect(undone.docs[0]?.body.mainPlans).toEqual({
@@ -1003,6 +1031,32 @@ describe("ChatPage", () => {
     ).not.toHaveFocus();
   });
 
+  it("says when Undo couldn't put a chat you left back", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    joinedRoom({ following: true });
+    const { user } = await page({ course: "CMSC351", room: "everyone" });
+    await screen.findByRole("textbox", { name: /^Message/ });
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Leave CMSC351 chat" }),
+    );
+    client.chat.follow.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(
+      await screen.findByText("We couldn't put CMSC351 chat back."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(client.chat.follow).toHaveBeenCalledTimes(2));
+  });
+
   it("lets you write in a course you joined on another device", async () => {
     quietSockets();
     signedIn();
@@ -1172,6 +1226,62 @@ describe("ChatPage, a message you haven't sent", () => {
     );
     act(() => signedIn());
     expect(await field()).toHaveValue("");
+  });
+
+  it("puts words that never left back in the field", async () => {
+    const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+    const rooms = servedSockets([up]);
+    const { user } = await page(EVERYONE);
+    await screen.findByText(up.text);
+    rooms.drop();
+    await user.type(await field(), "anyone get 3b?{Enter}");
+    expect(await field()).toHaveValue("");
+    // Another product: the course's socket closes with the message still here.
+    cleanup();
+    await page(EVERYONE);
+    expect(await field()).toHaveValue("anyone get 3b?");
+  });
+});
+
+describe("ChatPage, a link's message", () => {
+  const everyone = { course: "CMSC351", room: "everyone" };
+  const up = aChatMessage({ id: "message02", createdAt: FIXTURE_NOW });
+  const linked = { ...everyone, message: up.id };
+
+  it("jumps once for each time the link's opened, never on coming back to the room", async () => {
+    signedIn();
+    fakeClient();
+    servedSockets([up]);
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    const { go, open } = await page(linked);
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+    expect(go).toHaveBeenCalledWith(
+      { room: courseRoomId(fixtureTermId, "CMSC351") },
+      { replace: true },
+    );
+    open(everyone);
+    open({ course: "CMSC351", room: "0101" });
+    await screen.findByRole("region", { name: "CMSC351 · Section 0101" });
+    open(everyone);
+    await screen.findByText(up.text);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    open(linked);
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(2));
+  });
+
+  it("leaves you where you went when you left before it was found", async () => {
+    onAPhone();
+    signedIn();
+    fakeClient();
+    servedSockets([up], { more: true });
+    const { go, open } = await page({ ...everyone, message: "message01" });
+    await screen.findByText(up.text);
+    go.mockClear();
+    open({});
+    await waitFor(() => expect(screen.queryByText(up.text)).toBeNull());
+    await act(async () => undefined);
+    expect(go).not.toHaveBeenCalled();
+    expect(screen.queryByText("Couldn't find that message")).toBeNull();
   });
 });
 
@@ -1528,6 +1638,32 @@ describe("ChatPage, a past term's rooms", () => {
     await waitFor(() => expect(at.at(-1)?.course).toBe("CMSC351"));
     expect(at.every((view) => view.term === undefined)).toBe(true);
     expect(useChatHome.getState().reading).toBeNull();
+  });
+
+  it("asks once for a past term that won't load, says so, and tries again when you do", async () => {
+    signedIn();
+    const client = fakeClient();
+    const { open, user } = await page();
+    await screen.findByRole("button", {
+      name: "Spring 2027 · read-only until Jul 20",
+    });
+    client.chat.unread.mockClear();
+    client.chat.unread.mockRejectedValue(new TypeError("Failed to fetch"));
+    open({ term: fixtureTermId });
+    const [again] = await screen.findAllByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 10_000 },
+    );
+    if (!again) throw new Error("expected a way to try again");
+    const asked = client.chat.unread.mock.calls.length;
+    await act(() => new Promise((done) => setTimeout(done, 300)));
+    expect(client.chat.unread).toHaveBeenCalledTimes(asked);
+    client.chat.unread.mockResolvedValue({ rooms: [] });
+    await user.click(again);
+    await waitFor(() =>
+      expect(useChatHome.getState().reading?.termId).toBe(fixtureTermId),
+    );
   });
 
   it("shows a past term's room read-only, saying until when, with nothing to join", async () => {
