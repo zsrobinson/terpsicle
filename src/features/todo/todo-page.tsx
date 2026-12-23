@@ -431,13 +431,19 @@ function useTodoWeek(
     [onHide, scheduler],
   );
 
+  // The week narrowed to one course (`?course=`), while that course has a
+  // row to show it.
+  const narrowed = rows.find((r) => !r.hidden && r.key === asked);
+  const course = narrowed?.key ?? null;
+  const narrowedTo = narrowed?.code;
   const composer = useMemo(
     (): ComposerWeek => ({
       courses: taskCourses,
       courseColor: (code) => colors[code],
       weekFirst,
+      narrowedTo,
     }),
-    [taskCourses, colors, weekFirst],
+    [taskCourses, colors, weekFirst, narrowedTo],
   );
 
   const props: ViewProps = {
@@ -465,9 +471,6 @@ function useTodoWeek(
   const mainPlan = scheduler.mainPlans[term];
   const schedule: SidebarSchedule = { term, planId: mainPlan?.id };
 
-  // The week narrowed to one course (`?course=`), while that course has a
-  // row to show it.
-  const course = rows.find((r) => !r.hidden && r.key === asked)?.key ?? null;
   const weekItems = useMemo(
     () =>
       course === null

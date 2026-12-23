@@ -76,7 +76,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
         />
       </ActionSheet>
       <TaskSheet
-        title="Change the task"
+        title="Edit task"
         open={item !== null && editing}
         field={field}
         onClose={closeItemDetails}
@@ -88,6 +88,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
           task={taskFieldsOf(shown)}
           week={props.week}
           field={field}
+          flush
           onClose={closeItemDetails}
         />
       </TaskSheet>
@@ -123,7 +124,7 @@ function TaskSheet({
       <SheetTitle className="emph-title px-4 pt-1 text-base">
         {title}
       </SheetTitle>
-      <div className="px-1.5 pt-1 pb-3">{children}</div>
+      <div className="px-4 pt-1 pb-4">{children}</div>
     </Sheet>
   );
 }
@@ -136,7 +137,7 @@ export function AddSheet({ week }: { week: ComposerWeek }) {
   useEffect(() => stopTask, []);
   return (
     <TaskSheet title="Add a task" open={open} field={field} onClose={stopTask}>
-      <AddTask week={week} from={date} field={field} onAdded={stopTask} />
+      <AddTask week={week} from={date} field={field} flush onAdded={stopTask} />
     </TaskSheet>
   );
 }

@@ -28,7 +28,7 @@ export function EditPopover({
     <PopoverContent
       aria-label={item.title}
       initialFocus={field}
-      className="w-80 max-w-[calc(100vw-16px)] p-0"
+      className="w-88 max-w-[calc(100vw-16px)] p-0"
     >
       <EditTask
         uid={item.uid}

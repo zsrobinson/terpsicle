@@ -76,6 +76,11 @@ export interface ComposerWeek {
   courseColor: (code: CourseCode) => CourseColor | undefined;
   /** The Monday of the week on screen. */
   weekFirst: IsoDate;
+  /**
+   * While the week shows one course alone, that course (null for one with no
+   * code): a new task is for it, and one that isn't brings the rest back.
+   */
+  narrowedTo?: CourseCode | null;
 }
 
 // ---------- Starting one ----------
@@ -157,7 +162,7 @@ function Marked({
 
 /** The words' own box, the same for what's typed and what's marked. */
 const WORDS =
-  "whitespace-pre-wrap break-words px-2.5 py-1.5 text-sm finger:py-2.5 finger:text-base";
+  "whitespace-pre-wrap break-words py-1.5 text-sm finger:py-2.5 finger:text-base";
 
 /** The course, or none: the menus' own card under a small field. */
 function CoursePicker({
@@ -208,6 +213,7 @@ export function TaskForm({
   start = NOTHING_SET,
   field,
   folded = false,
+  flush = false,
   previewFrom,
   end,
   onSubmit,
@@ -224,6 +230,8 @@ export function TaskForm({
   field: RefObject<HTMLTextAreaElement | null>;
   /** The panel's, at rest: the field alone, one line. */
   folded?: boolean;
+  /** In a sheet, whose padding is its own: everything on one left edge. */
+  flush?: boolean;
   /**
    * Shows the task on the week as it's typed; the day it was started on,
    * which holds the form itself, has no need to.
@@ -243,7 +251,9 @@ export function TaskForm({
   const readWords = (words: string, ignore?: ReadonlySet<QuickAddKind>) =>
     parseQuickAdd(words, { now, courses: week.courses, ignore });
   const [text, setText] = useState(title);
-  const [base, setBase] = useState(start);
+  // What was picked over what it starts with, once anything has been.
+  const [picked, setPicked] = useState<QuickAddBase | null>(null);
+  const base = picked ?? start;
   // Kinds no longer read from the words: one that was picked, and, in a task
   // being changed, one its title already had ("Read Friday's handout").
   const [settled, setSettled] = useState<ReadonlySet<QuickAddKind>>(
@@ -252,24 +262,25 @@ export function TaskForm({
   const parse = readWords(text, settled);
   const due = quickAddDue(parse, base);
   const fields = quickAddFields(text, parse, base);
+  const wordsClass = cn(WORDS, flush ? "pr-2" : "px-2");
   const describedBy = useId();
   const id = useId();
 
   const reset = () => {
     setText(title);
-    setBase(start);
+    setPicked(null);
     setSettled(new Set());
   };
 
   /** Something picked: it takes the place of the words read as the same. */
   const pick = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
     setText(withoutWords(text, parse, kinds));
-    setBase({ ...base, ...next });
+    setPicked({ ...base, ...next });
     setSettled(new Set([...settled, ...kinds]));
   };
   /** Not a date, or not a course: its words are the title's again. */
   const clear = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
-    setBase({ ...base, ...next });
+    setPicked({ ...base, ...next });
     setSettled(new Set([...settled, ...kinds]));
   };
 
@@ -305,22 +316,22 @@ export function TaskForm({
     }
     if (event.key !== "Escape" || !onCancel) return;
     event.stopPropagation();
-    if (text === title && base === start) onCancel();
+    if (text === title && picked === null) onCancel();
     else reset();
   };
 
   return (
     <form
       onSubmit={send}
-      aria-label={submit === "Add" ? "Add a task" : "Change the task"}
+      aria-label={submit === "Add" ? "Add a task" : "Edit task"}
       className="flex flex-col"
     >
-      <div className="flex items-end">
+      <div className={cn("flex items-start", !flush && !folded && "p-1")}>
         <div className="relative min-w-0 flex-1">
           <div
             aria-hidden="true"
             data-private=""
-            className={cn("ph-no-capture text-transparent", WORDS)}
+            className={cn("ph-no-capture text-transparent", wordsClass)}
           >
             <Marked text={text} parts={parse.parts} />
           </div>
@@ -348,7 +359,7 @@ export function TaskForm({
             onKeyDown={onKeyDown}
             className={cn(
               "ph-no-capture absolute inset-0 size-full resize-none overflow-hidden bg-transparent text-fg outline-hidden placeholder:text-muted",
-              WORDS,
+              wordsClass,
             )}
           />
           <span
@@ -366,7 +377,12 @@ export function TaskForm({
             <Kbd>Q</Kbd>
           </span>
         ) : (
-          <span className="flex h-8 items-center pr-1 finger:h-11">
+          <span
+            className={cn(
+              "flex h-8 shrink-0 items-center finger:h-11",
+              !flush && "pr-0.5",
+            )}
+          >
             <WithTooltip label={`${submit} task`} shortcut="Enter">
               <Button
                 type="submit"
@@ -381,7 +397,12 @@ export function TaskForm({
         )}
       </div>
       {folded ? null : (
-        <div className="flex flex-wrap items-center gap-1 p-1">
+        <div
+          className={cn(
+            "flex flex-wrap items-center",
+            flush ? "gap-2 pt-1" : "gap-1 border-hairline border-t p-2",
+          )}
+        >
           <WhenPicker
             date={dueDate}
             time={dueTime}
@@ -434,7 +455,14 @@ export function useSendTask(week: ComposerWeek) {
         if (status !== "saved") saveFailedNote(status, save);
       });
     save();
-    const { dueDate, dueTime } = fields;
+    const { dueDate, dueTime, courseCode } = fields;
+    // The week shows another course alone: it'd land out of sight.
+    if (week.narrowedTo !== undefined && week.narrowedTo !== courseCode)
+      void navigate({
+        to: TODO_PATH,
+        search: (here) => ({ ...here, course: undefined }),
+        resetScroll: false,
+      });
     if (was && was.dueDate === dueDate) return;
     showArrival(uid);
     if (dueDate === null || weekStartOf(dueDate) === week.weekFirst) return;
@@ -470,16 +498,18 @@ export function AddTask({
   ...form
 }: Pick<
   Parameters<typeof TaskForm>[0],
-  "week" | "field" | "folded" | "onCancel"
+  "week" | "field" | "folded" | "flush" | "onCancel"
 > & {
   /** The day it's started on. */
   from?: IsoDate | null;
   onAdded?: () => void;
 }) {
   const send = useSendTask(week);
-  const [start] = useState<QuickAddBase>(() =>
-    from === null ? NOTHING_SET : { ...NOTHING_SET, dueDate: from },
-  );
+  const start: QuickAddBase = {
+    ...NOTHING_SET,
+    dueDate: from,
+    courseCode: week.narrowedTo ?? null,
+  };
   return (
     <TaskForm
       {...form}
@@ -508,6 +538,7 @@ export function EditTask({
   task,
   week,
   field,
+  flush,
   end,
   onClose,
 }: {
@@ -515,6 +546,7 @@ export function EditTask({
   task: TaskFields;
   week: ComposerWeek;
   field: RefObject<HTMLTextAreaElement | null>;
+  flush?: boolean;
   end?: ReactNode;
   onClose: () => void;
 }) {
@@ -529,6 +561,7 @@ export function EditTask({
       title={title}
       start={base}
       field={field}
+      flush={flush}
       end={end}
       onSubmit={(fields) => {
         send(uid, fields, task);
@@ -573,14 +606,15 @@ export function PanelComposer({
           if (!box.current?.contains(e.relatedTarget)) setInside(false);
         }}
         className={cn(
-          "absolute inset-x-0 top-0 border focus-ring-within transition-[border-color,box-shadow]",
+          "absolute focus-ring-within ring-1 ring-inset transition-[box-shadow]",
           open
             ? cn(
-                "z-30 border-hairline-strong bg-popover shadow-pop",
+                // Lifted off its place by its own padding: the words don't move.
+                "-inset-x-1 -top-1 z-30 bg-popover shadow-pop ring-hairline",
                 RADIUS.container,
               )
             : cn(
-                "border-hairline bg-bg hover:border-hairline-strong",
+                "inset-0 bg-bg ring-hairline hover:ring-hairline-strong",
                 RADIUS.control,
               ),
         )}

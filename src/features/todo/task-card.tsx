@@ -150,7 +150,7 @@ export function TaskFace({
           {named ? (
             <CourseDot color={color} className="mt-1 justify-self-center" />
           ) : null}
-          <span className="col-start-2 flex min-w-0 flex-wrap gap-x-1">
+          <span className="col-start-2 flex min-w-0 flex-wrap gap-x-1.5">
             {named ? <CourseName code={course} label={label} /> : null}
             {time === null ? null : (
               // Overdue is said, not only colored (a countdown says "ago"
@@ -160,7 +160,7 @@ export function TaskFace({
               <span
                 className={cn(
                   "tnum flex min-w-0 flex-wrap gap-x-1",
-                  overdue && "text-warn",
+                  overdue && cn("bg-warn-soft px-1 text-warn", RADIUS.mark),
                 )}
               >
                 {overdue && exact === null && !late ? (

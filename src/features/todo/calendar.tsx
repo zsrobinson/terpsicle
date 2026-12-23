@@ -1,6 +1,12 @@
 import { cn } from "cn";
 import { Plus } from "lucide-react";
-import { type ReactElement, type ReactNode, useRef, useState } from "react";
+import {
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 import type { IsoDate, TodoItem } from "~/core/schema";
 import {
   compareItems,
@@ -17,7 +23,12 @@ import {
 import { DAY_HEADER_HEIGHT } from "~/features/calendar/week-frame";
 import { Button } from "~/ui/button";
 import { RowList } from "~/ui/list-row";
-import { Popover, PopoverContent, PopoverTrigger } from "~/ui/popover";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { AddTask, type ComposerWeek, startTask, useDraft } from "./composer";
@@ -137,20 +148,24 @@ function AddOnDayPopover({
   date,
   week,
   trigger,
+  anchor,
 }: {
   date: IsoDate;
   week: ComposerWeek;
   trigger: ReactElement;
+  /** What it opens under, when that isn't all of its trigger. */
+  anchor?: RefObject<HTMLElement | null>;
 }) {
   const [open, setOpen] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {trigger}
+      {anchor ? <PopoverAnchor virtualRef={anchor} /> : null}
       <PopoverContent
         aria-label={addOnDayWords(date)}
         initialFocus={field}
-        className="w-80 max-w-[calc(100vw-16px)] p-0"
+        className="w-88 max-w-[calc(100vw-16px)] p-0"
       >
         <AddTask
           week={week}
@@ -203,16 +218,19 @@ function AddOnDayButton({
 
 /** The rest of a day's column: a click starts a task on it. */
 function AddOnDay({ date, week }: { date: IsoDate; week: ComposerWeek }) {
+  const row = useRef<HTMLSpanElement>(null);
   return (
     <AddOnDayPopover
       date={date}
       week={week}
+      anchor={row}
       trigger={
         <PopoverTrigger
           aria-label={addOnDayWords(date)}
           className="group flex min-h-10 w-full flex-1 items-start text-left text-muted text-xs outline-hidden"
         >
           <span
+            ref={row}
             aria-hidden="true"
             className={cn(
               "flex h-9 w-full items-center gap-2 bg-hover-weak px-2 opacity-0 transition-opacity group-hover:opacity-100 outline-ring group-focus-visible:opacity-100 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2 group-data-popup-open:opacity-100",
