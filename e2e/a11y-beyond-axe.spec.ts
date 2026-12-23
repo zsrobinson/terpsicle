@@ -603,12 +603,20 @@ test.describe("reflow", () => {
       "half",
     );
     const summary = page.getByRole("region", { name: "Plan summary" });
+    const credits = summary.getByTestId("plan-credits");
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 640 });
-      await expect(gpa).toBeInViewport({ ratio: 1 });
-      await expect(summary.getByTestId("plan-credits")).toBeInViewport({
-        ratio: 1,
-      });
+      // Half a small phone holds a line or two this size: scrolled to, each
+      // is whole.
+      for (const figure of [credits, gpa]) {
+        await figure.scrollIntoViewIfNeeded();
+        await expect(figure).toBeInViewport({ ratio: 1 });
+      }
+      // The GPA beside it once broke "104 of 120" in two.
+      expect(
+        await credits.evaluate((el) => el.getClientRects().length),
+        `the credits' lines at ${width}`,
+      ).toBe(1);
       expect(
         await summary.evaluate((el) => el.scrollWidth <= el.clientWidth),
         `the summary at ${width}`,

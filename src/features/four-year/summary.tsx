@@ -82,7 +82,9 @@ export function PlanSummary({ className }: { className?: string }) {
         />
       ) : (
         <>
-          <div className="flex items-baseline justify-between gap-3">
+          {/* At large text on a small phone the GPA goes under the credits,
+              which would otherwise break over lines beside it. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <WithTooltip label={CREDITS_GOAL_TOOLTIP}>
               <span
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip needs a focus stop
