@@ -17,6 +17,7 @@ import {
 } from "react";
 import { termTagOf } from "~/core/catalog/term-tag";
 import { shortTermName, termLabel } from "~/core/catalog/terms";
+import { courseCountWords } from "~/core/home/summary";
 import { creditsLabel, planCredits } from "~/core/plans/credits";
 import type { Plan, TermId } from "~/core/schema";
 import { openShare } from "~/features/share/share-button";
@@ -97,17 +98,8 @@ export function PlansMenu({ termId }: { termId: TermId }) {
     );
 
   const words = (plan: Plan) => {
-    // The courses its credits count, as the drawer and the term list say them:
-    // with the bookmarked ones in, two schedules of five read as 7 and 5.
-    const count = plan.courses.filter((c) => c.sectionCode !== null).length;
-    const bookmarked = plan.courses.length - count;
-    const courses =
-      count > 0
-        ? `${count} ${count === 1 ? "course" : "courses"}`
-        : bookmarked > 0
-          ? `${bookmarked} bookmarked`
-          : "No courses yet";
-    return catalog && count > 0
+    const courses = courseCountWords(plan);
+    return catalog && plan.courses.some((c) => c.sectionCode !== null)
       ? `${courses} · ${creditsLabel(planCredits(plan, catalog.index))}`
       : courses;
   };
