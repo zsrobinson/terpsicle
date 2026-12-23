@@ -37,6 +37,8 @@
     "src/features/course-details/words.ts",
     // The tones those words are typed by.
     "src/lib/emphasis.ts",
+    // The event that says a page has hydrated (e2e/titles.spec.ts).
+    "src/lib/booted.ts",
     // What the Reviews demo's recording holds (scripts/record-reviews-demo.ts).
     "src/features/reviews/demo/data/schema.ts",
     // The moderation pipeline and its eval set (scripts/moderation-eval.ts).

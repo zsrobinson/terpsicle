@@ -69,7 +69,7 @@ export const Route = createFileRoute("/_app/schedule")({
     };
   },
   // While it loads, the scheduler's own bar, not the family bar's other shape.
-  staticData: { pending: "schedule" },
+  staticData: { pending: "schedule", opensAtOnce: true },
   validateSearch: ScheduleSearchSchema,
   // The browser's first page reads its saved plans and the term list before it
   // draws (~/features/schedule/ahead). Coming from another product, the page

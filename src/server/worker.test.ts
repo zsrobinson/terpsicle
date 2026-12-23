@@ -6,6 +6,7 @@ import {
 import { env } from "cloudflare:workers";
 import { INLINE_SCRIPT_HASHES } from "virtual:terpsicle/inline-script-hashes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NOT_FOUND_PATH } from "~/core/routing";
 import {
   CSP_NONCE_HEADER,
   PLANETTERP_MANIFEST_KEY,
@@ -97,6 +98,15 @@ describe("fetch", () => {
     expect(response.headers.get("Content-Type")).toContain("text/javascript");
     expect(response.headers.get("Cache-Control")).toBe("no-cache");
     expect(await response.text()).toContain("installServiceWorker");
+  });
+
+  it("draws the app's 404 at an address no page has, by its spelling", async () => {
+    app.fetch.mockClear();
+    await get("https://terpsicle.com/plan/course/nope");
+    await get("https://terpsicle.com/plan/course/CMSC351");
+    expect(
+      app.fetch.mock.calls.map(([request]) => new URL(request.url).pathname),
+    ).toEqual([NOT_FOUND_PATH, "/plan/course/CMSC351"]);
   });
 
   it("answers a missing hashed file with an uncached 404, not the app", async () => {

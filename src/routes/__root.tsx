@@ -139,6 +139,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         : ROUTE_STATES_PRELOAD.map((href) => ({
             rel: "modulepreload",
             href,
+            // Like the page's own code: at the usual priority these came in
+            // ahead of the stylesheet and the font, and a slow phone's first
+            // paint waited for them.
+            fetchPriority: "low",
           }))),
     ],
   }),
