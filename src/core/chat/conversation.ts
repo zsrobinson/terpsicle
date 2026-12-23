@@ -61,6 +61,10 @@ export type Conversation = {
   readonly typing: Readonly<Record<RoomId, readonly Typist[]>>;
   /** The first message you hadn't read when you opened the room ("New"). */
   readonly firstUnread: Readonly<Record<RoomId, ChatMessageId>>;
+  /** Unread messages taken down since `welcome`, and their rooms. */
+  readonly withdrawn: Readonly<Record<ChatMessageId, RoomId>>;
+  /** Messages deleted since `welcome` that this tab never had. */
+  readonly goneUnseen: ReadonlySet<ChatMessageId>;
   /** Messages you deleted that can still be undone: hidden, not yet sent. */
   readonly hidden: ReadonlySet<ChatMessageId>;
   /** Your message the help line shows under (./help-line), if any. Never kept. */
@@ -138,6 +142,8 @@ export function emptyConversation(): Conversation {
     lists: {},
     typing: {},
     firstUnread: {},
+    withdrawn: {},
+    goneUnseen: new Set(),
     hidden: new Set(),
     helpFor: null,
     helpCued: new Set(),
@@ -258,8 +264,37 @@ function withUnread(
   return { ...state, rooms: { ...state.rooms, [room]: { ...had, unread } } };
 }
 
+/** Read to the end of `room`: one taken down that comes back is one you've seen. */
+function readThrough(state: Conversation, room: RoomId): Conversation {
+  const left = Object.entries(state.withdrawn).filter(([, r]) => r !== room);
+  if (left.length === Object.keys(state.withdrawn).length) return state;
+  return { ...state, withdrawn: Object.fromEntries(left) };
+}
+
+/** Its author deleted it: off the count, or marked as maybe in it, if this tab never had it. */
+function deletedSince(state: Conversation, id: ChatMessageId): Conversation {
+  if (id in state.byId) return uncounted(state, id);
+  const { [id]: _gone, ...withdrawn } = state.withdrawn;
+  // Taken off already.
+  if (id in state.withdrawn) return { ...state, withdrawn };
+  return { ...state, goneUnseen: new Set(state.goneUnseen).add(id) };
+}
+
+/** Taken down, perhaps only while an edit is checked: it counts again if it's back. */
+function takenDown(state: Conversation, id: ChatMessageId): Conversation {
+  const next = uncounted(state, id);
+  const room = state.byId[id]?.room;
+  if (next === state || !room) return state;
+  return { ...next, withdrawn: { ...next.withdrawn, [id]: room } };
+}
+
 /** A classmate's message just sent is one more you haven't read, until `read`. */
 function counted(state: Conversation, m: ChatMessage): Conversation {
+  if (m.id in state.withdrawn) {
+    const { [m.id]: _back, ...withdrawn } = state.withdrawn;
+    const unread = (state.rooms[m.room]?.unread ?? 0) + 1;
+    return withUnread({ ...state, withdrawn }, m.room, unread);
+  }
   const sent = !(m.id in state.byId) && m.editedAt === null && !m.deleted;
   if (!sent || isYours(state, m)) return state;
   return withUnread(state, m.room, (state.rooms[m.room]?.unread ?? 0) + 1);
@@ -271,13 +306,17 @@ function countable(state: Conversation, id: ChatMessageId): boolean {
   return m?.moderation.state === "visible" && !m.deleted && !isYours(state, m);
 }
 
-/** The listed messages the unread count is of, oldest first. */
+/**
+ * The listed messages the unread count is of, oldest first. One deleted
+ * before this tab had it may be in the count, so it takes its place there.
+ */
 function unreadIds(state: Conversation, room: RoomId): ChatMessageId[] {
   const unread = state.rooms[room]?.unread ?? 0;
   if (unread <= 0) return [];
   return (state.lists[room]?.ids ?? [])
-    .filter((id) => countable(state, id))
-    .slice(-unread);
+    .filter((id) => countable(state, id) || state.goneUnseen.has(id))
+    .slice(-unread)
+    .filter((id) => countable(state, id));
 }
 
 /** One you hadn't read has gone, so it's no longer one to read. */
@@ -329,12 +368,15 @@ function applyFrame(
         ...state,
         you: frame.you,
         rooms: Object.fromEntries(frame.rooms.map((r) => [r.room, r])),
+        // Its counts are of what's up now.
+        withdrawn: {},
+        goneUnseen: new Set(),
       };
     case "message":
       return stoppedTyping(
         upsert(
           frame.message.deleted
-            ? uncounted(state, frame.message.id)
+            ? deletedSince(state, frame.message.id)
             : counted(state, frame.message),
           frame.message,
         ),
@@ -359,7 +401,7 @@ function applyFrame(
       // Classmates drop a message that's been withdrawn (held, removed or
       // being re-checked after an edit); its author keeps it, with a note.
       if (frame.moderation.state === "removed" && !isYours(state, message))
-        return withdraw(uncounted(state, frame.id), frame.id);
+        return withdraw(takenDown(state, frame.id), frame.id);
       return {
         ...state,
         byId: {
@@ -484,7 +526,7 @@ export function conversationReducer(
         : state;
     case "read":
       return withUnread(
-        state,
+        action.upTo === undefined ? readThrough(state, action.room) : state,
         action.room,
         action.upTo === undefined
           ? 0

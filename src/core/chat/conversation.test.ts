@@ -207,6 +207,39 @@ describe("conversationReducer", () => {
     expect(read.rooms[room]?.unread).toBe(1);
   });
 
+  it("counts an unread message again once its edit is checked", () => {
+    const open = { type: "opened", room } as const;
+    const removed = frame({
+      type: "moderation",
+      room,
+      id: "m3",
+      moderation: { state: "removed" },
+    });
+    const edited = frame({
+      type: "message",
+      message: msg("m3", 3, { editedAt: at(9) }),
+    });
+    const three = page([msg("m1", 1), msg("m2", 2), msg("m3", 3)]);
+    const state = run(welcome(2), three, removed, edited, open);
+    expect(state.rooms[room]?.unread).toBe(2);
+    expect(state.firstUnread[room]).toBe("m2");
+    // Read to the end meanwhile, it isn't new to you.
+    const read = { type: "read", room } as const;
+    expect(
+      run(welcome(2), three, removed, read, edited).rooms[room]?.unread,
+    ).toBe(0);
+  });
+
+  it("starts New after what you'd read when one was deleted before you opened the room", () => {
+    const gone = msg("m2", 2, { deleted: true, text: "" });
+    const state = run(
+      welcome(2),
+      frame({ type: "message", message: gone }),
+      page([msg("m1", 1), gone, msg("m3", 3)]),
+    );
+    expect(state.firstUnread[room]).toBe("m3");
+  });
+
   it("keeps the lower count when you read further on another device", () => {
     const state = run(
       welcome(0),
