@@ -113,7 +113,7 @@ const ONE_TIME = String.raw`(?<!\d(?:[ap]m)?[-–])`;
 const NOT_FROM = String.raw`(?![-–]\d)`;
 /** A date's own weekday goes with it: "Friday, Oct 16". */
 const ITS_DAY = String.raw`(?:(?:${WEEKDAY_WORDS})\.?,?\s+)?`;
-const ORDINAL = String.raw`(?:st|nd|rd|th)?`;
+const ORDINAL = `(?:st|nd|rd|th)?`;
 
 interface Candidate {
   kind: QuickAddKind;

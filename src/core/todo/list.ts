@@ -22,22 +22,6 @@ import { matchFeedCourse, pickFeedCourse } from "./feed";
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
-/**
- * How far back the list reaches: open work that's past due, and the weeks
- * just behind this one, so Back rarely asks again.
- */
-export const TODO_LIST_PAST_DAYS = 28;
-/** How far ahead it reaches; with the past days, inside `todo/list`'s 120. */
-export const TODO_LIST_AHEAD_DAYS = 91;
-
-/** The dates `todo/list` is asked for, from `today`. */
-export function listRange(today: IsoDate): { from: IsoDate; to: IsoDate } {
-  return {
-    from: addDays(today, -TODO_LIST_PAST_DAYS),
-    to: addDays(today, TODO_LIST_AHEAD_DAYS),
-  };
-}
-
 /** The New York wall clock at an instant: its date and minutes after midnight. */
 export function newYorkClock(ms: number): { date: IsoDate; minutes: number } {
   for (const offset of [-300, -240]) {

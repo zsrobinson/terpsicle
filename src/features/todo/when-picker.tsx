@@ -55,7 +55,7 @@ function Month({
   // Where the keyboard is; its month is the one shown.
   const [at, setAt] = useState(selected ?? today);
   const grid = useRef<HTMLDivElement>(null);
-  // Every day the server takes, though the list asks for fewer at a time.
+  // Every day the server takes.
   const range = todoWindow(today);
   const dates = monthDates(at);
   const onKeyDown = (event: KeyboardEvent) => {
