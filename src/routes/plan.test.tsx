@@ -1176,7 +1176,9 @@ describe("a saved plan", () => {
     const problems = await screen.findByRole("region", { name: "Problems" });
     expect(problems).toHaveTextContent(/^Problems1 · 2 notes/);
     expect(problems).toHaveTextContent("CMSC999 isn't in Testudo");
-    expect(screen.getByRole("button", { name: "1 problem" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "1 problem · 2 notes" }),
+    ).toBeVisible();
     expect(
       screen.queryByRole("status", { name: "Checking your plan" }),
     ).toBeNull();
