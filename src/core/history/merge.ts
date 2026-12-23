@@ -12,7 +12,8 @@ import { compare, sortedUnique, sortSections } from "./build";
 // How a new sighting of a term joins the record (docs/DATA.md §3.5):
 // - a course is never dropped: a term only gains courses;
 // - our own record beats umd.io's, and umd.io's beats PlanetTerp's,
-//   whichever arrives first;
+//   whichever arrives first, but a record with no sections or names in it
+//   takes those from the other source;
 // - from the same source, the newer sighting's sections win (a section
 //   Testudo stopped listing was cancelled), but a section's names never
 //   go back to TBA: a name we saw is kept over an empty list, and a course

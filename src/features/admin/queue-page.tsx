@@ -297,7 +297,8 @@ export function QueuePage({
           queue.isFetching &&
           (queue.data?.open ?? 0) > 0) ? (
           <RowSkeleton rows={3} inset={false} label="Loading the queue" />
-        ) : items.length === 0 && queue.data ? (
+        ) : items.length === 0 && queueFailed ? null : items.length === 0 &&
+          queue.data ? (
           <p className="py-2 text-muted">
             {view === "waiting" && queue.data.open > 0
               ? "The rest haven't loaded. Refresh to see them."

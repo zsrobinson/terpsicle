@@ -132,6 +132,11 @@ it("closes the list when the page changes under it", async () => {
   await screen.findByRole("button", { name: "Rename" });
   fireEvent.keyDown(document.body, { key: "?", shiftKey: true });
   await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+  // The page writing its own state into its address isn't a change of page.
+  act(() => history.replace("/chat?term=202701"));
+  expect(
+    screen.getByRole("dialog", { name: "Keyboard shortcuts" }),
+  ).toBeInTheDocument();
   act(() => history.back());
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

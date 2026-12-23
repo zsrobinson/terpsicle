@@ -233,8 +233,14 @@ describe("the feedback inbox", () => {
     await user.tab();
     await user.type(note, " and Firefox");
     answer();
-    await screen.findByText("Note saved");
+    await waitFor(() =>
+      expect(screen.getByRole("article")).toHaveTextContent("Safari"),
+    );
     expect(note).toHaveValue("Safari and Firefox");
+    // Only the first word of it is.
+    expect(screen.queryByText("Note saved")).toBeNull();
+    await user.tab();
+    await screen.findByText("Note saved");
   });
 
   it("copies Markdown for an agent", async () => {

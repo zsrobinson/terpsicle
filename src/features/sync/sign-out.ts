@@ -2,7 +2,7 @@ import { PREFS_STORAGE_KEY } from "~/core/prefs";
 import { RETURNING_FLAG_KEY } from "~/core/routing";
 import { TerpsicleDb } from "~/state/db";
 import { newLocalId, nowIso } from "~/state/ids";
-import { earlierSaves } from "~/state/leaving";
+import { deviceCleared, earlierSaves } from "~/state/leaving";
 import { SyncEngine } from "./engine";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { runningEngine, setRunning, syncHost } from "./running";
@@ -22,12 +22,8 @@ export class UnsavedChangesError extends Error {
   }
 }
 
-/**
- * The browser's database, when the scheduler isn't open on this page: once
- * what it was saving as it was left is in, to be sent, or cleared, too.
- */
-async function openDevice() {
-  await earlierSaves();
+/** The browser's database, when the scheduler isn't open on this page. */
+function openDevice() {
   return {
     db: new TerpsicleDb(),
     ids: { now: nowIso, newId: newLocalId },
@@ -43,6 +39,9 @@ export async function beforeSignOut(options: {
   userId: string | null;
 }): Promise<void> {
   if (!options.removeLocal) return;
+  // What another page was saving as it was left is sent too. Whatever runs
+  // here: a page that only syncs the prefs knows nothing of it.
+  if (!(await earlierSaves())) throw new UnsavedChangesError();
   const running = runningEngine();
   if (running) {
     if (!(await running.flush())) throw new UnsavedChangesError();
@@ -50,7 +49,7 @@ export async function beforeSignOut(options: {
   }
   if (!options.userId) return;
   // Not in the scheduler (/settings): the same engine, straight on IndexedDB.
-  const { db, ids } = await openDevice();
+  const { db, ids } = openDevice();
   try {
     const engine = new SyncEngine({
       ...engineOptions(options.userId, dexieSyncStorage(db), ids),
@@ -82,7 +81,7 @@ export async function afterSignOut(options: {
     removedLocal: options.removeLocal,
   } satisfies SyncMessage);
   channel?.close();
-  const device = host ? null : await openDevice();
+  const device = host ? null : openDevice();
   const db = host?.db ?? device?.db;
   if (!db) return;
   const storage = dexieSyncStorage(db);
@@ -91,12 +90,16 @@ export async function afterSignOut(options: {
       await storage.clearSync();
       return;
     }
-    // Nothing the scheduler still holds may be written back afterwards.
+    // Nothing may be written back afterwards: not what a page left was still
+    // saving, nor what the scheduler holds.
+    if (!(await earlierSaves())) throw new Error("Still saving");
     if (host) {
       await host.persistence.flushed();
       host.persistence.stop();
     }
     await storage.clearAll();
+    // Undo on Plan would bring back what's gone, for whoever's here next.
+    deviceCleared();
     try {
       localStorage.removeItem(RETURNING_FLAG_KEY);
     } catch {

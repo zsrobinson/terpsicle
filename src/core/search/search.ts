@@ -302,14 +302,16 @@ export function spelledCode(query: string): CourseCode | null {
   const words = (withoutNicknames(tokens) ?? tokens).join(" ");
   const [, dept, number] =
     WITH_SECTION.exec(words) ?? WHOLE_CODE.exec(words) ?? [];
-  return dept && number ? `${dept}${number}`.toUpperCase() : null;
+  return dept && number
+    ? `${dept}${number.replace(" ", "")}`.toUpperCase()
+    : null;
 }
 
 /** "cmsc 131 0101", "CMSC131-0101", "cmsc131 (fc01)": a course, then a section. */
 const WITH_SECTION =
   /^\s*([a-z]{4})\s*-?\s*(\d{3}[a-z]?)[\s(-]+(?=[a-z]*\d)[a-z0-9]{4}\)?\s*$/i;
 
-const WHOLE_CODE = /^([a-z]{4}) ?(\d{3}[a-z]?)$/i;
+const WHOLE_CODE = /^([a-z]{4}) ?(\d{3} ?[a-z]?)$/i;
 
 /**
  * The course alone, where a query names one of its sections: that's how

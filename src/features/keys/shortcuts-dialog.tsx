@@ -27,7 +27,14 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     close.current = onClose;
   });
-  useEffect(() => router?.history.subscribe(() => close.current()), [router]);
+  useEffect(
+    () =>
+      router?.history.subscribe(({ action }: { action: { type: string } }) => {
+        // The page's own notes in its address leave the list be.
+        if (action.type !== "REPLACE") close.current();
+      }),
+    [router],
+  );
   const done = useRef<HTMLButtonElement>(null);
   return (
     <Dialog

@@ -703,6 +703,30 @@ describe("the queue", () => {
     );
   });
 
+  it("asks for the rest once every post it loaded is decided", async () => {
+    const [first, second] = [anItem(), anItem()];
+    const client = fakeClient([first], {
+      queue: vi
+        .fn(async () => ({ items: [second], open: 1 }))
+        .mockResolvedValueOnce({ items: [first], open: 2 }),
+    });
+    const user = userEvent.setup();
+    renderQueue(client);
+    await user.click(await screen.findByRole("button", { name: /Publish/ }));
+    await waitFor(() => expect(client.queue).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("article")).toBeVisible();
+    expect(screen.queryByText(/Nothing's waiting/)).toBeNull();
+  });
+
+  it("never says nothing's waiting when the rest didn't load", async () => {
+    const client = fakeClient([], {
+      queue: vi.fn(async () => ({ items: [], open: 2 })),
+    });
+    renderQueue(client);
+    expect(await screen.findByText(/The rest haven't loaded/)).toBeVisible();
+    expect(screen.queryByText(/Nothing's waiting/)).toBeNull();
+  });
+
   it("offers made-up posts only on test copies", async () => {
     const client = fakeClient([]);
     const { unmount } = renderQueue(client);

@@ -575,6 +575,7 @@ describe("the words students use for a course", () => {
   it.each([
     ["cmsc 298x", "CMSC298X"],
     ["cs 298x", "CMSC298X"],
+    ["cmsc 298 x", "CMSC298X"],
     ["CMSC298X-0101", "CMSC298X"],
     ["cmsc", null],
     ["data structures", null],
