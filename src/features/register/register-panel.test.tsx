@@ -5,6 +5,7 @@ import { calendarKey } from "~/core/schema";
 import {
   fakeSeatWatchesClient,
   resetSeatWatches,
+  seatAlertsAccount,
   watching,
 } from "~/features/alerts/testing";
 import { renderPlanTab } from "~/features/courses/testing";
@@ -19,6 +20,7 @@ import {
   mockDataSource,
 } from "~/fixtures";
 import { track } from "~/lib/analytics";
+import { useCatalog } from "~/state/catalog-store";
 import { createBucketDataSource, DataError } from "~/state/data-source";
 import { activePlanId } from "~/state/plan-ops";
 import { connectPublished } from "~/state/query/published";
@@ -212,6 +214,25 @@ describe("Register tab", () => {
     );
     await user.click(within(line).getByRole("button", { name: "Problems" }));
     expect(currentView().tab).toBe("problems");
+  });
+
+  it("offers no seat watch in an archived term, whose seats never change", async () => {
+    await renderPlanTab([panels], "register");
+    act(() => seatAlertsAccount(null));
+    const bell = { name: /^Watch for a seat/ };
+    expect((await screen.findAllByRole("button", bell)).length).toBeGreaterThan(
+      0,
+    );
+    // The same schedule, in a term Testudo has dropped since.
+    act(() =>
+      useCatalog.setState((s) => ({
+        terms:
+          s.terms?.map((t) =>
+            t.id === fixtureTermId ? { ...t, status: "archived" } : t,
+          ) ?? null,
+      })),
+    );
+    await waitFor(() => expect(screen.queryByRole("button", bell)).toBeNull());
   });
 
   it("says so when the clipboard is blocked", async () => {
