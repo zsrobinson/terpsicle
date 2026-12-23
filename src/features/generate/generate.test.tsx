@@ -1356,6 +1356,48 @@ describe("Generate", () => {
     );
   });
 
+  it("lists every schedule again when a filter takes out the ones Includes chose", async () => {
+    const { user } = await renderGenerate();
+    act(() =>
+      useGenerateDrafts.getState().setDraft(fixtureTermId, {
+        ...EMPTY_DRAFT,
+        items: [
+          { kind: "course", courseCode: "CMSC351", required: true },
+          { kind: "course", courseCode: "PHIL140", required: false },
+        ],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    await user.click(
+      await screen.findByRole("combobox", { name: "Includes: any" }),
+    );
+    await user.click(await screen.findByRole("option", { name: /^PHIL140/ }));
+
+    // PHIL140 needs its credits; CMSC351 alone doesn't.
+    act(() => {
+      const now = draft();
+      if (now)
+        useGenerateDrafts.getState().setDraft(fixtureTermId, {
+          ...now,
+          mustHaves: { ...now.mustHaves, credits: { min: null, max: 3 } },
+        });
+    });
+    await waitFor(() => {
+      const { status } = useGenerateRun.getState();
+      expect(
+        status.kind === "done" && status.request.mustHaves.credits.max,
+      ).toBe(3);
+    });
+    const { status } = useGenerateRun.getState();
+    if (status.kind !== "done") throw new Error("not done");
+    expect(status.result.results.length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("generated-plan")).toHaveLength(
+      status.result.results.length,
+    );
+  });
+
   it("adds a wildcard from a typed pattern, asks for more, and takes one away", async () => {
     const { user } = await renderGenerate();
     emptyForm();

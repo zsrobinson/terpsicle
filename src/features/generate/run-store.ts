@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { matchesWildcard, wildcardDept } from "~/core/catalog";
+import { choiceKey } from "~/core/generate/describe";
 import {
   activeMustHaves,
   draftCourseCodes,
@@ -231,9 +232,17 @@ export async function runGenerate(
     finished = true;
     if (!isCurrent()) return;
     const durationMs = Math.round(performance.now() - started);
+    // Kept while a schedule still takes those courses. With none left it
+    // would list nothing, and its setting can be gone too.
+    const { include } = useGenerateRun.getState();
     set({
       status: { kind: "done", request, result },
       refreshing: false,
+      include:
+        include !== null &&
+        result.results.some((r) => choiceKey(r, request.items) === include)
+          ? include
+          : null,
     });
     if (!keep && isCurrent() && useGenerateRun.getState().view !== "results")
       showGenerateView("results");
