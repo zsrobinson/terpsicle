@@ -824,6 +824,29 @@ describe("offline", () => {
     expect(useCatalog.getState().network).toBe("online");
   });
 
+  it("loads the departments a dropped connection missed, once the server answers again", async () => {
+    open(server);
+    await useCatalog.getState().loadTerms();
+    server.hold((key) => key === deptChunkKey(ACTIVE, "ENGL", hash(3)));
+    const term = useCatalog.getState().ensureTerm(ACTIVE);
+    await vi.waitFor(() => expect(server.waiting()).toHaveLength(1));
+    server.setOffline(true);
+    onlineManager.setOnline(false);
+    server.release();
+    await term;
+    expect(useCatalog.getState().byTerm[ACTIVE]?.settled).toBe(true);
+    expect(titles(ACTIVE)).toEqual(["CMSC v1", "MATH v2"]);
+
+    server.setOffline(false);
+    onlineManager.setOnline(true);
+    // The next poll: the same manifest, so nothing in it changed.
+    await useCatalog.getState().refreshTerm(ACTIVE);
+    await vi.waitFor(() =>
+      expect(titles(ACTIVE)).toEqual(["CMSC v1", "ENGL v3", "MATH v2"]),
+    );
+    expect(useCatalog.getState().byTerm[ACTIVE]?.complete).toBe(true);
+  });
+
   it("marks the term failed when its manifest can't load and none is saved", async () => {
     const events = open(server);
     await useCatalog.getState().loadTerms();

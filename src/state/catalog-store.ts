@@ -230,6 +230,12 @@ const background = new Map<TermId, Promise<void>>();
  * read again), so the query's observer and a caller that waits share it.
  */
 const applying = new Map<TermId, { manifest: Manifest; done: Promise<void> }>();
+/**
+ * Per term, the departments with nothing to show because the network failed
+ * them: asked for again once the server answers (`syncManifest`). A file that's
+ * missing or broken isn't here: asking again wouldn't change it.
+ */
+const unreached = new Map<TermId, Set<DeptCode>>();
 /** Per term, this session: when loading started and what came from the network. */
 const loadStats = new Map<
   TermId,
@@ -478,6 +484,18 @@ export const useCatalog = create<CatalogState>()((set, get) => {
     if (moved) rebuild(termId, manifest);
   };
 
+  /**
+   * The server answers again: the departments it couldn't be reached for,
+   * which nothing else would ask for until a reload. Until then search
+   * would leave their courses out without saying so.
+   */
+  const loadUnreached = (termId: TermId) => {
+    const missed = unreached.get(termId);
+    if (!missed) return;
+    unreached.delete(termId);
+    void loadDepts(termId, [...missed], "low");
+  };
+
   /** The manifest query's latest outcome → the term on screen. */
   const syncManifest = (termId: TermId) => {
     const { client, source } = get();
@@ -486,9 +504,15 @@ export const useCatalog = create<CatalogState>()((set, get) => {
       manifestQuery(source, termId).queryKey,
     );
     noteReach(state);
-    if (state?.data)
+    if (state?.data) {
       void applyManifest(termId, state.data).then(() => catchUp(termId));
-    else if (state?.error && state.fetchStatus === "idle")
+      if (
+        state.status === "success" &&
+        state.fetchStatus === "idle" &&
+        state.dataUpdatedAt >= connectedAt
+      )
+        loadUnreached(termId);
+    } else if (state?.error && state.fetchStatus === "idle")
       manifestFailed(termId, state.error);
   };
 
@@ -569,7 +593,12 @@ export const useCatalog = create<CatalogState>()((set, get) => {
     } catch (error) {
       // A department that fails keeps its previous chunk, if any.
       console.error(error);
-      return loaded.has(entry.code) ? "ready" : "error";
+      if (loaded.has(entry.code)) return "ready";
+      if (reasonOf(error) === "network") {
+        const missed = unreached.get(termId) ?? new Set();
+        unreached.set(termId, missed.add(entry.code));
+      }
+      return "error";
     }
   };
 
@@ -711,6 +740,7 @@ export const useCatalog = create<CatalogState>()((set, get) => {
       asked.clear();
       background.clear();
       applying.clear();
+      unreached.clear();
       loadStats.clear();
       onEvent = options.onEvent;
       pollPlatform = options.poll;
