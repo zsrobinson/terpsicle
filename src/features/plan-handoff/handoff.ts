@@ -71,11 +71,8 @@ export function applyHandoff(termId: TermId, column: FourYearColumn): void {
 }
 
 /** Reads the four-year plan's column for the term, then hands it over. */
-export async function arriveFromPlan(
-  termId: TermId,
-  db = fourYearLinkDb(),
-): Promise<void> {
-  const column = await readFourYearColumn(db, termId).catch(
+export async function arriveFromPlan(termId: TermId): Promise<void> {
+  const column = await readFourYearColumn(fourYearLinkDb(), termId).catch(
     (error: unknown) => {
       console.warn("Couldn't read the four-year plan", error);
       return NO_FOUR_YEAR_COLUMN;

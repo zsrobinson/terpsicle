@@ -32,6 +32,14 @@ afterEach(() => {
   for (const key of shadowed.splice(0)) Reflect.deleteProperty(navigator, key);
 });
 
+/** A kit control that ticks, by itself on the page. */
+const renderAction = (onClick = () => {}) =>
+  render(
+    <TooltipProvider>
+      <ToastAction label="Add 0101" onClick={onClick} />
+    </TooltipProvider>,
+  );
+
 const overlays = (container: HTMLElement) =>
   container.querySelectorAll("input[data-haptic-tap]");
 
@@ -54,21 +62,13 @@ describe("hapticTapSupported", () => {
 
 describe("HapticTap", () => {
   it("renders nothing off an iPhone", () => {
-    const { container } = render(
-      <Button haptic onClick={() => {}}>
-        Add 0101
-      </Button>,
-    );
+    const { container } = renderAction();
     expect(overlays(container)).toHaveLength(0);
   });
 
   it("renders an invisible native switch inside its control on an iPhone", () => {
     pretendIPhone();
-    render(
-      <Button haptic onClick={() => {}}>
-        Add 0101
-      </Button>,
-    );
+    renderAction();
     const button = screen.getByRole("button", { name: "Add 0101" });
     const overlay = button.querySelector("input[data-haptic-tap]");
     expect(overlay).toHaveAttribute("type", "checkbox");
@@ -86,11 +86,7 @@ describe("HapticTap", () => {
   it("sends a tap on the switch to the control's onClick exactly once", async () => {
     pretendIPhone();
     const onClick = vi.fn();
-    render(
-      <Button haptic onClick={onClick}>
-        Add 0101
-      </Button>,
-    );
+    renderAction(onClick);
     const overlay = screen
       .getByRole("button", { name: "Add 0101" })
       .querySelector("input[data-haptic-tap]");
@@ -104,11 +100,7 @@ describe("HapticTap", () => {
   it("leaves the keyboard alone: Enter and Space press the control once each", async () => {
     pretendIPhone();
     const onClick = vi.fn();
-    render(
-      <Button haptic onClick={onClick}>
-        Add 0101
-      </Button>,
-    );
+    renderAction(onClick);
     const user = userEvent.setup();
     await user.tab();
     const button = screen.getByRole("button", { name: "Add 0101" });
@@ -186,7 +178,7 @@ describe("HapticTap", () => {
     expect(typical.querySelector("input[data-haptic-tap]")).not.toBeNull();
   });
 
-  it("is on for ToastAction and Switch, off for Button unless asked", () => {
+  it("is on for ToastAction and Switch, never for Button", () => {
     pretendIPhone();
     const { container } = render(
       <TooltipProvider>
@@ -195,7 +187,6 @@ describe("HapticTap", () => {
           Quiet hours
         </Switch>
         <Button>Save</Button>
-        <Button haptic={false}>Cancel</Button>
       </TooltipProvider>,
     );
     expect(
@@ -207,18 +198,6 @@ describe("HapticTap", () => {
         .querySelector("input"),
     ).not.toBeNull();
     expect(overlays(container)).toHaveLength(2);
-  });
-
-  it("puts the overlay inside a render element, after the children", () => {
-    pretendIPhone();
-    render(
-      <Button haptic render={<a href="/plan" />}>
-        Open Plan
-      </Button>,
-    );
-    const link = screen.getByRole("link", { name: "Open Plan" });
-    expect(link).toHaveClass("relative");
-    expect(link.lastElementChild).toHaveAttribute("data-haptic-tap");
   });
 
   // axe's nested-interactive rule flags the trick itself: a switch inside a
@@ -234,7 +213,7 @@ describe("HapticTap", () => {
     const { container } = render(
       <TooltipProvider>
         <main>
-          <Button haptic>Add 0101</Button>
+          <ToastAction label="Add 0101" onClick={() => {}} />
           <Switch checked onCheckedChange={() => {}}>
             Accessible routes
           </Switch>

@@ -44,12 +44,7 @@ export const CoffeeHeart = createLucideIcon("coffee-heart", [
 ]);
 
 /** The bar's button and its popover, on tablets and desktops. */
-export function CoffeeButton({
-  side = "bottom",
-}: {
-  /** Where its tooltip and card open: under it, or beside it (the sidebar's foot). */
-  side?: "bottom" | "right";
-} = {}) {
+export function CoffeeButton() {
   const [open, setOpen] = useState(false);
   return (
     <Popover
@@ -59,7 +54,7 @@ export function CoffeeButton({
         if (next) track("coffee_opened", {});
       }}
     >
-      <WithTooltip label="Support Terpsicle" side={side}>
+      <WithTooltip label="Support Terpsicle" side="bottom">
         <PopoverTrigger
           render={
             <button
@@ -79,7 +74,7 @@ export function CoffeeButton({
           <CoffeeHeart size={16} aria-hidden="true" />
         </PopoverTrigger>
       </WithTooltip>
-      <PopoverContent side={side} align="end" className="w-[272px]">
+      <PopoverContent side="bottom" align="end" className="w-[272px]">
         <p className="text-sm">{COFFEE_PITCH}</p>
         <WithTooltip label="Opens Buy Me a Coffee in a new tab" side="bottom">
           <Button

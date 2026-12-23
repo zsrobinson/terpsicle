@@ -298,12 +298,10 @@ const pending: Pending[] = [];
  * Loads PostHog (its own chunk, so disabled environments never download it)
  * and flushes events tracked while it loaded. Safe to call more than once.
  */
-export async function initAnalytics(
-  config: ClientConfig = clientConfig,
-): Promise<void> {
+export async function initAnalytics(): Promise<void> {
   if (client || loading || typeof window === "undefined") return;
-  if (!analyticsEnabled(config, window.location.hostname)) return;
-  const token = config.posthogToken;
+  if (!analyticsEnabled(clientConfig, window.location.hostname)) return;
+  const token = clientConfig.posthogToken;
   if (!token) return;
 
   loading = true;

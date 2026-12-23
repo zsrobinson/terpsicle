@@ -57,7 +57,6 @@ function SearchField({
   large = false,
   value,
   onClear,
-  clearLabel = "Clear the search",
   hint,
   size = "regular",
   ...props
@@ -75,7 +74,6 @@ function SearchField({
   size?: "regular" | "band";
   /** Shows Clear while there's text. Esc in the field is the caller's. */
   onClear?: () => void;
-  clearLabel?: string;
   /** In Clear's place while the field is empty: its shortcut (`<Kbd>/</Kbd>`). */
   hint?: React.ReactNode;
 }) {
@@ -103,10 +101,10 @@ function SearchField({
         {...props}
       />
       {onClear && hasText ? (
-        <WithTooltip label={clearLabel}>
+        <WithTooltip label="Clear the search">
           <button
             type="button"
-            aria-label={clearLabel}
+            aria-label="Clear the search"
             onClick={onClear}
             className="flex size-11 shrink-0 items-center justify-center text-muted hover:text-fg md:size-7"
           >

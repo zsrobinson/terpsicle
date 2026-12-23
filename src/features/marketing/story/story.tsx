@@ -17,8 +17,8 @@ import { HeroWords } from "../hero";
 import { Misprint } from "../misprint";
 import {
   NAME,
-  PAINT,
   PRODUCT_ORDER,
+  PRODUCT_TEXT,
   useReviewsOutside,
   useView,
 } from "../products";
@@ -213,8 +213,8 @@ function Step({
   const step =
     product === "reviews" && outside ? REVIEWS_OUTSIDE : STEPS[product];
   const view = useView(product);
-  const paint = PAINT[product];
-  const link = `mk-link mk-ink inline-flex items-center gap-0.5 font-semibold text-base ${paint.text}`;
+  const paint = PRODUCT_TEXT[product];
+  const link = `mk-link mk-ink inline-flex items-center gap-0.5 font-semibold text-base ${paint}`;
   return (
     <section
       id={product}
@@ -230,10 +230,10 @@ function Step({
           what it does. */}
         <h2
           id={`${product}-title`}
-          className={`mk-display mk-h2 mk-ink flex items-center gap-3 ${paint.text}`}
+          className={`mk-display mk-h2 mk-ink flex items-center gap-3 ${paint}`}
         >
           <Mark id={product} size={30} className="mk-ink-mark" />
-          <Misprint className={paint.text}>{NAME[product]}</Misprint>
+          <Misprint className={paint}>{NAME[product]}</Misprint>
         </h2>
         <p className="mk-lead">{step.one}</p>
         <ul className="mk-facts-list flex flex-col gap-3">
@@ -241,7 +241,7 @@ function Step({
             <li key={fact} className="flex items-start gap-2">
               <Check
                 aria-hidden="true"
-                className={`mk-check mk-ink shrink-0 ${paint.text}`}
+                className={`mk-check mk-ink shrink-0 ${paint}`}
               />
               <span>{fact}</span>
             </li>

@@ -15,33 +15,24 @@ const METER = "w-12 shrink-0 @max-sm:w-8";
 export function SeatMeter({
   seats,
   sectionKey,
-  meter = true,
-  stacked = false,
   line = false,
-  className,
 }: {
   /** The seats file's map, or null before it loads. */
   seats: SeatsMap | null;
   sectionKey: SectionKey;
-  /** False shows the words alone (tight rows). */
-  meter?: boolean;
-  /** Words over the meter, right-aligned: a list row's trail column. */
-  stacked?: boolean;
   /** A row's own line, the words whole. */
   line?: boolean;
-  className?: string;
 }) {
   const status = seatStatus(seatCounts(seats, sectionKey));
   return (
     <span
       className={cn(
+        "items-center gap-2",
         line ? "flex min-w-0" : "inline-flex shrink-0",
-        stacked ? "flex-col-reverse items-end gap-1" : "items-center gap-2",
-        className,
       )}
       data-seat-level={status.level}
     >
-      {meter && status.filled !== null ? (
+      {status.filled !== null ? (
         <span
           aria-hidden="true"
           className={cn(
@@ -61,7 +52,7 @@ export function SeatMeter({
             style={{ width: `${Math.round(status.filled * 100)}%` }}
           />
         </span>
-      ) : meter && seats === null ? (
+      ) : seats === null ? (
         // The bar's place while the seats load, so the words beside it never
         // jump right as it comes.
         <span

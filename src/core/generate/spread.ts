@@ -247,8 +247,6 @@ export type FilterRemoval = {
   readonly atLeast: boolean;
   /** The plans there'd be without it. */
   readonly without: number;
-  /** Of those, the share it took out, 0–1. */
-  readonly share: number;
 };
 
 /** What one filter did to a run that found `found` plans ("−306 of 1,234"). */
@@ -263,6 +261,5 @@ export function filterRemoval(
     removed: count.removed,
     atLeast: count.atLeast,
     without,
-    share: without === 0 ? 0 : count.removed / without,
   };
 }

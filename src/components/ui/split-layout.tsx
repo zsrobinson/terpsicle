@@ -29,7 +29,6 @@ export function SplitLayout({
   size = "page",
   mainProps,
   sideProps,
-  className,
 }: {
   /** The wide column's head, beside the narrow column's start (above). */
   top?: ReactNode;
@@ -45,13 +44,11 @@ export function SplitLayout({
   mainProps?: ComponentProps<"div">;
   /** `data-*`, `aria-label`, for the narrow one. */
   sideProps?: ComponentProps<"div">;
-  className?: string;
 }) {
   const gap = size === "page" ? "gap-6" : "gap-8";
   const grid = cn(
     "grid grid-cols-1 gap-x-8 lg:grid-cols-3",
     size === "page" ? "gap-y-6" : "gap-y-8",
-    className,
   );
 
   if (top === undefined) {

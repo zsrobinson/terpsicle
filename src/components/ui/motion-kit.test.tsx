@@ -47,15 +47,6 @@ describe("Collapse", () => {
     );
     expect(screen.queryByText("Body")).toBeNull();
   });
-
-  it("opens from shut on arrival only when asked", () => {
-    const { container } = render(
-      <Collapse open appear>
-        <p>New row</p>
-      </Collapse>,
-    );
-    expect(container.firstElementChild).toHaveClass("starting:grid-rows-[0fr]");
-  });
 });
 
 describe("SwapText and SwapIcon", () => {
@@ -108,15 +99,15 @@ describe("CopiedIcon", () => {
 
 describe("Digits", () => {
   it("is plain text, and rolls only the digits that changed", () => {
-    const { rerender, container } = render(<Digits value={12} />);
+    const { rerender, container } = render(<Digits text="12" />);
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-rolled]")).toHaveLength(0);
-    rerender(<Digits value={15} />);
+    rerender(<Digits text="15" />);
     const rolled = container.querySelectorAll("[data-rolled]");
     expect([...rolled].map((d) => d.textContent)).toEqual(["5"]);
     expect(rolled[0]).toHaveAttribute("data-rolled", "up");
     expect(rolled[0]).toHaveClass("animate-digit-up");
-    rerender(<Digits value={9} />);
+    rerender(<Digits text="9" />);
     expect(
       [...container.querySelectorAll("[data-rolled]")].map((d) => [
         d.textContent,
@@ -126,8 +117,8 @@ describe("Digits", () => {
   });
 
   it("is plain text again once the roll is over", async () => {
-    const { rerender, container } = render(<Digits value={3} />);
-    rerender(<Digits value={4} />);
+    const { rerender, container } = render(<Digits text="3" />);
+    rerender(<Digits text="4" />);
     expect(container.querySelectorAll("[data-rolled]")).toHaveLength(1);
     await waitFor(() =>
       expect(container.querySelectorAll("[data-rolled]")).toHaveLength(0),
@@ -143,10 +134,5 @@ describe("Digits", () => {
     expect(rolled.every((d) => /\d/.test(d.textContent ?? ""))).toBe(true);
     expect(rolled[0]).toHaveAttribute("data-rolled", "up");
     expect(container).toHaveTextContent("13–16 credits");
-  });
-
-  it("formats with the caller's format", () => {
-    render(<Digits value={3.5} format={(n) => n.toFixed(2)} />);
-    expect(screen.getByText("3.50")).toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@ import { Button } from "~/ui/button";
 import { AppLink } from "./app-link";
 import { HERO } from "./copy";
 import { Misprint } from "./misprint";
-import { PAINT } from "./products";
+import { PRODUCT_TEXT } from "./products";
 
 // The hero's words: the headline, what Terpsicle is, and the way in. The
 // picture beside it is the story's screen at its first stage, the plain week
@@ -19,7 +19,7 @@ export function HeroWords() {
   return (
     <div className="flex flex-col gap-6">
       <h1 id="hero-title" className="mk-display mk-h1">
-        <Misprint className={PAINT.schedule.text}>{HERO.title}</Misprint>
+        <Misprint className={PRODUCT_TEXT.schedule}>{HERO.title}</Misprint>
       </h1>
       <p className="mk-lead">{HERO.lead}</p>
       <div className="flex flex-col gap-3">

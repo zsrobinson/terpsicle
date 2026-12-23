@@ -79,7 +79,6 @@ export class DataError extends Error {
 /** Serves files from a key → value map. `ArrayBuffer` values are binaries. */
 export function createMemoryDataSource(
   files: Readonly<Record<string, unknown>>,
-  kind: DataSource["kind"] = "mock",
 ): DataSource {
   const get = (key: string): unknown => {
     if (!(key in files))
@@ -87,7 +86,7 @@ export function createMemoryDataSource(
     return files[key];
   };
   return {
-    kind,
+    kind: "mock",
     readJson: async (key) => structuredClone(get(key)),
     readBinary: async (key) => {
       const value = get(key);
@@ -104,17 +103,14 @@ export interface Bucket {
 }
 
 /** Reads a bucket of bytes, as the fixtures' mock bucket is. */
-export function createBucketDataSource(
-  bucket: Bucket,
-  kind: DataSource["kind"] = "mock",
-): DataSource {
+export function createBucketDataSource(bucket: Bucket): DataSource {
   const get = async (key: string): Promise<Uint8Array<ArrayBuffer>> => {
     const bytes = await bucket.get(key);
     if (!bytes) throw new DataError(key, "missing", `No data at ${key}`);
     return bytes;
   };
   return {
-    kind,
+    kind: "mock",
     readJson: async (key) => {
       const bytes = await get(key);
       try {

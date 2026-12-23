@@ -210,7 +210,6 @@ const FIELD = cn("resize-y", RADIUS.row);
  */
 function TextField({
   label,
-  hint,
   optional = false,
   field,
   rows,
@@ -218,7 +217,6 @@ function TextField({
   placeholder,
 }: {
   label: string;
-  hint?: string;
   optional?: boolean;
   field: "text" | "expected";
   rows: number;
@@ -242,15 +240,9 @@ function TextField({
         maxLength={4_000}
         // Autofocus in a sheet the person just opened is where they'd type.
         autoFocus={autoFocus}
-        aria-describedby={hint ? `${id}-hint` : undefined}
         placeholder={placeholder}
         className={FIELD}
       />
-      {hint ? (
-        <p id={`${id}-hint`} className="text-faint text-xs">
-          {hint}
-        </p>
-      ) : null}
     </div>
   );
 }

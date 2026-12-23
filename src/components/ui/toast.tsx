@@ -71,15 +71,14 @@ function vacate(id: string, sonnerId: string): void {
 
 /**
  * A toast's button, with its tooltip and shortcut. A finger pressing it ticks
- * on iPhone (`haptic`, on by default): the reversal gets the tick, never the
- * destructive change before it.
+ * on iPhone (./haptic): the reversal gets the tick, never the destructive
+ * change before it.
  */
 export function ToastAction({
   label,
   tooltip = label,
   shortcut,
   icon = <Undo2 size={13} aria-hidden="true" />,
-  haptic = true,
   onClick,
   onFocus,
   onBlur,
@@ -89,7 +88,6 @@ export function ToastAction({
   tooltip?: string;
   shortcut?: string;
   icon?: ReactNode;
-  haptic?: boolean;
   onClick: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -113,7 +111,7 @@ export function ToastAction({
       >
         {icon}
         {label}
-        {haptic ? <HapticTap /> : null}
+        <HapticTap />
       </button>
     </WithTooltip>
   );

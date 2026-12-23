@@ -14,16 +14,10 @@ import { openSubject } from "./actions";
 // and courses, sections and blocks as links to what they name. Use it outside
 // other buttons; inside one, use `MessageText` (plain).
 
-export function LinkedMessage({
-  message,
-  className,
-}: {
-  message: Message;
-  className?: string;
-}) {
+export function LinkedMessage({ message }: { message: Message }) {
   const last = lastTime(message);
   return (
-    <span className={className}>
+    <span>
       {message.map((part, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional and never reorder
         <Fragment key={i}>

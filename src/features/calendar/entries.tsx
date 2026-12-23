@@ -237,9 +237,8 @@ function textScale(): number {
 export function blockFit(
   height: number,
   line: number,
-  border = 1,
 ): { rows: number; pad: number } {
-  const inner = Math.max(8, height - 2) - 2 * border;
+  const inner = Math.max(8, height - 2) - 2;
   const full = Math.floor((inner - 12 + 0.5) / line);
   if (full >= 2) return { rows: full, pad: 6 };
   const rows = Math.max(0, Math.floor((inner - 4 + 0.5) / line));
@@ -678,7 +677,6 @@ export function classBlockText(
   width: number | null,
   height: number,
   badge: boolean,
-  line: number = blockLinePx(),
 ): {
   /** Its code's lines: one, or two in the narrowest lanes; none where none fits. */
   code: string[];
@@ -690,6 +688,7 @@ export function classBlockText(
   padY: number;
   badge: boolean;
 } {
+  const line = blockLinePx();
   const place = entry.online
     ? "Online"
     : [entry.building, entry.room].filter(Boolean).join(" ");
@@ -752,8 +751,8 @@ export function moreBlockText(
   width: number | null,
   height: number | null,
   badge: boolean,
-  line: number = blockLinePx(),
 ): { lines: string[]; face: BlockFace; dots: boolean; badge: boolean } {
+  const line = blockLinePx();
   const first = entry.items.find((e) => e.kind === "class");
   const colors = moreColors(entry).length;
   const { lines, face, dots } = moreLines(

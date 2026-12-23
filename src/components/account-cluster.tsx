@@ -31,8 +31,6 @@ export function AccountCluster({
   compact,
   crowded,
   tabbed,
-  side = "bottom",
-  className,
 }: {
   /**
    * Where feedback is filed; null on a page that's no product's (`/privacy`),
@@ -47,9 +45,6 @@ export function AccountCluster({
   crowded: boolean;
   /** The page has the phone's tab bar, which took the product menu's place. */
   tabbed: boolean;
-  /** Where its tooltips, the list and the account menu open. */
-  side?: "bottom" | "right";
-  className?: string;
 }) {
   // Until /api/me answers, the bell holds its place (below).
   const accountLoading = useAccount((s) => s.status === "loading");
@@ -64,19 +59,17 @@ export function AccountCluster({
   return (
     <div
       data-slot="account-cluster"
-      className={cn("flex shrink-0 items-center gap-1 max-md:gap-2", className)}
+      className="flex shrink-0 items-center gap-1 max-md:gap-2"
     >
       <FeedbackButton
         product={product}
         pathname={pathname}
         compact={compact}
         showButton={!compact}
-        side={side}
         className="max-md:hidden"
       />
       <NotificationsBell
         showButton={bellButton}
-        side={side}
         className={bellByCss ? "max-md:hidden" : undefined}
       />
       {bellButton && accountLoading ? (
@@ -92,10 +85,9 @@ export function AccountCluster({
           )}
         />
       ) : null}
-      {compact ? null : <CoffeeButton side={side} />}
+      {compact ? null : <CoffeeButton />}
       <AccountButton
         signInPage={isSignInPath(pathname)}
-        side={side}
         phoneItems={crowded ? <PhoneItems bell={bellShown} /> : null}
         note={crowded ? unreadNote : null}
       />

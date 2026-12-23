@@ -77,17 +77,11 @@ export function useReviewsOutside(): boolean {
   return !useAccount((s) => s.flags.reviewsPages);
 }
 
-/** The Tailwind classes that paint a product: its words and its soft fill. */
-export const PAINT: Record<MarketingProduct, { text: string; soft: string }> = {
-  schedule: {
-    text: "text-product-schedule-text",
-    soft: "bg-product-schedule-soft",
-  },
-  reviews: {
-    text: "text-product-reviews-text",
-    soft: "bg-product-reviews-soft",
-  },
-  chat: { text: "text-product-chat-text", soft: "bg-product-chat-soft" },
-  plan: { text: "text-product-plan-text", soft: "bg-product-plan-soft" },
-  todo: { text: "text-product-todo-text", soft: "bg-product-todo-soft" },
+/** The Tailwind class that paints a product's words. */
+export const PRODUCT_TEXT: Record<MarketingProduct, string> = {
+  schedule: "text-product-schedule-text",
+  reviews: "text-product-reviews-text",
+  chat: "text-product-chat-text",
+  plan: "text-product-plan-text",
+  todo: "text-product-todo-text",
 };
