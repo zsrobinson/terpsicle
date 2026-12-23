@@ -53,42 +53,16 @@ jobs:
 
   visual:
     if: inputs.suite == 'visual'
-    # Not ubuntu-latest: Playwright 1.63's install-deps can't find its font packages on ubuntu-26.04 (image 20261207).
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/playwright
         with:
-          only-shell: "true"
-          fonts: "true"
-      - name: Render the family at phone and desktop widths, in both themes
-        env:
-          URL: ${{ inputs.url }}
-        run: |
-          if [ -n "$URL" ]; then
-            pnpm shots --url "$URL"
-          else
-            pnpm dev:mock > "$RUNNER_TEMP/visual-server.log" 2>&1 &
-            server_pid=$!
-            trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-            for i in $(seq 1 60); do
-              if curl -fsS http://localhost:3000/privacy >/dev/null; then
-                pnpm shots --signed-in
-                exit 0
-              fi
-              sleep 2
-            done
-            cat "$RUNNER_TEMP/visual-server.log"
-            exit 1
-          fi
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: page-renders
-          path: shots
-          retention-days: 14
+          browser: webkit
+      - run: |
+          pnpm test:e2e:ci --project=webkit --no-deps --retries=0 --repeat-each=80 --reporter=line --trace off -g "Back returns to" 2>&1 | grep -E "^ +[0-9]+ (passed|failed)|Received:|^ +> +[0-9]+" | sort | uniq -c | sed 's/^/RESULT /'
 
   performance:
     if: inputs.suite == 'performance'
