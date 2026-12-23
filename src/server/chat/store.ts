@@ -142,12 +142,24 @@ export async function openChat(
     .bind(userId, now.toISOString())
     .run();
   if ((marked.meta.changes ?? 0) === 0) return;
-  await refreshChatMembers(
-    data,
-    userId,
-    { planIds: await livePlanIds(data.db, userId), settings: true },
-    now,
-  );
+  try {
+    await refreshChatMembers(
+      data,
+      userId,
+      { planIds: await livePlanIds(data.db, userId), settings: true },
+      now,
+    );
+  } catch (error) {
+    // Marked but not filled, they'd be in no room until their plans next
+    // change: take the mark back, so the next try fills it.
+    await data.db
+      .prepare(
+        "UPDATE users SET chat_opened_at = NULL WHERE id = ?1 AND chat_opened_at = ?2",
+      )
+      .bind(userId, now.toISOString())
+      .run();
+    throw error;
+  }
 }
 
 /** The person's membership in a term, from their plans, without storing it. */

@@ -3106,6 +3106,18 @@ describe("chat routes", () => {
     ).toMatchObject([{ room: courseRoom, courseCode: COURSE, unread: 1 }]);
     expect(await stored("tclassmate")).toEqual([]);
 
+    // Their plans don't open the first time: the next try starts over.
+    const noKeys = {
+      ...testEnv(),
+      USER_KEYS: {
+        get: () => Promise.reject(new Error("R2 is down")),
+      },
+    } as unknown as Env;
+    await worker
+      .fetch(classmate.socketRequest(), noKeys, ctx)
+      .catch(() => null);
+    expect(await stored("tclassmate")).toEqual([]);
+
     // Opening a room opens Chat: their membership is filled, joined now.
     await classmate.join([courseRoom]);
     expect(await stored("tclassmate")).toMatchObject([
