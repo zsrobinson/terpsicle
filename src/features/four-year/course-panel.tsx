@@ -26,6 +26,7 @@ import {
 } from "~/core/schema";
 import type { CourseIndexEntry } from "~/core/schema/course-index";
 import type { FourYearCourseEntry, FourYearDoc } from "~/core/schema/four-year";
+import { testudoCourseUrl } from "~/core/schema/keys";
 import type { Grade } from "~/core/schema/transcript";
 import { CourseDetails } from "~/features/course-details/course-details";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
@@ -378,6 +379,9 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
             asOf={facts.seatsAsOf}
           />
         ) : null
+      }
+      testudoUrl={
+        facts.term ? testudoCourseUrl(facts.term.id, code) : undefined
       }
       wrapFacts={(card) =>
         held("facts") ? (

@@ -17,6 +17,10 @@ describe("withoutNicknames", () => {
       ["organic", "chemistry", "2"],
     ],
     [
+      ["public", "speaking"],
+      ["oral", "communication"],
+    ],
+    [
       ["intro", "to", "cs"],
       ["intro", "to", "cmsc"],
     ],
