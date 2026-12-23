@@ -285,6 +285,65 @@ describe("signing out", () => {
     expect(localStorage.getItem(SYNC_RESET_KEY)).toBe("1");
   });
 
+  describe("this browser's push subscription", () => {
+    const endpoint = "https://fcm.googleapis.com/x";
+    const unsubscribe = vi.fn(async () => true);
+
+    beforeEach(() => {
+      unsubscribe.mockClear();
+      const registration = {
+        pushManager: {
+          getSubscription: async () => ({ endpoint, unsubscribe }),
+        },
+      };
+      Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: { getRegistration: async () => registration },
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, "serviceWorker");
+    });
+
+    it("ends with the session, so whoever's next here is asked", async () => {
+      const { signOut } = client(signedIn);
+      await useAccount.getState().load();
+      await useAccount.getState().signOut();
+      expect(signOut).toHaveBeenCalledWith({
+        removeLocal: false,
+        pushEndpoint: endpoint,
+      });
+      expect(unsubscribe).toHaveBeenCalledOnce();
+    });
+
+    it("ends with the account", async () => {
+      client(signedIn);
+      await useAccount.getState().load();
+      await useAccount.getState().deleteAccount();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(unsubscribe).toHaveBeenCalledOnce();
+    });
+
+    it("stays when the sign-out didn't go through", async () => {
+      const { signOut } = client(signedIn);
+      await useAccount.getState().load();
+      signOut.mockRejectedValueOnce(new Error("offline"));
+      await expect(useAccount.getState().signOut()).rejects.toThrow("offline");
+      expect(unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["fails", () => Promise.reject(new Error("no"))],
+      ["never answers", () => new Promise<boolean>(() => {})],
+    ])("signs out all the same when ending it %s", async (_how, ends) => {
+      client(signedIn);
+      await useAccount.getState().load();
+      unsubscribe.mockImplementationOnce(ends);
+      await useAccount.getState().signOut();
+      expect(useAccount.getState().status).toBe("signed-out");
+    });
+  });
+
   /** A change whose Undo is still open: what it sends, and its answer. */
   function waitingWrite() {
     let answer = () => {};

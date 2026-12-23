@@ -20,7 +20,11 @@ import {
   type UserData,
 } from "../security/user-keys";
 
-/** Consecutive failures (429, 5xx, network) before a subscription is dropped. */
+/**
+ * Consecutive failures (429, 5xx, network) before nothing more is sent to a
+ * device. Its row stays, so its next open can tell "the push service was
+ * down" (`resumeByEndpoint`) from "removed", which nothing turns on again.
+ */
 export const MAX_PUSH_FAILURES = 10;
 
 /** What `endpoint` holds for a sealed row: never a URL, so never a real endpoint. */
@@ -144,16 +148,17 @@ async function openRow(
   }
 }
 
-/** This person's subscriptions, oldest first, opened. */
+/** This person's subscriptions that get pushes, oldest first, opened. */
 export async function subscriptionsOf(
   data: UserData,
   userId: string,
 ): Promise<PushSubscriptionRow[]> {
   const { results } = await data.db
     .prepare(
-      "SELECT * FROM push_subscriptions WHERE user_id = ?1 ORDER BY created_at, id",
+      `SELECT * FROM push_subscriptions
+       WHERE user_id = ?1 AND failure_count < ?2 ORDER BY created_at, id`,
     )
-    .bind(userId)
+    .bind(userId, MAX_PUSH_FAILURES)
     .all();
   const rows = results.map((row) => StoredRowSchema.parse(row));
   if (rows.length === 0) return [];
@@ -177,6 +182,24 @@ export async function deleteByEndpoint(
     .bind(userId, endpoint, await endpointHash(endpoint))
     .run();
   return meta.changes > 0;
+}
+
+/**
+ * Sends to a device of this person's again after too many failures: it's
+ * open now, still subscribed.
+ */
+export async function resumeByEndpoint(
+  db: D1Database,
+  userId: string,
+  endpoint: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE push_subscriptions SET failure_count = 0
+       WHERE user_id = ?1 AND endpoint IN (?2, ?3) AND failure_count >= ?4`,
+    )
+    .bind(userId, endpoint, await endpointHash(endpoint), MAX_PUSH_FAILURES)
+    .run();
 }
 
 /**
@@ -260,7 +283,7 @@ export type { SendEffect };
 
 /**
  * 201 → `last_success_at`, failures reset; 404/410 → gone; anything else
- * counts, and the 10th in a row drops it.
+ * counts, and after the 10th in a row nothing more is sent.
  */
 export function recordSend(
   db: D1Database,
@@ -286,10 +309,5 @@ export function recordSend(
         "UPDATE push_subscriptions SET failure_count = failure_count + 1 WHERE id = ?1",
       )
       .bind(id),
-    db
-      .prepare(
-        "DELETE FROM push_subscriptions WHERE id = ?1 AND failure_count >= ?2",
-      )
-      .bind(id, MAX_PUSH_FAILURES),
   ];
 }

@@ -405,7 +405,8 @@ describe("pruning", () => {
       [await endpointHash(flaky.endpoint), 1],
       [await endpointHash(fine.endpoint), 0],
     ]);
-    // Nine more failures in a row and it goes; one success in between resets.
+    // Nine more failures in a row and nothing more is sent to it, though its
+    // row stays; one success in between resets.
     service.statuses.set(flaky.endpoint, 201);
     await phone.call("/api/push/test");
     expect((await rows()).results[0]?.failure_count).toBe(0);
@@ -420,9 +421,32 @@ describe("pruning", () => {
     ]);
     clock += 3_600_000;
     await phone.call("/api/push/test");
-    expect((await rows()).results.map((r) => r.endpoint)).toEqual([
-      await endpointHash(fine.endpoint),
+    service.received = [];
+    await phone.call("/api/push/test");
+    expect(service.received.map((r) => r.endpoint)).toEqual([fine.endpoint]);
+    expect((await listDevices(phone)).devices).toHaveLength(1);
+  });
+
+  it("sends again to a device that failed too often, once it's open here again", async () => {
+    const phone = await device();
+    const sub = await aSubscription(1);
+    await subscribe(phone, sub);
+    await env.DB.prepare("UPDATE push_subscriptions SET failure_count = ?1")
+      .bind(MAX_PUSH_FAILURES)
+      .run();
+    // Another account on that browser neither sees it nor brings it back.
+    const theirs = await device("tclassmate");
+    expect((await listDevices(theirs, sub.endpoint)).devices).toEqual([]);
+    expect(await phone.call("/api/push/test")).toEqual({
+      status: "no-devices",
+    });
+    expect((await listDevices(phone, sub.endpoint)).devices).toMatchObject([
+      { current: true },
     ]);
+    expect(await phone.call("/api/push/test")).toEqual({
+      status: "sent",
+      devices: 1,
+    });
   });
 
   it("treats a network error as a failure, never a throw", async () => {
@@ -539,30 +563,6 @@ describe("notify", () => {
     ]);
   });
 
-  it("follows the person's settings", async () => {
-    const phone = await device();
-    await subscribe(phone, await aSubscription(1));
-    await phone.call("/api/notifications/settings/set", {
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        seatOpen: { push: false, email: false },
-      },
-    });
-    // Off for push and email, it still lands in the inbox.
-    expect(await notify(testEnv, "tstudent", seatOpen(), options())).toEqual({
-      inbox: "new",
-      push: "off",
-      email: "off",
-    });
-    // Off by default until ELMS is connected (V3 §4).
-    const due = {
-      title: "Project 2 is due tomorrow",
-      body: "CMSC216 · 11:59pm",
-      url: "/todo?day=2026-09-28",
-    };
-    expect(
-      await notify(
-        testEnv,
   /** A seat's `notify` that stops after its inbox row, before its push. */
   async function stopsBeforeThePush() {
     const prepare = env.DB.prepare.bind(env.DB);
@@ -612,6 +612,30 @@ describe("notify", () => {
     expect(service.received).toHaveLength(0);
   });
 
+  it("follows the person's settings", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await phone.call("/api/notifications/settings/set", {
+      settings: {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        seatOpen: { push: false, email: false },
+      },
+    });
+    // Off for push and email, it still lands in the inbox.
+    expect(await notify(testEnv, "tstudent", seatOpen(), options())).toEqual({
+      inbox: "new",
+      push: "off",
+      email: "off",
+    });
+    // Off by default until ELMS is connected (V3 §4).
+    const due = {
+      title: "Project 2 is due tomorrow",
+      body: "CMSC216 · 11:59pm",
+      url: "/todo?day=2026-09-28",
+    };
+    expect(
+      await notify(
+        testEnv,
         "tstudent",
         {
           type: "todo-due",
@@ -1388,6 +1412,23 @@ describe("quiet hours (V2.md §6.7)", () => {
     expect(asked.some((sql) => sql.includes("moderation_queue"))).toBe(true);
   });
 
+  it("doesn't push a held seat again when it's retried after 8am", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await settle(phone, { seatThroughQuiet: false });
+    at("07:57");
+    const seat = () => notify(testEnv, "tstudent", seatOnly(), options());
+    expect((await seat()).push).toBe("held");
+    at("08:00");
+    expect(await releaseHeldPushes(testEnv, options())).toMatchObject({
+      sent: 1,
+    });
+    // Its email failed, say: the outbox delivers the alert again.
+    at("08:07");
+    expect((await seat()).push).toBe("duplicate");
+    expect(service.received).toHaveLength(1);
+  });
+
   it("doesn't push a group again when the error came after it was sent", async () => {
     const phone = await device();
     await subscribe(phone, await aSubscription(1));
@@ -1412,23 +1453,6 @@ describe("quiet hours (V2.md §6.7)", () => {
   it("stops trying a held group that keeps failing", async () => {
     const phone = await device();
     await subscribe(phone, await aSubscription(1));
-  it("doesn't push a held seat again when it's retried after 8am", async () => {
-    const phone = await device();
-    await subscribe(phone, await aSubscription(1));
-    await settle(phone, { seatThroughQuiet: false });
-    at("07:57");
-    const seat = () => notify(testEnv, "tstudent", seatOnly(), options());
-    expect((await seat()).push).toBe("held");
-    at("08:00");
-    expect(await releaseHeldPushes(testEnv, options())).toMatchObject({
-      sent: 1,
-    });
-    // Its email failed, say: the outbox delivers the alert again.
-    at("08:07");
-    expect((await seat()).push).toBe("duplicate");
-    expect(service.received).toHaveLength(1);
-  });
-
     await settle(phone, { seatThroughQuiet: false });
     at("02:00");
     await notify(testEnv, "tstudent", seatOnly(), options());

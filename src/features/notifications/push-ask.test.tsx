@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import {
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { requestInstallPrompt, useInstall } from "~/features/pwa/install-store";
 import { track } from "~/lib/analytics";
+import { createTestQueryClient } from "~/state/query/testing";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import {
@@ -20,9 +22,14 @@ import {
 } from "./push-ask";
 import { PushAskCard } from "./push-ask-card";
 import { PushAskHost } from "./push-ask-host";
-import type { TurnOnResult } from "./this-device";
+import { settingsKeys } from "./settings-keys";
+import { keepPushHere, type TurnOnResult } from "./this-device";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
+vi.mock("./this-device", async (original) => ({
+  ...(await original<typeof import("./this-device")>()),
+  keepPushHere: vi.fn(async () => true),
+}));
 
 const NOW = new Date("2026-09-28T12:00:00.000Z");
 
@@ -132,6 +139,22 @@ describe("the ask after your first Chat post", () => {
     expect(saved(PUSH_ASK_STORAGE_KEY)).toBeNull();
   });
 
+  it("has a page that lists the devices ask for them again once it's on", async () => {
+    const client = createTestQueryClient();
+    client.setQueryData(settingsKeys.devices, []);
+    const { user } = renderPage(
+      <QueryClientProvider client={client}>
+        <PushAskCard moment="todo-connected" />
+      </QueryClientProvider>,
+    );
+    await ask("todo-connected");
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(await screen.findByText("Notifications are on here")).toBeVisible();
+    expect(client.getQueryState(settingsKeys.devices)?.isInvalidated).toBe(
+      true,
+    );
+  });
+
   it("remembers Not now for 90 days, for every moment", async () => {
     const { user } = renderPage(
       <>
@@ -225,6 +248,43 @@ describe("the ask after your first Chat post", () => {
     await ask("chat-post");
     await user.hover(screen.getByRole("button", { name }));
     expect(await screen.findByRole("tooltip", { name: tip })).toBeVisible();
+  });
+});
+
+describe("each signed-in load", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("checks once that notifications still reach here, where they're allowed", async () => {
+    vi.stubGlobal("Notification", { permission: "granted" });
+    const client = createTestQueryClient();
+    client.setQueryData(settingsKeys.devices, []);
+    const page = (
+      <QueryClientProvider client={client}>
+        <PushAskHost />
+      </QueryClientProvider>
+    );
+    const { unmount } = render(page);
+    await waitFor(() => expect(keepPushHere).toHaveBeenCalledWith("BKey"));
+    await waitFor(() =>
+      expect(client.getQueryState(settingsKeys.devices)?.isInvalidated).toBe(
+        true,
+      ),
+    );
+    unmount();
+    render(page);
+    expect(keepPushHere).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["signed out", { status: "signed-out" as const }, "granted"],
+    ["where push is off", { flags: FLAGS_OFF }, "granted"],
+    ["before anyone's allowed them", {}, "default"],
+  ])("doesn't check %s", async (_when, account, permission) => {
+    vi.stubGlobal("Notification", { permission });
+    useAccount.setState(account);
+    renderPage();
+    await act(async () => {});
+    expect(keepPushHere).not.toHaveBeenCalled();
   });
 });
 
