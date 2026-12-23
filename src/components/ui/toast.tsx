@@ -41,7 +41,7 @@ function settlePrevious(id: string): void {
 const onScreen = new Map<string, string>();
 let shown = 0;
 
-function slotFor(id: string): string {
+export function slotFor(id: string): string {
   const current = onScreen.get(id);
   // Sonner's own word on whether it's still up: a toast can also leave
   // without our callbacks (a dismiss-all, the Toaster going away).
