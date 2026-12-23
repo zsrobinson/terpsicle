@@ -85,12 +85,15 @@ describe("conditionMet", () => {
   it("holds when the named course is in the same or an earlier semester", () => {
     const [geol100, geol110] = doc.entries;
     if (!geol100 || !geol110) throw new Error("fixture");
-    expect(conditionMet("if taken with GEOL110", geol100, doc)).toBe(false);
+    expect(conditionMet("if taken with GEOL110", geol100, doc, lookup)).toBe(
+      false,
+    );
     expect(
       conditionMet(
         "if taken with GEOL 110",
         { ...geol100, term: "202701" },
         doc,
+        lookup,
       ),
     ).toBe(true);
     expect(
@@ -98,16 +101,39 @@ describe("conditionMet", () => {
         "if taken with GEOL110",
         { ...geol100, term: "202708" },
         doc,
+        lookup,
       ),
     ).toBe(true);
   });
   it("doesn't hold for a condition naming no course, or the course itself", () => {
     const [geol100] = doc.entries;
     if (!geol100) throw new Error("fixture");
-    expect(conditionMet("with departmental approval", geol100, doc)).toBe(
+    expect(
+      conditionMet("with departmental approval", geol100, doc, lookup),
+    ).toBe(false);
+    expect(conditionMet("if taken with GEOL100", geol100, doc, lookup)).toBe(
       false,
     );
-    expect(conditionMet("if taken with GEOL100", geol100, doc)).toBe(false);
+  });
+  it("holds for credit that counts as the course, and not for one that earned nothing", () => {
+    const geol100 = course("geol100", "GEOL100", "202608");
+    const met = (partner: FourYearEntry, grade?: "F" | "D") =>
+      conditionMet(
+        "if taken with GEOL110",
+        geol100,
+        aFourYear({
+          entries: [partner, geol100],
+          grades: grade ? { [partner.id]: grade } : {},
+        }),
+        lookup,
+      );
+    expect(met(aFourYearCreditEntry({ countsAs: "GEOL110" }))).toBe(true);
+    expect(met(aFourYearCreditEntry({ countsAs: "GEOL120" }))).toBe(false);
+    expect(met(aFourYearCreditEntry())).toBe(false);
+    const geol110 = course("geol110", "GEOL110", "202608");
+    expect(met(geol110, "F")).toBe(false);
+    expect(met(geol110, "D")).toBe(true);
+    expect(met(geol110)).toBe(true);
   });
 });
 
@@ -301,6 +327,16 @@ describe("allocateGenEds", () => {
       inProgress: 1,
       entryIds: ["entry_e2"],
     });
+    expect(row(progress, "DSHS").entryIds).toEqual([]);
+    expect(picks.get("entry_anth")?.[0]?.counts).toBe(false);
+  });
+
+  it("doesn't count a failed course while its semester's still in progress", () => {
+    const doc = aFourYear({
+      entries: [course("anth", "ANTH260", "202608")],
+      grades: { entry_anth: "F" },
+    });
+    const { progress, picks } = allocateGenEds(doc, lookup, statusOf);
     expect(row(progress, "DSHS").entryIds).toEqual([]);
     expect(picks.get("entry_anth")?.[0]?.counts).toBe(false);
   });
