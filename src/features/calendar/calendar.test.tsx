@@ -20,6 +20,8 @@ import {
 import { renderShell } from "~/features/schedule/test-utils";
 import { useSearchStore } from "~/features/search/search-store";
 import {
+  aCourse,
+  aSection,
   demoBlocks,
   demoCourseColors,
   demoPlan,
@@ -657,6 +659,49 @@ describe("calendar", () => {
     );
     // No ↑/↓ keys that would do nothing.
     expect(screen.queryByText("preview")).toBeNull();
+  });
+
+  it("picking between sessions at the same time says when each one meets", async () => {
+    const { user } = await renderDemo();
+    const course = aCourse({
+      code: "CMSC425",
+      sections: [
+        aSection({
+          code: "0101",
+          dates: { start: "2027-06-01", end: "2027-07-10" },
+        }),
+        aSection({
+          code: "0201",
+          dates: { start: "2027-07-13", end: "2027-08-21" },
+        }),
+      ],
+    });
+    act(() => {
+      useCatalog.setState(({ byTerm }) => {
+        const term = byTerm[fixtureTermId];
+        if (!term) throw new Error("No term yet");
+        const kept = [...term.index.courses.values()].filter(
+          (c) => c.code !== course.code,
+        );
+        const index = buildCatalogIndex(fixtureTermId, [...kept, course]);
+        return { byTerm: { ...byTerm, [fixtureTermId]: { ...term, index } } };
+      });
+      openDrill({ kind: "course", courseCode: "CMSC425" });
+    });
+    const [ghost] = await screen.findAllByRole("button", {
+      name: /2 sections of CMSC425 to choose from/,
+    });
+    if (!ghost) throw new Error("no ghost");
+    await user.click(ghost);
+    const picker = await screen.findByRole("dialog", {
+      name: "Sections of CMSC425",
+    });
+    expect(
+      within(picker).getByRole("button", { name: /^0101/ }),
+    ).toHaveTextContent(/Jun 1–Jul 10/);
+    expect(
+      within(picker).getByRole("button", { name: /^0201/ }),
+    ).toHaveTextContent(/Jul 13–Aug 21/);
   });
 
   it("a course with no times says what Testudo says, and offers nothing to press on the week", async () => {

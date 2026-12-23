@@ -45,6 +45,8 @@ const ghost: GhostEntry = {
   previewed: false,
   previewCode: null,
   when: {},
+  dates: null,
+  datesOf: {},
   conflicts: { "0201": ["MATH140"] },
   color: "violet",
 };
@@ -102,6 +104,21 @@ describe("calendar labels", () => {
       ),
     ).toBe(
       "0201–0204, 4 sections of CMSC351 to choose from: Wednesday 2pm to 2:50pm, all full. Pick one.",
+    );
+  });
+
+  it("says which part of the term a ghost meets in", () => {
+    expect(
+      ghostName(
+        {
+          ...ghost,
+          overlaps: false,
+          dates: { start: "2026-06-01", end: "2026-07-10" },
+        },
+        "CMSC351",
+      ),
+    ).toBe(
+      "Switch to 0201, another section of CMSC351: Wednesday 2pm to 2:50pm, meets Jun 1 to Jul 10, Jada Abernathy",
     );
   });
 

@@ -1177,6 +1177,11 @@ export function Ghost({
         label={
           <span className="flex flex-col">
             <span>{ghostAction(entry, shown)}</span>
+            {entry.dates ? (
+              <span className="tnum opacity-70">
+                Meets {formatDateSpan(entry.dates)}
+              </span>
+            ) : null}
             <span className="opacity-70">{ghostWords(entry)}</span>
           </span>
         }
@@ -1226,6 +1231,7 @@ export function Ghost({
           {entry.sectionCodes.map((sectionCode) => {
             const key = sectionKey(parsed.courseCode, sectionCode);
             const times = entry.when[sectionCode] ?? [];
+            const dates = entry.datesOf[sectionCode];
             const clashes = entry.conflicts[sectionCode] ?? [];
             return (
               <ListRow
@@ -1253,11 +1259,14 @@ export function Ghost({
                   </span>
                   <span className="tnum block overflow-hidden text-muted text-xs">
                     <PhraseLine
-                      phrases={times.map((time, i) =>
-                        eastern && i === times.length - 1
-                          ? `${time}\u00a0ET`
-                          : time,
-                      )}
+                      phrases={[
+                        ...times.map((time, i) =>
+                          eastern && i === times.length - 1
+                            ? `${time}\u00a0ET`
+                            : time,
+                        ),
+                        ...(dates ? [formatDateSpan(dates)] : []),
+                      ]}
                     />
                   </span>
                   {clashes.length ? (

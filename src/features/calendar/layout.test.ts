@@ -634,6 +634,34 @@ describe("ghosts at one time", () => {
     });
   });
 
+  it("keep each one's own dates, and say them of the ghost only when shared", () => {
+    const early = { start: "2026-06-01", end: "2026-07-10" };
+    const late = { start: "2026-07-13", end: "2026-08-21" };
+    const summer = aCourse({
+      code: "MATH141",
+      sections: [
+        aSection({ code: "0101", dates: early }),
+        aSection({ code: "0201", dates: late }),
+      ],
+    });
+    const plan = { ...input([aCourse()]), ghostCourse: summer };
+    const merged = column(buildCalendarModel(plan), "M")?.ghosts ?? [];
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      sectionCodes: ["0101", "0201"],
+      dates: null,
+      datesOf: { "0101": early, "0201": late },
+    });
+    const alone = aCourse({
+      code: "MATH141",
+      sections: [aSection({ code: "0101", dates: early })],
+    });
+    expect(
+      column(buildCalendarModel({ ...plan, ghostCourse: alone }), "M")
+        ?.ghosts[0],
+    ).toMatchObject({ dates: early });
+  });
+
   it("name the previewed section, drawn solid in place", () => {
     const tuesday =
       column(
