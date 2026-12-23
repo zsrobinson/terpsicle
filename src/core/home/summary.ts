@@ -93,16 +93,20 @@ export function seatsOpenWords(open: number): string {
 
 /**
  * A plan in a few words: "4 courses · 15 credits · 2 registered", "1
- * course", or "No courses yet". The credits are the scheduler's
- * (`creditsLabel`), once the catalog says them; registered counts the
- * sections you ticked in Register.
+ * course", "2 bookmarked" with nothing but bookmarks, or "No courses yet".
+ * The courses are the ones the credits count, as Schedule says them; the
+ * credits are the scheduler's (`creditsLabel`), once the catalog says them;
+ * registered counts the sections you ticked in Register.
  */
 export function planLine(
   plan: Pick<Plan, "courses" | "registered">,
   credits: string | null = null,
 ): string {
-  const n = plan.courses.length;
-  if (n === 0) return "No courses yet";
+  const n = plan.courses.filter((c) => c.sectionCode !== null).length;
+  if (n === 0)
+    return plan.courses.length > 0
+      ? `${plan.courses.length} bookmarked`
+      : "No courses yet";
   const parts = [`${n} ${n === 1 ? "course" : "courses"}`];
   if (credits) parts.push(credits);
   const registered = plan.registered?.length ?? 0;
