@@ -13,6 +13,8 @@ let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // These compare places from page to page: in one face throughout.
+  await haveTextFace(page);
 });
 
 test.afterEach(() => {
@@ -101,8 +103,6 @@ test("the bar's product marks sit in the same place on every product", async ({
   test.skip(isMobile, "a phone has the tab bar");
   // Eighteen page loads, each waited for till it's the app's.
   test.setTimeout(120_000);
-  // In one face throughout: the stand-in's words are wider.
-  await haveTextFace(page);
   const productsAt = async () => {
     const box = await bar(page)
       .getByRole("navigation", { name: "Products" })
