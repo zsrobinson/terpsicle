@@ -529,6 +529,57 @@ async function resetObject() {
 
 beforeEach(resetObject);
 
+/**
+ * Holds the course object's D1 reads of who's writing (each write's gate)
+ * until they're let go, one by one, in any order: what a slow answer does.
+ */
+async function holdGates() {
+  const held: (() => void)[] = [];
+  let holding = true;
+  await runInDurableObject(stub(), (instance) => {
+    const object = instance as unknown as { env: Env };
+    const db = env.DB;
+    object.env = new Proxy(object.env, {
+      get: (target, key) =>
+        key !== "DB"
+          ? Reflect.get(target, key)
+          : {
+              batch: (s: D1PreparedStatement[]) => db.batch(s),
+              prepare: (sql: string) => {
+                const statement = db.prepare(sql);
+                if (!holding || !/chat_blocked_until/.test(sql))
+                  return statement;
+                return {
+                  bind: (...values: unknown[]) => ({
+                    all: async () => {
+                      const answer = statement.bind(...values).all();
+                      await new Promise<void>((go) => held.push(go));
+                      return answer;
+                    },
+                  }),
+                };
+              },
+            },
+    });
+  });
+  return {
+    /** Waits until `n` reads are held. */
+    waiting: (n: number) =>
+      vi.waitFor(() => expect(held.length).toBeGreaterThanOrEqual(n)),
+    /** Lets the i-th held read answer. */
+    release: (i: number) =>
+      runInDurableObject(stub(), async () => {
+        held[i]?.();
+        await new Promise((r) => setTimeout(r, 20));
+      }),
+    releaseAll: () =>
+      runInDurableObject(stub(), () => {
+        holding = false;
+        for (const go of held) go();
+      }),
+  };
+}
+
 // ---------- the socket route ----------
 
 describe("GET /api/chat/socket", () => {
@@ -1245,6 +1296,123 @@ describe("a conversation", () => {
       text: "mine now",
     });
     expect((await b.client.error(theirs)).code).toBe("not-yours");
+  });
+
+  it("leaves a tombstone when the message went up while its delete was on its way", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    let answer = (_: ModerationResult) => {};
+    moderateSpy.mockImplementationOnce(
+      () =>
+        new Promise<ModerationResult>((r) => {
+          answer = r;
+        }),
+    );
+    const id =
+      (await a.client.sendText(courseRoom, "regret")).message?.id ?? "";
+    const gates = await holdGates();
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    await gates.waiting(1);
+    // The check passes while the delete waits on D1: classmates have it.
+    await runInDurableObject(stub(), () => answer(clean("publish")));
+    await b.client.next("message", (f) => f.message.id === id);
+    await gates.releaseAll();
+    await a.client.next("ack", (f) => f.req === req);
+    expect(
+      (await b.client.next("message", (f) => f.message.id === id)).message,
+    ).toMatchObject({ deleted: true, text: "" });
+  });
+
+  it("never brings back a deleted message with an edit made just before", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const phone = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "regret");
+    const gates = await holdGates();
+    const editing = a.client.req();
+    a.client.send({
+      type: "edit",
+      req: editing,
+      room: courseRoom,
+      id,
+      text: "reworded",
+    });
+    await gates.waiting(1);
+    const deleting = phone.client.req();
+    phone.client.send({ type: "delete", req: deleting, room: courseRoom, id });
+    await new Promise((r) => setTimeout(r, 50));
+    // The delete's read answers first, the edit's after.
+    await gates.release(1);
+    await gates.releaseAll();
+    await phone.client.next("ack", (f) => f.req === deleting);
+    await a.client.flush();
+    for (const { client } of [a, b])
+      expect(
+        (await client.history(courseRoom)).messages.map((m) => m.text),
+      ).not.toContain("reworded");
+  });
+
+  it("keeps one person's messages and reactions in the order they were made", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "hello");
+    const gates = await holdGates();
+    const reqs: string[] = [];
+    const send = (frame: Record<string, unknown>) => {
+      const req = a.client.req();
+      reqs.push(req);
+      a.client.send({ ...frame, req, room: courseRoom });
+    };
+    send({ type: "send", text: "one", replyTo: null });
+    send({ type: "send", text: "two", replyTo: null });
+    send({ type: "react", id, reaction: "👍", on: true });
+    send({ type: "react", id, reaction: "👍", on: false });
+    await gates.waiting(1);
+    await new Promise((r) => setTimeout(r, 100));
+    // The later ones' reads answer first.
+    for (const i of [3, 2, 1, 0]) await gates.release(i);
+    await gates.releaseAll();
+    for (const req of reqs) await a.client.next("ack", (f) => f.req === req);
+    const { messages } = await a.client.history(courseRoom);
+    expect(messages.map((m) => m.text)).toEqual(["hello", "one", "two"]);
+    expect(messages[0]?.reactions).toEqual({});
+    const times = messages.map((m) => m.createdAt);
+    expect(times).toEqual([...times].sort());
+    await b.client.flush();
+  });
+
+  it("keeps down what the owner removed, whatever a check still running says", async () => {
+    const { student, classmate } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const b = await classmate.join([courseRoom]);
+    let answer = (_: ModerationResult) => {};
+    moderateSpy.mockImplementationOnce(
+      () =>
+        new Promise<ModerationResult>((r) => {
+          answer = r;
+        }),
+    );
+    const id = (await a.client.sendText(courseRoom, "awful")).message?.id ?? "";
+    await moderationHandlers(env).chat?.(
+      chatTargetId(TERM, COURSE, id),
+      "remove",
+      decided([
+        {
+          code: "admin",
+          source: "admin",
+          action: "remove",
+          adminReason: "hate",
+        },
+      ]),
+    );
+    await a.client.next("moderation", (f) => f.moderation.state === "removed");
+    await runInDurableObject(stub(), () => answer(clean("publish")));
+    await a.client.flush();
+    expect((await b.client.history(courseRoom)).messages).toEqual([]);
   });
 
   it("fans a room's messages out to every list socket that names it, with counts at hello", async () => {
