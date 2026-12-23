@@ -458,6 +458,40 @@ describe("parseTranscript: layout details", () => {
     ]);
   });
 
+  it("reads that credit even with single spaces", () => {
+    const parse = parseTranscript(
+      paste("Transfer Credit", "GENERAL CHEMISTRY I CHEM131 3.00"),
+    );
+    expect(parse.lines).toEqual([
+      expect.objectContaining({
+        title: "GENERAL CHEMISTRY I",
+        code: "CHEM131",
+        grade: null,
+        credits: 3,
+      }),
+    ]);
+  });
+
+  it("keeps a decimal in a title out of the credits", () => {
+    const parse = parseTranscript(
+      paste(
+        "Fall 2025",
+        "    INST327 WEB 2.0 DESIGN              A     3.00    3.00   12.00   DSSP",
+        "    INST328 WEB 2.0                     B     3.00    3.00    9.0",
+        "Spring 2026",
+        "    INST329 0101  WEB 2.0                     3.00",
+      ),
+    );
+    expect(parse.skipped).toEqual([]);
+    expect(
+      parse.lines.map((l) => [l.title, l.grade, l.credits, l.qualityPoints]),
+    ).toEqual([
+      ["WEB 2.0 DESIGN", "A", 3, 12],
+      ["WEB 2.0", "B", 3, 9],
+      ["WEB 2.0", null, 3, null],
+    ]);
+  });
+
   it("reads a finished course's grade even with single spaces", () => {
     const parse = parseTranscript(
       paste("Fall 2025", "CMSC131 OBJECT-ORIENTED PROG I A- 4.00 4.00 14.80"),
