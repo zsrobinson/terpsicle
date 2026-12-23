@@ -25,7 +25,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import type {
   Flags,
   TodoDeleteTaskInput,
@@ -47,7 +55,13 @@ import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { useHomeTodo } from "~/features/home/use-home";
 import { prefsDb } from "~/features/prefs/save";
 import { showSyncedPrefs } from "~/features/prefs/synced-prefs";
-import { anOwnTask, aTodoFeedState, aTodoItem } from "~/fixtures";
+import {
+  anOwnTask,
+  aPlan,
+  aPlanCourse,
+  aTodoFeedState,
+  aTodoItem,
+} from "~/fixtures";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { ApiCallError, type ApiOptions } from "~/server/fns/api";
@@ -1890,6 +1904,31 @@ describe("the composer", () => {
     expect(
       await screen.findByRole("checkbox", { name: "Done: PS3" }),
     ).toBeVisible();
+  });
+
+  it("shows a course with nothing due yet in the color its first task gives it", async () => {
+    const plan = aPlan({ courses: [aPlanCourse({ courseCode: "CMSC351" })] });
+    const { plans } = await prefsDb();
+    await plans.put(plan);
+    onTestFinished(() => plans.delete(plan.id));
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Problem set tomorrow cmsc351");
+    /** The dot beside the course's code. */
+    const dotIn = (el: HTMLElement) =>
+      el.querySelector<HTMLElement>('[style*="background-color"]')?.style
+        .backgroundColor;
+    const picker = screen.getByRole("combobox", { name: "Course" });
+    await waitFor(() => expect(dotIn(picker)).toMatch(/^var\(--/));
+    const color = dotIn(picker);
+    await user.keyboard("{Enter}");
+    const row = await within(sidebar()).findByRole("button", {
+      name: "CMSC351",
+    });
+    expect(dotIn(row.closest("li") ?? row)).toBe(color);
   });
 
   it("takes a picked day or course over the words, which leave the title", async () => {

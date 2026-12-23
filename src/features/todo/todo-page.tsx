@@ -255,7 +255,7 @@ function useTodoWeek(
     document.getElementById(`day-${day}`)?.scrollIntoView({ block: "start" });
   }, [phase, day, agenda]);
 
-  const { look, taskCourses, colors } = useMemo(() => {
+  const { look, taskCourses, colors, courseColor } = useMemo(() => {
     const courseOf = (item: TodoItem) =>
       itemCourse(item, scheduler.planCourses);
     const codes = todoColorCodes(items, scheduler.planCourses);
@@ -268,7 +268,10 @@ function useTodoWeek(
     const taskCourses: CourseCode[] = [
       ...new Set([...codes, ...scheduler.planCourses]),
     ].sort();
-    return { look, taskCourses, colors };
+    // A course with nothing on the list yet: the color its first task gives it.
+    const courseColor = (code: CourseCode) =>
+      colors[code] ?? shownCourseColors([...codes, code], scheduler)[code];
+    return { look, taskCourses, colors, courseColor };
   }, [items, scheduler]);
 
   // A hidden course's items show nowhere, and count in nothing.
@@ -439,11 +442,11 @@ function useTodoWeek(
   const composer = useMemo(
     (): ComposerWeek => ({
       courses: taskCourses,
-      courseColor: (code) => colors[code],
+      courseColor,
       weekFirst,
       narrowedTo,
     }),
-    [taskCourses, colors, weekFirst, narrowedTo],
+    [taskCourses, courseColor, weekFirst, narrowedTo],
   );
 
   const props: ViewProps = {
