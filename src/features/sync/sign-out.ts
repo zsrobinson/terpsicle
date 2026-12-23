@@ -1,3 +1,4 @@
+import { CHAT_FOLLOWS_KEY, CHAT_LAST_ROOM_KEY } from "~/core/chat/device-keys";
 import { PREFS_STORAGE_KEY } from "~/core/prefs";
 import { RETURNING_FLAG_KEY } from "~/core/routing";
 import { TerpsicleDb } from "~/state/db";
@@ -103,6 +104,13 @@ export async function afterSignOut(options: {
       localStorage.removeItem(PREFS_STORAGE_KEY);
     } catch {
       // Storage blocked: there's no copy.
+    }
+    // Chat's rooms name their courses, as the plans did.
+    try {
+      localStorage.removeItem(CHAT_FOLLOWS_KEY);
+      localStorage.removeItem(CHAT_LAST_ROOM_KEY);
+    } catch {
+      // Storage blocked: Chat kept nothing.
     }
     // In the scheduler or Plan, its plans are gone from under it: start over
     // at `/`. A page that only synced the prefs has nothing gone.

@@ -17,6 +17,7 @@ import {
   roomsForCourse,
   sectionsInPlans,
 } from "~/core/chat";
+import { CHAT_LAST_ROOM_KEY } from "~/core/chat/device-keys";
 import { feedbackProduct } from "~/core/feedback/path";
 import { SCHEDULE_PATH } from "~/core/routing";
 import {
@@ -77,11 +78,11 @@ import { ChatTermLabel } from "./term-label";
 const CHAT_LIST_ID = "chat-list";
 
 /** The room you were last in on this device, which `/chat` opens again. */
-const LAST_ROOM_KEY = "terpsicle:chat-last-room";
-
 function readLastRoom(): RoomId | null {
   try {
-    const parsed = RoomIdSchema.safeParse(localStorage.getItem(LAST_ROOM_KEY));
+    const parsed = RoomIdSchema.safeParse(
+      localStorage.getItem(CHAT_LAST_ROOM_KEY),
+    );
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -90,7 +91,7 @@ function readLastRoom(): RoomId | null {
 
 function writeLastRoom(room: RoomId): void {
   try {
-    localStorage.setItem(LAST_ROOM_KEY, room);
+    localStorage.setItem(CHAT_LAST_ROOM_KEY, room);
   } catch {
     // Storage full or blocked: `/chat` opens the newest room instead.
   }

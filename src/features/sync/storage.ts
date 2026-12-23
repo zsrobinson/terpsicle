@@ -56,8 +56,8 @@ export interface SyncStorage {
   /** Forgets the account (flags, cursor, base). Plans stay. */
   clearSync(): Promise<void>;
   /**
-   * Removes plans, blocks, colors, travel, main plans, four-year plans and
-   * the other products' prefs too (sign out and remove).
+   * Removes plans, blocks, colors, travel, main plans, four-year plans,
+   * Generate's form and the other products' prefs too (sign out and remove).
    */
   clearAll(): Promise<void>;
 }
@@ -133,6 +133,8 @@ function sameFlags(a: DocSync | undefined, b: DocSync | undefined): boolean {
 const SETTINGS_SYNC_ROW = "sync";
 /** Plan's open four-year doc (`FourYearPrefs`): local, but it names a doc that goes with them. */
 const SETTINGS_FOUR_YEAR_ROW = "fourYear";
+/** Generate's form per term (`GenerateDrafts`): local, but it names their courses. */
+const SETTINGS_GENERATE_ROW = "generate";
 /**
  * The other products' prefs (`SyncedPrefs`), whoever wrote them: Settings,
  * Reviews and Chat write this row too (~/features/prefs), so every step reads
@@ -303,6 +305,7 @@ export function dexieSyncStorage(db: TerpsicleDb): SyncStorage {
             SETTINGS_SYNC_ROW,
             SETTINGS_FOUR_YEAR_ROW,
             SETTINGS_PREFS_ROW,
+            SETTINGS_GENERATE_ROW,
           ]),
         ]);
       }),
