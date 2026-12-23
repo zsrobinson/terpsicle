@@ -55,6 +55,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { AddFrom, CourseList } from "./course-list";
 import { FilterFields, PreferSetting } from "./filter-fields";
 import { pickChips, useGenerateFromUrl } from "./generate-url";
+import { NOT_FOUND_TITLE } from "./labels";
 import { NothingFits } from "./nothing-fits";
 import { BestOf, Results, ResultsSkeleton } from "./results";
 import {
@@ -340,7 +341,9 @@ export function GeneratePanel() {
           ? "Updating the schedules…"
           : done && showResults
             ? done.result.results.length === 0
-              ? "No schedules fit."
+              ? done.result.truncated
+                ? `${NOT_FOUND_TITLE}.`
+                : "No schedules fit."
               : `Found ${plans(done.result.results.length)}.`
             : ""}
       </p>

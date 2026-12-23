@@ -809,6 +809,31 @@ describe("Generate", () => {
     );
   });
 
+  it("doesn't say nothing fits when the search stopped before it found one", async () => {
+    const real = createInProcessGenerator();
+    setGenerator({
+      run: (request, input, onProgress) =>
+        real.run(
+          { ...request, limits: { ...request.limits, maxSteps: 1 } },
+          input,
+          onProgress,
+        ),
+    });
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330"));
+    await user.click(
+      screen.getByRole("button", { name: "Generate schedules" }),
+    );
+    const nothing = await screen.findByTestId("nothing-fits");
+    expect(nothing).toHaveTextContent(
+      /^No schedule found before the search stopped/,
+    );
+    expect(nothing).not.toHaveTextContent(/fits|isn't enough/);
+    expect(
+      screen.getByText("No schedule found before the search stopped."),
+    ).toHaveAttribute("role", "status");
+  });
+
   it("lists both filters one section of a closest schedule breaks", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const { user } = await renderGenerate();
