@@ -55,10 +55,10 @@ export function WeekSection({
       weekByClass(
         todo.items,
         todo.done,
-        weekOf(clock.today, weekStart),
+        weekOf(clock.dueToday, weekStart),
         todo.course,
       ),
-    [todo, clock.today, weekStart],
+    [todo, clock.dueToday, weekStart],
   );
   const check = useCheckOff(todo.done);
   const ready = todo.phase === "ready";
@@ -210,7 +210,7 @@ function ClassWeekRow({
 /** When the next item's due; late, in the warning's words and fill, as Todo has it. */
 function DueLine({ item, clock }: { item: TodoItem; clock: HomeClock }) {
   const eastern = useEasternLabel();
-  const due = weekDueWords(item, clock.now, clock.today, { eastern });
+  const due = weekDueWords(item, clock.now, clock.dueToday, { eastern });
   if (!due.relative)
     return (
       <span

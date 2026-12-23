@@ -91,7 +91,7 @@ export function HomePage() {
   // Todo's weeks, Monday to Sunday (docs/decisions.md, "Todo is one week").
   const weekStart = DEFAULT_WEEK_START;
 
-  const todo = useHomeTodo(clock.today, live && flags.todo);
+  const todo = useHomeTodo(clock.dueToday, live && flags.todo);
   const chatShown = signedIn && flags.chat !== "off" && chatTerm !== null;
   // Chat's own copy of the counts, asked for every minute while Home is on
   // screen; a Chat page earlier in this visit already has it.

@@ -40,6 +40,19 @@ describe("Home and the scheduler's agenda: one today", () => {
   });
 });
 
+// Deadlines are New York's, as on /todo: on a Monday morning in Beijing,
+// Sunday night's are still hours away, and still in This week.
+describe("Home's deadlines go by New York's date, as Todo's do", () => {
+  it.each([
+    ["Asia/Shanghai", "2026-12-28T01:00:00Z", "2026-12-28", "2026-12-27"],
+    ["America/Los_Angeles", "2026-12-28T06:00:00Z", "2026-12-27", "2026-12-28"],
+    ["America/New_York", "2026-12-28T01:00:00Z", "2026-12-27", "2026-12-27"],
+  ])("in %s at %s", (zone, iso, today, dueToday) => {
+    const clock = clockAt(Date.parse(iso), zone);
+    expect(clock).toMatchObject({ today, dueToday });
+  });
+});
+
 // Class times are campus's, so the clock they're compared with is too. A
 // phone in Los Angeles at noon Eastern called a 10am class "Next · in 1 hr"
 // an hour after it ended, and one on UTC said "Your classes are done" at
