@@ -81,6 +81,11 @@ export interface NotifyResult {
   held: number;
   /** Sections whose delivery failed and waits for a retry (or gave up). */
   failed: number;
+  /**
+   * Set when a D1 error left this many reopenings undecided: no outbox row,
+   * so no retry. The watch keeps 0, and the seats job runs this again.
+   */
+  undecided?: number;
   /** Set when nothing ran. */
   skipped?: "disabled";
 }
@@ -218,7 +223,9 @@ export async function notifySeatChanges(
 
   let sent = 0;
   let failed = 0;
+  let undecided = 0;
   for (const [userId, person] of opened) {
+    let decided = false;
     try {
       const emailOn = channelOn(
         await readSettings(env.DB, userId),
@@ -251,6 +258,7 @@ export async function notifySeatChanges(
           }),
         ),
       ]);
+      decided = true;
       // A retried run finds its rows past `pending`: nothing to do again.
       const rows = new Map(
         (await outboxRowsByKey(env.DB, keys)).map((r) => [r.dedupe_key, r]),
@@ -270,7 +278,8 @@ export async function notifySeatChanges(
       failed += result.failed;
     } catch (error) {
       // Rows already written stay `pending`; the retry pass finishes them.
-      failed += person.alerts.length;
+      if (decided) failed += person.alerts.length;
+      else undecided += person.alerts.length;
       console.error({
         alerts: "seat alert delivery failed",
         term: after.termId,
@@ -288,7 +297,13 @@ export async function notifySeatChanges(
       }),
     );
   }
-  return { checked: watches.length, sent, held, failed };
+  return {
+    checked: watches.length,
+    sent,
+    held,
+    failed,
+    ...(undecided > 0 ? { undecided } : {}),
+  };
 }
 
 /** "CMSC351 0101". */

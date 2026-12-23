@@ -112,7 +112,7 @@ The jobs' memory between runs. Everything here can be rebuilt by running the job
 
 | Key | Written by | Holds |
 |---|---|---|
-| `_jobs/seats/<term>/baseline.json` | seats | Testudo's last seats stamp, the last full refresh time, each department's chunk hash and course list, and every section's `SectionSnapshot` (the diff base for `changes`) |
+| `_jobs/seats/<term>/baseline.json` | seats | Testudo's last seats stamp, the last full refresh time, each department's chunk hash and course list, every section's `SectionSnapshot` (the diff base for `changes`), and `alertedHash`, the last seats file whose alerts finished (§7.1) |
 | `_jobs/catalog/<term>/orphans.json` | catalog | when each unreferenced hashed file was first seen, for the 24 h garbage-collection grace |
 | `_jobs/catalog/building-rooms.json` | catalog | every building code seen, with one room, for the buildings job's popup lookups |
 | `_jobs/reviews/state.json` | reviews-publish | when each unreferenced `reviews/` file was first seen, for the 24 h grace |
@@ -506,7 +506,7 @@ A signed-in person watches a section; the seats cron emails them when it reopens
 **Flow** (`src/server/alerts/`):
 1. **Watch.** `alerts/watch` checks the section exists in an active term (the published catalog in R2), counts the person's watches (at most `SEAT_WATCH_MAX_PER_USER`, 30, across terms), and inserts the row with `last_open` from the current seats file, so only a reopening after now emails. Watching twice answers the same watch.
 2. **Alert.** The seats cron calls `notifySeatChanges(env, before, after, {now})` (`notify.ts`) after publishing a term's seats file. For each watch in that term whose person is `active` and whose section has counts, it alerts them, "A seat opened" (or "3 seats opened"), in the inbox, by push and to the account's address (`users.email`, the one used last), as their settings say, when all of these hold:
-   - the section had 0 open seats at the watch's last check (`last_open`; the previous file only for a watch never checked), so a run that published the seats but failed before the watches doesn't lose the reopening;
+   - the section had 0 open seats at the watch's last check (`last_open`; the previous file only for a watch never checked), so a run that published the seats but failed before the watches doesn't lose the reopening: the seats job remembers the last file whose alerts finished (`alertedHash` in its baseline) and calls this again on its next run, 5 minutes later, even when Testudo's counts haven't moved;
    - it has more than 0 now;
    - there was no alert for this watch in the last 30 min;
    - the person got fewer than 20 alerts in 24 h (`seat_alert_sends`).

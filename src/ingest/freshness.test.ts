@@ -138,6 +138,72 @@ describe("a department that can't be read", () => {
   });
 });
 
+describe("seat alerts after new counts", () => {
+  async function start() {
+    const store = createMemoryBlobStore();
+    const t = testudo();
+    await runCatalog({
+      http: t.http,
+      store,
+      now: at("2026-12-05T18:00:00Z"),
+      log: silentLogger,
+      courseIndex: false,
+    });
+    const told: number[] = [];
+    const alerts = { down: true };
+    const seats = (now: string, to = store) =>
+      runSeats({
+        http: t.http,
+        store: to,
+        now: at(now),
+        log: silentLogger,
+        onSeatsPublished: async (_, after) => {
+          if (alerts.down) throw new Error("D1_ERROR");
+          told.push(Object.keys(after.seats).length);
+        },
+      });
+    return { store, told, alerts, seats };
+  }
+
+  it("run again on the next run after failing, though Testudo's counts stand still", async () => {
+    const { told, alerts, seats } = await start();
+    const failed = await seats("2026-12-05T18:05:00Z");
+    expect(failed.errors).toEqual([`${TERM} seat alerts: D1_ERROR`]);
+
+    // Still down: tried, and still owed.
+    const again = await seats("2026-12-05T18:10:00Z");
+    expect(again.terms[0]?.status).toBe("unchanged");
+    expect(again.errors).toHaveLength(1);
+
+    alerts.down = false;
+    await seats("2026-12-05T18:15:00Z");
+    expect(told).toHaveLength(1);
+    expect(told[0]).toBeGreaterThan(0);
+
+    // Done: the same counts aren't gone over again.
+    await seats("2026-12-05T18:20:00Z");
+    await seats("2026-12-05T19:30:00Z");
+    expect(told).toHaveLength(1);
+  });
+
+  it("run again after a run that stopped once it had published the counts", async () => {
+    const { store, told, alerts, seats } = await start();
+    // The manifest has the new counts; neither the alerts nor the job's own
+    // memory of the run got written.
+    const stopped = {
+      ...store,
+      put: async (...args: Parameters<typeof store.put>) => {
+        if (args[0].endsWith("/baseline.json")) throw new Error("stopped");
+        return store.put(...args);
+      },
+    };
+    await seats("2026-12-05T18:05:00Z", stopped);
+    alerts.down = false;
+    await seats("2026-12-05T18:10:00Z");
+    expect(told).toHaveLength(1);
+  });
+});
+
 describe("markSeats", () => {
   const dept = aManifestDepartment({ code: "CMSC" });
   const kept = "2026-12-05T18:30:00.000Z";
