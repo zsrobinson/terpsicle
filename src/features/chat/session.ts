@@ -455,31 +455,28 @@ export class CourseChatSession {
     room: RoomId,
     id: ChatMessageId,
     text: string,
+    /** Takes it back while it waits for the connection. One that left stands. */
+    signal?: AbortSignal,
   ): Promise<ChatResult> {
-    const result = await this.#request({
-      type: "edit",
-      req: newRequestId(),
-      room,
-      id,
-      text,
-    });
+    const req = newRequestId();
+    const answer = this.#request({ type: "edit", req, room, id, text });
+    signal?.addEventListener("abort", () => this.#takeBack(req));
+    const result = await answer;
     if (result.ok && result.message)
       this.#dispatch({ type: "upsert", message: result.message });
     return result;
   }
 
-  /** Takes back an edit still waiting for the connection. One that left stands. */
-  cancelEdit(id: ChatMessageId): void {
-    for (const [req, { frame, sent, resolve }] of this.#pending) {
-      if (sent || frame.type !== "edit" || frame.id !== id) continue;
-      this.#pending.delete(req);
-      resolve({
-        ok: false,
-        code: "bad-frame",
-        retryAfter: null,
-        canceled: true,
-      });
-    }
+  #takeBack(req: string): void {
+    const waiting = this.#pending.get(req);
+    if (!waiting || waiting.sent) return;
+    this.#pending.delete(req);
+    waiting.resolve({
+      ok: false,
+      code: "bad-frame",
+      retryAfter: null,
+      canceled: true,
+    });
   }
 
   /**

@@ -111,9 +111,11 @@ function install(): void {
 /** The transition on screen now. */
 let playing: ViewTransition | null = null;
 /** Where the last press was that wasn't on one. */
-let pressedAt = { x: Number.NaN, y: Number.NaN };
+let pressedAt = { x: Number.NaN, y: Number.NaN, time: 0 };
 /** A second press this near the first is a double tap, not a next one. */
 const SAME_SPOT_PX = 24;
+/** And this soon after it: later, it's the same row pressed again on purpose. */
+const DOUBLE_TAP_MS = 500;
 
 /**
  * A press while a push or pop plays ends it, so the press lands on the page
@@ -124,12 +126,15 @@ const SAME_SPOT_PX = 24;
  */
 function answerPress(event: PointerEvent): void {
   const { clientX: x, clientY: y } = event;
+  const time = performance.now();
   if (!playing || event.target !== document.documentElement) {
-    pressedAt = { x, y };
+    pressedAt = { x, y, time };
     return;
   }
-  if (Math.hypot(x - pressedAt.x, y - pressedAt.y) > SAME_SPOT_PX)
-    playing.skipTransition();
+  const again =
+    time - pressedAt.time < DOUBLE_TAP_MS &&
+    Math.hypot(x - pressedAt.x, y - pressedAt.y) <= SAME_SPOT_PX;
+  if (!again) playing.skipTransition();
 }
 
 function placeOf(location: ParsedLocation): NavigationPlace {

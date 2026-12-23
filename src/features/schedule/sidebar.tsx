@@ -69,10 +69,8 @@ type RouteView = ComponentType & { preload?: () => Promise<unknown> };
 
 /**
  * Whether a route component's chunk failed to arrive. The router's lazy
- * component clears `preload` once its import settles; after a failure (or an
- * import that resolved to nothing, as Vite's loader does once load-recovery has
- * taken the error) calling it throws the error it recorded, while a loaded one
- * just returns an element.
+ * component clears `preload` once its import settles; after a failure calling it
+ * throws the error it recorded, while a loaded one just returns an element.
  */
 function chunkFailed(component: RouteView): boolean {
   if (component.preload) return true;

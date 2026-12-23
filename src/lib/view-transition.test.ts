@@ -117,14 +117,21 @@ describe("with transition types", () => {
     await Promise.resolve();
     press(document.documentElement, 28, 25);
     expect(skip).not.toHaveBeenCalled();
-    press(document.documentElement, 120, 280);
+    // The same row again, a while later, is meant.
+    const later = vi
+      .spyOn(performance, "now")
+      .mockReturnValue(performance.now() + 2_000);
+    press(document.documentElement, 28, 25);
     expect(skip).toHaveBeenCalledTimes(1);
+    later.mockRestore();
+    press(document.documentElement, 120, 280);
+    expect(skip).toHaveBeenCalledTimes(2);
     started.at(-1)?.finish();
     await vi.waitFor(() =>
       expect(document.documentElement.dataset.vtType).toBeUndefined(),
     );
     press(document.documentElement, 200, 400);
-    expect(skip).toHaveBeenCalledTimes(1);
+    expect(skip).toHaveBeenCalledTimes(2);
   });
 
   it("starts nothing for search params on one screen", () => {

@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withCalloutDismissed } from "~/core/home";
 import type { Plan, SyncPullInput, SyncPushInput } from "~/core/schema";
@@ -23,6 +23,7 @@ import type { SyncHost } from "./running";
 import {
   SYNC_RESET_KEY,
   SYNC_UPLOADED_EVENT,
+  UNREAD_WAIT_MS,
   useSyncStatus,
   useUnreadAccount,
 } from "./status";
@@ -153,6 +154,23 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     useSyncStatus.getState().syncNow?.();
     await vi.waitFor(() => expect(status()).toBe("offline"), WAIT);
     expect(result.current).toBeNull();
+  });
+
+  it("doesn't wait forever for an account that never answers", () => {
+    vi.useFakeTimers();
+    try {
+      useSyncStatus.setState({ unread: true, status: "saving" });
+      const { result } = renderHook(() => useUnreadAccount());
+      expect(result.current).toBe("reading");
+      act(() => vi.advanceTimersByTime(UNREAD_WAIT_MS));
+      expect(result.current).toBe("failed");
+      // It answered after all.
+      act(() => useSyncStatus.setState({ unread: false, status: "saved" }));
+      expect(result.current).toBeNull();
+    } finally {
+      useSyncStatus.setState({ unread: false, status: "off" });
+      vi.useRealTimers();
+    }
   });
 
   it("tells the page once the account has this device's plans, and not when it hasn't", async () => {

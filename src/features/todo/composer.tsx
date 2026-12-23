@@ -12,8 +12,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { z } from "zod";
 import { create } from "zustand";
-import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
+import { signInPagePath } from "~/core/auth/return-path";
+import {
+  type CourseCode,
+  CourseCodeSchema,
+  type CourseColor,
+  type IsoDate,
+  IsoDateSchema,
+} from "~/core/schema";
 import {
   comingTime,
   NOTHING_SET,
@@ -29,6 +37,7 @@ import {
   weekStartOf,
   withoutWords,
 } from "~/core/todo";
+import { useAccount } from "~/features/auth/account-store";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
@@ -172,6 +181,88 @@ const useEdits = create<Record<string, Typed | undefined>>()(() => ({}));
 
 export function clearEdits(uid: string): void {
   useEdits.setState({ [uid]: undefined });
+}
+
+// ---------- Across a sign-in ----------
+
+/** sessionStorage: what was typed when the session had ended, for after it. */
+const TYPED_KEY = "terpsicle:todo-typed";
+
+const TypedSchema = z.object({
+  text: z.string(),
+  picked: z
+    .object({
+      courseCode: CourseCodeSchema.nullable(),
+      dueDate: IsoDateSchema.nullable(),
+      dueTime: z.number().int().min(0).max(1439).nullable(),
+    })
+    .partial(),
+  settled: z.array(z.enum(["date", "time", "course"])),
+});
+const KeptTypedSchema = z.object({
+  /** Whose words: another account signing in here doesn't get them. */
+  userId: z.string(),
+  typed: TypedSchema,
+  edits: z.record(z.string(), TypedSchema),
+});
+
+const plain = (typed: Typed) => ({ ...typed, settled: [...typed.settled] });
+const live = (typed: z.infer<typeof TypedSchema>): Typed => ({
+  ...typed,
+  settled: new Set(typed.settled),
+});
+
+/** Goes to sign in and back here, with what's been typed. */
+export function signInKeepingTyped(): void {
+  const userId = useAccount.getState().user?.id;
+  if (userId) {
+    const edits = Object.entries(useEdits.getState()).flatMap(([uid, typed]) =>
+      typed ? [[uid, plain(typed)] as const] : [],
+    );
+    try {
+      sessionStorage.setItem(
+        TYPED_KEY,
+        JSON.stringify({
+          userId,
+          typed: plain(useTyped.getState()),
+          edits: Object.fromEntries(edits),
+        } satisfies z.infer<typeof KeptTypedSchema>),
+      );
+    } catch {
+      // Blocked or full: signing in still works, without the words.
+    }
+  }
+  const { pathname, search } = window.location;
+  window.location.assign(signInPagePath(pathname + search));
+}
+
+/** Back from that sign-in: the words, where they were, once. */
+export function useTypedAfterSignIn(userId: string | null): void {
+  useEffect(() => {
+    if (userId === null) return;
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(TYPED_KEY);
+      sessionStorage.removeItem(TYPED_KEY);
+    } catch {
+      return;
+    }
+    if (raw === null) return;
+    const kept = KeptTypedSchema.safeParse(parseJson(raw));
+    if (!kept.success || kept.data.userId !== userId) return;
+    if (useTyped.getState().text.trim() === "")
+      useTyped.setState(live(kept.data.typed));
+    for (const [uid, typed] of Object.entries(kept.data.edits))
+      useEdits.setState({ [uid]: live(typed) });
+  }, [userId]);
+}
+
+function parseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 /** The task being added, for the week to show where it will be (./calendar). */
@@ -376,7 +467,7 @@ export function TaskForm({
     if (!fields) return;
     // Said here, with the words still in the field, to change the date.
     if (!taskDateInWindow(fields.dueDate, today)) {
-      saveFailedNote("out-of-range", send);
+      saveFailedNote("out-of-range", send, signInKeepingTyped);
       return;
     }
     onSubmit(fields, parse.parts.length > 0);
@@ -542,7 +633,7 @@ export function useSendTask(week: ComposerWeek) {
       void saveTask(uid, fields).then((status) => {
         if (status === "saved") return;
         if (status !== "failed") onRefused?.();
-        saveFailedNote(status, save);
+        saveFailedNote(status, save, signInKeepingTyped);
       });
     save();
     const { dueDate, dueTime, courseCode } = fields;
@@ -687,7 +778,14 @@ export function EditTask({
       onCancel={() => clearEdits(uid)}
       onSubmit={(fields) => {
         clearEdits(uid);
-        send(uid, fields, { was: task });
+        send(uid, fields, {
+          was: task,
+          // The task keeps the change for its form to bring back.
+          onRefused: () => {
+            if (!useEdits.getState()[uid])
+              useEdits.setState({ [uid]: kept ?? asIs });
+          },
+        });
         onClose();
       }}
     />

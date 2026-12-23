@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   type DrawerPeek,
   snapNextAtOnce,
@@ -32,8 +32,8 @@ import { tabById } from "./tabs";
 
 // Phones (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the scheduler's sidebar in the
 // workbench's bottom drawer. It rests at peek as you arrive (at half on a link
-// to a search's results), so nothing moves as the plan's rows come in. What moves it on its
-// own: a tool or a drill-in opened from elsewhere (a shortcut, the calendar)
+// to a search's results), so nothing moves as the plan's rows come in. What
+// moves it on its own: a tool or a drill-in opened from elsewhere (a shortcut, the calendar)
 // raises a resting drawer to half; reading a course on the calendar keeps the
 // calendar in view; Back returns each layer at the height it had
 // (../../components/workbench/drawer-return.ts); and a plan of bookmarks alone
@@ -69,7 +69,8 @@ export function MobileDrawer() {
   // (StrictMode's second run in dev keeps the ref).
   const router = useRouter();
   const arrived = useRef(false);
-  useEffect(() => {
+  // Before it's painted, so it's never seen at the other height.
+  useLayoutEffect(() => {
     if (arrived.current) return;
     arrived.current = true;
     const rest = asksSearch(router) ? "half" : "peek";

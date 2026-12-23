@@ -27,8 +27,8 @@ import { useTabBarPath } from "~/features/site/missing";
  * didn't arrive stays as served"). A failed `lazy()` would reach the router's
  * failure state and take the page with it.
  *
- * In a build, a chunk that didn't arrive resolves to nothing instead of
- * rejecting: the head script takes the failure (~/lib/load-recovery).
+ * A chunk that didn't arrive rejects, or resolves to nothing where its failure
+ * was taken on the way (a canceled `vite:preloadError`).
  */
 function untilLoaded<T>(
   load: () => Promise<T | undefined>,

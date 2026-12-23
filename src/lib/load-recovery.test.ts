@@ -60,6 +60,17 @@ function chunkFails(file = "/assets/pieces-OLD.js") {
   return event;
 }
 
+/** The same, in Safari's words, which don't say which file. */
+function chunkFailsInSafari() {
+  const payload = new TypeError("Importing a module script failed.");
+  const event = Object.assign(
+    new Event("vite:preloadError", { cancelable: true }),
+    { payload },
+  );
+  window.dispatchEvent(event);
+  return event;
+}
+
 /** Asking for the file again: gone (404), or no network at all. */
 function fileIs(answer: "gone" | "there" | "unreachable") {
   return vi
@@ -134,6 +145,13 @@ describe("load recovery", () => {
       expect(reload).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("hands a script's failure to whoever asked for it in Safari too, which names no file", () => {
+    install();
+    const event = chunkFailsInSafari();
+    expect(event.defaultPrevented).toBe(false);
+    expect(isChunkLoadError(event.payload)).toBe(true);
+  });
 
   it("reloads once for a lazy chunk the deploy removed", async () => {
     fileIs("gone");

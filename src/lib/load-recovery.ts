@@ -177,8 +177,9 @@ function recoverFromMissingAssets(
     const payload = (event as Event & { payload?: { message?: unknown } })
       .payload;
     const url = assetIn(String(payload?.message ?? ""));
-    if (payload && url?.endsWith(".js"))
-      payload.message = `${missingWords} (${url})`;
+    // Safari's words for a script name no file; a stylesheet's always do.
+    if (payload && !url?.endsWith(".css"))
+      payload.message = url ? `${missingWords} (${url})` : missingWords;
     else event.preventDefault();
     if (url) probe(url, false);
     else watchBoot();

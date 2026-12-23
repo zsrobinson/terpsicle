@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import type { SyncStatusWord } from "~/core/sync/save-state";
 
@@ -29,18 +30,34 @@ export const useSyncStatus = create<SyncStatusState>()(() => ({
   unread: false,
 }));
 
+/** How long a page waits for the account before it says it didn't load. */
+export const UNREAD_WAIT_MS = 8_000;
+
 /**
  * Where the account's schedules and plans are, on a device that has never read
  * them: on their way, or not to be had just now. Null once they're here, and
  * signed out. A page with nothing to show says that, not that there's nothing.
+ * A request that never answers counts as failed after a while: the page can't
+ * stay a skeleton until the browser gives up on it.
  */
 export function useUnreadAccount(): "reading" | "failed" | null {
-  return useSyncStatus((s) => {
+  const state = useSyncStatus((s) => {
     if (!s.unread) return null;
     return s.status === "error" || s.status === "offline"
       ? "failed"
       : "reading";
   });
+  const reading = state === "reading";
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!reading) return;
+    const timer = setTimeout(() => setLate(true), UNREAD_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [reading]);
+  return reading && late ? "failed" : state;
 }
 
 /** What a page says for `failed`. */

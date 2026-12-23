@@ -62,7 +62,7 @@ import {
   WeekGrid,
   weekHasItems,
 } from "./calendar";
-import { type ComposerWeek, startTask } from "./composer";
+import { type ComposerWeek, startTask, useTypedAfterSignIn } from "./composer";
 import {
   shownCourseColors,
   todoColorCodes,
@@ -756,6 +756,9 @@ export function TodoPage({
 }) {
   const status = useAccount((s) => s.status);
   const on = useAccount((s) => s.flags.todo);
+  useTypedAfterSignIn(
+    useAccount((s) => (s.status === "signed-in" ? (s.user?.id ?? null) : null)),
+  );
   if (status !== "loading" && !on) return <TodoOff />;
   return (
     <TodoWorkbench status={status} anchor={anchor} day={day} course={course} />

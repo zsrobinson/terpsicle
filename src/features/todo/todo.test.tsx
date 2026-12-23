@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -2372,6 +2373,66 @@ describe("the composer", () => {
     ).toBeVisible();
     expect(screen.queryByText(/Check your connection/)).toBeNull();
     expect(field).toHaveValue("Buy a lab coat tomorrow");
+
+    // Signing in is a page load: the words come back after it, once.
+    const go = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(go).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/signin\?return=/),
+    );
+    go.mockRestore();
+    cleanup();
+    clearTyped();
+    renderTodo();
+    expect(
+      await screen.findByRole("textbox", { name: "New task" }),
+    ).toHaveValue("Buy a lab coat tomorrow");
+    expect(sessionStorage.length).toBe(0);
+    clearTyped();
+  });
+
+  it("keeps a change to a task when you've been signed out", async () => {
+    const lab = anOwnTask();
+    const client = fakeClient({ items: [lab] });
+    client.saveTask.mockRejectedValueOnce(new ApiCallError("unauthorized"));
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const open = async () => {
+      await user.click(await screen.findByRole("button", { name: lab.title }));
+      return screen.findByRole("textbox", { name: "Title" });
+    };
+    await user.type(await open(), ", room 2{Enter}");
+    await screen.findByText("You're signed out, so that task didn't save");
+    const title = await open();
+    expect(title).toHaveValue(`${lab.title}, room 2`);
+    await user.keyboard("{Escape}");
+  });
+
+  it("says no more than it knows of an empty week in a phone's panel", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === MOBILE_QUERY,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+      })),
+    );
+    try {
+      fakeClient({ feed: aTodoFeedState({ status: "broken" }) });
+      signedIn();
+      renderTodo();
+      act(() => setTodoDrawerSnap("half"));
+      const panel = await screen.findByText("No tasks this week.");
+      expect(panel).toBeInTheDocument();
+      expect(screen.queryByText("Nothing due this week.")).toBeNull();
+    } finally {
+      act(() => setTodoDrawerSnap("peek"));
+      vi.unstubAllGlobals();
+    }
   });
 });
 

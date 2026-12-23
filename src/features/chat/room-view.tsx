@@ -71,7 +71,7 @@ import type { BackTo } from "~/ui/page-header";
 import { PAGE_WIDTH } from "~/ui/product-page";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
-import { noteToast, useToastUp } from "~/ui/toast";
+import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { isMuted, useChatHome, useChatUnread } from "./chat-home";
 import { Allowed, Composer, ComposerSkeleton, ROOM_RULE } from "./composer";
@@ -1049,7 +1049,6 @@ function Messages({
     return () => document.removeEventListener("visibilitychange", look);
   }, [loaded, lastId, onSeen]);
 
-  const toastUp = useToastUp();
   const rows = items;
   const groups = useMemo(
     () => joinGroups(joins, rows, { complete: !more }),
@@ -1116,9 +1115,6 @@ function Messages({
           // 8px inside its fill: its words start where the composer does.
           className={cn(
             "flex min-h-full flex-col justify-end px-2 pt-2 pb-4 transition-[padding] duration-(--dur-base) ease-sheet motion-reduce:transition-none",
-            // Room for the toast over the composer: it hid the message just
-            // edited, and the next one sent.
-            toastUp && rows.length > 0 && "pb-20",
             COLUMN,
           )}
           style={
@@ -1456,7 +1452,6 @@ function puttingToolsAway(
     reply: then(actions.reply),
     jumpTo: then(actions.jumpTo),
     edit: then(actions.edit),
-    cancelEdit: then(actions.cancelEdit),
     remove: then(actions.remove),
     react: then(actions.react),
     retry: then(actions.retry),
@@ -1511,10 +1506,10 @@ function useMessageActions(
     () => ({
       reply,
       jumpTo: (id) => void jumpTo(id),
-      edit: async (item, text) => {
+      edit: async (item, text, signal) => {
         if (!session) return false;
         const before = item.text;
-        const result = await session.edit(room.id, item.id, text);
+        const result = await session.edit(room.id, item.id, text, signal);
         if (!result.ok) {
           if (!result.canceled)
             showNote(
@@ -1532,7 +1527,6 @@ function useMessageActions(
         });
         return true;
       },
-      cancelEdit: (item) => session?.cancelEdit(item.id),
       remove: (item) => {
         if (!session) return;
         const { undo, send } = session.deleteLater(room.id, item.id, () =>

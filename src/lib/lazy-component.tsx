@@ -58,8 +58,8 @@ export function lazyComponent<P extends object>(
   const preload = (): Promise<void> => {
     if (Loaded) return Promise.resolve();
     loading ??= load().then((component) => {
-      // In a build, a chunk that didn't arrive resolves to nothing instead of
-      // rejecting: the head script takes the failure (./load-recovery).
+      // A chunk that didn't arrive rejects. Nothing at all is one whose failure
+      // was taken on the way (a canceled `vite:preloadError`).
       if (!component) return missing();
       Loaded = component;
       failed = false;

@@ -714,7 +714,9 @@ export function TodoSidebar({
           // The week's own words are under this panel here.
           phase === "ready" && rows.length === 0 ? (
             <p className="px-4 pt-3 text-muted text-sm">
-              Nothing due {thisWeek ? "this week" : "that week"}.
+              {/* Without a good read of ELMS, only what's here (EmptyWeek). */}
+              {props.knowsDue ? "Nothing due" : "No tasks"}{" "}
+              {thisWeek ? "this week" : "that week"}.
             </p>
           ) : null
         ) : (

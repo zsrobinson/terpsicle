@@ -24,9 +24,9 @@ const useArrived = create<{ products: ReadonlySet<string> }>(() => ({
 
 /**
  * The products a file didn't come for (offline, or a deploy removed it). The
- * router can't tell: the head script takes the failure (~/lib/load-recovery),
- * so the import ends on nothing, which its lazy route counts as loaded and
- * never asks for again. From then on such a product is opened by a page load.
+ * router can't tell for a stylesheet: the head script takes that failure
+ * (~/lib/load-recovery) and the code arrives without it. From then on such a
+ * product is opened by a page load, which asks for everything again.
  * The failure doesn't say whose file it was, so it counts against whatever is
  * on its way at the time.
  */

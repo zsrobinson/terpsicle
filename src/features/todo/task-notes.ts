@@ -55,6 +55,7 @@ export function newTaskUid(): string {
 export function saveFailedNote(
   status: "too-many" | "out-of-range" | "signed-out" | "failed",
   retry: () => void,
+  signIn: () => void,
 ): void {
   if (status === "too-many")
     noteToast("You have 500 tasks, the most Todo keeps", {
@@ -69,7 +70,8 @@ export function saveFailedNote(
   else if (status === "signed-out")
     noteToast("You're signed out, so that task didn't save", {
       id: TASK_TOAST_ID,
-      description: "Reload the page to sign in again.",
+      description: "What you typed will be here when you're back.",
+      action: { label: "Sign in", onClick: signIn },
     });
   else
     noteToast("That task didn't save", {
