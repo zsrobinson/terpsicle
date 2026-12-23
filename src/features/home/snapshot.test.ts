@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SEAT_WATCH_MAX_PER_USER } from "~/core/schema";
 import { aPublishedCalendar } from "~/fixtures";
 import {
   FIRST_VISIT_HOLD_MS,
@@ -36,6 +37,23 @@ describe("Home's snapshot", () => {
     };
     rememberHome((s) => ({ ...s, terms }));
     expect(readHomeSnapshot().terms).toEqual(terms);
+  });
+
+  it("keeps everything with every seat watch open, or more rows than that", () => {
+    const terms = {
+      terms: [{ id: "202701", status: "active" as const }],
+      calendars: [aPublishedCalendar()],
+    };
+    rememberHome((s) => ({ ...s, terms }));
+    const watches = SEAT_WATCH_MAX_PER_USER;
+    rememberHome((s) => ({ ...s, rows: { ...s.rows, watches } }));
+    expect(readHomeSnapshot()).toEqual({ terms, rows: { watches } });
+    // This week has a row per course, and an ELMS feed sets no limit.
+    rememberHome((s) => ({ ...s, rows: { ...s.rows, week: 60 } }));
+    expect(readHomeSnapshot()).toEqual({
+      terms,
+      rows: { watches, week: watches },
+    });
   });
 
   it("drops what doesn't read", () => {
