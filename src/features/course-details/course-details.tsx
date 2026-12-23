@@ -90,6 +90,8 @@ export function CourseDetails({
   seatsFoot,
   strip = false,
   jumpTo = null,
+  sectionsAsked = false,
+  onSectionsShown,
   rows = 0,
   onOpenCourse,
   children,
@@ -109,8 +111,11 @@ export function CourseDetails({
   seatsFoot?: ReactNode;
   /** The offering strip whenever there's history (Plan). */
   strip?: boolean;
-  /** A jump on arrival: grades and sections scroll there, about opens the description. */
+  /** A link's jump on arrival: grades scrolls to Grades, about opens the description. */
   jumpTo?: CourseDetailsTab | null;
+  /** The product's rows are asked for by name: scroll to them, then say so. */
+  sectionsAsked?: boolean;
+  onSectionsShown?: () => void;
   /** How many rows the product's own part lists (Schedule's sections). */
   rows?: number;
   onOpenCourse: (code: CourseCode) => void;
@@ -127,14 +132,12 @@ export function CourseDetails({
     planetTerp.state === "loading" || planetTerp.state === "idle";
   // The title and facts draw first, with the first few sections; the rest
   // of the panel follows in a render a tap interrupts, all of it under what's
-  // there (schedule/README.md, "Speed"). A link's jump needs it all to land.
-  const settled = useDeferredValue(true, Boolean(jumpTo));
+  // there (schedule/README.md, "Speed"). A jump needs it to land.
+  const settled = useDeferredValue(true, jumpTo !== null || sectionsAsked);
   // "Grades ↓", counted: a click before the rest is in draws it all first.
   const [asked, setAsked] = useState(0);
   const rest = settled || asked > 0;
-  // The section list is over its own rows, so a jump there waits for none.
-  const whole = (jumpTo !== null && jumpTo !== "sections") || asked > 0;
-  const drawn = useRowsDrawn(rows, rest, whole);
+  const drawn = useRowsDrawn(rows, rest, jumpTo !== null || asked > 0);
   const gradesRef = useRef<HTMLElement>(null);
   const partRef = useRef<HTMLDivElement>(null);
   const [aboutOpen, setAboutOpen] = useState(jumpTo === "about");
@@ -160,11 +163,14 @@ export function CourseDetails({
     if (jumpTo === null || jumpTo === "instructors") return;
     jumped.current = true;
     if (jumpTo === "about") setAboutOpen(true);
-    else
-      (jumpTo === "grades" ? gradesRef : partRef).current?.scrollIntoView?.({
-        block: "start",
-      });
+    else gradesRef.current?.scrollIntoView?.({ block: "start" });
   }, [jumpTo, rest]);
+
+  useEffect(() => {
+    if (!rest || !sectionsAsked) return;
+    partRef.current?.scrollIntoView?.({ block: "start" });
+    onSectionsShown?.();
+  }, [sectionsAsked, rest, onSectionsShown]);
 
   return (
     <PanelBody>

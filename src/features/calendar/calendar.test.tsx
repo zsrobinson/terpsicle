@@ -11,7 +11,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogIndex } from "~/core/catalog/catalog-index";
 import { plansInTerm } from "~/core/plans";
 import { switchSection } from "~/features/schedule/actions";
-import { closeDrill, goTo, openDrill } from "~/features/schedule/schedule-nav";
+import {
+  closeDrill,
+  currentView,
+  goTo,
+  openDrill,
+} from "~/features/schedule/schedule-nav";
 import { renderShell } from "~/features/schedule/test-utils";
 import { useSearchStore } from "~/features/search/search-store";
 import {
@@ -169,6 +174,20 @@ describe("calendar", () => {
     );
     expect(tight()).toHaveLength(0);
     act(() => useUi.getState().setPreviewPlan(null));
+  });
+
+  it("a double click on a class goes to its sections, open already or not", async () => {
+    const { calendar, user } = await renderDemo();
+    const [block] = within(calendar).getAllByRole("button", {
+      name: /^CMSC351 0301/,
+    });
+    if (!block) throw new Error("no CMSC351 block");
+    for (const _ of ["opens it", "open already"]) {
+      act(() => useUi.getState().requestSections(null));
+      await user.dblClick(block);
+      expect(currentView().drill).toMatchObject({ courseCode: "CMSC351" });
+      expect(useUi.getState().sectionsRequest).toBe("CMSC351");
+    }
   });
 
   it("opening a course shows its other sections; clicking one switches", async () => {

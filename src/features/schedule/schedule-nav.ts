@@ -309,7 +309,7 @@ export function arrivingNow(): boolean {
 }
 
 /**
- * A link's `#grades`, `#about`, `#instructors` or `#sections` on a course drill-in
+ * A link's `#grades`, `#about` or `#instructors` on a course drill-in
  * (`/courses/$code?view=` lands with one): where to land, kept in the
  * entry's history state like an in-app jump, so the hash itself goes.
  */

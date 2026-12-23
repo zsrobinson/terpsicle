@@ -50,6 +50,13 @@ export interface UiState {
   sidebarWidth: number;
   focusRequest: FocusRequest | null;
   /**
+   * The Sections action was pressed for this course: its details scroll to
+   * their list and clear it. Here and not in the URL or its history entry,
+   * which say where you are: a press happens once, again on the next, and
+   * never on Back or a reload. Not persisted.
+   */
+  sectionsRequest: CourseCode | null;
+  /**
    * A phone's calendar as someone picked it, the day's agenda or the week's
    * grid; null until they have, for the term's own default
    * (~/features/calendar/phone-view).
@@ -102,6 +109,7 @@ export interface UiState {
   /** Clamped to 320–480px. A drag commits once, on release. */
   setSidebarWidth: (px: number) => void;
   requestFocus: (tab: RailTab, replace?: boolean) => void;
+  requestSections: (courseCode: CourseCode | null) => void;
   setDrawerSnap: (snap: DrawerSnap) => void;
   setCalendarView: (view: PhoneView) => void;
   setCalendarSwitchable: (switchable: boolean | null) => void;
@@ -130,6 +138,7 @@ export const INITIAL_UI_STATE = {
   collapsedGroups: DEFAULT_UI_PREFS.collapsedGroups,
   sidebarWidth: DEFAULT_UI_PREFS.sidebarWidth,
   focusRequest: null,
+  sectionsRequest: null,
   drawerSnap: "peek",
   calendarView: DEFAULT_UI_PREFS.calendarView,
   agendaDay: null,
@@ -168,6 +177,7 @@ export const useUi = create<UiState>()((set, get) => ({
   },
   requestFocus: (tab, replace = false) =>
     set({ focusRequest: { tab, seq: ++focusSeq, replace } }),
+  requestSections: (sectionsRequest) => set({ sectionsRequest }),
   setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
   setCalendarView: (calendarView) => set({ calendarView }),
   setCalendarSwitchable: (calendarSwitchable) => set({ calendarSwitchable }),

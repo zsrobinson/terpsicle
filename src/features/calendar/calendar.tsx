@@ -1385,8 +1385,7 @@ const Grid = memo(function Grid({
                         ? undefined
                         : () => {
                             setTools(null);
-                            if (openCode !== entry.courseCode)
-                              openCourse(entry.courseCode);
+                            openSections(entry.courseCode);
                           }
                     }
                     badge={badge}

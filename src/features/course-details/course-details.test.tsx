@@ -67,7 +67,7 @@ vi.mock("~/server/fns/api", async (importOriginal) => {
 
 async function renderDetails(
   courseCode = "CMSC351",
-  tab?: "instructors" | "grades" | "about" | "sections",
+  tab?: "instructors" | "grades" | "about",
   before?: () => void,
 ) {
   const view = await renderPlanTab([searchPanels, panels], "search");
@@ -266,20 +266,71 @@ describe("Course details", () => {
       expect(scrolled).toHaveBeenCalled();
     });
 
-    it("scrolls to its sections when the Sections action opens it, and not otherwise", async () => {
-      const scrolled = vi.fn();
-      Element.prototype.scrollIntoView = scrolled;
-      await renderDetails("CMSC351");
-      expect(scrolled).not.toHaveBeenCalled();
-      // The same course, already open: the action still goes there.
-      act(() => openSections("CMSC351"));
-      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "start" });
-      expect(scrolled.mock.contexts[0]).toContainElement(
-        screen.getByTestId("sections"),
-      );
-      expect(scrolled.mock.contexts[0]).not.toContainElement(
-        screen.getByTestId("course-facts"),
-      );
+    describe("the Sections action", () => {
+      /** Where the panel was scrolled to since the last call: the list, each time. */
+      const scrolls = () => {
+        const scrolled = vi.fn();
+        Element.prototype.scrollIntoView = scrolled;
+        return () => {
+          const parts = [...scrolled.mock.contexts];
+          for (const part of parts) {
+            expect(part).toContainElement(screen.getByTestId("sections"));
+            expect(part).not.toContainElement(
+              screen.getByTestId("course-facts"),
+            );
+          }
+          scrolled.mockClear();
+          return parts.length;
+        };
+      };
+
+      it("goes to the list on every press, with nothing added for Back", async () => {
+        const jumps = scrolls();
+        const { router } = await renderDetails("CMSC351");
+        // Opened any other way, a course starts at its title.
+        expect(jumps()).toBe(0);
+        const entries = router.history.length;
+        act(() => openSections("CMSC351"));
+        expect(jumps()).toBe(1);
+        act(() => openSections("CMSC351"));
+        expect(jumps()).toBe(1);
+        expect(router.history.length).toBe(entries);
+      });
+
+      it("raises a phone's resting drawer when the course is already open", async () => {
+        await renderDetails("CMSC351");
+        act(() => useUi.getState().setDrawerSnap("peek"));
+        act(() => openSections("CMSC351"));
+        expect(useUi.getState().drawerSnap).toBe("half");
+      });
+
+      it("goes there from a course a link opened at its grades", async () => {
+        await renderDetails("CMSC351", "grades");
+        const jumps = scrolls();
+        act(() => openSections("CMSC351"));
+        expect(jumps()).toBe(1);
+      });
+
+      it("isn't repeated by Back, Forward or a reload", async () => {
+        const jumps = scrolls();
+        const { router } = await renderDetails("CMSC351", undefined, () =>
+          openSections("CMSC351"),
+        );
+        expect(jumps()).toBe(1);
+        act(() => router.history.back());
+        await waitFor(() =>
+          expect(screen.queryByTestId("sections")).toBeNull(),
+        );
+        act(() => router.history.forward());
+        await screen.findByTestId("sections");
+        expect(jumps()).toBe(0);
+        // What a reload would read: a course, and nowhere in it.
+        expect(router.history.location.state).not.toHaveProperty(
+          "detailsTab",
+          expect.anything(),
+        );
+        expect(useUi.getState().sectionsRequest).toBeNull();
+      });
     });
 
     it("jumps to its sections from how many there are, in the facts", async () => {

@@ -393,7 +393,7 @@ Something about a plan worth knowing: an error (not enough time, a cancelled or 
 The one-click remedy a problem offers: "Switch to 0205" ("Switch ENGL393 to 0205" where either of two courses could move) when a section solves it without new problems, or "Watch for a seat" for a full section. The owner calls this **auto-resolution**.
 
 **Generate**:
-Making new plans from the courses you need, filters and a preference. It creates plans; it never edits one. Its panel has four parts: **Courses to fit**, **Filters**, **Prefer** and the footer's **Generate plans**.
+Making new plans from the courses you need, filters and a preference. It creates plans; it never edits one, except that a result added while the open plan is empty (no course placed or bookmarked) fills it. Its panel has four parts: **Courses to fit**, **Filters**, **Prefer** and the footer's **Generate plans**.
 _Avoid_: AI (it's an algorithm)
 
 **Courses to fit**:

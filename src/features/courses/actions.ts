@@ -4,7 +4,7 @@ import {
   markRemovedInPlace,
 } from "~/features/calendar/removed-in-place";
 import { openTab, startGenerate } from "~/features/schedule/actions";
-import { openDrill } from "~/features/schedule/schedule-nav";
+import { currentView, openDrill } from "~/features/schedule/schedule-nav";
 import { track } from "~/lib/analytics";
 import { readActiveTermId } from "~/state/hooks";
 import { nowIso } from "~/state/ids";
@@ -34,7 +34,18 @@ export function openCourse(courseCode: CourseCode): void {
 
 /** "Sections" by name (a class's tools, a course's menu): its details, at its section list. */
 export function openSections(courseCode: CourseCode): void {
-  openDrill({ kind: "course", courseCode, tab: "sections" });
+  const ui = useUi.getState();
+  const { drill } = currentView();
+  ui.requestSections(courseCode);
+  // Already open is no move, so nothing else raises a phone's resting drawer
+  // (mobile-drawer.tsx does as the view changes).
+  if (
+    drill?.kind === "course" &&
+    drill.courseCode === courseCode &&
+    ui.drawerSnap === "peek"
+  )
+    ui.setDrawerSnap("half");
+  openCourse(courseCode);
 }
 
 /**
