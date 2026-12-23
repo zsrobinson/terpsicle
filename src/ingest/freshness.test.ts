@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ManifestSchema, manifestKey } from "~/core/schema";
+import {
+  ChangesFileSchema,
+  changesKey,
+  ManifestSchema,
+  manifestKey,
+} from "~/core/schema";
 import { aManifestDepartment } from "~/fixtures";
 import { createMemoryBlobStore } from "./blob-store";
 import { runCatalog } from "./catalog";
@@ -24,14 +29,30 @@ const TERM = "202705";
  * the manifest alone when every department fails, so one has to keep working.
  */
 function testudo() {
-  const down: { page: boolean | "empty"; sections: boolean | "empty" } = {
-    page: false,
-    sections: false,
+  const down: {
+    page: boolean | "empty";
+    sections: boolean | "empty";
+    agnrPage: boolean;
+  } = { page: false, sections: false, agnrPage: false };
+  /** Set to run something once while GEOL's next sections answer is on its way. */
+  const during: { sections: (() => Promise<unknown>) | null } = {
+    sections: null,
+  };
+  /** Rewrites GEOL's sections page. */
+  const edit = { sections: (html: string) => html };
+  const ok = (body: string) => new Response(body, { status: 200 });
+  const fail = () => new Response("Service Unavailable", { status: 503 });
+  const answerSections = (url: URL) => {
+    if (url.search.includes("AGNR"))
+      return ok(read("202701/sections/AGNR.html"));
+    return down.sections === "empty"
+      ? ok("<div>\n</div>")
+      : down.sections
+        ? fail()
+        : ok(edit.sections(read(`${TERM}/sections/GEOL.html`)));
   };
   const fetch = async (input: string | URL | Request) => {
     const url = new URL(String(input));
-    const ok = (body: string) => new Response(body, { status: 200 });
-    const fail = () => new Response("Service Unavailable", { status: 503 });
     if (url.pathname === "/soc/")
       return ok(
         `<select id="term-id-input"><option value="${TERM}" selected>Summer 2027</option></select>`,
@@ -47,20 +68,22 @@ function testudo() {
           ? fail()
           : ok(read(`${TERM}/dept/GEOL.html`));
     if (url.pathname === `/soc/${TERM}/AGNR`)
-      return ok(read("202701/dept/AGNR.html"));
+      return down.agnrPage ? fail() : ok(read("202701/dept/AGNR.html"));
     if (url.pathname === `/soc/${TERM}/sections`) {
-      if (url.search.includes("AGNR"))
-        return ok(read("202701/sections/AGNR.html"));
-      return down.sections === "empty"
-        ? ok("<div>\n</div>")
-        : down.sections
-          ? fail()
-          : ok(read(`${TERM}/sections/GEOL.html`));
+      const answer = answerSections(url);
+      const { sections } = during;
+      if (sections && url.search.includes("GEOL")) {
+        during.sections = null;
+        await sections();
+      }
+      return answer;
     }
     return new Response("not found", { status: 404 });
   };
   return {
     down,
+    during,
+    edit,
     http: createHttpClient({ fetch, sleep: async () => {} }),
   };
 }
@@ -221,6 +244,92 @@ describe("a department that suddenly has nothing", () => {
     t.down.page = false;
     await crawl("2026-12-06T00:00:00Z");
     expect(await geol(store)).toEqual(before);
+  });
+});
+
+describe("seats runs that overlap or break off", () => {
+  const setup = async () => {
+    const store = createMemoryBlobStore();
+    const t = testudo();
+    const common = (now: string) => ({
+      http: t.http,
+      store,
+      now: at(now),
+      log: silentLogger,
+    });
+    await runCatalog({
+      ...common("2026-12-05T18:00:00Z"),
+      courseIndex: false,
+    });
+    const seats = (
+      now: string,
+      onSeatsPublished?: Parameters<typeof runSeats>[0]["onSeatsPublished"],
+    ) => runSeats({ ...common(now), force: true, onSeatsPublished });
+    await seats("2026-12-05T18:05:00Z");
+    const published = async () => {
+      const manifest = await readJson(store, manifestKey(TERM), ManifestSchema);
+      const changes = await readJson(
+        store,
+        changesKey(TERM, manifest?.changes?.hash ?? ""),
+        ChangesFileSchema,
+      );
+      return {
+        manifest,
+        changes: changes?.changes.map((c) => `${c.at} ${c.sectionKey}`),
+      };
+    };
+    const renameInstructor = () => {
+      t.edit.sections = (html) =>
+        html
+          .replace("Samantha Kemper", "Ada Lovelace")
+          .replace(/(open-seats-count">\s*)\d+/, "$17");
+    };
+    return { t, seats, published, renameInstructor };
+  };
+
+  it("doesn't let a slow run put older seats back over a newer run's", async () => {
+    const { t, seats, published, renameInstructor } = await setup();
+    let newer: Awaited<ReturnType<typeof published>> | null = null;
+    // The 19:05 run has read the old page when the 19:10 run reads the new one.
+    t.during.sections = async () => {
+      renameInstructor();
+      expect((await seats("2026-12-05T19:10:00Z")).errors).toEqual([]);
+      newer = await published();
+    };
+    let alerts = 0;
+    await seats("2026-12-05T19:05:00Z", async () => {
+      alerts++;
+    });
+    expect(newer).toMatchObject({
+      changes: [expect.stringContaining("2026-12-05T19:10:00.000Z GEOL")],
+    });
+    expect(await published()).toEqual(newer);
+    expect(alerts).toBe(0);
+
+    // The next run diffs against the newer run, so nothing is recorded twice.
+    await seats("2026-12-05T20:10:00Z");
+    expect((await published()).changes).toEqual(
+      (newer as Awaited<ReturnType<typeof published>> | null)?.changes,
+    );
+  });
+
+  it("records a change once even when another run starts while alerts go out", async () => {
+    const { seats, published, renameInstructor } = await setup();
+    renameInstructor();
+    await seats("2026-12-05T19:05:00Z", async () => {
+      await seats("2026-12-05T19:10:00Z");
+    });
+    expect((await published()).changes).toEqual([
+      expect.stringContaining("2026-12-05T19:05:00.000Z GEOL"),
+    ]);
+  });
+
+  it("reads the stamp from another department when the smallest one's page is down", async () => {
+    const { t, seats } = await setup();
+    t.down.agnrPage = true;
+    const result = await seats("2026-12-05T19:05:00Z");
+    expect(result.errors).toEqual([]);
+    expect(result.terms.map((r) => r.status)).toEqual(["refreshed"]);
   });
 });
 

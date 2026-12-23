@@ -129,6 +129,32 @@ export async function runSeats(options: SeatsOptions): Promise<SeatsResult> {
   return result;
 }
 
+/** Department pages tried for the stamp before the term is left for the next run. */
+const STAMP_TRIES = 3;
+
+/**
+ * Testudo's "Open Seats as of" text. It's on department pages only: the
+ * smallest is cheapest, and one that's broken mustn't hold up the term.
+ */
+async function readStamp(
+  http: HttpClient,
+  termId: string,
+  departments: readonly ManifestDepartment[],
+): Promise<string | null> {
+  const smallest = [...departments]
+    .sort((a, b) => a.courseCount - b.courseCount)
+    .slice(0, STAMP_TRIES);
+  let failure: unknown = null;
+  for (const dept of smallest) {
+    try {
+      return (await fetchDepartmentPage(http, termId, dept.code)).seatsAsOf;
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
+}
+
 function snapshotOf(section: Section): SectionSnapshot {
   return {
     instructors: section.instructors,
@@ -184,13 +210,7 @@ async function refreshTerm(
     log,
   );
 
-  // The stamp lives on department pages only; the smallest one is cheapest.
-  const probe = [...manifest.departments].sort(
-    (a, b) => a.courseCount - b.courseCount,
-  )[0];
-  // biome-ignore lint/style/noNonNullAssertion: departments is non-empty (checked above).
-  const stamp = (await fetchDepartmentPage(http, termId, probe!.code))
-    .seatsAsOf;
+  const stamp = await readStamp(http, termId, manifest.departments);
   const fresh =
     baseline !== null &&
     now.getTime() - Date.parse(baseline.fullAt) < FULL_REFRESH_MS;
@@ -364,8 +384,13 @@ async function refreshTerm(
     manifest.changes?.hash ?? null,
   );
 
+  let superseded = false;
   await updatePointer(store, manifestKey(termId), ManifestSchema, (current) => {
     if (!current) return null;
+    // A slow run can finish after the next one: its counts are older, so the
+    // newer run's files, alerts and baseline stand.
+    superseded = current.seats !== null && current.seats.fetchedAt > at;
+    if (superseded) return null;
     return {
       ...current,
       generatedAt: at,
@@ -388,6 +413,18 @@ async function refreshTerm(
     } satisfies Manifest;
   });
 
+  if (superseded) return { ...base, reason: "a newer run published first" };
+
+  // Before the alerts, which take a while: a run that starts meanwhile, or
+  // after a crash there, would record the same changes again.
+  await writeJson(store, baselineKey(termId), {
+    createdAt: baseline?.createdAt ?? at,
+    stamp,
+    fullAt: at,
+    depts,
+    snapshots,
+  } satisfies Baseline);
+
   if (seatsWrite.written && options.onSeatsPublished) {
     try {
       await options.onSeatsPublished(
@@ -400,14 +437,6 @@ async function refreshTerm(
       );
     }
   }
-
-  await writeJson(store, baselineKey(termId), {
-    createdAt: baseline?.createdAt ?? at,
-    stamp,
-    fullAt: at,
-    depts,
-    snapshots,
-  } satisfies Baseline);
 
   return {
     ...base,
