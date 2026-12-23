@@ -1318,9 +1318,7 @@ describe("ChatPage, a past term's rooms", () => {
       docs: [],
     });
     await page();
-    expect(
-      await screen.findByText("Your rooms come from your schedule"),
-    ).toBeVisible();
+    expect(await screen.findByText(/classes yet$/)).toBeVisible();
     await waitFor(() =>
       expect(client.chat.unread).toHaveBeenCalledWith(
         { termId: fixtureTermId },
