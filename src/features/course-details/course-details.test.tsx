@@ -282,6 +282,24 @@ describe("Course details", () => {
       );
     });
 
+    it("jumps to its sections from how many there are, in the facts", async () => {
+      const { user } = await renderDetails("CMSC351");
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      await user.click(
+        within(screen.getByTestId("open-seats")).getByRole("button", {
+          name: "Jump to 4 sections",
+        }),
+      );
+      expect(scrolled).toHaveBeenCalledOnce();
+      expect(scrolled.mock.contexts[0]).toContainElement(
+        screen.getByTestId("sections"),
+      );
+      expect(track).toHaveBeenCalledWith("course_details_tab", {
+        tab: "sections",
+      });
+    });
+
     it("leaves Testudo and PlanetTerp as its ways out, and no page of its own", async () => {
       await renderDetails();
       expect(

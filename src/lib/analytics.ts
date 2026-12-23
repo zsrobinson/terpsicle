@@ -114,7 +114,7 @@ export interface AnalyticsEvents {
   search_sorted: { sort: "relevance" | "code" | "rating" | "seats" };
   /** 0-based position in the results. */
   search_result_opened: { position: number };
-  course_details_tab: { tab: "instructors" | "grades" | "about" };
+  course_details_tab: { tab: "instructors" | "grades" | "about" | "sections" };
   course_added: { via: "details" | "ghost" };
   travel_settings_changed:
     | { setting: "pace"; value: Pace }

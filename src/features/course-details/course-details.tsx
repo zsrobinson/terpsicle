@@ -48,6 +48,16 @@ export interface DetailsApi {
   drawn: number;
 }
 
+/** Scrolls the panel to one of its parts, at once under Reduce Motion. */
+function glideTo(part: HTMLElement | null) {
+  // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  part?.scrollIntoView?.({
+    block: "start",
+    behavior: still ? "auto" : "smooth",
+  });
+}
+
 /** Enough rows to say what the list is, with the panel's title. */
 const FIRST_ROWS = 5;
 /** How many more each render after it: a frame or two's work. */
@@ -135,16 +145,12 @@ export function CourseDetails({
     setAsked((n) => n + 1);
   }, []);
   useEffect(() => {
-    if (asked === 0) return;
-    // CSS can't stop a scripted smooth scroll: ask (WCAG 2.3.3).
-    const still = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    gradesRef.current?.scrollIntoView?.({
-      block: "start",
-      behavior: still ? "auto" : "smooth",
-    });
+    if (asked > 0) glideTo(gradesRef.current);
   }, [asked]);
+  const jumpToSections = () => {
+    track("course_details_tab", { tab: "sections" });
+    glideTo(partRef.current);
+  };
 
   // Honor a link's jump once, on arrival: it can land a moment after the
   // panel does (a first entry's view is settled in an effect).
@@ -177,6 +183,7 @@ export function CourseDetails({
             seats={seats}
             foot={seatsFoot}
             strip={strip}
+            onSections={rows > 0 ? jumpToSections : undefined}
             onOpenCourse={onOpenCourse}
           />,
         )}
