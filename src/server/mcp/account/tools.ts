@@ -209,8 +209,8 @@ export const ACCOUNT_TOOLS = [
     inputSchema: NoInput,
     annotations: READ,
     run: async (ctx) => {
-      const { settings } = await agentDocsOf(ctx.data, ctx.user.id);
-      return settingsView(settings);
+      const { plans, settings } = await agentDocsOf(ctx.data, ctx.user.id);
+      return settingsView(settings, plans);
     },
   }),
   tool({
