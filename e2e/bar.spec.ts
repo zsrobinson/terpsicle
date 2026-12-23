@@ -257,17 +257,22 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
       await expect.poll(ends, { message: path }).toEqual(at);
       expect(await faults(page), path).toEqual([]);
       // A divider stands between two things, never at the context's end.
-      const orphans = await bar(page).evaluate((el) =>
-        [...el.querySelectorAll<HTMLElement>("[data-bar-divider]")]
+      const orphans = await bar(page).evaluate((el) => {
+        // The page's context is in a slot with no box of its own
+        // (`contents`): what counts is what's drawn in it.
+        const drawn = (part: Element): boolean =>
+          getComputedStyle(part).display === "contents"
+            ? [...part.children].some(drawn)
+            : part.getBoundingClientRect().width > 1;
+        return [...el.querySelectorAll<HTMLElement>("[data-bar-divider]")]
           .filter((divider) => divider.checkVisibility())
           .map((divider) => {
             let next = divider.nextElementSibling;
-            while (next && next.getBoundingClientRect().width <= 1)
-              next = next.nextElementSibling;
+            while (next && !drawn(next)) next = next.nextElementSibling;
             return next;
           })
-          .filter((next) => next === null),
-      );
+          .filter((next) => next === null);
+      });
       expect(orphans, `${path}: a divider with nothing after it`).toEqual([]);
     }
   });
