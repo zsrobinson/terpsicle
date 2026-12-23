@@ -98,6 +98,51 @@ test("Plan's tab tapped while the demo opens goes to the view under the course",
   await expect(page).toHaveURL(/\/plan\/search/);
 });
 
+/** To 300px. The server's page streams in: long enough to scroll once here. */
+async function scrollDown(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        scrollTo(0, 300);
+        return Math.round(scrollY);
+      }),
+    )
+    .toBe(300);
+}
+
+// Not @phone, which is WebKit's too: Playwright's sometimes says the page is at
+// 0 as it closes, wherever it was, and that's what the router then saves.
+test("Back returns to where a link was tapped, though the page wasn't ready", {
+  tag: "@critical",
+}, async ({ page }) => {
+  // The router starts, and its page's own code is still to come.
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(/privacy[^/]*\.(js|tsx)/, async (route) => {
+    await held;
+    await route.continue().catch(() => {});
+  });
+  await page.route("**/*.woff2", (route) => route.abort());
+  await page.goto("/privacy", { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await scrollDown(page);
+  await page.waitForFunction(() => history.state?.__TSR_key);
+
+  // Not Playwright's click, which would scroll to it first.
+  await page
+    .locator('a[href="/terms"]')
+    .first()
+    .evaluate((link: HTMLAnchorElement) => link.click());
+  await expect(page).toHaveURL(/\/terms$/);
+  letGo();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await pageHydrated(page);
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(300);
+});
+
 test("a page scrolled before its code is in stays there, and Back returns to it", {
   tag: ["@critical", "@phone"],
 }, async ({ page, isMobile }) => {
@@ -109,19 +154,15 @@ test("a page scrolled before its code is in stays there, and Back returns to it"
     if (route.request().resourceType() === "script") await held;
     await route.continue();
   });
+  // The stand-in face throughout. WebKit lays a page out in it before the web
+  // font, which takes a line more above where this reads: the browser then
+  // scrolls 24px to keep the text in view where it was, before our code runs.
+  await page.route("**/*.woff2", (route) => route.abort());
   // Held scripts hold its load event too.
   await page.goto("/privacy", { waitUntil: "commit" });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const scrolled = () => page.evaluate(() => Math.round(scrollY));
-  // The server's page streams in: long enough to scroll once it's here.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        scrollTo(0, 300);
-        return Math.round(scrollY);
-      }),
-    )
-    .toBe(300);
+  await scrollDown(page);
 
   letGo();
   await pageHydrated(page);
