@@ -95,6 +95,40 @@ function noteFeed(client: QueryClient, feed: TodoFeedState | null): void {
   );
 }
 
+/** What a change to the list puts up: a week with the change in it. */
+export type ShowChange = (list: WeekList, first: IsoDate) => WeekList;
+
+const showOf = (context: unknown): ShowChange | null =>
+  typeof context === "object" &&
+  context !== null &&
+  "show" in context &&
+  typeof context.show === "function"
+    ? (context.show as ShowChange)
+    : null;
+
+/**
+ * Starts a read, and gives what to put over its answer: the changes still on
+ * their way, and any that settled while it was, which the server may have
+ * answered without. A sync, a refocus or the next week's first read would
+ * otherwise take a check off again until the change's own read. A change that
+ * failed isn't put up again.
+ */
+function keepChanges(client: QueryClient): ShowChange {
+  const changes = () =>
+    client.getMutationCache().findAll({ mutationKey: todoKeys.edit });
+  const settled = new Set(
+    changes().filter((m) => m.state.status !== "pending"),
+  );
+  return (list, first) =>
+    changes()
+      .filter((m) => !settled.has(m) && m.state.status !== "error")
+      .sort((a, b) => a.mutationId - b.mutationId)
+      .reduce(
+        (week, m) => showOf(m.state.context)?.(week, first) ?? week,
+        list,
+      );
+}
+
 /**
  * The week `anchor` is in, Monday to Sunday: its items, your undated
  * tasks, their done marks and the courses you hid. Kept for the page's
@@ -106,12 +140,13 @@ export function todoWeekQuery(anchor: IsoDate) {
   return queryOptions({
     queryKey: todoKeys.week(first),
     queryFn: async ({ client, signal }): Promise<WeekList> => {
+      const withChanges = keepChanges(client);
       const answer = await todoClient().list(
         { from: first, to: addDays(first, 6) },
         { signal },
       );
       noteFeed(client, answer.feed);
-      return weekList(first, answer);
+      return withChanges(weekList(first, answer), first);
     },
     staleTime: TODO_WEEK_STALE_MS,
     gcTime: Number.POSITIVE_INFINITY,
@@ -182,10 +217,7 @@ export function cachedWeeks(client: QueryClient): CachedWeek[] {
  * Changes every week on hand where `edit` changes it, keeping when each
  * week came: a change isn't a read, so "Up to date" and staleness stay.
  */
-export function editWeeks(
-  client: QueryClient,
-  edit: (list: WeekList, first: IsoDate) => WeekList,
-): void {
+export function editWeeks(client: QueryClient, edit: ShowChange): void {
   for (const { first, list, at } of cachedWeeks(client)) {
     const next = edit(list, first);
     if (next !== list)

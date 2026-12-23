@@ -29,6 +29,7 @@ import {
   cachedWeeks,
   type ElmsSync,
   editWeeks,
+  type ShowChange,
   todoClient,
   todoElmsQuery,
   todoKeys,
@@ -41,7 +42,8 @@ import {
 // settled, the weeks on screen are read again. Changes to one item (or one
 // course) run one at a time, in order (`scope`), so an older one can't land
 // after a newer one. They run outside components: a toast's Undo outlives
-// the row that made it.
+// the row that made it. Each keeps what it shows (`show`, in its context),
+// so a read that answers meanwhile has it too (./todo-queries).
 
 /**
  * Before a change shows: an answer on its way would land over it. Weeks
@@ -106,8 +108,9 @@ export function doneMutation(uid: string) {
     onMutate: ({ done }, { client }) => {
       holdWeeks(client);
       const before = doneNow(client, uid);
-      editWeeks(client, (list) => withDone(list, uid, done));
-      return { before };
+      const show: ShowChange = (list) => withDone(list, uid, done);
+      editWeeks(client, show);
+      return { before, show };
     },
     onError: (_error, { done }, context, { client }) => {
       if (context && doneNow(client, uid) === done)
@@ -141,8 +144,9 @@ export function hideMutation(key: string) {
     onMutate: ({ hidden }, { client }) => {
       holdWeeks(client);
       const before = hiddenNow(client, key);
-      editWeeks(client, (list) => withHidden(list, key, hidden));
-      return { before };
+      const show: ShowChange = (list) => withHidden(list, key, hidden);
+      editWeeks(client, show);
+      return { before, show };
     },
     onError: (_error, { hidden }, context, { client }) => {
       if (context && hiddenNow(client, key) === hidden)
@@ -206,8 +210,10 @@ export function saveTaskMutation(uid: string) {
         courseCode: fields.courseCode,
         ...ownTaskDue(fields.dueDate, fields.dueTime),
       });
-      putItem(client, uid, shown, before.done);
-      return { before, shown };
+      const show: ShowChange = (list, first) =>
+        withItem(list, first, uid, shown, before.done);
+      editWeeks(client, show);
+      return { before, shown, show };
     },
     onSuccess: (saved, _fields, context, { client }) => {
       if (itemNow(client, uid) === context.shown)
@@ -234,8 +240,10 @@ export function deleteTaskMutation(uid: string) {
     onMutate: (_variables: undefined, { client }) => {
       holdWeeks(client);
       const before = itemBefore(client, uid);
-      putItem(client, uid, null, false);
-      return { before };
+      const show: ShowChange = (list, first) =>
+        withItem(list, first, uid, null, false);
+      editWeeks(client, show);
+      return { before, show };
     },
     onError: (_error, _variables, context, { client }) => {
       if (context) putBack(client, uid, null, context.before);
