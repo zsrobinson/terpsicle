@@ -730,4 +730,34 @@ describe("calendar", () => {
     await user.keyboard("{Enter}");
     expect(`CMSC351-${placedSection("CMSC351")}`).toBe(stepped);
   });
+
+  it("Esc drops a block being dragged, and the drag alone", async () => {
+    const { user, calendar } = await renderDemo();
+    const grid = calendar.querySelector<HTMLElement>("[data-calendar-grid]");
+    const empty = grid?.querySelector<HTMLElement>("[data-empty]");
+    if (!grid || !empty) throw new Error("no grid");
+    grid.setPointerCapture = () => {};
+    vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 500, 1000),
+    );
+    const at = (y: number) => ({
+      clientX: 10,
+      clientY: y,
+      pointerId: 1,
+      button: 0,
+      pointerType: "mouse",
+    });
+    const drag = () => {
+      fireEvent.pointerDown(empty, at(10));
+      fireEvent.pointerMove(empty, at(200));
+    };
+    drag();
+    await user.keyboard("{Escape}");
+    fireEvent.pointerUp(empty, at(200));
+    expect(screen.queryByRole("textbox", { name: /name|label/i })).toBeNull();
+    // Without it, the same drag asks what the block is.
+    drag();
+    fireEvent.pointerUp(empty, at(200));
+    expect(await screen.findByRole("textbox")).toBeVisible();
+  });
 });

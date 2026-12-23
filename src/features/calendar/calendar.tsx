@@ -1058,6 +1058,19 @@ const Grid = memo(function Grid({
   const browsing = openCode !== null;
   const canDrag = !readOnly && !pending && !browsing;
 
+  // Esc drops the drag. Captured, so the sidebar's Esc doesn't also go back.
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setDrag(null);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [dragging]);
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     // Touch scrolls the calendar; on phones, blocks come from Courses.
     if (!canDrag || event.button !== 0 || event.pointerType === "touch") return;
