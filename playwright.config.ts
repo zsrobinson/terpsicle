@@ -41,7 +41,10 @@ export default defineConfig({
   reporter: isCI ? [["github"], ["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: "retain-on-failure",
+    // Recording every test took a quarter of a CI run's time: there, only a
+    // failed test's second try is. A capture (playwright.screens.config.ts)
+    // has no second try, and keeps its picture and findings instead.
+    trace: isCI ? "on-first-retry" : "retain-on-failure",
     // A student in College Park: elsewhere every time says "ET"
     // (docs/RULES.md §7), which the specs that mean it set for themselves.
     timezoneId: "America/New_York",
