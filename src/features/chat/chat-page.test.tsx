@@ -189,15 +189,23 @@ async function page(first: ChatView = {}) {
       return <ChatPage view={view} go={go} />;
     },
   });
+  const elsewhere = createRoute({
+    getParentRoute: () => root,
+    path: "/privacy",
+    component: () => <p>Another page</p>,
+  });
   const router = createRouter({
-    routeTree: root.addChildren([chat]),
+    routeTree: root.addChildren([chat, elsewhere]),
     history: createMemoryHistory({ initialEntries: ["/chat"] }),
   });
   await router.load();
   render(<RouterProvider router={router} />);
   /** Another address opens, as a press in the list or Back does it. */
   const open = (view: ChatView) => act(() => show(view));
-  return { go, open, user: userEvent.setup() };
+  /** Out of Chat to another page, and back. */
+  const leave = () => act(() => router.navigate({ to: "/privacy" }));
+  const back = () => act(() => router.navigate({ to: "/chat" }));
+  return { go, open, leave, back, user: userEvent.setup() };
 }
 
 beforeEach(() => {
@@ -1287,6 +1295,30 @@ describe("ChatPage, live", () => {
     expect(within(log).getByText("New messages")).toBeVisible();
     expect(served.histories()).toBe(asked);
     expect(served.sockets()).toBe(2);
+  });
+
+  it("keeps its list up when you come back to Chat, while what it read is still cached", async () => {
+    quietSockets();
+    signedIn();
+    fakeClient(rows(2), newest);
+    const { leave, back } = await page();
+    expect(await screen.findByText("Alex: anyone get 3b?")).toBeVisible();
+    const statuses: string[] = [];
+    const stop = useChatHome.subscribe((s) => statuses.push(s.status));
+    await leave();
+    expect(screen.getByText("Another page")).toBeVisible();
+    await back();
+    expect(screen.getByText("Alex: anyone get 3b?")).toBeVisible();
+    expect(statuses).not.toContain("loading");
+
+    // Long enough away and the reads are gone: it loads, rather than say
+    // you have no classes.
+    await leave();
+    chatQueryClient()?.removeQueries({ queryKey: ["chat"] });
+    await back();
+    expect(statuses).toContain("loading");
+    expect(await screen.findByText("Alex: anyone get 3b?")).toBeVisible();
+    stop();
   });
 
   it("says a room nobody has written in is empty without bars for messages", async () => {

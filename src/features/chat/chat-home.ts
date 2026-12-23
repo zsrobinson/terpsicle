@@ -271,7 +271,15 @@ export const useChatHome = create<ChatHomeState>()((set, get) => {
     mutes: {},
 
     load: async (past = null) => {
-      set({ status: "loading" });
+      // Back in Chat with the same term loaded and its reads still cached,
+      // the list stays up meanwhile.
+      const { status, reading: was, termId: had } = get();
+      const kept =
+        status === "ready" &&
+        past === (was?.termId ?? null) &&
+        queryClient?.getQueryData(chatSyncedQuery().queryKey) &&
+        queryClient.getQueryData(chatUnreadQuery(had).queryKey);
+      if (!kept) set({ status: "loading" });
       try {
         const client = queryClient;
         if (!client) throw new Error("Chat's reads aren't connected yet");
