@@ -38,6 +38,14 @@ describe("fetch", () => {
     expect(await response.text()).toBe("app shell");
   });
 
+  it("never fetches a site named in the path", async () => {
+    const fetched = vi.spyOn(globalThis, "fetch");
+    const response = await get("https://terpsicle.com/ingest//example.com/");
+    expect(await response.text()).toBe("app shell");
+    expect(fetched).not.toHaveBeenCalled();
+    fetched.mockRestore();
+  });
+
   it("sends someone signed in from / straight to the scheduler", async () => {
     app.fetch.mockClear();
     const response = await get("https://terpsicle.com/", {
