@@ -265,11 +265,14 @@ afterEach(() => {
 describe("the first visit", () => {
   it("offers empty semesters and the transcript, from the semester you pick", async () => {
     const user = renderPlan();
+    // The file's first render: the page's modules load for the first time,
+    // over a second on a busy machine.
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Start your four-year plan",
-      }),
+      await screen.findByRole(
+        "heading",
+        { level: 1, name: "Start your four-year plan" },
+        { timeout: 5_000 },
+      ),
     ).toBeVisible();
     for (const name of ["Start your plan", "Import your transcript"])
       expect(screen.getByRole("button", { name })).toBeVisible();
@@ -312,9 +315,12 @@ describe("the first visit's ways in", () => {
     await waitFor(() =>
       expect(document.getElementById(PLAN_SIDEBAR_ID)).toHaveFocus(),
     );
-    expect(
-      await screen.findByRole("searchbox", { name: "Search courses" }),
-    ).toBeVisible();
+    // Found anew each time: the view may still be settling.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("searchbox", { name: "Search courses" }),
+      ).toBeVisible(),
+    );
   });
 });
 
