@@ -1288,6 +1288,29 @@ describe("quiet hours (V2.md §6.7)", () => {
     expect(service.received).toHaveLength(1);
   });
 
+  it("sends the other groups at 8am when one fails", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await settle(phone, { seatThroughQuiet: false, todoDue: { push: true } });
+    at("02:00");
+    await notify(testEnv, "tstudent", due("2026-09-28"), options());
+    await notify(testEnv, "tstudent", seatOnly(), options());
+    expect((await held()).results).toHaveLength(2);
+    at("08:00");
+    const prepare = env.DB.prepare.bind(env.DB);
+    let failures = 0;
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("FROM notification_settings") && failures++ === 0)
+        throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    const report = await releaseHeldPushes(testEnv, options()).finally(() =>
+      spy.mockRestore(),
+    );
+    expect(report).toEqual({ groups: 2, sent: 1, failed: 1 });
+    expect(service.received).toHaveLength(1);
+  });
+
   it("sends nothing at 8am for a group read in the night, or a type turned off since", async () => {
     const phone = await device();
     await subscribe(phone, await aSubscription(1));

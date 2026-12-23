@@ -604,6 +604,24 @@ describe("sessions", () => {
     tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
   });
 
+  it("keeps the old session when the daily refresh can't save the new one", async () => {
+    const browser = new Browser(googleEnv());
+    await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+    tick(SESSION_REFRESH_AFTER_MS);
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("INSERT INTO sessions")) throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await browser
+      .post("/api/me")
+      .catch(() => {})
+      .finally(() => spy.mockRestore());
+    tick(61_000);
+    expect((await browser.me()).status).toBe("signed-in");
+    tick(-(SESSION_REFRESH_AFTER_MS + 61_000));
+  });
+
   it("expires 30 days after the last refresh", async () => {
     const browser = new Browser(googleEnv());
     await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
@@ -677,6 +695,25 @@ describe("account deletion", () => {
       expect(
         await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first("n"),
       ).toBe(0);
+  });
+
+  it("says it's deleting though the connected apps' store is down", async () => {
+    const down = {
+      list: async () => {
+        throw new Error("KV down");
+      },
+    } as unknown as KVNamespace;
+    const browser = new Browser(googleEnv({ OAUTH_KV: down }));
+    await browser.signInWithGoogle(ID_TOKEN_PAYLOADS.terpmail);
+    // Their rows in D1 go first, which stops every app; the purge ends the
+    // rest in KV.
+    expect(
+      (await browser.post("/api/agents/disconnect", { id: "g" })).status,
+    ).toBe(200);
+    const response = await browser.post("/api/account/delete");
+    expect(await response.json()).toMatchObject({ status: "deleting" });
+    expect(browser.cookies.size).toBe(0);
+    expect((await getUser(env.DB, "testudo"))?.status).toBe("deleting");
   });
 
   it("is undone by signing in again within the week", async () => {

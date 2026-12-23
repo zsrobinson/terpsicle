@@ -36,6 +36,26 @@ function change(key: string, next: Partial<Unsent>): void {
   useUnsentStore.setState(empty ? others : { ...others, [key]: unsent }, true);
 }
 
+/**
+ * Puts words that never left back in their room's field, over anything typed
+ * since, with the message they answered. Not after signing out: that drops
+ * what's unsent.
+ */
+export function putBack(
+  account: string | null,
+  room: string,
+  text: string,
+  replyingTo: ReplyTarget | null,
+): void {
+  if ((useAccount.getState().user?.id ?? null) !== account) return;
+  const key = keyOf(account, room);
+  const held = useUnsentStore.getState()[key] ?? NOTHING;
+  change(key, {
+    text: held.text ? `${text}\n${held.text}` : text,
+    replyingTo: held.replyingTo ?? replyingTo,
+  });
+}
+
 /** Forgets every room's. */
 export function forgetUnsent(): void {
   useUnsentStore.setState({}, true);

@@ -190,6 +190,12 @@ export function parseChatPath(
   }
   const course = CourseCodeSchema.safeParse(parts[1]);
   if (!course.success || parts.length > 3) return null;
-  const slug = parts[2] ? decodeURIComponent(parts[2]) : EVERYONE_SLUG;
+  let slug = EVERYONE_SLUG;
+  try {
+    if (parts[2]) slug = decodeURIComponent(parts[2]);
+  } catch {
+    // A stray "%" in a pasted link: it names no room.
+    return null;
+  }
   return { course: course.data, room: slug, ...extras };
 }

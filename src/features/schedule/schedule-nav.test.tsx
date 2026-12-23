@@ -358,6 +358,23 @@ describe("history", () => {
   });
 });
 
+describe("leaving for another product", () => {
+  it("a correction made while the next page loads leaves the address alone", async () => {
+    const { router } = await renderShell({
+      routes,
+      path: "/schedule/connection/M%3Aa%3Eb?tab=problems",
+    });
+    await act(async () => {
+      // Chat's tab tapped: its address, with Schedule on screen still.
+      router.history.push("/chat");
+      // The connection turns out to be gone (connection-details.tsx).
+      goTo({ tab: currentView().tab, drill: null }, { replace: true });
+    });
+    await settle();
+    expect(router.history.location.pathname).toBe("/chat");
+  });
+});
+
 describe("the term and the open plan", () => {
   async function renderDemo() {
     const view = await renderShell({ routes });

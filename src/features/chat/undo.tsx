@@ -9,14 +9,24 @@ import { dismissToast, noteToast, undoToast } from "~/ui/toast";
 /** One undo toast at a time, as in the scheduler: each change replaces the last. */
 const UNDO_TOAST_ID = "chat-undo";
 
-/** `onDone`: Undo's time is up (a waiting delete is sent then). */
+let shown = 0;
+
+/**
+ * `onDone`: Undo's time is up (a waiting delete is sent then). Returns what
+ * takes this toast away, when what it offered to undo didn't happen; a later
+ * change's toast in its place stays.
+ */
 export function showUndo(
   label: string,
   onUndo: () => void,
   onDone?: () => unknown,
   description?: string,
-): void {
+): () => void {
+  const mine = ++shown;
   undoToast({ id: UNDO_TOAST_ID, message: label, description, onUndo, onDone });
+  return () => {
+    if (mine === shown) dismissToast(UNDO_TOAST_ID);
+  };
 }
 
 /**
@@ -35,9 +45,4 @@ export function useNow(everyMs = 30_000): number {
     return () => clearInterval(timer);
   }, [everyMs]);
   return now;
-}
-
-/** Takes Chat's undo toast away, when what it offered to undo didn't happen. */
-export function dismissUndo(): void {
-  dismissToast(UNDO_TOAST_ID);
 }

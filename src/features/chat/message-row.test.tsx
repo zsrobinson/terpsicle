@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatItem } from "~/core/chat";
 import type { ChatMessageId } from "~/core/schema";
@@ -189,6 +190,21 @@ describe("MessageRow", () => {
     fireEvent.contextMenu(screen.getByRole("article"));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(a.remove).toHaveBeenCalled();
+  });
+
+  it("only says a link was copied when it was", async () => {
+    // The last test's note.
+    toast.dismiss();
+    const { user } = row(aChatMessage({ author: me, text: "see you at 7" }));
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
+      new Error("blocked"),
+    );
+    fireEvent.contextMenu(screen.getByRole("article"));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Copy link" }),
+    );
+    expect(await screen.findByText(/^Couldn't copy/)).toBeInTheDocument();
+    expect(screen.queryByText("Link copied")).toBeNull();
   });
 
   it("offers Report, not Delete, on someone else's, and no menu on a tombstone", async () => {
@@ -530,6 +546,14 @@ describe("MessageRow", () => {
     const { a, user } = row(aChatMessage({ author: me, text: "see you at 6" }));
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(screen.queryByRole("menuitem", { name: "Report" })).toBeNull();
+    await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    // Saved as it was, it isn't an edit.
+    await user.type(
+      screen.getByRole("textbox", { name: "Edit your message" }),
+      "{Enter}",
+    );
+    expect(a.edit).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     const field = screen.getByRole("textbox", { name: "Edit your message" });
     await user.clear(field);

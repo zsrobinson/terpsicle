@@ -1,6 +1,9 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CHAT_FOLLOWS_KEY, CHAT_LAST_ROOM_KEY } from "~/core/chat/device-keys";
+import {
+  CHAT_FOLLOWS_KEY,
+  CHAT_LAST_ROOM_KEY,
+} from "~/features/chat/device-keys";
 import { aPlan } from "~/fixtures";
 import { TerpsicleDb } from "~/state/db";
 import { afterSignOut } from "./sign-out";

@@ -90,6 +90,7 @@ All keys are built by helpers in `src/core/schema/keys.ts`; never concatenate th
 - Write order: every new hashed file first, the manifest last. A manifest never points at a file that doesn't exist yet.
 - **Two jobs write `catalog/<term>/manifest.json`** (catalog: `departments`, `catalogCrawledAt`; seats: `seats`, `changes`). Each does read → change only its own fields → set `generatedAt` → `put` with `onlyIf: { etagMatches }`; on a failed precondition it re-reads and retries (up to 5 times). `geo/manifest.json` follows the same rule (buildings job vs routes script).
 - **A department that can't be read keeps its last data and says how old it is.** When the catalog crawl fails a department it keeps the previous entry and sets `catalogAsOf`: when its courses were last read (the earlier crawl's `catalogCrawledAt`, kept across further failures). When the seats job fails one it keeps the previous counts and section details and sets `seatsAsOf`: the time of those counts (the term's `seats.asOf`, else `fetchedAt`, from before the failure). Each is removed by the next run that reads the department, and each job carries the other's mark over when it rewrites the list. Both are optional and additive (no schema bump). A department that has never been read isn't listed at all; the drift check (`docs/ACCURACY.md`) is what notices that.
+- **A sudden drop is a failed read.** Testudo can answer 200 with nothing in it: on 2026-12-14, during its nightly reload, five departments' sections came back empty, and 303 sections read as cancelled for five minutes. So both jobs hold back a department whose sections (or courses, in the crawl) all vanish, or fall by more than half from 10 or more, and the crawl leaves a term alone when its department list does (`src/ingest/soc/drop.ts`). A held department is kept and marked like any other failure. A drop that's still there 12 hours after the last good read is published: Testudo means it.
 - Department chunks include section fields (meetings, instructors, notes), so a section change seen by the seats job rewrites that department's chunk in the same run as the `changes` entry that reports it. The catalog and the changes file never disagree for longer than one run.
 - Garbage collection: the catalog job deletes hashed files under a term that no current manifest references and that are older than 24 h. The 24 h grace keeps a client's in-flight diff working. It does the same under `courses/`, the reviews-publish job under `reviews/`, and the history job (and backfill) under `history/`.
 
@@ -112,7 +113,7 @@ The jobs' memory between runs. Everything here can be rebuilt by running the job
 
 | Key | Written by | Holds |
 |---|---|---|
-| `_jobs/seats/<term>/baseline.json` | seats | Testudo's last seats stamp, the last full refresh time, each department's chunk hash and course list, and every section's `SectionSnapshot` (the diff base for `changes`) |
+| `_jobs/seats/<term>/baseline.json` | seats | Testudo's last seats stamp, the last full refresh time, each department's chunk hash, course list and when it was last read (which times a held drop), every section's `SectionSnapshot` (the diff base for `changes`), and `alertedHash`, the last seats file whose alerts finished (§7.1) |
 | `_jobs/catalog/<term>/orphans.json` | catalog | when each unreferenced hashed file was first seen, for the 24 h garbage-collection grace |
 | `_jobs/catalog/building-rooms.json` | catalog | every building code seen, with one room, for the buildings job's popup lookups |
 | `_jobs/reviews/state.json` | reviews-publish | when each unreferenced `reviews/` file was first seen, for the 24 h grace |
@@ -282,7 +283,7 @@ Little-endian throughout.
 `BuildingsFile` holds every Testudo building code seen in any term that joined, via the SOC popup's building number (a zero-padded string), to UMD's ArcGIS layer. `lat`/`lng` is a point inside the footprint. `offCampus` lists known off-campus codes (Shady Grove `BLD2`/`BLD3`/`BLD4`/`BSE4`, `DC`, `BA`): meetings there never form a connection. Any other code that doesn't join is unknown, and its connections get the `unknown` verdict.
 
 ### 4.5 Academic calendar
-`calendar/<term>.json` is either `published` or `not-published`.
+`calendar/<term>.json` is either `published` or `not-published`. Once published, a run that finds no dates for the term keeps the last ones.
 - `published` has `classesStart`, `classesEnd` (last day of classes, not exams) and `noClasses` (named inclusive date ranges: breaks and holidays).
 - `not-published` is a real state: .ics export then says the dates aren't published yet.
 
@@ -474,7 +475,7 @@ Expected outcomes come back as `200` with a result union (`status: …`). Bad in
 | `account/delete` (`auth: "user"`) | `AccountDeleteInputSchema` `{}` | `AccountDeleteResultSchema` `{status: "deleting", deleteAfter}` | 30 |
 | `auth/test-sign-in` (test mode only; 404 elsewhere) | `TestSignInInputSchema` `{userId, return?}` | `TestSignInResultSchema` | 60 |
 | `sync/push` (`auth: "user"`) | `SyncPushInputSchema` `{docs: [{kind, id, baseRev, body}]}` (≤ 50, each body ≤ 64 KiB) | `SyncPushResultSchema` `{results}`: per doc `ok` (with `rev`), `conflict` (with the server's `doc`, or null) or `too-many-plans` | none; 1,200 per user |
-| `sync/pull` (`auth: "user"`) | `SyncPullInputSchema` `{since}` | `SyncPullResultSchema`: `ok` (`cursor`, `docs`, `more`) or `reset` | none; 600 per user |
+| `sync/pull` (`auth: "user"`) | `SyncPullInputSchema` `{since, fromStart?}` | `SyncPullResultSchema`: `ok` (`cursor`, `docs`, `more`) or `reset` | none; 600 per user |
 | `admin/moderation/queue` (`auth: "admin"`) | `QueueListInputSchema` `{status?, limit?}` | `QueueListResultSchema` | 600 |
 | `admin/moderation/resolve` (`auth: "admin"`) | `ResolveInputSchema` `{id, action, reason}` | `ResolveResultSchema` | 600 |
 | `admin/moderation/undo` (`auth: "admin"`) | `UndoInputSchema` `{id}` | `ResolveResultSchema` | 600 |
@@ -506,7 +507,7 @@ A signed-in person watches a section; the seats cron emails them when it reopens
 **Flow** (`src/server/alerts/`):
 1. **Watch.** `alerts/watch` checks the section exists in an active term (the published catalog in R2), counts the person's watches (at most `SEAT_WATCH_MAX_PER_USER`, 30, across terms), and inserts the row with `last_open` from the current seats file, so only a reopening after now emails. Watching twice answers the same watch.
 2. **Alert.** The seats cron calls `notifySeatChanges(env, before, after, {now})` (`notify.ts`) after publishing a term's seats file. For each watch in that term whose person is `active` and whose section has counts, it alerts them, "A seat opened" (or "3 seats opened"), in the inbox, by push and to the account's address (`users.email`, the one used last), as their settings say, when all of these hold:
-   - the section had 0 open seats at the watch's last check (`last_open`; the previous file only for a watch never checked), so a run that published the seats but failed before the watches doesn't lose the reopening;
+   - the section had 0 open seats at the watch's last check (`last_open`; the previous file only for a watch never checked), so a run that published the seats but failed before the watches doesn't lose the reopening: the seats job remembers the last file whose alerts finished (`alertedHash` in its baseline) and calls this again on its next run, 5 minutes later, even when Testudo's counts haven't moved;
    - it has more than 0 now;
    - there was no alert for this watch in the last 30 min;
    - the person got fewer than 20 alerts in 24 h (`seat_alert_sends`).

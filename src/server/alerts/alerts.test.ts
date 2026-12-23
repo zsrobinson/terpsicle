@@ -294,6 +294,31 @@ describe("seat watches", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("says which reopenings a D1 error left undecided, and the same counts again alert", async () => {
+    const { testEnv, sent } = makeEnv();
+    const student = await signIn("tstudent", testEnv);
+    await student.watch(SECTION);
+    const open = reopen(SECTION, 3, "2026-10-01T15:05:00.000Z");
+    const batch = vi
+      .spyOn(testEnv.DB, "batch")
+      .mockRejectedValueOnce(new Error("D1_ERROR"));
+    expect(await run(testEnv, mockSeats, open)).toMatchObject({
+      sent: 0,
+      failed: 0,
+      undecided: 1,
+    });
+    batch.mockRestore();
+    // The seats job goes over the same file again.
+    expect(await run(testEnv, open, open)).toEqual({
+      checked: 1,
+      sent: 1,
+      held: 0,
+      failed: 0,
+    });
+    expect(await run(testEnv, open, open)).toMatchObject({ sent: 0 });
+    expect(sent).toHaveLength(1);
+  });
+
   it("starts from today's count, so a section that's open when watched waits to fill and reopen", async () => {
     const { testEnv, sent } = makeEnv();
     const student = await signIn("tstudent", testEnv);

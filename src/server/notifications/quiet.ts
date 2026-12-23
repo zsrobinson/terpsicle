@@ -37,6 +37,8 @@ export interface ReleaseReport {
   groups: number;
   /** Pushes that reached at least one device. */
   sent: number;
+  /** Set when some couldn't be sent (an error, logged); the inbox has them. */
+  failed?: number;
 }
 
 /** Sends each group that waited through quiet hours as one push, once it's 8am. */
@@ -50,7 +52,16 @@ export async function releaseHeldPushes(
   for (const { userId, groupKey } of groups) {
     if (!(await takeHeldGroup(env.DB, userId, groupKey))) continue;
     report.groups += 1;
-    if (await releaseGroup(env, userId, groupKey, options)) report.sent += 1;
+    // One person's failure (their key gone, say) doesn't keep the rest waiting.
+    try {
+      if (await releaseGroup(env, userId, groupKey, options)) report.sent += 1;
+    } catch (error) {
+      report.failed = (report.failed ?? 0) + 1;
+      console.error({
+        notifications: "held push failed",
+        error: error instanceof Error ? error.name : "unknown",
+      });
+    }
   }
   return report;
 }

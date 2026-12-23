@@ -146,6 +146,48 @@ describe("per-person limits", () => {
   });
 });
 
+describe("a failure in a refreshed session's request", () => {
+  /** D1 that fails, as in production, on statements naming `table`. */
+  const failingOn = (table: string): D1Database =>
+    new Proxy(env.DB, {
+      get(db, key) {
+        if (key === "prepare")
+          return (sql: string) => {
+            if (sql.includes(table))
+              throw new Error("D1_ERROR: Internal error, object to be reset");
+            return db.prepare(sql);
+          };
+        const value: unknown = Reflect.get(db, key);
+        return typeof value === "function" ? value.bind(db) : value;
+      },
+    });
+
+  it("still hands over the new cookie, so nobody is signed out", async () => {
+    const student = await signedIn("tstudent");
+    clock += SESSION_REFRESH_AFTER_MS;
+    const response = await handleApi(
+      new Request(`${ORIGIN}/api/notifications/settings`, {
+        method: "POST",
+        body: "{}",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: ORIGIN,
+          "Sec-Fetch-Site": "same-origin",
+          Cookie: student.cookie(),
+        },
+      }),
+      { ...testEnv, DB: failingOn("notification_settings") },
+      { waitUntil: () => {} },
+      now(),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "unavailable" });
+    expect(response.headers.getSetCookie()).toEqual([
+      expect.stringMatching(/^__Host-session=./),
+    ]);
+  });
+});
+
 describe("a local test server's own requests", () => {
   /** An anonymous POST to `origin`, from `ip` as CF-Connecting-IP (none for null). */
   const anonymous = (

@@ -50,6 +50,14 @@ describe("findMentions", () => {
     expect(findMentions("@Omarr", members, "me")).toEqual([]);
   });
 
+  it("finds a name that's longer in lower case", () => {
+    const both = [
+      { directoryId: "s", name: "İpek Su" },
+      { directoryId: "k", name: "İpek Kaya" },
+    ];
+    expect(findMentions("@İpek Su hey", both, "me")).toEqual(["s"]);
+  });
+
   it("ignores email addresses, names not in the room, and the author", () => {
     expect(findMentions("mail oali@umd.edu", members, "me")).toEqual([]);
     expect(findMentions("@Someone Else", members, "me")).toEqual([]);

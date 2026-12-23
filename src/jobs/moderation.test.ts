@@ -7,6 +7,7 @@ import {
   MAX_RETRIES,
   type ModerationEnv,
   moderate,
+  queueForOwner,
   retryHeld,
 } from "~/server/moderation/service";
 import {
@@ -136,6 +137,66 @@ describe("moderation retries", () => {
     expect(handler).not.toHaveBeenCalled();
     const [open] = await listQueueRows(env.DB, "open", 10);
     expect(open).toMatchObject({ ref, urgent: true });
+  });
+
+  it("never answers for a review edited, or sent to the owner, while it was being read", async () => {
+    const now = nextDay();
+    const later = new Date(now.getTime() + 5 * 60_000);
+    /** Models that say yes, after `meanwhile` has happened. */
+    const cleanAfter = (meanwhile: () => Promise<unknown>) => {
+      const clean = ai("clean");
+      let once: Promise<unknown> | undefined;
+      return {
+        run: async (...args: Parameters<Ai["run"]>) => {
+          once ??= meanwhile();
+          await once;
+          return clean.run(...args);
+        },
+      } as unknown as Ai;
+    };
+    const handler = vi.fn<ModerationHandler>(async () => undefined);
+    const ref = await heldByOutage(now);
+    const context = { targetId: ref };
+    const edited = `${REVIEW_TEXT} One more thing, added since.`;
+    await retryHeld(
+      withAi(
+        cleanAfter(() =>
+          moderate(
+            withAi(ai("down")),
+            { kind: "review", text: edited, context },
+            { now: later },
+          ),
+        ),
+      ),
+      { now: later, handlers: { review: handler } },
+    );
+    expect(handler).not.toHaveBeenCalled();
+    expect(await listRetryRows(env.DB, 10)).toMatchObject([
+      { ref, snapshot: { text: edited, retries: 0 } },
+    ]);
+
+    // A burst sends it to the owner: it stays theirs.
+    await retryHeld(
+      withAi(
+        cleanAfter(() =>
+          queueForOwner(
+            withAi(ai("down")),
+            {
+              kind: "review",
+              targetId: ref,
+              text: edited,
+              course: null,
+              reasons: [{ code: "burst", action: "hold", source: "rules" }],
+              urgent: false,
+            },
+            { now: later },
+          ),
+        ),
+      ),
+      { now: later, handlers: { review: handler } },
+    );
+    expect(handler).not.toHaveBeenCalled();
+    expect(await listQueueRows(env.DB, "open", 10)).toMatchObject([{ ref }]);
   });
 
   it("leaves an item waiting when the owning feature's handler fails", async () => {

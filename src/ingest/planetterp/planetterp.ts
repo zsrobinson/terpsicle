@@ -11,6 +11,7 @@ import {
   HISTORY_MANIFEST_KEY,
   historyDeptKey,
   type Instructor,
+  InstructorSchema,
   instructorNameKey,
   JOBS_PREFIX,
   ManifestSchema,
@@ -237,15 +238,26 @@ export async function runPlanetTerp(
       p.average_rating <= 5
         ? Math.round(p.average_rating * 1000) / 1000
         : null;
-    bySlug.set(p.slug, {
+    const instructor: Instructor = {
       slug: p.slug,
       name: p.name,
       type: p.type,
       rating,
       reviewCount: p.reviewCount,
       latestReviewAt: latest,
-      courses: new Set(p.courses),
-    });
+    };
+    // One entry we can't publish (a slug with a space in it) mustn't fail
+    // every department file it would be in.
+    const valid = InstructorSchema.safeParse(instructor);
+    if (!valid.success) {
+      const issue = valid.error.issues[0];
+      log.warn("Left out a PlanetTerp person", {
+        slug: p.slug,
+        issue: `${issue?.path.join(".")}: ${issue?.message}`,
+      });
+      continue;
+    }
+    bySlug.set(p.slug, { ...instructor, courses: new Set(p.courses) });
   }
   const implausible = implausibleReason(
     { professors: professors.length, reviews },
@@ -347,7 +359,18 @@ export async function runPlanetTerp(
       instructors[slug] = instructor;
     };
     for (const name of catalog.names.get(dept) ?? []) {
-      const slug = slugForTestudo.get(name);
+      // Two people can share a name: the one who taught what's taught under
+      // it here goes first (DATA.md §4.1), not one pick for every department.
+      const here = new Set(
+        [...(catalog.coursesByName.get(name) ?? [])].filter((c) =>
+          courses.has(c),
+        ),
+      );
+      const namesake = matcher.exact(name, here);
+      const slug =
+        namesake && [...here].some((c) => bySlug.get(namesake)?.courses.has(c))
+          ? namesake
+          : slugForTestudo.get(name);
       if (!slug) continue;
       names[instructorNameKey(name)] = slug;
       addInstructor(slug);
@@ -458,6 +481,7 @@ export async function runPlanetTerp(
       source,
       ...(index ? { index } : {}),
     }),
+    { version: SCHEMA_VERSIONS.planetterp },
   );
   await writeJson(store, UNMATCHED_KEY, {
     at: now.toISOString(),

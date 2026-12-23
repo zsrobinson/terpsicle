@@ -16,7 +16,6 @@ import {
   roomsForCourse,
   sectionsInPlans,
 } from "~/core/chat";
-import { CHAT_LAST_ROOM_KEY } from "~/core/chat/device-keys";
 import { SCHEDULE_PATH } from "~/core/routing";
 import {
   type Course,
@@ -47,6 +46,7 @@ import {
 } from "./chat-home";
 import { followCourse } from "./chat-mutations";
 import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
+import { CHAT_LAST_ROOM_KEY } from "./device-keys";
 import { useCourseSessions } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import { BACK_TO_LIST, RoomBar } from "./room-bar";
@@ -78,7 +78,6 @@ import { ChatTermLabel } from "./term-label";
 /** The list's id: the resize handle controls it. */
 const CHAT_LIST_ID = "chat-list";
 
-/** The room you were last in on this device, which `/chat` opens again. */
 function readLastRoom(): RoomId | null {
   try {
     const parsed = RoomIdSchema.safeParse(
@@ -188,6 +187,8 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
   // page's query client, shared with the other products.
   const queryClient = useQueryClient();
   const loaded = useRef(false);
+  /** The past term last asked for (null is Chat's own). */
+  const triedTerm = useRef<TermId | null>(null);
   const asked = view.term ?? null;
   const askedPast = asked !== null && pastTerms.some((t) => t.termId === asked);
   useEffect(() => {
@@ -199,6 +200,9 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
     }
     if (homeStatus === "loading") return;
     const wanted = askedPast ? asked : null;
+    // One that failed waits for Try again, not for the next render.
+    if (homeStatus === "error" && triedTerm.current === wanted) return;
+    triedTerm.current = wanted;
     if (wanted !== (reading?.termId ?? null))
       void useChatHome.getState().load(wanted);
   }, [queryClient, asked, askedPast, homeStatus, reading]);

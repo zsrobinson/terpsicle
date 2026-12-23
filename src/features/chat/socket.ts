@@ -55,7 +55,7 @@ export interface ChatSocketOptions {
 }
 
 const OPEN = 1;
-/** Keepalive, answered by the object without waking it. */
+/** Keepalive, answered by the object without waking it: an unanswered one means the socket is dead. */
 const PING_EVERY_MS = 30_000;
 const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;
 /** Close codes from src/server/chat/course-chat.ts (CHAT_CLOSE). */
@@ -66,6 +66,8 @@ export class ChatSocket {
   #rooms: readonly RoomId[];
   #status: SocketStatus = "connecting";
   #attempt = 0;
+  /** A `welcome` has come: this course's chat is there, so it never gives up on it. */
+  #welcomed = false;
   #timer: ReturnType<typeof setTimeout> | null = null;
   #ping: ReturnType<typeof setInterval> | null = null;
   #closed = false;
@@ -188,14 +190,23 @@ export class ChatSocket {
       return;
     }
     this.#ws = ws;
+    let heard = true;
     ws.addEventListener("open", () => {
       if (this.#ws !== ws) return;
       this.#hello();
+      // A laptop that slept or changed networks can hold a socket that says
+      // it's open and carries nothing: silence since the last ping ends it.
       this.#ping = setInterval(() => {
-        if (ws.readyState === OPEN) ws.send("ping");
+        if (ws.readyState !== OPEN) return;
+        if (!heard) return this.#drop(ws);
+        heard = false;
+        ws.send("ping");
       }, PING_EVERY_MS);
     });
-    ws.addEventListener("message", (event) => this.#message(ws, event.data));
+    ws.addEventListener("message", (event) => {
+      heard = true;
+      this.#message(ws, event.data);
+    });
     ws.addEventListener("close", (event) => {
       if (this.#ws !== ws) return;
       this.#ws = null;
@@ -222,6 +233,7 @@ export class ChatSocket {
     const frame = parsed.data;
     if (frame.type === "welcome") {
       this.#attempt = 0;
+      this.#welcomed = true;
       this.#setStatus("open");
       this.#options.onFrame(frame);
       this.#options.onWelcome?.();
@@ -241,12 +253,24 @@ export class ChatSocket {
     this.#options.onFrame(frame);
   }
 
+  /** Lets go of a dead socket and opens another. */
+  #drop(ws: SocketLike) {
+    this.#ws = null;
+    try {
+      ws.close(1000, "no answer");
+    } catch {
+      // Already closed.
+    }
+    this.#retry();
+  }
+
   #retry() {
     this.#clearTimers();
     if (this.#closed) return;
     // Sockets that never open (Chat off, a course the catalog doesn't
-    // have) look the same from here; stop after a few tries.
-    if (this.#attempt >= BACKOFF_MS.length + 3) {
+    // have) look the same from here; stop after a few tries. One that has
+    // opened is only out of reach, so it keeps trying.
+    if (!this.#welcomed && this.#attempt >= BACKOFF_MS.length + 3) {
       this.#setStatus("unavailable");
       return;
     }

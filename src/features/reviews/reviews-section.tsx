@@ -105,8 +105,10 @@ function useMorePlanetTerp(
   const [more, setMore] = useState<PlanetTerpReview[]>([]);
   const [next, setNext] = useState<PlanetTerpCursor | null>(reviews.next);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
-  // New loader data (another course, or after a write) starts over.
+  // New loader data (another course or order, or after a write) starts over.
+  const current = useRef(reviews);
   useEffect(() => {
+    current.current = reviews;
     setMore([]);
     setNext(reviews.next);
     setState("idle");
@@ -119,11 +121,13 @@ function useMorePlanetTerp(
         ...query,
         cursor: next,
       });
+      // The list it was asked for is gone.
+      if (current.current !== reviews) return;
       setMore((m) => [...m, ...page.reviews]);
       setNext(page.next);
       setState("idle");
     } catch {
-      setState("error");
+      if (current.current === reviews) setState("error");
     }
   };
   return {

@@ -35,8 +35,12 @@ const within = (host: string, domain: string) =>
   host === domain || host.endsWith(`.${domain}`);
 
 export function hostOf(link: string): string {
-  const host = link.replace(/^https?:\/\//i, "").split(/[/?#:]/, 1)[0] ?? "";
-  return host
+  // As a browser reads it: a backslash is a slash, and what comes before an
+  // @ is a name to sign in with ("https://umd.edu@evil.com" opens evil.com).
+  const authority =
+    link.replace(/^https?:\/\//i, "").split(/[/\\?#]/, 1)[0] ?? "";
+  const host = authority.slice(authority.lastIndexOf("@") + 1).split(":", 1)[0];
+  return (host ?? "")
     .toLowerCase()
     .replace(/^www\./, "")
     .replace(/\.$/, "");

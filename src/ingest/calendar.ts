@@ -13,7 +13,7 @@ import type { BlobStore } from "./blob-store";
 import { JSON_TYPE, toJsonBytes } from "./hash";
 import { squash } from "./html";
 import type { HttpClient } from "./http";
-import { type Logger, readJson } from "./publish";
+import { type Logger, readJson, readJsonOrNull } from "./publish";
 import { isoDate, MONTHS } from "./time";
 
 // The provost's academic calendar → calendar/<term>.json (DATA.md §4.5).
@@ -194,6 +194,20 @@ export async function runCalendar(
   const result: CalendarResult = { published: 0, notPublished: 0, errors };
   for (const term of terms.terms) {
     const found = termCalendar(blocks, term.id);
+    if (!found) {
+      // Dates once published stay: a term leaves calendar.md for the archived
+      // page, and that page can fail to load.
+      const kept = await readJsonOrNull(
+        store,
+        calendarKey(term.id),
+        AcademicCalendarSchema,
+        log,
+      );
+      if (kept?.status === "published") {
+        result.published++;
+        continue;
+      }
+    }
     const calendar: AcademicCalendar = found
       ? {
           status: "published",

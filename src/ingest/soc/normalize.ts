@@ -1,4 +1,5 @@
 import {
+  BuildingCodeSchema,
   type Course,
   CourseCodeSchema,
   type CourseNote,
@@ -27,7 +28,9 @@ import type {
   RawSection,
 } from "./parse-sections";
 
-// Raw SOC records → the published catalog shapes (DATA.md §3.2).
+// Raw SOC records → the published catalog shapes (DATA.md §3.2). A field too
+// long or oddly shaped for its schema is cut or dropped here: left in, it
+// would keep its whole department from publishing.
 
 export type NormalizedSection = Section;
 
@@ -65,10 +68,11 @@ export function normalizeMeeting(row: RawMeetingRow): Meeting | null {
     return { timed: false, kind, building: null, room: null, online: true };
   }
   const online = row.room?.toUpperCase() === "ONLINE";
+  const code = row.building?.toUpperCase();
   const building =
-    online || !row.building || row.building.toUpperCase() === "TBA"
+    online || code === "TBA" || !BuildingCodeSchema.safeParse(code).success
       ? null
-      : row.building.toUpperCase();
+      : (code ?? null);
   const room = online || !building || !row.room ? null : row.room.slice(0, 16);
   const place = { kind, building, room, online };
 
@@ -157,7 +161,7 @@ export function normalizeSections(
       instructors: [
         ...new Set(
           raw.instructors
-            .map(squash)
+            .map((name) => squash(name).slice(0, 120).trim())
             .filter((name) => name && !TBA_INSTRUCTOR.test(name)),
         ),
       ].sort(),
@@ -378,11 +382,15 @@ export function normalizeCourse(
   );
   return {
     code,
-    title: squash(raw.title) || code,
+    title: squash(raw.title).slice(0, 200).trim() || code,
     credits: { min, max },
     genEds: genEdGroups(raw.genEds),
     gradingMethods: [
-      ...new Set(raw.grading.flatMap((g) => g.split(",")).map(squash)),
+      ...new Set(
+        raw.grading
+          .flatMap((g) => g.split(","))
+          .map((g) => squash(g).slice(0, 20).trim()),
+      ),
     ].filter(Boolean),
     permission: raw.permission ? squash(raw.permission) || null : null,
     description: text.description.join(" ") || null,

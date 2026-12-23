@@ -253,6 +253,65 @@ describe("plan writes", () => {
     expect(again.value.status).toBe("unchanged");
   });
 
+  it("takes the section however the public tools do", async () => {
+    const token = await connected("spacer", ["read", "plans:write"]);
+    await seedDocs("spacer");
+    const added = await call(token, "terpsicle_add_course", {
+      plan_id: "plan_spacer",
+      course: "CMSC330",
+      section: "CMSC330 0101",
+    });
+    expect(added.error).toBeNull();
+    expect(added.value.plan.courses[0].section).toBe("CMSC330-0101");
+  });
+
+  it("says saved when the plan went in and only its color met a conflict", async () => {
+    const token = await connected("colorist", ["read", "plans:write"]);
+    await seedDocs("colorist");
+    const data = userDataForJob(env);
+    // Another device saves settings between the tool's read and its push.
+    let saving = false;
+    let raced = false;
+    const prepare = env.DB.prepare.bind(env.DB);
+    const batch = env.DB.batch.bind(env.DB);
+    vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.startsWith("INSERT INTO sync_docs")) saving = true;
+      return prepare(sql);
+    });
+    vi.spyOn(env.DB, "batch").mockImplementation(async (list) => {
+      if (saving && !raced) {
+        raced = true;
+        await pushDocs(
+          data,
+          "colorist",
+          [
+            {
+              kind: "settings",
+              id: "settings",
+              baseRev: 2,
+              body: aSettingsDoc({ colors: { MATH140: "teal" } }),
+            },
+          ],
+          new Date(),
+        );
+      }
+      return batch(list) as never;
+    });
+    const added = await call(token, "terpsicle_add_course", {
+      plan_id: "plan_colorist",
+      course: "CMSC330",
+      section: "0101",
+    }).finally(() => vi.restoreAllMocks());
+    expect(raced).toBe(true);
+    expect(added.value).toMatchObject({
+      status: "saved",
+      plan: { courses: [{ course: "CMSC330" }] },
+    });
+    const stored = await docsForChange(data, "colorist");
+    expect(stored.plans[0]?.doc.courses).toHaveLength(1);
+    expect(stored.settings?.doc.colors).toEqual({ MATH140: "teal" });
+  });
+
   it("says what's wrong with a section or course that isn't there", async () => {
     const token = await connected("mistaken", ["read", "plans:write"]);
     await seedDocs("mistaken");

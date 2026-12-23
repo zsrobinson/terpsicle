@@ -26,7 +26,10 @@ import {
   type TermId,
   type TravelSettings,
 } from "~/core/schema";
-import type { SearchCoursesInput } from "~/core/schema/mcp";
+import {
+  MCP_SEARCH_MAX_OFFSET,
+  type SearchCoursesInput,
+} from "~/core/schema/mcp";
 import {
   courseLevel,
   createRowSearch,
@@ -361,16 +364,19 @@ export async function searchCoursesAnswer(
   const more =
     found.length > want ||
     (found.length >= want && (stoppedEarly || scanned < candidates.length));
+  const pastEnd = want > MCP_SEARCH_MAX_OFFSET;
   return {
     term: termRef(term.id),
     results,
-    nextOffset: more ? want : null,
+    nextOffset: more && !pastEnd ? want : null,
     notOfferedThisTerm: notOffered,
     note: stoppedEarly
       ? `Matches span more than ${MAX_SEARCH_DEPTS} departments; narrow with dept or level (or a query or gen_eds) to see the rest.`
-      : results.length === 0
-        ? `No ${term.name} course matches. Try fewer filters or other words.`
-        : null,
+      : more && pastEnd
+        ? "There are more matches than a search pages through. Narrow with dept, level, gen_eds or a query to see the rest."
+        : results.length === 0
+          ? `No ${term.name} course matches. Try fewer filters or other words.`
+          : null,
   };
 }
 

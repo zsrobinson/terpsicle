@@ -172,6 +172,9 @@ export async function runRoutes(options: RoutesOptions): Promise<RoutesResult> {
       }
     }
 
+    // Buildings whose new entrances weren't solved for. They keep their old
+    // hash, so the next run sees the change again and retries.
+    const failed = new Set<string>();
     const solved: Closest[] = [];
     await mapLimit([...work], GIS_CONCURRENCY, async ([a, bs]) => {
       const from = entrances.get(a) ?? [];
@@ -188,6 +191,7 @@ export async function runRoutes(options: RoutesOptions): Promise<RoutesResult> {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         errors.push(`${mode} from ${a}: ${message}`);
+        for (const n of [a, ...bs]) failed.add(n);
       }
     });
 
@@ -212,6 +216,7 @@ export async function runRoutes(options: RoutesOptions): Promise<RoutesResult> {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         errors.push(`${mode} geometry: ${message}`);
+        for (const r of batch) failed.add(r.fromNumber).add(r.closest.to);
         return;
       }
       const writes: {
@@ -257,6 +262,11 @@ export async function runRoutes(options: RoutesOptions): Promise<RoutesResult> {
         geometryWritten++;
       });
     });
+    for (const n of failed) {
+      const hashes = entranceHashes[n];
+      if (hashes && changed.has(n))
+        hashes[mode] = state.entrances[n]?.[mode] ?? null;
+    }
   }
   state.entrances = entranceHashes;
   await writeJson(store, STATE_KEY, state);

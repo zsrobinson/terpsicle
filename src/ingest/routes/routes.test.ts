@@ -1,12 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  BuildingsFileSchema,
+  buildingsKey,
+  GEO_MANIFEST_KEY,
   ROUTES_HEADER_BYTES,
   ROUTES_NO_ROUTE,
   ROUTES_UNKNOWN,
+  RouteGeometrySchema,
   RoutesIndexSchema,
+  routeGeometryKey,
+  SCHEMA_VERSIONS,
 } from "~/core/schema";
+import { createMemoryBlobStore } from "../blob-store";
 import { createHttpClient } from "../http";
+import { readJson, silentLogger, writeHashed, writeJson } from "../publish";
+import { runRoutes } from "./build";
 import { encodeRoutes, pathFeet, simplifyPath } from "./encode";
 import {
   type Entrance,
@@ -164,4 +173,116 @@ describe("routes binary", () => {
       encodeRoutes({ buildings: ["CSI", "IRB"], modes }, [[0, 1, 1], [0]]),
     ).toThrow(/2×2/);
   });
+});
+
+describe("routes job", () => {
+  /** UMD's servers for two buildings a straight walk apart, with parts that can fail. */
+  function umd() {
+    const state = { feet: 500, entranceLat: 38.99, fail: "" };
+    const entrance = (building: string, lng: number, lat: number) => ({
+      attributes: { LOCATIONID: building, Accessible: "Yes", Card_Acces: "No" },
+      geometry: { x: lng, y: lat },
+    });
+    const fetch = async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("tokens.js"))
+        return new Response('var tokenJSON = {"token": "t", "expires": 1}');
+      if (state.fail && url.includes(state.fail))
+        return new Response("no", { status: 400 });
+      if (url.includes("/query"))
+        return Response.json({
+          features: [
+            entrance("001", -76.94, 38.98),
+            entrance("002", -76.93, state.entranceLat),
+          ],
+        });
+      if (url.includes("solveClosestFacility"))
+        return Response.json({
+          routes: {
+            features: [
+              {
+                attributes: {
+                  IncidentID: 1,
+                  FacilityID: 1,
+                  Total_Length: state.feet,
+                },
+              },
+            ],
+          },
+        });
+      return Response.json({
+        routes: {
+          features: [
+            {
+              attributes: { Name: "001-002", Total_Length: state.feet },
+              geometry: {
+                paths: [
+                  [
+                    [-76.94, 38.98],
+                    [-76.93, state.entranceLat],
+                  ],
+                ],
+              },
+            },
+          ],
+        },
+      });
+    };
+    return { state, http: createHttpClient({ fetch, sleep: async () => {} }) };
+  }
+
+  const building = (code: string, number: string) => ({
+    code,
+    number,
+    name: code,
+    lat: 38.98,
+    lng: -76.94,
+  });
+
+  for (const fail of ["solveClosestFacility", "Route/solve"]) {
+    it(`solves a pair again when ${fail} failed after its entrances moved`, async () => {
+      const { state, http } = umd();
+      const store = createMemoryBlobStore();
+      const file = await writeHashed(
+        store,
+        BuildingsFileSchema,
+        {
+          schemaVersion: SCHEMA_VERSIONS.geo,
+          buildings: [building("AAA", "001"), building("BBB", "002")],
+          offCampus: [],
+        },
+        buildingsKey,
+        "buildings",
+      );
+      await writeJson(store, GEO_MANIFEST_KEY, {
+        schemaVersion: SCHEMA_VERSIONS.geo,
+        generatedAt: "2026-12-05T00:00:00.000Z",
+        buildings: { hash: file.hash, count: 2 },
+        routes: null,
+      });
+      const run = (now: string) =>
+        runRoutes({ http, store, now: new Date(now), log: silentLogger });
+      const route = () =>
+        readJson(
+          store,
+          routeGeometryKey("AAA", "BBB", "standard"),
+          RouteGeometrySchema,
+        );
+
+      expect((await run("2026-12-06T00:00:00Z")).errors).toEqual([]);
+      const nothing = await run("2026-12-07T00:00:00Z");
+      expect(nothing.solvedPairs).toBe(0);
+
+      state.entranceLat = 38.991;
+      state.fail = fail;
+      expect((await run("2026-12-13T00:00:00Z")).errors.length).toBeGreaterThan(
+        0,
+      );
+
+      state.fail = "";
+      expect((await run("2026-12-20T00:00:00Z")).errors).toEqual([]);
+      expect((await route())?.coordinates.at(-1)).toEqual([-76.93, 38.991]);
+      expect((await run("2026-12-27T00:00:00Z")).solvedPairs).toBe(0);
+    });
+  }
 });
