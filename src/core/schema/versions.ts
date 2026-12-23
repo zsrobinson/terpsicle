@@ -46,12 +46,10 @@ export const SHARE_PAYLOAD_VERSION = 1;
 
 /**
  * A four-year share link's version: the number before the dot in its
- * `plan` value (`2.eJx…`). Each version has its own wire schema, kept for
+ * `plan` value (`1.eJx…`). Each version has its own wire schema, kept for
  * as long as links made with it may be opened (~/core/share/four-year-share).
- * - 2: transfer and AP credit keeps its kind, its placeholder and the course
- *   it counts as.
  */
-export const FOUR_YEAR_SHARE_VERSION = 2;
+export const FOUR_YEAR_SHARE_VERSION = 1;
 
 /**
  * Dexie database. Bump with an upgrade function whenever a table's shape

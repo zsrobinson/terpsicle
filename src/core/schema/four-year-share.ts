@@ -8,7 +8,7 @@ import { CourseCodeSchema, GenEdCodeSchema, TermIdSchema } from "./primitives";
 import { TranscriptViaSchema } from "./transcript";
 import { WildcardSchema } from "./wildcard";
 
-// A four-year share link's payload (`/plan/shared?plan=2.<…>`, DATA.md §8.2).
+// A four-year share link's payload (`/plan/shared?plan=1.<…>`, DATA.md §8.2).
 // Each version of the link has its own wire schema here, which never
 // changes once shipped: a later version adds a schema and an upgrade to the
 // newest, so a link made today still opens. The codec is
@@ -53,74 +53,50 @@ const WildcardV1Schema = z.object({
 const CreditV1Schema = z.object({
   a: z.string().min(1).max(120),
   cr: CreditsSchema,
-  g: z.array(GenEdCodeSchema).max(8),
-});
-
-/**
- * Version 2's credit: version 1 lost what kind it is (`v`), Testudo's
- * placeholder for it (`q`) and the UMD course it counts as (`m`; null when
- * the person said none), and refused more than 8 GenEds.
- */
-const CreditV2Schema = CreditV1Schema.extend({
   g: z.array(GenEdCodeSchema),
+  /** Its kind, Testudo's placeholder for it, and the UMD course it counts as (null: none). */
   v: FourYearCreditEntrySchema.shape.via,
   q: FourYearCreditEntrySchema.shape.equivalentPattern,
   m: FourYearCreditEntrySchema.shape.countsAs,
 });
 
-const EntryV1Schema = z.union([
+export const FourYearShareEntryV1Schema = z.union([
   CourseV1Schema,
   WildcardV1Schema,
   CreditV1Schema,
 ]);
-const EntryV2Schema = z.union([
-  CourseV1Schema,
-  WildcardV1Schema,
-  CreditV2Schema,
-]);
-export type FourYearShareEntryV2 = z.infer<typeof EntryV2Schema>;
+export type FourYearShareEntryV1 = z.infer<typeof FourYearShareEntryV1Schema>;
 
 /** The most entries a link carries: a doc's own limit. */
 export const FOUR_YEAR_SHARE_MAX_ENTRIES = 150;
 
-/** What every version has beside its entries: the doc's name, first term and sample plan credit. */
-const HeadSchema = z.object({
-  n: z.string().min(1).max(60),
-  f: TermIdSchema,
-  /** The sample plan it started from, for its credit line. */
-  p: z
-    .object({
-      id: z.string().min(1).max(60),
-      department: z.string().min(1).max(120),
-      year: z.string().min(1).max(20),
-    })
-    .optional(),
-});
-
-/** Entries by term (a term id, or "before"), in column order. */
-type Terms = { readonly t: Readonly<Record<string, readonly object[]>> };
-const fits = (p: Terms) =>
-  Object.values(p.t).reduce((n, list) => n + list.length, 0) <=
-  FOUR_YEAR_SHARE_MAX_ENTRIES;
-const FITS = { message: "Too many entries", path: ["t"] };
-const creditsBefore = (p: Terms) =>
-  Object.entries(p.t).every(
-    ([term, list]) => term === "before" || list.every((e) => !("a" in e)),
+/** Version 1: the doc's name, first term, sample plan credit, and each term's entries in order. */
+export const FourYearShareV1Schema = z
+  .object({
+    n: z.string().min(1).max(60),
+    f: TermIdSchema,
+    /** The sample plan it started from, for its credit line. */
+    p: z
+      .object({
+        id: z.string().min(1).max(60),
+        department: z.string().min(1).max(120),
+        year: z.string().min(1).max(20),
+      })
+      .optional(),
+    /** Entries by term (a term id, or "before"), in column order. */
+    t: z.record(FourYearTermSchema, z.array(FourYearShareEntryV1Schema)),
+  })
+  .refine(
+    (p) =>
+      Object.values(p.t).reduce((n, list) => n + list.length, 0) <=
+      FOUR_YEAR_SHARE_MAX_ENTRIES,
+    { message: "Too many entries", path: ["t"] },
+  )
+  .refine(
+    (p) =>
+      Object.entries(p.t).every(
+        ([term, list]) => term === "before" || list.every((e) => !("a" in e)),
+      ),
+    { message: "Credit entries are before UMD only", path: ["t"] },
   );
-const CREDITS_BEFORE = {
-  message: "Credit entries are before UMD only",
-  path: ["t"],
-};
-
-export const FourYearShareV1Schema = HeadSchema.extend({
-  t: z.record(FourYearTermSchema, z.array(EntryV1Schema)),
-})
-  .refine(fits, FITS)
-  .refine(creditsBefore, CREDITS_BEFORE);
-
-export const FourYearShareV2Schema = HeadSchema.extend({
-  t: z.record(FourYearTermSchema, z.array(EntryV2Schema)),
-})
-  .refine(fits, FITS)
-  .refine(creditsBefore, CREDITS_BEFORE);
-export type FourYearShareV2 = z.infer<typeof FourYearShareV2Schema>;
+export type FourYearShareV1 = z.infer<typeof FourYearShareV1Schema>;

@@ -194,7 +194,7 @@ describe("four-year share links", () => {
 
   it("builds the link on /plan/shared", () => {
     expect(fourYearShareUrl("https://terpsicle.com/", everything)).toMatch(
-      /^https:\/\/terpsicle\.com\/plan\/shared\?plan=2\./,
+      /^https:\/\/terpsicle\.com\/plan\/shared\?plan=1\./,
     );
   });
 
@@ -248,23 +248,19 @@ describe("four-year share links", () => {
       }),
     );
     fc.assert(
-      fc.property(
-        fc.constantFrom(1, 2),
-        fc.array(entry, { maxLength: 4 }),
-        (v, before) => {
-          const read = decodeFourYearShare(
-            linkOf(v, { n: "My plan", f: "202608", t: { before } }),
-          );
-          if (!read.ok) return;
-          let n = 0;
-          const doc = fourYearDocFromShare(read.share, {
-            id: "shared_fouryear",
-            newId: () => `entry_new_${++n}`,
-            now: NOW,
-          });
-          expect(FourYearDocSchema.safeParse(doc).error).toBeUndefined();
-        },
-      ),
+      fc.property(fc.array(entry, { maxLength: 4 }), (before) => {
+        const read = decodeFourYearShare(
+          linkOf(1, { n: "My plan", f: "202608", t: { before } }),
+        );
+        if (!read.ok) return;
+        let n = 0;
+        const doc = fourYearDocFromShare(read.share, {
+          id: "shared_fouryear",
+          newId: () => `entry_new_${++n}`,
+          now: NOW,
+        });
+        expect(FourYearDocSchema.safeParse(doc).error).toBeUndefined();
+      }),
     );
   });
 

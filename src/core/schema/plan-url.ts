@@ -74,7 +74,7 @@ export const PlanSearchSchema = z.object({
 export type PlanSearch = z.infer<typeof PlanSearchSchema>;
 
 /**
- * `/plan/shared?plan=2.…`: a four-year plan someone shared, read-only
+ * `/plan/shared?plan=1.…`: a four-year plan someone shared, read-only
  * (DATA.md §8.2). The value is checked by its codec, which says what's wrong
  * with a bad one, so here it's only text of a sane length.
  */
