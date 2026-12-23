@@ -11,6 +11,7 @@ import { ChatRoomSearchSchema, CourseCodeSchema } from "~/core/schema";
 import { chatTabTitle } from "~/core/seo/tab-title";
 import { ChatPage } from "~/features/chat/chat-page";
 import { type ChatGo, targetLocation } from "~/features/chat/nav";
+import { useStillHere } from "~/hooks/use-still-here";
 import { initAnalytics } from "~/lib/analytics";
 
 // Terpsicle Chat (V2.md §8.6). The list is `/chat` (chat.index.tsx) and a
@@ -53,13 +54,14 @@ function ChatRoute() {
           : {},
     [course.success, course.data, room, message, query.join, query.term],
   );
+  const stillHere = useStillHere();
   const go: ChatGo = useCallback(
-    (next, options) =>
-      void navigate({
-        href: chatPath(targetLocation(next)),
-        replace: options?.replace ?? false,
-      }),
-    [navigate],
+    (next, options) => {
+      const replace = options?.replace ?? false;
+      if (replace && !stillHere()) return;
+      void navigate({ href: chatPath(targetLocation(next)), replace });
+    },
+    [navigate, stillHere],
   );
   return (
     <>

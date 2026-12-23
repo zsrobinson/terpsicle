@@ -2,6 +2,7 @@ import { rootRouteId, useRouterState } from "@tanstack/react-router";
 import { useLayoutEffect } from "react";
 import { create } from "zustand";
 import { NOT_FOUND_PATH } from "~/core/routing";
+import { shownPath } from "~/lib/shown-path";
 
 // Which page the phone's tab bar and the top bar go by. The missing page
 // keeps the tab bar, so a phone never loses its way back (the phone audit), with no tab
@@ -52,13 +53,6 @@ export function useTabBarPath(): string {
  * loads, still this one's (the address is the next one's from the click).
  */
 export function useShownPath(): string {
-  const pathname = useRouterState({
-    // The deepest route on screen; an index route's own ends in a slash.
-    select: (s) =>
-      (s.matches.at(-1)?.pathname ?? s.location.pathname).replace(
-        /(?<=.)\/$/,
-        "",
-      ),
-  });
+  const pathname = useRouterState({ select: shownPath });
   return useMissing() ? NOT_FOUND_PATH : pathname;
 }

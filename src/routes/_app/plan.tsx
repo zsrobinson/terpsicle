@@ -23,6 +23,7 @@ import type {
   PlanNavOptions,
   PlanPlace,
 } from "~/features/four-year/model";
+import { useStillHere } from "~/hooks/use-still-here";
 import { initAnalytics } from "~/lib/analytics";
 import { routeHead } from "~/lib/route-head";
 
@@ -84,6 +85,7 @@ function PlanRoute() {
   });
   const navigate = useNavigate();
   const router = useRouter();
+  const stillHere = useStillHere();
 
   useEffect(() => {
     void initAnalytics();
@@ -118,6 +120,7 @@ function PlanRoute() {
     return {
       search: here,
       go: (patch, options: PlanNavOptions = {}) => {
+        if (options.replace && !stillHere()) return;
         // One course's details for another takes its place in history, so Back
         // closes to the view rather than walking every course you looked at.
         // Deeper moves still push.
@@ -147,16 +150,16 @@ function PlanRoute() {
         else void navigate({ ...placeOf(here, patch), replace: true } as never);
       },
     };
-  }, [search, course, tab, navigate, router]);
+  }, [search, course, tab, navigate, router, stillHere]);
 
   useEffect(() => {
-    if (drillCode || !search.course) return;
+    if (drillCode || !search.course || !stillHere()) return;
     void navigate({
       ...placeOf({ ...search, tab }, { course: search.course }),
       replace: true,
       state: (prev: Record<string, unknown>) => prev,
     } as never);
-  }, [drillCode, search, tab, navigate]);
+  }, [drillCode, search, tab, navigate, stillHere]);
 
   return <PlanPage nav={nav} view={<Outlet />} />;
 }

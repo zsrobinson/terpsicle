@@ -56,7 +56,11 @@ export function getRouter() {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: restoresScroll(),
+    scrollRestoration: restoresScroll(
+      (pathname): boolean =>
+        pathname === openedAt &&
+        router.state.matches.every((match) => match.ssr !== false),
+    ),
     // A product's tab returns to its last place, scroll and all: the entry
     // it opens carries that place's key (~/core/routing's `scrollKeyOf`).
     getScrollRestorationKey: scrollKeyOf,
@@ -93,6 +97,8 @@ export function getRouter() {
     },
     ...(nonce ? { ssr: { nonce } } : {}),
   });
+  // The page the browser opened on (a server's router has no address yet).
+  const openedAt = router.isServer ? null : router.latestLocation.pathname;
   // Streams what a server render's queries fetched into the page, hydrates
   // it in the browser, and wraps the app in QueryClientProvider.
   setupRouterSsrQueryIntegration({ router, queryClient });
