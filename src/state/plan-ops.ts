@@ -10,7 +10,7 @@ import {
   plansReducer,
   withMainPlan,
 } from "~/core/plans";
-import type { LocalId, MainPlans, Plan, TermId } from "~/core/schema";
+import type { Block, LocalId, MainPlans, Plan, TermId } from "~/core/schema";
 
 /** Everything undo covers: plans, blocks, colors, which plan is open and which is main. */
 export interface Workspace extends PlansState {
@@ -56,6 +56,25 @@ export function activePlanId(
   const remembered = w.activePlanByTerm[termId];
   if (remembered && inTerm.some((p) => p.id === remembered)) return remembered;
   return inTerm[0]?.id;
+}
+
+/** The terms whose schedules, blocks or main schedule differ between two workspaces. */
+export function changedTerms(a: Workspace, b: Workspace): TermId[] {
+  const terms = new Set<TermId>();
+  const compare = (
+    from: readonly (Plan | Block)[],
+    to: readonly (Plan | Block)[],
+  ) => {
+    const had = new Set(from);
+    for (const item of to) if (!had.has(item)) terms.add(item.termId);
+  };
+  compare(a.plans, b.plans);
+  compare(b.plans, a.plans);
+  compare(a.blocks, b.blocks);
+  compare(b.blocks, a.blocks);
+  for (const termId of Object.keys({ ...a.mainPlans, ...b.mainPlans }))
+    if (a.mainPlans[termId] !== b.mainPlans[termId]) terms.add(termId);
+  return [...terms];
 }
 
 function setActive(w: Workspace, termId: TermId, id: LocalId): Workspace {

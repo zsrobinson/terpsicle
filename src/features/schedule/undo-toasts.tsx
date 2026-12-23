@@ -1,7 +1,9 @@
 import { Redo2, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { termLabel } from "~/core/catalog/terms";
 import { modKey } from "~/lib/shortcuts";
+import { readActiveTermId } from "~/state/hooks";
 import { useWorkspace } from "~/state/workspace-store";
 import { dismissToast, slotFor, ToastAction, UNDO_MS } from "~/ui/toast";
 import { redo, undo } from "./actions";
@@ -51,9 +53,16 @@ export function UndoToasts() {
       onFocus: () => setHeldFor(notice),
       onBlur: () => setHeldFor(null),
     };
+    // Undone or redone in a term that isn't on screen: the week shows nothing
+    // of it, so the toast says where.
+    const here = readActiveTermId();
+    const elsewhere =
+      here && notice.terms?.length && !notice.terms.includes(here)
+        ? ` in ${notice.terms.map(termLabel).join(" and ")}`
+        : "";
     const duration = held ? Number.POSITIVE_INFINITY : UNDO_MS;
     if (notice.kind === "undo") {
-      toast("Undone", {
+      toast(`Undone${elsewhere}`, {
         id,
         duration,
         description: notice.label,
@@ -70,10 +79,10 @@ export function UndoToasts() {
         ),
       });
     } else {
-      toast(notice.label, {
+      toast(elsewhere ? `Redone${elsewhere}` : notice.label, {
         id,
         duration,
-        description: notice.description,
+        description: elsewhere ? notice.label : notice.description,
         action: (
           <ToastAction
             label="Undo"

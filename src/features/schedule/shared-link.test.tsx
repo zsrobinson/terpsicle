@@ -56,6 +56,23 @@ describe("shared link view", () => {
     });
   });
 
+  it("undoing a saved copy leaves the term its empty schedule", async () => {
+    const { user, setProps } = await renderShell({
+      sharedParam: await sharedLink(),
+      onClearShared: () => setProps({ sharedParam: undefined }),
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Save a copy" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(plansInTerm(useWorkspace.getState().plans, TERM)).toMatchObject([
+      { name: "Schedule A", courses: [] },
+    ]);
+    expect(
+      await screen.findByRole("button", { name: "Schedule A" }),
+    ).toBeVisible();
+  });
+
   it("✕ goes back to your plans", async () => {
     const onClearShared = vi.fn();
     const { user, setProps } = await renderShell({

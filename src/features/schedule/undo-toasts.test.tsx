@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it } from "vitest";
-import { resetStores } from "~/state/testing";
+import { archivedFixtureTermId } from "~/fixtures";
+import { loadStores, resetStores, TEST_TERM_ID } from "~/state/testing";
+import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
@@ -68,6 +70,32 @@ describe("UndoToasts", () => {
     await new Promise((r) => setTimeout(r, 450));
     await user.click(await screen.findByRole("button", { name: "Redo" }));
     expect(names()).toEqual(["Schedule A", "Schedule B"]);
+  });
+
+  it("says which term, for a change undone or redone out of sight", async () => {
+    await loadStores();
+    useUi.setState({ lastTermId: TEST_TERM_ID });
+    render(<Page />);
+    act(() =>
+      useWorkspace.getState().dispatch(
+        {
+          type: "plan/create",
+          id: "planAAAA",
+          termId: archivedFixtureTermId,
+          now: NOW,
+        },
+        "Copied Schedule B",
+      ),
+    );
+    act(() => void useWorkspace.getState().undo());
+    expect(await screen.findByText("Undone in Summer 2026")).toBeVisible();
+    expect(screen.getByText("Copied Schedule B")).toBeVisible();
+    act(() => void useWorkspace.getState().redo());
+    expect(await screen.findByText("Redone in Summer 2026")).toBeVisible();
+    // In sight, the week shows it.
+    act(() => useUi.setState({ lastTermId: archivedFixtureTermId }));
+    act(() => void useWorkspace.getState().undo());
+    expect(await screen.findByText("Undone")).toBeVisible();
   });
 
   it("offers Undo for a change made as the last toast leaves", async () => {
