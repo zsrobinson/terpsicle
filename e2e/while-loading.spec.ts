@@ -110,8 +110,10 @@ async function scrollDown(page: Page): Promise<void> {
     .toBe(300);
 }
 
+// Not @phone, which is WebKit's too: Playwright's sometimes says the page is at
+// 0 as it closes, wherever it was, and that's what the router then saves.
 test("Back returns to where a link was tapped, though the page wasn't ready", {
-  tag: ["@critical", "@phone"],
+  tag: "@critical",
 }, async ({ page }) => {
   // The router starts, and its page's own code is still to come.
   let letGo = () => {};
