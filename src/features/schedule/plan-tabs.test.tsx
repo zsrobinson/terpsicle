@@ -5,8 +5,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Plan } from "~/core/schema";
+import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { expectPrivateClicks } from "~/lib/analytics-test-utils";
 import { useWorkspace } from "~/state/workspace-store";
@@ -308,5 +309,37 @@ describe("splitTabs", () => {
   it("shows the first tab where there's room for one", () => {
     expect(ids(splitTabs(plans, 1).visible)).toBe("A");
     expect(ids(splitTabs(plans, 0).overflow)).toBe("ABCDEFG");
+  });
+});
+
+describe("the phone's rename", () => {
+  it("ends with its schedule, never going on to name the next one", async () => {
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query === MOBILE_QUERY,
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    onTestFinished(() => media.mockRestore());
+    const { user } = await renderShell();
+    const menu = () => screen.findByRole("button", { name: /, Schedule A/ });
+    await menu();
+    const [first] = useWorkspace.getState().plans;
+    if (!first) throw new Error("no plan");
+    act(() => copyPlan(first.id));
+    await user.click(
+      await screen.findByRole("button", { name: /, Copy of Schedule A/ }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: /^Rename/ }));
+    await user.keyboard("Morn");
+    // Deleted on the laptop as you type.
+    act(() => useWorkspace.setState({ plans: [first] }));
+    expect(screen.queryByRole("textbox", { name: "Schedule name" })).toBeNull();
+    await user.keyboard("ings off{Enter}");
+    expect(await menu()).toBeVisible();
+    expect(useWorkspace.getState().plans).toEqual([first]);
   });
 });
