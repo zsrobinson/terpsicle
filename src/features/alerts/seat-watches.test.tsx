@@ -26,6 +26,7 @@ import {
 } from "~/state/query/seat-watches";
 import { createTestQueryClient } from "~/state/query/testing";
 import { Toaster } from "~/ui/sonner";
+import { InRouter } from "~/ui/test-utils";
 import { TooltipProvider } from "~/ui/tooltip";
 import {
   PENDING_WATCH_KEY,
@@ -102,10 +103,12 @@ function renderSurfaces() {
   }
   render(
     <TooltipProvider delayDuration={0}>
-      <SeatBell termId={fixtureTermId} sectionKey={KEY} />
-      <Watched />
-      <SeatWatchesSection />
-      <Toaster />
+      <InRouter>
+        <SeatBell termId={fixtureTermId} sectionKey={KEY} />
+        <Watched />
+        <SeatWatchesSection />
+        <Toaster />
+      </InRouter>
     </TooltipProvider>,
     { wrapper: withClient(client) },
   );
