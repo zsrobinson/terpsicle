@@ -29,7 +29,7 @@ export async function raiseDrawer(page: Page): Promise<void> {
 /**
  * Opens one of the scheduler's tools (Courses, Search, Problems, …): the
  * rail's button on a desktop; on a phone, the strip's button, with the
- * drawer raised from peek first.
+ * drawer raised from peek and any drill-in closed first.
  */
 export async function openScheduleTool(
   page: Page,
@@ -47,6 +47,16 @@ export async function openScheduleTool(
   }
   await raiseDrawer(page);
   const strip = scheduleTools(page);
+  // A drill-in (a block's form, a course) has the drawer's header to itself:
+  // Back, where the strip was. Out of it first, as a person would go.
+  const back = page
+    .locator("[data-workbench-drawer]")
+    .getByRole("button", { name: /^Back to / });
+  await expect(async () => {
+    if (await strip.isVisible()) return;
+    await back.tap({ timeout: 2_000 });
+    await expect(strip).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   // A tool's name, then any count after it (Problems' "3 to look at").
   const button = strip.getByRole("button", {
     name: new RegExp(`^${name}\\b`),

@@ -98,9 +98,11 @@ function failedView(cause: string): ComponentType {
  * when its chunk arrives. A chunk that can't load says so in the panel
  * (PanelLoadBoundary).
  */
-function useRouteComponent(id: string): ComponentType | undefined {
+function useRouteComponent(path: string): ComponentType | undefined {
   const router = useRouter();
-  const route = (router.routesById as unknown as Record<string, AnyRoute>)[id];
+  const route = (router.routesByPath as unknown as Record<string, AnyRoute>)[
+    path
+  ];
   const component = route?.options.component as RouteView | undefined;
   if (!component) return undefined;
   const wrapped = waiting.get(component);
@@ -110,13 +112,13 @@ function useRouteComponent(id: string): ComponentType | undefined {
   const preload = component.preload;
   if (!preload) {
     if (!chunkFailed(component)) return component;
-    const failed = failedView(id);
+    const failed = failedView(path);
     waiting.set(component, failed);
     return failed;
   }
   const lazyView = lazy(async () => {
     await preload();
-    return { default: chunkFailed(component) ? failedView(id) : component };
+    return { default: chunkFailed(component) ? failedView(path) : component };
   });
   waiting.set(component, lazyView);
   return lazyView;

@@ -6,12 +6,12 @@ import {
   ADMIN_KIT_PATH,
   ADMIN_PATH,
 } from "~/core/routing";
-import { SitePage } from "~/features/site/site-page";
+import { ProductPage } from "~/ui/product-page";
 import { type View, ViewSwitch } from "~/ui/view-switch";
 import { AdminGate } from "./admin-gate";
 
 // The admin pages (V2 §10) sit in the same frame as every other page: the
-// family bar, with "Admin" in its context slot (SiteHeader), over the kit's
+// family bar, with "Admin" in its context slot (~/features/site/app-frame), over the kit's
 // app-width page. Admin is no product, so no tab is current in the bar.
 
 /** Admin's pages, each a route. */
@@ -62,7 +62,7 @@ export const PAGE_ROW = "px-0";
 export function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <AdminGate>
-      <SitePage layout="app">{children}</SitePage>
+      <ProductPage width="app">{children}</ProductPage>
     </AdminGate>
   );
 }

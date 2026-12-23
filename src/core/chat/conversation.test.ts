@@ -135,6 +135,40 @@ describe("conversationReducer", () => {
     ).toBe("m3");
   });
 
+  it("marks what came since you last read a room each time you open it", () => {
+    const open = { type: "opened", room } as const;
+    let state = run(
+      welcome(),
+      // One lands before the room's first page is asked for.
+      frame({ type: "message", message: msg("m2", 2) }),
+      page([msg("m1", 1), msg("m2", 2)]),
+    );
+    expect(state.firstUnread[room]).toBe("m2");
+    state = conversationReducer(state, { type: "read", room });
+    // It stays while you're there, and is gone when you come back.
+    expect(state.firstUnread[room]).toBe("m2");
+    state = conversationReducer(state, open);
+    expect(state.firstUnread[room]).toBeUndefined();
+    for (const action of [
+      frame({ type: "message", message: msg("m3", 3) }),
+      frame({ type: "message", message: msg("m4", 4) }),
+      // An edit isn't another message, and yours is never unread.
+      frame({
+        type: "message",
+        message: msg("m4", 4, { editedAt: msg("m4", 5).createdAt }),
+      }),
+    ])
+      state = conversationReducer(state, action);
+    expect(state.rooms[room]?.unread).toBe(2);
+    expect(conversationReducer(state, open).firstUnread[room]).toBe("m3");
+    expect(
+      run(
+        welcome(),
+        frame({ type: "message", message: msg("m1", 1, { author: me }) }),
+      ).rooms[room]?.unread,
+    ).toBe(0);
+  });
+
   it("lists replies in the room's stream, in time order", () => {
     const state = run(
       welcome(),

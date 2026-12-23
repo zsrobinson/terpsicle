@@ -85,7 +85,7 @@ export function useSearchFromUrl(termId: TermId | null): void {
   useEffect(() => {
     const adopt = () => {
       const { pathname, search } = router.history.location;
-      if (routeAt(router, pathname).id !== TAB_PATHS.search) return;
+      if (routeAt(router, pathname).path !== TAB_PATHS.search) return;
       const raw = router.options.parseSearch(search);
       const term = ScheduleSearchSchema.parse(raw).term ?? termId;
       if (!term) return;

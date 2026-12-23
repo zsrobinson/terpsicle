@@ -8,6 +8,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { TooltipProvider } from "~/ui/tooltip";
+import { AppFrame } from "./app-frame";
 import type { MissingPageData } from "./missing-page-data";
 import { NotFoundPage } from "./not-found-page";
 
@@ -17,7 +18,11 @@ import { NotFoundPage } from "./not-found-page";
 async function show(data?: MissingPageData) {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <NotFoundPage data={data} />,
+      component: () => (
+        <AppFrame>
+          <NotFoundPage data={data} />
+        </AppFrame>
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ["/x"] }),
   });

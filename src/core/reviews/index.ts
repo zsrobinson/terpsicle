@@ -1,3 +1,4 @@
+export * from "./bands";
 export {
   type CombinedRating,
   combinedRatingWords,
@@ -7,9 +8,10 @@ export {
   type RatingSourceId,
   terpsicleRating,
 } from "./combine";
-export * from "./demo-course";
+export * from "./compare";
 export { type InstructorMatch, matchInstructors } from "./find";
-export { mergeReviews, type ShownReview } from "./merge";
+export * from "./grades-by-term";
+export { compareReviews, mergeReviews, type ShownReview } from "./merge";
 export * from "./pages";
 export {
   buildPlanetTerpIndex,

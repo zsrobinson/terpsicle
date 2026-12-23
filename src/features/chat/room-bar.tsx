@@ -11,7 +11,7 @@ export const BACK_TO_LIST: BackTo = { label: "Your classes", to: "/chat" };
 /**
  * A room's header. On a phone (`back`) it's the page's only bar, under the
  * status bar's space: wherever one is on screen the frame's bar isn't
- * (`data-room-bar`, chat-page.tsx), nor the tab bar, whose edge the composer
+ * (`data-room-bar`, ~/features/site/app-frame), nor the tab bar, whose edge the composer
  * takes (`data-hides-tab-bar`, styles.css). A desktop has it over the
  * room's pane.
  */

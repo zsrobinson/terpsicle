@@ -32,6 +32,7 @@ import {
   type SearchBoxProps,
   searchPlaceholder,
 } from "./search-words";
+import { useDemo, useReviewsRoutes } from "./site";
 
 // Reviews' one search (owner, 2026-09-29: the results show "above the page,
 // like how you'd expect an autocomplete box to actually do instead of
@@ -75,8 +76,9 @@ const hitKey = (hit: Hit) =>
 
 /** The course list and PlanetTerp's index, read once the search is used. */
 function useSearchData(wanted: boolean) {
+  const demo = useDemo();
   return useLoaded(wanted ? "reviews-search" : null, async () => {
-    const reader = await browserReader();
+    const reader = demo?.reader ?? (await browserReader());
     const [findCourses, index] = await Promise.all([
       loadCourseFinder(reader),
       loadPlanetTerpIndex(reader).catch(() => null),
@@ -128,7 +130,6 @@ function useHits(query: string, wanted: boolean) {
   return { groups, status: typed === "" ? "ready" : lists.status, lists };
 }
 
-/** Where a hit goes, as the router's link props. */
 /** A result's page on PlanetTerp, for the thin `/reviews` (`outside`). */
 function hitOutside(hit: Hit): string {
   return hit.kind === "instructor"
@@ -138,18 +139,13 @@ function hitOutside(hit: Hit): string {
       : PLANETTERP_HOME;
 }
 
-function hitLink(hit: Hit) {
+/** Where a hit goes, as the router's link props. */
+function hitLink(hit: Hit, routes: ReturnType<typeof useReviewsRoutes>) {
   return hit.kind === "instructor"
-    ? ({
-        to: "/reviews/$slug",
-        params: { slug: instructorSlug(hit.id) },
-      } as const)
+    ? { to: routes.page, params: { slug: instructorSlug(hit.id) } }
     : hit.kind === "course"
-      ? ({
-          to: "/reviews/$slug",
-          params: { slug: courseSlug(hit.code) },
-        } as const)
-      : ({ to: "/reviews", search: { q: hit.q } } as const);
+      ? { to: routes.page, params: { slug: courseSlug(hit.code) } }
+      : { to: routes.home, search: { q: hit.q } };
 }
 
 export function SearchBox({
@@ -167,6 +163,7 @@ export function SearchBox({
   const [wanted, setWanted] = useState(initialQuery !== "");
   const phone = useIsMobile();
   const navigate = useNavigate();
+  const routes = useReviewsRoutes();
   const hits = useHits(query, wanted);
   const { status, lists } = hits;
   // Outside, every result is a way out: no row for our own results page.
@@ -193,7 +190,7 @@ export function SearchBox({
     setOpen(false);
     onPicked?.();
     if (outside) window.open(hitOutside(hit), "_blank", "noopener,noreferrer");
-    else void navigate(hitLink(hit));
+    else void navigate(hitLink(hit, routes));
   };
   /** A pick: the router's move, unless a modifier asks the browser for a tab. */
   const pick = (hit: Hit) => (event: MouseEvent<HTMLElement>) => {
@@ -252,7 +249,7 @@ export function SearchBox({
                     outside ? (
                       <a href={hitOutside(hit)} {...OUTSIDE_TAB} />
                     ) : (
-                      <Link {...hitLink(hit)} />
+                      <Link {...hitLink(hit, routes)} />
                     )
                   }
                   className={cn(

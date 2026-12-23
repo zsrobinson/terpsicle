@@ -49,7 +49,7 @@ const graph: BundleGraph = {
   "assets/map.js": chunk([], ["src/features/travel/live-route-map.tsx"]),
   "assets/route-home.js": chunk(
     ["assets/react.js"],
-    ["src/routes/home.tsx?tsr-split=component"],
+    ["src/routes/_app/home.tsx?tsr-split=component"],
   ),
 };
 
