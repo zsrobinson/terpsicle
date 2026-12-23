@@ -1352,15 +1352,15 @@
 }
 
 /*
- * Mono vs sans (docs/UX-REVIEW.md §2.7): `ident` is for identifiers (course,
- * section, building and gen-ed codes) and the calendar's block text. Times,
- * counts, seats and GPAs are `tnum` sans. Never set a sentence in `ident`.
+ * Mono vs sans: `ident` is for identifiers (course, section, building and
+ * gen-ed codes) and the calendar's block text. Times, counts, seats and GPAs
+ * are `tnum` sans. Never set a sentence in `ident`.
  */
 /*
- * The desktop sidebar's width. The owner chose a draggable sidebar, 320–480px
- * (docs/UX-REVIEW.md §1.2, decision 3). The resize handle sets
- * `--sidebar-width` on the document root; everything else reads it through
- * `w-sidebar`. The calendar takes whatever is left (it's `flex-1`).
+ * The desktop sidebar's width. The owner chose a draggable sidebar, 320–480px.
+ * The resize handle sets `--sidebar-width` on the document root; everything
+ * else reads it through `w-sidebar`. The calendar takes whatever is left
+ * (it's `flex-1`).
  */
 :root {
   --sidebar-width: 360px;

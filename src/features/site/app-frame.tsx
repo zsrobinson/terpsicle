@@ -27,7 +27,7 @@ import { useShownPath } from "./missing";
 // The frame every page but `/` stands in: the one top bar, then the page.
 // A layout route draws it (src/routes/_app.tsx), so it's the same frame, not
 // a copy, from one page to the next: the products and the account don't
-// mount again, and a name you've just clicked stays open under the pointer.
+// mount again, and the tabs slide to where the next product has them.
 //
 // The bar says what the address says; a page with a context or actions of
 // its own puts them in (~/components/page-bar). A page that scrolls keeps

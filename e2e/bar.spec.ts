@@ -93,6 +93,38 @@ async function rename(page: Page, name: string) {
   await expect(field).toHaveCount(0);
 }
 
+/** How far the product tabs reach over the page's context: 0 or less, clear. */
+const overContext = (page: Page) =>
+  bar(page).evaluate((el) => {
+    const right = (tab: Element) => tab.getBoundingClientRect().right;
+    const context = el.querySelector("[data-bar-context]");
+    return (
+      Math.max(...[...el.querySelectorAll("[data-product-tab]")].map(right)) -
+      (context?.getBoundingClientRect().left ?? 0)
+    );
+  });
+
+/**
+ * From Schedule, clicks a product's tab and leaves the pointer on the spot:
+ * the bar comes to rest with nothing over the product's context.
+ */
+async function pickAndHoldStill(page: Page, id: "todo" | "chat") {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInNewUser(page, "/schedule");
+  const tab = products(page).locator(`[data-product-tab=${id}]`);
+  await tab.hover();
+  await expect.poll(() => overContext(page)).toBeGreaterThan(20);
+  await tab.click();
+  await expect(bar(page)).toHaveAttribute("data-bar", id, { timeout: LOAD });
+  await expect(bar(page).locator("[data-bar-context]")).toHaveText(/\w/, {
+    useInnerText: true,
+  });
+  await expect.poll(() => overContext(page)).toBeLessThanOrEqual(0);
+  // At rest, not on its way past it: a name opened now would be seen.
+  await page.waitForTimeout(400);
+  expect(await overContext(page)).toBeLessThanOrEqual(0);
+}
+
 const LONG_NAME = "Engineering heavy option";
 
 /** The open schedule's name, wherever the bar says it. */
@@ -205,6 +237,27 @@ test.describe("on a desktop", { tag: "@critical" }, () => {
     expect(await picker.boundingBox()).toEqual(pickerAtRest);
     // And it's the picker the pointer landed on.
     expect(await picker.evaluate((el) => el.matches(":hover"))).toBe(true);
+  });
+
+  test("picking Todo clears its context with the pointer still on the spot", async ({
+    page,
+  }) => {
+    await pickAndHoldStill(page, "todo");
+    const url = page.url();
+    // The second click of a double click isn't the page's, which has a
+    // control there by now.
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(250);
+    expect(page.url()).toBe(url);
+  });
+
+  test("picking Chat clears its context, and names open again once the pointer moves", async ({
+    page,
+  }) => {
+    await pickAndHoldStill(page, "chat");
+    await products(page).locator("[data-product-tab=reviews]").hover();
+    await expect.poll(() => overContext(page)).toBeGreaterThan(20);
   });
 
   test("the keyboard opens a product's name too, and leaving closes it", async ({

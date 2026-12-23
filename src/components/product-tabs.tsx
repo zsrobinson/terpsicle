@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   type FocusEvent,
-  type MouseEvent,
   type PointerEvent,
   type RefObject,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -20,6 +20,7 @@ import {
 } from "~/lib/products";
 import { GlideFill } from "~/ui/glide";
 import { OUTSIDE_TAB } from "~/ui/outside-link";
+import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { Mark } from "./brand/mark";
 
@@ -29,9 +30,11 @@ import { Mark } from "./brand/mark";
 // the old thing we had with all the icons and it depending on which you
 // hovered what was shown next to it").
 //
-// The tab under the pointer never moves: only tabs to the right of a name
-// shift, so a name already open to the left stays until the pointer leaves
-// the tabs. And nothing outside them moves either (docs/RULES.md §1): the
+// The tab you're about to click never moves: only tabs to the right of a
+// name shift, so a name already open to the left stays until the pointer
+// leaves the tabs. Once the page you picked is on screen every name but its
+// own closes, wherever the pointer is, and the tabs slide to their places.
+// Nothing outside them moves (docs/RULES.md §1): the
 // row keeps its resting width (`Rest`) and an open name lies over the page's
 // context, which is masked out under it (`useContextCovered`). No tooltip:
 // the name that opens is what one would say (docs/RULES.md §7).
@@ -42,6 +45,11 @@ const TAB = "flex h-7 w-whole shrink-0 items-center px-1 font-medium text-sm";
 const NAME = "block w-max whitespace-nowrap pr-1 pl-1.5";
 /** Plan, until the account says it's on, shows where the head script saw it. */
 const UNLISTED = "hidden [:root[data-boot-plan]_&]:flex";
+
+interface Opened {
+  over: ProductId | null;
+  names: readonly ProductId[];
+}
 
 export function ProductTabs({
   current,
@@ -57,29 +65,30 @@ export function ProductTabs({
   // The server's bar has no flags, so every product is drawn and Plan hides
   // by CSS: Todo's tab mustn't jump when the account answers.
   const listed = new Set(listedProducts(flags, going).map((p) => p.id));
-  const [open, setOpen] = useState<readonly ProductId[]>([]);
-  // The name of the product on screen counts as open: once another's page
-  // takes its place, it stays until the pointer goes, or the tab just
-  // clicked would slide out from under it.
+  // The names opened over the page on screen: the next one starts with none.
+  const [opened, setOpened] = useState<Opened>({ over: current, names: [] });
+  const open = opened.over === current ? opened.names : [];
+  const close = () => setOpened({ over: current, names: [] });
   const show = (id: ProductId) =>
-    setOpen((was) =>
-      openNames(
-        ORDER,
-        current && !was.includes(current) ? [...was, current] : was,
-        id,
-      ),
-    );
+    setOpened((was) => {
+      const names = was.over === current ? was.names : [];
+      // The last one open is the one pointed at: nothing to do as it moves.
+      return names.at(-1) === id
+        ? was
+        : { over: current, names: openNames(ORDER, names, id) };
+    });
   const nav = useRef<HTMLElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   useContextCovered(nav, tabs);
+  useSpentClick();
 
   return (
     <nav
       ref={nav}
       aria-label="Products"
-      onPointerLeave={() => setOpen([])}
+      onPointerLeave={close}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen([]);
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
       }}
       className="relative h-7 shrink-0"
     >
@@ -93,21 +102,18 @@ export function ProductTabs({
         {PRODUCTS.map((p) => {
           const link = productLink(p, flags, going, places[p.id]);
           const here = p.id === going;
-          // Both names till the page changes: what's after them stays put.
+          // Both names till the page changes: nothing moves before it does.
           const named = here || p.id === current || open.includes(p.id);
           const props = {
             "aria-current": here ? ("page" as const) : undefined,
             "data-product-tab": p.id,
-            onPointerEnter: (event: PointerEvent) => {
-              if (event.pointerType !== "touch") show(p.id);
+            // Not on enter: a tab that slides under a pointer at rest
+            // isn't being pointed at.
+            onPointerMove: (event: PointerEvent) => {
+              if (pointerMoved(event.nativeEvent)) show(p.id);
             },
             onFocus: (event: FocusEvent) => {
               if (event.currentTarget.matches(":focus-visible")) show(p.id);
-            },
-            // By Enter there's no pointer to hold still for: the names
-            // close behind, and focus stays on the tab.
-            onClick: (event: MouseEvent) => {
-              if (event.detail === 0) setOpen([p.id]);
             },
             className: cn(
               TAB,
@@ -163,6 +169,36 @@ export function ProductTabs({
       </div>
     </nav>
   );
+}
+
+/**
+ * The second click of a double click on a tab goes nowhere: the tabs have
+ * slid by then, and it would land on whatever the page has there (Todo's back
+ * arrow). On the window, since what a page puts in the bar isn't this
+ * component's child in React (./page-bar).
+ */
+function useSpentClick() {
+  useEffect(() => {
+    let onTab = false;
+    const press = (event: MouseEvent) => {
+      // The browser's own count: quick, and in the same spot.
+      if (event.detail < 2)
+        onTab =
+          event.target instanceof Element &&
+          event.target.closest("[data-product-tab]") !== null;
+      else if (onTab) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    // Both: a menu opens on the press, a link goes on the click.
+    window.addEventListener("mousedown", press, true);
+    window.addEventListener("click", press, true);
+    return () => {
+      window.removeEventListener("mousedown", press, true);
+      window.removeEventListener("click", press, true);
+    };
+  }, []);
 }
 
 /**
