@@ -50,6 +50,7 @@ import {
   aFourYearWildcardEntry,
   aPlan,
   aPlanCourse,
+  aSavedCourse,
   aTerm,
   aTermsFile,
   mockDataSource,
@@ -1613,6 +1614,63 @@ describe("View schedule", () => {
       expect(
         within(spring).getByRole("link", { name: /^View schedule for / }),
       ).toHaveAccessibleDescription("0 of 2 have sections in Schedule B"),
+    );
+    db.close();
+  });
+
+  it("says what the schedule has that the semester doesn't, and adds it in one step Undo takes back", async () => {
+    await seed(NEXT);
+    const db = new TerpsicleDb();
+    await db.plans.put(
+      aPlan({
+        id: "plan_linked_a",
+        termId: "202701",
+        courses: [
+          aPlanCourse({ courseCode: "CMSC351" }),
+          aPlanCourse({ courseCode: "CMSC330" }),
+          aPlanCourse({ courseCode: "MATH240" }),
+          aSavedCourse("STAT400"),
+        ],
+      }),
+    );
+    const user = renderPlan();
+    const spring = await screen.findByRole("region", { name: /^Spring 2027$/ });
+    // There as the semesters are first drawn, so nothing moves for it.
+    expect(within(spring).getByTestId("schedule-line")).toHaveTextContent(
+      "From Schedule A: CMSC330 and MATH240 aren't here. Add them",
+    );
+    expect(screen.getAllByTestId("schedule-line")).toHaveLength(1);
+
+    await user.click(within(spring).getByRole("button", { name: "Add them" }));
+    expect(within(spring).queryByTestId("schedule-line")).toBeNull();
+    expect(
+      within(spring).getByRole("button", {
+        name: "Add a course to Spring 2027",
+      }),
+    ).toHaveFocus();
+    const inSpring = async () =>
+      (await saved())[0]?.entries.map((e) => e.kind === "course" && e.code);
+    expect(await inSpring()).toEqual([
+      "CMSC351",
+      "MATH141",
+      "CMSC330",
+      "MATH240",
+    ]);
+
+    await user.click(
+      toastButton("Added CMSC330 and MATH240 from Schedule A", "Undo"),
+    );
+    expect(await inSpring()).toEqual(["CMSC351", "MATH141"]);
+    expect(within(spring).getByTestId("schedule-line")).toBeVisible();
+
+    // The scheduler, in another tab, drops one of them.
+    await db.plans.update("plan_linked_a", {
+      courses: [aPlanCourse({ courseCode: "MATH240" })],
+    });
+    await waitFor(() =>
+      expect(within(spring).getByTestId("schedule-line")).toHaveTextContent(
+        "From Schedule A: MATH240 isn't here. Add it",
+      ),
     );
     db.close();
   });

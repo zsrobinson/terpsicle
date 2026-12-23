@@ -98,6 +98,13 @@ export type FourYearAction =
       index?: number;
       now: IsoDateTime;
     }
+  /** Several courses at the ends of their columns ("Add them"), one step for Undo. */
+  | {
+      type: "add-entries";
+      docId: LocalId;
+      entries: readonly FourYearEntry[];
+      now: IsoDateTime;
+    }
   /** Moves to `index` in `term`'s column, or to its end. Credit entries stay in "Before UMD". */
   | {
       type: "move";
@@ -585,6 +592,10 @@ export function fourYearReducer(
     case "add":
       return updateDoc(state, action.docId, action.now, (doc) =>
         addEntry(doc, action.entry, action.index),
+      );
+    case "add-entries":
+      return updateDoc(state, action.docId, action.now, (doc) =>
+        action.entries.reduce((next, entry) => addEntry(next, entry), doc),
       );
     case "move":
       return updateDoc(state, action.docId, action.now, (doc) =>

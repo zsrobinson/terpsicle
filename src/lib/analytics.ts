@@ -214,7 +214,9 @@ export interface AnalyticsEvents {
   // Terpsicle Plan (V3.md §6). Never a course code, grade, GPA or a
   // course's credits: which ways in and which controls get used.
   four_year_created: { source: "empty" | "template" | "import" | "copy" };
-  four_year_course_added: { via: "search" | "column" | "wildcard-resolve" };
+  four_year_course_added: {
+    via: "search" | "column" | "wildcard-resolve" | "schedule";
+  };
   four_year_course_moved: { via: "drag" | "menu" };
   four_year_wildcard_added: { kind: "pattern" | "gen-ed" };
   four_year_wildcard_resolved: { kind: "pattern" | "gen-ed" };

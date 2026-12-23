@@ -123,3 +123,14 @@ export async function readMainPlan(
   );
   return plan ? { plan, drafts: plans.length > 1 } : null;
 }
+
+/** Every term's main plan, by term: what the semesters say they're missing. */
+export async function readMainPlans(
+  db: TerpsicleDb,
+): Promise<ReadonlyMap<TermId, Plan>> {
+  const terms = await db.plans.orderBy("termId").uniqueKeys();
+  const mains = await Promise.all(
+    terms.map((termId) => readMainPlan(db, String(termId))),
+  );
+  return new Map(mains.flatMap((m) => (m ? [[m.plan.termId, m.plan]] : [])));
+}

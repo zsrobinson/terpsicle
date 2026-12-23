@@ -647,8 +647,12 @@ Plan's canvas: Before UMD, then a group per school year ("Year 2", "2026–27") 
 _Avoid_: board (in copy), columns (they're cards)
 
 **Semester card**:
-One semester on the four-year grid: a header (its name, Now or Next, its credits and its own GPA: "15 credits · 3.82 GPA"), a row per course (code, title, grade, credits) and "Add a course". A row's grade is a button that opens the grade picker: a dash where there's none yet, once the semester is under way or done. While you point at a card's header its credits slide over for its ⋯; a row's ⋯ takes its credits' place. On touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. Its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. Code says `TermColumn`.
+One semester on the four-year grid: a header (its name, Now or Next, its credits and its own GPA: "15 credits · 3.82 GPA"), a row per course (code, title, grade, credits) and "Add a course". A row's grade is a button that opens the grade picker: a dash where there's none yet, once the semester is under way or done. While you point at a card's header its credits slide over for its ⋯; a row's ⋯ takes its credits' place. On touch the card's always shows and a row has none (a tap opens a place with the same actions, a long press its menu). The Now card's edge is a step darker. Its cross-product links are in its ⋯ menu; the Now term's "View todos" and the Next term's "View schedule" are also a button in its header. At its foot, while the term's main schedule has sections of courses the card doesn't, is the **schedule line**. Code says `TermColumn`.
 _Avoid_: column (in copy), tile
+
+**Schedule line**:
+A semester card's one quiet line about its schedule: "From Schedule A: CMSC330 and MATH240 aren't here. Add them". Schedule's Courses panel has the same line the other way ("From your four-year plan: …"). Each adds in one step, with one Undo; nothing is ever copied without a press. Code says `ScheduleLine` and `FourYearLine`.
+_Avoid_: sync, import (nothing's copied by itself)
 
 **Grade picker**:
 Where a course's grade in Plan is set: a grid with a letter to a row and its + and - to either side, the marks with no grade points (P, S, I, NG, AUD) under them with a line saying what each means, and "No grade" once one is set. It opens from the course's row, the row's ⋯ and the course's panel: a popover, or a sheet on a phone. Code says `GradePicker`.
