@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { changeSettings } from "~/core/notifications";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
@@ -93,7 +94,7 @@ function serve(answer: NotificationSettingsResult) {
   let saved = answer;
   api.settings.mockImplementation(async () => saved);
   api.setSettings.mockImplementation(async ({ settings }) => {
-    saved = { ...saved, settings: NotificationSettingsSchema.parse(settings) };
+    saved = { ...saved, settings: changeSettings(saved.settings, settings) };
     return { settings: saved.settings };
   });
 }
@@ -121,10 +122,7 @@ describe("NotificationSettingsSection", () => {
     await user.click(seatEmail);
     expect(seatEmail).toHaveAttribute("aria-checked", "false");
     expect(api.setSettings).toHaveBeenCalledWith({
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        seatOpen: { push: true, email: false },
-      },
+      settings: { seatOpen: { email: false } },
     });
     // Every type sends, so none waits quietly (the digest is email only).
     for (const row of TYPE_ROWS.filter((r) => r.type !== "chat-digest"))
@@ -148,19 +146,12 @@ describe("NotificationSettingsSection", () => {
     expect(digest).toHaveAttribute("aria-checked", "false");
     await user.click(reply);
     expect(api.setSettings).toHaveBeenLastCalledWith({
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        chatReply: { push: false },
-      },
+      settings: { chatReply: { push: false } },
     });
     await user.click(digest);
     expect(digest).toHaveAttribute("aria-checked", "true");
     expect(api.setSettings).toHaveBeenLastCalledWith({
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        chatReply: { push: false },
-        chatDigest: { email: true },
-      },
+      settings: { chatDigest: { email: true } },
     });
     expect(
       screen.queryByRole("switch", { name: "Daily digest: Notification" }),
@@ -211,7 +202,7 @@ describe("NotificationSettingsSection", () => {
 
     await user.click(seats);
     expect(api.setSettings).toHaveBeenLastCalledWith({
-      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, seatThroughQuiet: false },
+      settings: { seatThroughQuiet: false },
     });
     expect(
       screen.getByText(/Waits for 8am in quiet hours\./),
@@ -219,22 +210,13 @@ describe("NotificationSettingsSection", () => {
 
     await user.click(text);
     expect(api.setSettings).toHaveBeenLastCalledWith({
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        seatThroughQuiet: false,
-        showText: false,
-      },
+      settings: { showText: false },
     });
 
     // Quiet hours off: nothing waits, so seats' own switch can't change.
     await user.click(quiet);
     expect(api.setSettings).toHaveBeenLastCalledWith({
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        quietHours: { on: false },
-        seatThroughQuiet: false,
-        showText: false,
-      },
+      settings: { quietHours: { on: false } },
     });
     expect(seats).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText(/quiet hours\.$/)).not.toBeInTheDocument();
@@ -271,7 +253,7 @@ describe("NotificationSettingsSection", () => {
     await user.click(due);
     expect(due).toHaveAttribute("aria-checked", "true");
     expect(api.setSettings).toHaveBeenCalledWith({
-      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: true } },
+      settings: { todoDue: { push: true } },
     });
   });
 
@@ -288,7 +270,7 @@ describe("NotificationSettingsSection", () => {
     await user.click(due);
     expect(due).toHaveAttribute("aria-checked", "false");
     expect(api.setSettings).toHaveBeenCalledWith({
-      settings: { ...DEFAULT_NOTIFICATION_SETTINGS, todoDue: { push: false } },
+      settings: { todoDue: { push: false } },
     });
   });
 
@@ -327,6 +309,23 @@ describe("NotificationSettingsSection", () => {
     );
   });
 
+  it("says so when an earlier change fails and a later one saves", async () => {
+    const user = renderSection();
+    const quiet = await screen.findByRole("switch", { name: "Quiet hours" });
+    const text = screen.getByRole("switch", { name: "Show message text" });
+    const first = deferred<never>();
+    api.setSettings.mockReturnValueOnce(first.promise);
+    await user.click(quiet);
+    await user.click(text);
+    first.reject(new Error("offline"));
+    // The server has only the second: the first goes back, and a line says so.
+    await waitFor(() => expect(quiet).toHaveAttribute("aria-checked", "true"));
+    expect(text).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "That didn't go through.",
+    );
+  });
+
   it("saves one change at a time, in order", async () => {
     const first = deferred<{ settings: NotificationSettings }>();
     api.setSettings.mockReturnValueOnce(first.promise);
@@ -337,18 +336,14 @@ describe("NotificationSettingsSection", () => {
     const text = screen.getByRole("switch", { name: "Show message text" });
     await user.click(seatEmail);
     await user.click(text);
-    // Both show; the second waits for the first, and sends both.
+    // Both show; the second waits for the first.
     expect(seatEmail).toHaveAttribute("aria-checked", "false");
     expect(text).toHaveAttribute("aria-checked", "false");
     expect(api.setSettings).toHaveBeenCalledOnce();
     first.resolve({ settings: DEFAULT_NOTIFICATION_SETTINGS });
     await waitFor(() => expect(api.setSettings).toHaveBeenCalledTimes(2));
     expect(api.setSettings).toHaveBeenLastCalledWith({
-      settings: {
-        ...DEFAULT_NOTIFICATION_SETTINGS,
-        seatOpen: { push: true, email: false },
-        showText: false,
-      },
+      settings: { showText: false },
     });
   });
 

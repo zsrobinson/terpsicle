@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { channelOn, withChannel } from "~/core/notifications";
+import { channelChange, channelOn } from "~/core/notifications";
 import type { PushDevice } from "~/core/schema/notifications";
 import { elmsTrusted } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
@@ -144,8 +144,7 @@ export function Reminder() {
   const change = async (next: boolean) => {
     setProblem(null);
     save.reset();
-    if (next !== on)
-      save.mutate(withChannel(current, "todo-due", "push", next));
+    if (next !== on) save.mutate(channelChange("todo-due", "push", next));
     // The browser's prompt needs this very press.
     if (!next || here || blockedWords(device) !== null || !publicKey) return;
     setWorking(true);

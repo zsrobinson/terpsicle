@@ -3,14 +3,15 @@ import { cn } from "cn";
 import { type ReactNode, useEffect, useState } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import {
+  channelChange,
   channelOn,
   NOTIFICATION_CHANNELS,
-  withChannel,
 } from "~/core/notifications";
 import {
   type Channel,
   DEFAULT_NOTIFICATION_SETTINGS,
   type NotificationSettings,
+  type NotificationSettingsChange,
   type NotificationType,
   type PushDevice,
 } from "~/core/schema/notifications";
@@ -246,10 +247,16 @@ export function NotificationSettingsLoading() {
  * switches, so the line shows by the switch that failed.
  */
 function useSave() {
-  const mutation = useMutation(saveSettingsMutation());
+  const { mutateAsync } = useMutation(saveSettingsMutation());
+  // Each save's own failure: `isError` is only the last one's, and an earlier
+  // switch that goes back has to say so too.
+  const [failed, setFailed] = useState(false);
   return {
-    error: mutation.isError ? TRY_AGAIN : null,
-    save: (next: NotificationSettings) => mutation.mutate(next),
+    error: failed ? TRY_AGAIN : null,
+    save: (change: NotificationSettingsChange) => {
+      setFailed(false);
+      mutateAsync(change).catch(() => setFailed(true));
+    },
   };
 }
 
@@ -383,9 +390,7 @@ function ProductRows({
                 channel={channel}
                 on={pending ? null : channelOn(settings, row.type, channel)}
                 available={row.sending && (channel !== "push" || pushOn)}
-                onToggle={(on) =>
-                  save(withChannel(settings, row.type, channel, on))
-                }
+                onToggle={(on) => save(channelChange(row.type, channel, on))}
               />
             ) : (
               <NoChannel
@@ -451,7 +456,7 @@ function WhenAndHow({
                   ? "Turn off quiet hours: notifications come any time"
                   : "Turn on quiet hours: notifications wait until 8am"
               }
-              onToggle={(on) => save({ ...settings, quietHours: { on } })}
+              onToggle={(on) => save({ quietHours: { on } })}
             />
           }
         />
@@ -471,7 +476,7 @@ function WhenAndHow({
                   ? "Hold seat openings until 8am too"
                   : "Let seat openings through quiet hours"
               }
-              onToggle={(on) => save({ ...settings, seatThroughQuiet: on })}
+              onToggle={(on) => save({ seatThroughQuiet: on })}
             />
           }
         />
@@ -488,7 +493,7 @@ function WhenAndHow({
                   ? "Keep who and what off your lock screen"
                   : "Show who wrote and what they said"
               }
-              onToggle={(on) => save({ ...settings, showText: on })}
+              onToggle={(on) => save({ showText: on })}
             />
           }
         />

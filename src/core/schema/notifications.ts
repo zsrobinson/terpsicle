@@ -142,8 +142,33 @@ export type PushTestResult = z.infer<typeof PushTestResultSchema>;
 // ---------- POST /api/notifications/settings, notifications/settings/set ----------
 
 export const NotificationSettingsInputSchema = z.strictObject({});
+/**
+ * What a save sends: only what changed, so it can't put back an old answer to
+ * something another device or an email's own link has changed since. Written
+ * out rather than `.partial()`, which would fill in the defaults.
+ */
+export const NotificationSettingsChangeSchema = z.strictObject({
+  v: z.literal(1).optional(),
+  seatOpen: z
+    .strictObject({
+      push: z.boolean().optional(),
+      email: z.boolean().optional(),
+    })
+    .optional(),
+  chatMention: z.strictObject({ push: z.boolean() }).optional(),
+  chatReply: z.strictObject({ push: z.boolean() }).optional(),
+  chatDigest: z.strictObject({ email: z.boolean() }).optional(),
+  todoDue: z.strictObject({ push: z.boolean() }).optional(),
+  quietHours: z.strictObject({ on: z.boolean() }).optional(),
+  seatThroughQuiet: z.boolean().optional(),
+  showText: z.boolean().optional(),
+});
+export type NotificationSettingsChange = z.infer<
+  typeof NotificationSettingsChangeSchema
+>;
+
 export const NotificationSettingsSetInputSchema = z.strictObject({
-  settings: NotificationSettingsSchema,
+  settings: NotificationSettingsChangeSchema,
 });
 export const NotificationSettingsResultSchema = z.object({
   settings: NotificationSettingsSchema,

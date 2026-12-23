@@ -6,8 +6,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
+import { changeSettings } from "~/core/notifications";
 import type {
   NotificationSettings,
+  NotificationSettingsChange,
   PushDevice,
 } from "~/core/schema/notifications";
 import { useAccount } from "~/features/auth/account-store";
@@ -82,8 +84,8 @@ export function pushDevicesQuery() {
 
 /**
  * Saving the settings: shown at once, and put back if the server didn't take
- * it. Each save sends every setting, so saves run one at a time, in the order
- * they were made (`scope`). Once the last has settled, the settings are asked
+ * it. A save sends only what changed; saves run one at a time, in the order
+ * they were made (`scope`), so the last press of a switch wins. Once the last has settled, the settings are asked
  * for again. Offline, it fails at once rather than waiting.
  */
 export function saveSettingsMutation() {
@@ -91,9 +93,9 @@ export function saveSettingsMutation() {
     mutationKey: settingsKeys.settings,
     scope: { id: "notification-settings" },
     networkMode: "always",
-    mutationFn: (next: NotificationSettings) =>
-      notificationsApi.setSettings({ settings: next }),
-    onMutate: (next, { client }) => {
+    mutationFn: (change: NotificationSettingsChange) =>
+      notificationsApi.setSettings({ settings: change }),
+    onMutate: (change, { client }) => {
       // An answer on its way would land over the change. Cancelling puts
       // the query back as it was before that fetch, there and then, so the
       // change can show in the same tick as the click, without waiting.
@@ -102,14 +104,14 @@ export function saveSettingsMutation() {
       if (before)
         client.setQueryData(settingsKeys.settings, {
           ...before,
-          settings: next,
+          settings: changeSettings(before.settings, change),
         });
       return {
         before,
         shown: client.getQueryData<SettingsAnswer>(settingsKeys.settings),
       };
     },
-    onError: (_error, _next, context, { client }) => {
+    onError: (_error, _change, context, { client }) => {
       // Only while nothing newer shows: a later change has its own save.
       if (
         context?.before &&
@@ -117,7 +119,7 @@ export function saveSettingsMutation() {
       )
         client.setQueryData(settingsKeys.settings, context.before);
     },
-    onSettled: (_data, _error, _next, _context, { client }) =>
+    onSettled: (_data, _error, _change, _context, { client }) =>
       refetchWhenRunSettles(client, settingsKeys.settings, () => {
         void client.invalidateQueries({ queryKey: settingsKeys.settings });
       }),

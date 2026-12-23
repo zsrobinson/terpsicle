@@ -121,7 +121,7 @@ describe("the settings beside the bell", () => {
     const { result } = renderBoth();
     await loaded();
     const next = { ...DEFAULT_NOTIFICATION_SETTINGS, showText: false };
-    act(() => result.current.save.mutate(next));
+    act(() => result.current.save.mutate({ showText: false }));
     // Shown at once, then asked for again once it's saved.
     expect(
       client.getQueryData<{ settings: unknown }>(settingsKeys.settings)
@@ -154,7 +154,6 @@ describe("saveSettingsMutation", () => {
     });
     const save = (showText: boolean) =>
       new MutationObserver(client, saveSettingsMutation()).mutate({
-        ...DEFAULT_NOTIFICATION_SETTINGS,
         showText,
       });
 

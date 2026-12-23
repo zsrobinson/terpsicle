@@ -5,6 +5,7 @@ import type { PushType } from "~/core/schema";
 import type {
   Channel,
   NotificationSettings,
+  NotificationSettingsChange,
   NotificationType,
 } from "~/core/schema/notifications";
 
@@ -46,6 +47,34 @@ export function channelOn(
   return entry[channel] === true;
 }
 
+/** The change that turns one channel of one type on or off; none for a channel the type lacks. */
+export function channelChange(
+  type: NotificationType,
+  channel: Channel,
+  on: boolean,
+): NotificationSettingsChange {
+  if (!NOTIFICATION_CHANNELS[type].includes(channel)) return {};
+  return { [SETTINGS_KEY[type]]: { [channel]: on } };
+}
+
+/** `settings` with only what `change` names changed. */
+export function changeSettings(
+  settings: NotificationSettings,
+  change: NotificationSettingsChange,
+): NotificationSettings {
+  return {
+    v: 1,
+    seatOpen: { ...settings.seatOpen, ...change.seatOpen },
+    chatMention: change.chatMention ?? settings.chatMention,
+    chatReply: change.chatReply ?? settings.chatReply,
+    chatDigest: change.chatDigest ?? settings.chatDigest,
+    todoDue: change.todoDue ?? settings.todoDue,
+    quietHours: change.quietHours ?? settings.quietHours,
+    seatThroughQuiet: change.seatThroughQuiet ?? settings.seatThroughQuiet,
+    showText: change.showText ?? settings.showText,
+  };
+}
+
 /** `settings` with one channel of one type turned on or off (a channel the type lacks is ignored). */
 export function withChannel(
   settings: NotificationSettings,
@@ -53,9 +82,7 @@ export function withChannel(
   channel: Channel,
   on: boolean,
 ): NotificationSettings {
-  if (!NOTIFICATION_CHANNELS[type].includes(channel)) return settings;
-  const key = SETTINGS_KEY[type];
-  return { ...settings, [key]: { ...settings[key], [channel]: on } };
+  return changeSettings(settings, channelChange(type, channel, on));
 }
 
 /**
