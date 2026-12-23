@@ -143,6 +143,8 @@ export interface RemoveDevice {
   device: PushDevice;
   /** Settles as Undo's window closes. */
   decided: Promise<RemoveDecision>;
+  /** Undo, as its toast does; nothing once the server has been asked. */
+  undo: () => void;
 }
 
 /**
@@ -181,6 +183,21 @@ export function removeDeviceMutation() {
       );
     },
   });
+}
+
+/**
+ * Undoes this device's removal while Undo's window is open: turning
+ * notifications on here again means keeping it, and the removal would
+ * otherwise be sent after it and take it off again.
+ */
+export function keepThisDevice(client: QueryClient): void {
+  for (const mutation of client
+    .getMutationCache()
+    .findAll({ mutationKey: settingsKeys.remove, status: "pending" })) {
+    // The only mutations under this key are `removeDeviceMutation`'s.
+    const removal = mutation.state.variables as RemoveDevice | undefined;
+    if (removal?.device.current) removal.undo();
+  }
 }
 
 /** The devices being removed: hidden from every list until it's settled. */

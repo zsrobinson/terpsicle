@@ -30,6 +30,7 @@ import { Switch } from "~/ui/switch";
 import { dismissToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import {
+  keepThisDevice,
   notificationSettingsQuery,
   pushDevicesQuery,
   type RemoveDecision,
@@ -580,6 +581,7 @@ function ThisDevice({
     useState<NotificationPermission>("default");
   const [working, setWorking] = useState<"on" | "off" | "test" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const client = useQueryClient();
   const onHere = devices.some((d) => d.current);
 
   useEffect(() => {
@@ -590,6 +592,7 @@ function ThisDevice({
   const turnOn = async () => {
     setWorking("on");
     setMessage(null);
+    keepThisDevice(client);
     const result = await turnOnHere(publicKey);
     setPermission(notificationPermission());
     if (result === "on") {
@@ -725,16 +728,17 @@ function Devices({ devices }: { devices: readonly PushDevice[] }) {
     const onHide = () => decide("closing");
     window.addEventListener("pagehide", onHide);
     void decided.then(() => window.removeEventListener("pagehide", onHide));
-    removeDevice.mutate({ device, decided });
+    const undo = () => {
+      decide("undo");
+      dismissToast(toastId);
+    };
+    removeDevice.mutate({ device, decided, undo });
     undoToast({
       id: toastId,
       message: `Removed ${device.label ?? "a device"}`,
       description: "It won't get notifications anymore.",
       tooltip: "Put it back",
-      onUndo: () => {
-        decide("undo");
-        dismissToast(toastId);
-      },
+      onUndo: undo,
       onDone: () => decide("remove"),
     });
   };
