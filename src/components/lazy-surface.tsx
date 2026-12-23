@@ -13,8 +13,10 @@ interface SurfaceProps {
   quiet?: boolean;
 }
 
+type Component<P> = (props: P) => ReactNode;
+
 export function lazySurface<P extends object>(
-  load: () => Promise<(props: P) => ReactNode>,
+  load: () => Promise<Component<P>>,
   /** What didn't load, as the note starts: "Notifications". */
   name: string,
 ): LazyComponent<P & SurfaceProps> {
