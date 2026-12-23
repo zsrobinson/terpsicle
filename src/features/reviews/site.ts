@@ -29,6 +29,11 @@ export function useDemo(): ReviewsDemo | null {
   return useContext(ReviewsDemoContext);
 }
 
+/** Whether an address is one of the demo's pages. */
+export function isReviewsDemo(path: string): boolean {
+  return path === "/reviews/demo" || path.startsWith("/reviews/demo/");
+}
+
 const ROUTES = {
   home: "/reviews",
   /** A course's or an instructor's page. */

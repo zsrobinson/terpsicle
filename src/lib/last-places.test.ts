@@ -23,7 +23,7 @@ function fakeRouter(first: ParsedLocation) {
     getMatchedRoutes: (pathname: string) => [
       [],
       {},
-      { id: pathname.endsWith("/nowhere") ? "/$" : pathname },
+      { fullPath: pathname.endsWith("/nowhere") ? "/$" : pathname },
     ],
     subscribe: (_event: string, fn: typeof listener) => {
       listener = fn;

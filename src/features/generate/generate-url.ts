@@ -63,7 +63,7 @@ export function useGenerateFromUrl(
   useEffect(() => {
     const adopt = (arriving: boolean) => {
       const { pathname, search } = router.history.location;
-      if (routeAt(router, pathname).id !== TAB_PATHS.generate) return;
+      if (routeAt(router, pathname).path !== TAB_PATHS.generate) return;
       const raw = router.options.parseSearch(search) as Record<string, unknown>;
       const term = ScheduleSearchSchema.parse(raw).term ?? termId;
       if (!term) return;

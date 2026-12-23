@@ -13,7 +13,7 @@ import {
 
 // What the missing page (docs/PRODUCT-MODEL.md §3) shows beyond its title:
 // the address asked for, and what it most likely meant. Worked out in the
-// splat route's loader (src/routes/$.tsx), so a dead link's first paint
+// splat route's loader (src/routes/_app/$.tsx), so a dead link's first paint
 // already has its match: on the server from R2, the same files Reviews'
 // own 404 reads, and in the browser from /data. The page never adds a
 // match after it's drawn, so nothing is pushed down.

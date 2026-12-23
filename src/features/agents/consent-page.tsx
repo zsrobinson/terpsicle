@@ -13,7 +13,6 @@ import {
 } from "~/core/schema/agents";
 import { useAccount } from "~/features/auth/account-store";
 import { Avatar } from "~/features/auth/avatar";
-import { SitePage } from "~/features/site/site-page";
 import { agentsApi } from "~/server/fns/agents";
 import { retryApi } from "~/server/fns/api";
 import { Button } from "~/ui/button";
@@ -21,6 +20,7 @@ import { Checkbox } from "~/ui/checkbox";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
+import { ProductPage } from "~/ui/product-page";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
@@ -54,7 +54,7 @@ export function ConsentPage({
 }) {
   const status = useAccount((s) => s.status);
   return (
-    <SitePage>
+    <ProductPage width="note">
       <PageHeader title="Connect an app" />
       {error || !handle ? (
         <p className="text-fg">{ERROR_WORDS[error ?? "expired"]}</p>
@@ -65,7 +65,7 @@ export function ConsentPage({
       ) : (
         <ConsentRequest handle={handle} />
       )}
-    </SitePage>
+    </ProductPage>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   type FocusEvent,
   type PointerEvent,
   type RefObject,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -19,6 +20,7 @@ import {
 } from "~/lib/products";
 import { GlideFill } from "~/ui/glide";
 import { OUTSIDE_TAB } from "~/ui/outside-link";
+import { pointerMoved } from "~/ui/pointer";
 import { RADIUS } from "~/ui/radius";
 import { Mark } from "./brand/mark";
 
@@ -28,9 +30,11 @@ import { Mark } from "./brand/mark";
 // the old thing we had with all the icons and it depending on which you
 // hovered what was shown next to it").
 //
-// The tab under the pointer never moves: only tabs to the right of a name
-// shift, so a name already open to the left stays until the pointer leaves
-// the tabs. And nothing outside them moves either (docs/RULES.md §1): the
+// The tab you're about to click never moves: only tabs to the right of a
+// name shift, so a name already open to the left stays until the pointer
+// leaves the tabs. Once the page you picked is on screen every name but its
+// own closes, wherever the pointer is, and the tabs slide to their places.
+// Nothing outside them moves (docs/RULES.md §1): the
 // row keeps its resting width (`Rest`) and an open name lies over the page's
 // context, which is masked out under it (`useContextCovered`). No tooltip:
 // the name that opens is what one would say (docs/RULES.md §7).
@@ -42,25 +46,49 @@ const NAME = "block w-max whitespace-nowrap pr-1 pl-1.5";
 /** Plan, until the account says it's on, shows where the head script saw it. */
 const UNLISTED = "hidden [:root[data-boot-plan]_&]:flex";
 
-export function ProductTabs({ current }: { current: ProductId | null }) {
+interface Opened {
+  over: ProductId | null;
+  names: readonly ProductId[];
+}
+
+export function ProductTabs({
+  current,
+  going,
+}: {
+  /** The product on screen, whose name the row keeps room for. */
+  current: ProductId | null;
+  /** The one you're in, or on your way to: the click's answer. */
+  going: ProductId | null;
+}) {
   const places = useLastPlaces((s) => s.places);
   const flags = useAccount((s) => s.flags);
   // The server's bar has no flags, so every product is drawn and Plan hides
   // by CSS: Todo's tab mustn't jump when the account answers.
-  const listed = new Set(listedProducts(flags, current).map((p) => p.id));
-  const [open, setOpen] = useState<readonly ProductId[]>([]);
-  const show = (id: ProductId) => setOpen((was) => openNames(ORDER, was, id));
+  const listed = new Set(listedProducts(flags, going).map((p) => p.id));
+  // The names opened over the page on screen: the next one starts with none.
+  const [opened, setOpened] = useState<Opened>({ over: current, names: [] });
+  const open = opened.over === current ? opened.names : [];
+  const close = () => setOpened({ over: current, names: [] });
+  const show = (id: ProductId) =>
+    setOpened((was) => {
+      const names = was.over === current ? was.names : [];
+      // The last one open is the one pointed at: nothing to do as it moves.
+      return names.at(-1) === id
+        ? was
+        : { over: current, names: openNames(ORDER, names, id) };
+    });
   const nav = useRef<HTMLElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   useContextCovered(nav, tabs);
+  useSpentClick();
 
   return (
     <nav
       ref={nav}
       aria-label="Products"
-      onPointerLeave={() => setOpen([])}
+      onPointerLeave={close}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen([]);
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
       }}
       className="relative h-7 shrink-0"
     >
@@ -72,14 +100,17 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
       >
         <GlideFill />
         {PRODUCTS.map((p) => {
-          const link = productLink(p, flags, current, places[p.id]);
-          const here = p.id === current;
-          const named = here || open.includes(p.id);
+          const link = productLink(p, flags, going, places[p.id]);
+          const here = p.id === going;
+          // Both names till the page changes: nothing moves before it does.
+          const named = here || p.id === current || open.includes(p.id);
           const props = {
             "aria-current": here ? ("page" as const) : undefined,
             "data-product-tab": p.id,
-            onPointerEnter: (event: PointerEvent) => {
-              if (event.pointerType !== "touch") show(p.id);
+            // Not on enter: a tab that slides under a pointer at rest
+            // isn't being pointed at.
+            onPointerMove: (event: PointerEvent) => {
+              if (pointerMoved(event.nativeEvent)) show(p.id);
             },
             onFocus: (event: FocusEvent) => {
               if (event.currentTarget.matches(":focus-visible")) show(p.id);
@@ -119,7 +150,7 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
           ) : (
             // A tab opens its product's last place, or its own page: never
             // with this page's search (Todo keeps the `course` of the page
-            // you're on otherwise, src/routes/todo.index.tsx).
+            // you're on otherwise, src/routes/_app/todo.index.tsx).
             <Link
               key={p.id}
               {...props}
@@ -138,6 +169,36 @@ export function ProductTabs({ current }: { current: ProductId | null }) {
       </div>
     </nav>
   );
+}
+
+/**
+ * The second click of a double click on a tab goes nowhere: the tabs have
+ * slid by then, and it would land on whatever the page has there (Todo's back
+ * arrow). On the window, since what a page puts in the bar isn't this
+ * component's child in React (./page-bar).
+ */
+function useSpentClick() {
+  useEffect(() => {
+    let onTab = false;
+    const press = (event: MouseEvent) => {
+      // The browser's own count: quick, and in the same spot.
+      if (event.detail < 2)
+        onTab =
+          event.target instanceof Element &&
+          event.target.closest("[data-product-tab]") !== null;
+      else if (onTab) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    // Both: a menu opens on the press, a link goes on the click.
+    window.addEventListener("mousedown", press, true);
+    window.addEventListener("click", press, true);
+    return () => {
+      window.removeEventListener("mousedown", press, true);
+      window.removeEventListener("click", press, true);
+    };
+  }, []);
 }
 
 /**

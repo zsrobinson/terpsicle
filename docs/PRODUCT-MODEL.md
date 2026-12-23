@@ -308,7 +308,7 @@ Redirects per §2.6. The route file, `src/features/course-page`, the glossary's 
 - **States**. *Error* (not a UMD account): the sentence is replaced by the specific error, with the button still there. *Offline*: "Needs a connection" beside the button.
 
 ### The missing page (25C)
-- **Purpose**: turn a dead address into the nearest live thing. Rendered by the splat route (`src/routes/$.tsx`, whose loader finds the match; the root's `notFoundComponent` stays the fallback for a 404 thrown under another route), in the frame, tab bar and all.
+- **Purpose**: turn a dead address into the nearest live thing. Rendered by the splat route (`src/routes/_app/$.tsx`, whose loader finds the match; the root's `notFoundComponent` stays the fallback for a 404 thrown under another route), in the frame, tab bar and all.
 - **Layout** (note, 560): `<h1>` "Nothing's at this address". Then:
   1. **The closest match**, if the address reads like something we have. A course code anywhere in the path (`/courses/cmsc13l`, `/schedule/course/CMSC13`): "Did you mean **CMSC131**, Object-Oriented Programming I?" with the primary **View CMSC131** (Schedule's drill-in). Matching uses the course engine in `src/core/search` on the path's words; only a confident match shows (exact after normalizing, or one edit away). An instructor's name: a row to them on Reviews (or PlanetTerp). A room path, signed in: the room.
   2. **The products**, five `ListRow`s with marks and one line each of what you'd find there (plain, no taglines: "Schedule · Build a week for Spring 2027").
@@ -451,7 +451,7 @@ As specified in §3. It is in the frame, offers the closest match first and the 
 - Registry: drop the palette's states; add "search focused by ⌘K" to `/schedule/search` and `/plan/search`.
 
 ### 6.6 Undoing #390 (course pages)
-- Remove `src/routes/courses.$code.tsx` as a page and `src/features/course-page`. `/courses/$code` becomes a redirect route (§2.6), so every link already shared lands inside the frame.
+- Remove `src/routes/_app/courses.$code.tsx` as a page and `src/features/course-page`. `/courses/$code` becomes a redirect route (§2.6), so every link already shared lands inside the frame.
 - Add `/plan/course/$code`. Both drill-ins render the one `CourseDetails`, keeping #389's facts card.
 - Every "Course page" link and every `Link to="/courses/$code"` is replaced by the `CourseCode` component, which picks the drill-in or the View link by where it is.
 - Glossary: "Course page" removed, "Course details" becomes the one name. Decision "One page per course" gets its "changed" line.

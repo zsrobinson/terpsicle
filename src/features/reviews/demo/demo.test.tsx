@@ -107,6 +107,25 @@ describe("the demo's pages", () => {
     for (const href of ours) expect(href).toMatch(/^\/reviews(\/demo.*)?$/);
   });
 
+  it("keep the bar's search, which is above the page, in the demo", async () => {
+    const user = userEvent.setup();
+    await open("cmsc351");
+    const bar = document.querySelector<HTMLElement>('[data-slot="app-bar"]');
+    if (!bar) throw new Error("No bar");
+    await user.type(
+      await within(bar).findByRole("combobox", {
+        name: "Search instructors and courses",
+      }),
+      "kruskal",
+    );
+    const hit = await screen.findByRole("option", { name: /Clyde Kruskal/ });
+    expect(hit.closest("a") ?? hit.querySelector("a")).toHaveAttribute(
+      "href",
+      "/reviews/demo/kruskal",
+    );
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
   it("say once that it's a demo, and mark every sample beside its name or stars", async () => {
     await open("cmsc351");
     const badges = await screen.findAllByText("Sample");
