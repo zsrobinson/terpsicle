@@ -5,6 +5,8 @@ import {
   courseWeek,
   finishesCourseWeek,
   isThisWeek,
+  monthDates,
+  shiftMonth,
   shiftWeek,
   shortDayLabel,
   totalOf,
@@ -173,5 +175,20 @@ describe("finishesCourseWeek", () => {
 
   it("is false for a course with no row (hidden)", () => {
     expect(finishesCourseWeek(item, new Set(), first, undefined)).toBe(false);
+  });
+});
+
+describe("a picker's month", () => {
+  it("is six weeks from the Monday on or before the 1st", () => {
+    const dates = monthDates(TODAY);
+    expect(dates).toHaveLength(42);
+    expect(dates[0]).toBe("2026-08-31");
+    expect(dates.at(-1)).toBe("2026-10-11");
+  });
+
+  it("moves a month at a time, to a day the month has", () => {
+    expect(shiftMonth("2027-01-31", 1)).toBe("2027-02-28");
+    expect(shiftMonth("2026-12-15", 1)).toBe("2027-01-15");
+    expect(shiftMonth("2027-01-15", -1)).toBe("2026-12-15");
   });
 });

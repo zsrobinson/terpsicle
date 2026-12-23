@@ -145,7 +145,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: RootDocument,
   component: RootLayout,
   // With the family bar, so a chunk of its own in the browser.
-  notFoundComponent: routeStates().NotFoundPage,
+  notFoundComponent: routeStates().RouteNotFound,
 });
 
 // The HTML shell is server-rendered (theme before first paint, fonts, CSS);

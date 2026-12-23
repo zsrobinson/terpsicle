@@ -438,10 +438,17 @@ test.describe("reflow", () => {
 
   test("Schedule's search at 200% text shows a whole result under the field", {
     tag: "@phone",
-  }, async ({ page }) => {
+  }, async ({ page, isMobile }) => {
     await largeText(page);
     await open(page);
     const field = page.getByRole("combobox", { name: "Search courses" });
+    if (!isMobile) {
+      // "/" raises the drawer all the way for a finger's keyboard, and to
+      // half for a mouse, where the room is short until it's raised.
+      await page.keyboard.press("/");
+      await expect(field).toBeFocused();
+      await page.locator("[data-drawer-grabber]").press("Enter");
+    }
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 640 });
       await page.keyboard.press("/");
@@ -473,17 +480,18 @@ test.describe("reflow", () => {
 
   test("Schedule's search from an address at 200% text starts at its first row once the drawer is up", {
     tag: "@phone",
-  }, async ({ page }) => {
+  }, async ({ page, isMobile }) => {
     await largeText(page);
     await page.setViewportSize({ width: 360, height: 640 });
     await open(page, "/schedule/search?q=CMSC&demo=1");
     const drawer = page.locator("[data-workbench-drawer]");
     const first = page.locator("#search-results [data-course-result]").first();
     await first.waitFor({ state: "attached", timeout: 20_000 });
+    const press = (el: Locator) => (isMobile ? el.tap() : el.click());
     // Raised as a person does: the resting row, then the handle.
-    await page.locator("[data-drawer-peek]").tap();
+    await press(page.locator("[data-drawer-peek]"));
     await expect(drawer).toHaveAttribute("data-snap", "half");
-    await page.locator("[data-drawer-grabber]").tap();
+    await press(page.locator("[data-drawer-grabber]"));
     await expect(drawer).toHaveAttribute("data-snap", "full");
     await expect(first).toBeInViewport({ ratio: 1 });
   });
@@ -571,7 +579,7 @@ test.describe("reflow", () => {
     await showPlanBoard(page);
     const fall = page.getByRole("region", { name: "Fall 2026", exact: true });
     await expect(fall).toContainText("14 credits", { timeout: 20_000 });
-    // A grade, for a GPA: the last of the summary's facts.
+    // A grade, for a GPA.
     await fall.getByRole("button", { name: "Set a grade for MATH140" }).click();
     await page
       .getByRole("dialog", { name: "Grade for MATH140" })
@@ -588,12 +596,36 @@ test.describe("reflow", () => {
         ),
       );
       expect(sideways, `${width} wide`).toBe(false);
-      await expect(gpa).toBeInViewport({ ratio: 1 });
       // A semester's name whole beside its tag and credits, or over them.
       const name = fall.getByRole("heading", { name: "Fall 2026" });
       expect(
         await name.evaluate((h) => h.scrollWidth <= h.clientWidth),
         `Fall 2026's name at ${width}`,
+      ).toBe(true);
+    }
+    // The summary is the panel's: raised, its figures are whole. (At rest
+    // it's laid out behind the resting row, in the viewport but unseen.)
+    // All the way: at half, a phone this small shows a line of it.
+    const drawer = page.locator("[data-workbench-drawer]");
+    await page.locator("[data-drawer-peek]").click();
+    await expect(drawer).toHaveAttribute("data-snap", "half");
+    // By the keyboard: the grade's toast is over the handle.
+    await page.locator("[data-drawer-grabber]").press("Enter");
+    await expect(drawer).toHaveAttribute("data-snap", "full");
+    const summary = page.getByRole("region", { name: "Plan summary" });
+    const credits = summary.getByTestId("plan-credits");
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(credits).toBeInViewport({ ratio: 1 });
+      await expect(gpa).toBeInViewport({ ratio: 1 });
+      // The GPA beside it once broke "104 of 120" in two.
+      expect(
+        await credits.evaluate((el) => el.getClientRects().length),
+        `the credits' lines at ${width}`,
+      ).toBe(1);
+      expect(
+        await summary.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        `the summary at ${width}`,
       ).toBe(true);
     }
   });

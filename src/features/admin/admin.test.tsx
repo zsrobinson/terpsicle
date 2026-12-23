@@ -1,7 +1,9 @@
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
   useRouterState,
 } from "@tanstack/react-router";
@@ -22,6 +24,7 @@ import type {
   DecisionListResult,
 } from "~/core/schema/admin";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
+import { AppFrame } from "~/features/site/app-frame";
 import { adminApi } from "~/server/fns/admin-api";
 import { ApiCallError } from "~/server/fns/api";
 import { Toaster } from "~/ui/sonner";
@@ -131,8 +134,21 @@ beforeEach(() => signedInAs(ADMIN));
 
 /** A component as the one route of a memory router at `path`. */
 function renderInRouter(node: ReactNode, path: string) {
+  const root = createRootRoute({
+    component: () => (
+      <AppFrame>
+        <Outlet />
+      </AppFrame>
+    ),
+  });
+  // Its own route, since the bar says where you are from it.
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: new URL(path, "https://terpsicle.test").pathname,
+    component: () => node,
+  });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => node }),
+    routeTree: root.addChildren([page]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   return { ...wrap(<RouterProvider router={router} />), router };

@@ -71,7 +71,7 @@ import {
 } from "./entry-choices";
 import { preloadGradeSheet } from "./grade-picker";
 import { CLOSE_DRILL, useModel, usePlanNav, usePlanReadOnly } from "./model";
-import { focusSearch } from "./search-panel";
+import { focusSearch } from "./search-focus";
 
 // A block: one course, placeholder or transfer credit in a semester (V3
 // §2.13), one row of its card: the code (or the words that stand for one),

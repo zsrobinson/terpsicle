@@ -18,7 +18,7 @@ Course and professor reviews, purple. While our **Reviews pages** are off, its t
 Our own `/reviews` pages, with writing and moderation: kept in the code behind `REVIEWS_PAGES_ENABLED` and off in production, where their addresses go to PlanetTerp's.
 
 **Reviews demo**:
-The page at `/reviews/demo`: what our Reviews could look like for one course, with PlanetTerp's real numbers, **sample reviews** (text we wrote, always marked "Sample") and nothing sent or saved. It's up whether or not the Reviews pages are. Not Schedule's `?demo=1`, which is a sample schedule.
+The pages under `/reviews/demo`: all of Reviews as it would be with everything here, over PlanetTerp's real numbers for four departments and **sample reviews** (text we wrote, always marked "Sample"), with nothing sent or saved. They're the Reviews pages themselves over data of their own, up whether or not those are. Not Schedule's `?demo=1`, which is a sample schedule.
 
 **Chat**:
 Class chat rooms at `/chat`, blue.
@@ -37,7 +37,7 @@ Schedule, Reviews, Chat, Plan, Todo (red, purple, blue, green, yellow). Menus, m
 The menu for moving between products on a phone, from the wordmark. From `md` the top bar shows every product's mark instead. The owner sometimes says "app switcher".
 
 **Top bar**:
-From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, the product's context (off the products, the page's name once its title has scrolled away), and at its end the bell and the account. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
+From `md`, the one bar across the top of every page: the wordmark (Home), the products as marks whose names slide open on hover, the product's context (off the products, the page's name once its title has scrolled away), and at its end the bell and the account. It's one bar, mounted once: it stays as pages change, and a page puts its own part in with `PageBar`. There's no app sidebar any more; a workbench's sidebar (the panel beside a product's rail) keeps that name. Code says `AppBar`.
 _Avoid_: header, nav bar, app sidebar
 
 **Tab bar**:
@@ -136,11 +136,11 @@ _Avoid_: tools menu, drawer tabs
 A semester Testudo lists (fall, spring, summer or winter). A term is **active** while Testudo lists it and **archived** after, shown under "Past terms".
 
 **Home**:
-Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds): **Today** (the day's classes in the main plan of **Today's term**, the next one tagged "Next · in 40 min", with the walk between buildings; once they're over, the next day's), **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, **To review** (the instructors of classes you've finished; always there, as a phone's way to Reviews, one quiet line with nobody left) and **Set up**, a row for each thing not set up yet. A product that isn't set up has no part of its own. Two columns only when Next and beyond has two parts or more, chosen when the parts first paint and kept for the visit; otherwise one 720px column. With no plan anywhere, signed out, the empty state is the page; signed in, Today is one row that starts your schedule. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`.
+Terpsicle's first place at `/home`, where the installed app opens and the family bar's wordmark goes: the date as its title ("Monday, December 7", with "Week 15 of Fall 2026" under it), then two columns, near to far. **Now** (two thirds) opens with the nearest thing on your schedule: **Today** (the day's classes in the main plan of **Today's term**, the next one tagged "Next · in 40 min", with the walk between buildings), once they're over the next day with classes, and between terms the term to come with its first day's classes, or "Build your schedule" with no plan for it. Under it, **This week** (Todo's week a class to a row: its next deadline, checked off here, and "3 of 5 done") and **Unread chat**; both come first once a term's classes are over. **Next and beyond** (one third): the next term's main plan with its credits, problems and seats that opened, the **Four-year plan**'s credits and GenEds, **To review** (the instructors of classes you've finished) and **Set up**, a row for each thing not set up yet. A part with nothing in it isn't there. One column on a phone, in the same order. It isn't indexed. Code says `HomePage`, `HOME_PATH`, `homeDay`.
 _Avoid_: dashboard, greeting
 
 **Today's term**:
-The term Home's Today and the line under its date name and Today's link opens, one rule for all three: the term in session until its finals are over (the day its chat rooms turn read-only) and while Testudo lists it; between terms, the next term to start that has a plan on this device, else the next fall or spring. Code says `todayTerm`.
+The term Home leads with, one rule for its classes, their link and the line under the date: the term in session until its finals are over (the day its chat rooms turn read-only) and while Testudo lists it; between terms, the next term to start that has a plan on this device, else the next fall or spring. Code says `todayTerm`.
 _Avoid_: current term
 
 **Setup callout**:
@@ -458,16 +458,19 @@ _Avoid_: popular, top-rated
 The quiet list in `/reviews`' narrow column, signed in, of the classes you took and haven't reviewed, newest first, each one tap from the form: from the four-year plan's past terms (the course only) and from Schedule's main plans for terms the Schedule of Classes still lists (the course and its instructors). A class without its instructor opens the course's page, which asks who taught you. Under it, your reviews, newest first. Signed out it's "Classes you took", to read about, with a line on signing in. Never a banner.
 _Avoid_: Review your instructors (the old name)
 
-**Review box**:
-On an instructor's or a course's page, the box between the rating and the reviews that asks you to review them yourself. From your plans it can name the class you took and haven't reviewed ("You took CMSC351 with Keiko Ashdown in Spring 2026"), or show your review with Edit; otherwise, and always signed out, it asks "Took CMSC351?". When your plans know the course but not who taught it, it asks instead of claiming: "You took CMSC351 in Fall 2025" with "Who taught you?" on a course's page, "Did you take CMSC351 with Keiko Ashdown?" on an instructor's. Code says `ReviewBox`.
-_Avoid_: banner, nudge (in copy)
+**Your review**:
+Under the rating on an instructor's or a course's page: the "Write a review" button and one line of what your plans know ("You took it with Keiko Ashdown in Spring 2026. How did it go?"). Once you've reviewed it, the button is "Edit your review". When your plans know the course but not who taught it, an instructor's page asks instead of claiming ("Was it with them?"). Code says `WriteReview`.
+_Avoid_: review box (the old outlined box), banner, nudge (in copy)
 
-**Who taught it**:
-A course's page's side column: each term, newest first, with everyone who taught the course then, from our instructor history (as PlanetTerp's course pages do), each with their rating and their average GPA across all their courses. Each name opens their reviews in the course, or their history page.
-_Avoid_: Instructors (the old heading)
+**Instructors** (a course's page):
+Its first section: everyone who teaches the course next, then everyone who has, side by side, each with their rating (from every course they teach), their average GPA in this course and a **grade strip**. Sorted by Most reviewed, Highest rated or Highest GPA. A name opens their page for the course. Code says `InstructorCompare`.
+_Avoid_: Who taught it (the old list, a term at a time)
+
+**Grade strip**:
+A to F in one thin bar, darkest first: how someone's grades fell, small enough to compare down a list. Its tooltip has the percentages. Code says `GradeStrip`.
 
 **History page**:
-The page of an instructor PlanetTerp doesn't know, only our instructor history (`/reviews/jo-early?course=CMSC351`, found through the course it's opened from): their name, the review box, "No reviews yet", and "What they taught", term by term. Once someone reviews them, they get a minted id and an instructor's page like anyone's. Code says `TaughtOnlyPage`.
+The page of an instructor PlanetTerp doesn't know, only our instructor history (`/reviews/jo-early?course=CMSC351`, found through the course it's opened from): their name, **your review**, a line saying nobody's reviewed them yet, and "What they taught", term by term. Once someone reviews them, they get a minted id and an instructor's page like anyone's. Code says `TaughtOnlyPage`.
 _Avoid_: unknown instructor, missing instructor
 
 **Review filter**:
@@ -477,6 +480,9 @@ _Avoid_: course chips (the old control), course switch
 **Review order**:
 How a page's reviews are sorted, beside "Reviews" at the right: Latest first (the default), Oldest first, Highest rated, Lowest rated. `?sort=` in the address. Code says `ReviewSort`.
 _Avoid_: filter (it hides nothing)
+
+**Rating filter**:
+"4 stars and up", "3 to 3.5 stars" or "Under 3 stars", beside the review order: only the reviews in that band. `?rating=high|middle|low` in the address. Code says `ReviewBand`.
 
 **Half stars**:
 A rating is 1 to 5 in halves, written with the rating slider (a star's left half is its half; the arrow keys move by a half) and shown as stars filled to the number (4.6 fills four and three fifths).
@@ -563,8 +569,12 @@ What sits where you'd write in a course room you haven't joined: "You're reading
 _Avoid_: read-only (that's a room nobody can write in anymore), preview
 
 **Posting here**:
-The two plain lines over the composer the first time you open a course's chat (until "Got it" or your first post there): your name is on everything you post, so posting answers to graded work is a bad idea; Report is in each message's menu. Neutral, never a lecture, and never "a bot checks your messages". Code calls them the room rules.
+The one plain line under the composer until your first post in any room, leading into "What's allowed": your name is on everything you post, so posting answers to graded work is a bad idea. Neutral, never a lecture, and never "a bot checks your messages". Code calls it the room rule.
 _Avoid_: rules, before you post (in UI)
+
+**Starter**:
+One of the two short first messages offered over the composer in a room nobody's written in ("Hi, everyone!"). It fills the field, and you send it. Code says `ROOM_STARTERS`.
+_Avoid_: suggestion, template, icebreaker
 
 **Mention**:
 "@" and a classmate's name in a message ("@Hannah Lee"). Typing "@" offers the room's members; a mention of someone in the room notifies them, even in a room they muted.
@@ -639,7 +649,7 @@ In the ⋯ menu of every semester card Testudo lists, and a button in the Next t
 _Avoid_: linked plan (it's the main plan, since 2026-09-28), placed (say "have sections")
 
 **Four-year grid**:
-Plan's canvas: the plan summary, Before UMD, then a group per school year ("Year 2", "2026–27") holding its semesters as cards, fall beside spring where there's room and one under another on a phone. A winter or summer is added from "+ Winter" and "+ Summer" at the end of the year's heading, and then is a card like the others, under the fall or spring it follows. Code says `Board`, `YearGroup`.
+Plan's canvas: Before UMD, then a group per school year ("Year 2", "2026–27") holding its semesters as cards, fall beside spring where there's room and one under another on a phone. A winter or summer is added from "+ Winter" and "+ Summer" at the end of the year's heading, and then is a card like the others, under the fall or spring it follows. Code says `Board`, `YearGroup`.
 _Avoid_: board (in copy), columns (they're cards)
 
 **Semester card**:
@@ -651,18 +661,18 @@ Where a course's grade in Plan is set: a grid with a letter to a row and its + a
 _Avoid_: grade menu, grade list
 
 **Plan view**:
-One of Plan's places, each a route. Three are tools on its rail, as Schedule's first three: **Progress** (`/plan`, `1`), Search (`2`) and Problems (`3`). **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
+One of Plan's places, each a route. Two are tools on its rail: **Overview** (`/plan`, `1`) and Search (`2`). **Import** (`/plan/import`) is a reading page. A course opens over a view as a drill-in.
 
-**Progress**:
-Plan's first tool (`/plan`): the credits by kind and every GenEd category as a row with its state in words ("Complete", "1 planned", "Needed") and a dot in that state's color, the projected GPA once a semester to come has a grade, and the way to UAchieve, for a major's requirements, at its foot. It holds breakdowns only: the totals are the plan summary's. It replaced the GenEd view and the credit panel.
-_Avoid_: GenEd tab, dashboard
+**Overview**:
+Plan's first tool (`/plan`), and the one place that says where the plan stands: the plan summary, the GenEds it still needs, each a row that finds a course ("1 needed", "1 DSNL needed"), the ones it meets folded to a line ("5 complete, 1 in progress"), then its problems. The way to UAchieve, for a major's requirements, is at its foot. It replaced Progress and the Problems view.
+_Avoid_: Progress, GenEd tab, dashboard
 
 **Complete, In progress, Planned**:
-How far along a credit or a GenEd is, in the words and the hues of UMD's degree audit: green, blue and purple (`--status-*`), on the credit meter and on Progress's dots. What the plan doesn't have yet is an empty track or an open ring, never red. Term status is where they come from, and code keeps its words (`done`).
+How far along a credit or a GenEd is, in the words and the hues of UMD's degree audit: green, blue and purple (`--status-*`), on the credit meter and on Overview's dots. What the plan doesn't have yet is an empty track or an open ring, never red. Term status is where they come from, and code keeps its words (`done`).
 _Avoid_: earned, done (in Plan's copy), unfulfilled
 
 **Scoped search**:
-Plan's Search opened from a semester card's "Add a course": Add puts courses in that semester, which a chip under the search box says ("Adding to Fall 2027") and its ✕ removes. Without a scope, Add goes to the semester its menu names. The scope is `?semester=` in the URL.
+Plan's Search opened from a semester card's "Add a course": Add puts courses in that semester, which a chip under the search box says ("Adding to Fall 2027") and its ✕ removes. Before anything's typed it lists the GenEds the plan still needs, as places to start. Without a scope, Add goes to the semester its menu names. The scope is `?semester=` in the URL.
 _Avoid_: target (in copy)
 
 **Before UMD**:
@@ -692,7 +702,7 @@ A four-year plan's grade point average, worked out as UMD does from the grades i
 _Avoid_: GPA estimate
 
 **Projected GPA**:
-The GPA with what-if grades set in planned terms counted too, in Progress. A what-if grade shows muted on its course's row, and gives its semester a GPA.
+The GPA with what-if grades set in planned terms counted too, in the plan summary. A what-if grade shows muted on its course's row, and gives its semester a GPA.
 _Avoid_: target GPA, expected GPA
 
 **Avg GPA**:
@@ -700,8 +710,8 @@ A course's average grade across every grade PlanetTerp has for it, all instructo
 _Avoid_: Average GPA (it wrapped alone at the 320px sidebar), course GPA
 
 **Plan summary**:
-The line over Plan's semesters, level with the panel's header, and the one home of its totals: "104 of 120 credits · 11 of 11 GenEds planned", the GPA once there's a grade, and one meter (complete, in progress, planned, then what's left to 120). A phone's drops "of 11", never "planned". Progress holds the breakdowns and the projected GPA. A shared four-year plan's has no GPA. Code says `PlanSummary`.
-_Avoid_: dashboard, stats bar
+The head of Overview, and the one home of the plan's totals: "51 of 120 credits" over one meter, how many are complete, in progress and planned as its key, and the GPA in the corner once there's a grade. A phone's resting drawer, and Search as you add, say the credits alone. A shared four-year plan has one too, with no GPA. Code says `PlanSummary`.
+_Avoid_: summary line, dashboard, stats bar
 
 ## Todo
 
@@ -725,7 +735,7 @@ Todo's workbench sidebar, beside the week: Add a task, No date, and This week (a
 _Avoid_: side panel
 
 **Composer**:
-Todo's "Add a task…" field, which reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351") and says under the field how it read them, before adding. In copy it's just "Add a task".
+The form that adds and changes a task in Todo. It reads the date, time and course from the words ("PS3 due fri 11:59pm cmsc351"), marks them, and shows them under the field in controls that change them. It's in the panel, on a day or a task pressed on the week, and in a sheet on a phone. In copy it's just "Add a task".
 _Avoid_: quick add, natural-language input (in the UI)
 
 **Hidden course**:
@@ -736,7 +746,7 @@ _Avoid_: muted, archived
 What leaves a bar's filling end in Todo's sidebar when a check finishes it: a few in the course's color for a course, the most for the whole week. Only a check sends it; under Reduce Motion the row flashes instead. Code says `burstConfetti`, `useCelebrate`.
 
 **This week**:
-The week by course in Todo's panel: "All courses" and then each course, with what's done of what's due in the week shown ("3 of 5") over a thin bar. A press shows that course's items alone.
+The week by course in Todo's panel: the whole week's count and bar, then each course's ("3 of 5"). A press shows that course's items alone, and "Show all" brings the rest back.
 
 **Own task**:
 A task the student types in Todo's composer, with an optional due date, time and course. It says "Yours" where the feed's items say "From ELMS", is kept on our server, and never goes to ELMS. Copy calls it a **task**.
@@ -746,7 +756,7 @@ _Avoid_: custom todo, personal item, reminder
 Where own tasks without a due date go: a section of Todo's panel, and on a phone a part of the week's list.
 
 **Overdue**:
-A deadline or task not done and past its due: one due at a time is overdue once that time has passed; one due any time that day, only once the day has. It says so in a word, "Overdue", beside its time, in the warn color; a countdown says it itself ("Due 2 hours ago"), and in its first minute, "Due now", it's neither said nor colored. Done is never overdue. Code says `isOverdue`.
+A deadline or task not done and past its due: one due at a time is overdue once that time has passed; one due any time that day, only once the day has. It says so in a word, "Overdue", beside its time, in the warn color, on every card in Todo; in its first minute, "Due now", it's neither said nor colored. Done is never overdue. Code says `isOverdue`.
 _Avoid_: late, past due, missed
 
 **Due tomorrow**:

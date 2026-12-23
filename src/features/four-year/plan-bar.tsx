@@ -1,4 +1,3 @@
-import { useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   CalendarDays,
@@ -15,8 +14,9 @@ import {
   Undo2,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { AppBar } from "~/components/app-bar";
-import { ProblemsSlot, ProblemsStatus } from "~/components/workbench/status";
+import { PageBar } from "~/components/page-bar";
+import { ProblemsSlot } from "~/components/workbench/problems-slot";
+import { ProblemsStatus } from "~/components/workbench/status";
 import { firstTermChoices, fourYearTermLabel } from "~/core/four-year/terms";
 import { canRedo, canUndo } from "~/core/plans/history";
 import type { FourYearDoc } from "~/core/schema/four-year";
@@ -55,7 +55,6 @@ import {
 } from "./model";
 import { PlanShare } from "./share";
 import { useFourYear } from "./store";
-import { planToolShortcut } from "./views";
 
 // Plan's bar (V3 §2.13): the family bar (~/components/app-bar), as the scheduler's.
 // Its context is the open plan's name with its ▾ menu (switch, Rename,
@@ -63,11 +62,10 @@ import { planToolShortcut } from "./views";
 // (V3 §2.3); on a phone the menu is a sheet (the kit's ActionMenu), since
 // its submenu of first semesters has no room there. Its status is where the
 // plan is saved (the save dot, as in Schedule's and Todo's bars: this
-// browser, or the account while signed in) and the problems, which open the
-// Problems view; then Share. Each slot holds its place from the first paint
-// (docs/PRODUCT-MODEL.md §2.2). The credits aren't here: the summary line
-// over the semesters is their one home (§2.2, "Credits leave Four-year's
-// bar"), and on a phone the bar is the plan's name alone (§3).
+// browser, or the account while signed in) and the problems, which open
+// Overview at its list of them; then Share. Each slot holds its place from the first paint
+// (docs/PRODUCT-MODEL.md §2.2). The credits and the GPA aren't here:
+// Overview is their one home, and on a phone the bar is the plan's name alone.
 
 function RenameField({
   doc,
@@ -440,15 +438,10 @@ export function PlanBar({
 }) {
   const { problemsState } = useModel();
   const counts = useProblemCounts();
-  // Where an admin's pinned notes are looked up: the view's own path.
-  const pathname = useLocation({ select: (l) => l.pathname });
   return (
-    <AppBar
-      current="plan"
-      heading
+    <PageBar
+      heading="Plan"
       compact={compact}
-      feedback="plan"
-      pathname={pathname}
       context={
         // At large text a phone's bar has no room for the plan's name and
         // Undo and Redo: the name keeps it (they're in the plan's sheet).
@@ -465,7 +458,6 @@ export function PlanBar({
             counts={counts}
             checking={problemsState === "checking"}
             missing={problemsState === "missing"}
-            shortcut={planToolShortcut("problems")}
             onOpen={onOpenProblems}
           />
         </ProblemsSlot>

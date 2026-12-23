@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Mark } from "~/components/brand/mark";
-import { SitePage } from "~/features/site/site-page";
 import { Card } from "~/ui/card";
 import { PageHeader } from "~/ui/page-header";
+import { ProductPage } from "~/ui/product-page";
 
 /**
  * The page for /signin and /auth/test: the kit's card in the 560 column
@@ -23,7 +23,7 @@ export function AccountPage({
   busy?: boolean;
 }) {
   return (
-    <SitePage layout="note" footer>
+    <ProductPage width="note" footer>
       <Card size="lg" className="gap-6 md:mt-4">
         <div className="flex flex-col items-start gap-4">
           <Mark id="umbrella" size={40} />
@@ -43,6 +43,6 @@ export function AccountPage({
           </div>
         ) : null}
       </Card>
-    </SitePage>
+    </ProductPage>
   );
 }

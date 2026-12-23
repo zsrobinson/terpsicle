@@ -10,7 +10,7 @@ import {
 import { SLURS } from "../src/core/moderation/words";
 import { scan } from "./axe";
 import { keyboard } from "./phone-keyboard";
-import { signInNewUser } from "./test-user";
+import { signInNewUser, syncPlan } from "./test-user";
 
 // Terpsicle Chat end to end (V2.md §8): two fresh test-mode people
 // in the same section, against `pnpm dev:mock`'s Worker (the
@@ -38,51 +38,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => {
   expect(errors).toEqual([]);
 });
-
-/**
- * Saves a plan with both e2e courses through sync/push (the sync engine's
- * job, not built yet), so either project's course is in whichever plan is
- * someone's chat plan. The newest plan goes first in tab order.
- */
-async function syncPlan(
-  page: Page,
-  who: string,
-  codes: readonly string[] = ["CMSC351", "CMSC330"],
-) {
-  const now = new Date().toISOString();
-  // Chat reads rooms from the catalog; the snapshot only has to be valid.
-  const snapshot = { instructors: [], delivery: "f2f", meetings: [] };
-  const courses = codes.map((courseCode) => ({
-    courseCode,
-    sectionCode: "0101",
-    snapshot,
-  }));
-  const id = `plan_e2e_${who}_${Date.now().toString(36)}`;
-  const origin = new URL(page.url()).origin;
-  const response = await page.request.post("/api/sync/push", {
-    headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
-    data: {
-      docs: [
-        {
-          kind: "plan",
-          id,
-          baseRev: 0,
-          body: {
-            id,
-            termId: TERM,
-            name: "Schedule A",
-            order: -Date.now(),
-            createdAt: now,
-            updatedAt: now,
-            courses,
-          },
-        },
-      ],
-    },
-  });
-  expect(response.status()).toBe(200);
-  expect((await response.json()).results[0].status).toBe("ok");
-}
 
 async function newPerson(
   browser: Browser,
@@ -136,8 +91,8 @@ async function send(page: Page, text: string) {
   await field.press("Enter");
 }
 
-/** The room rules show the first time you open a course's chat. */
-async function dismissRules(page: Page) {
+/** The room is drawn: its messages, or the words of one without any. */
+async function roomDrawn(page: Page) {
   await expect(page.getByRole("log", { name: "Messages" })).toBeVisible();
   await expect(
     page
@@ -146,8 +101,6 @@ async function dismissRules(page: Page) {
       .or(page.getByRole("log").getByRole("article"))
       .first(),
   ).toBeVisible();
-  const gotIt = page.getByRole("button", { name: "Got it" });
-  if (await gotIt.isVisible()) await gotIt.click();
 }
 
 test("signed out, Chat says what it keeps and what classmates see", async ({
@@ -188,7 +141,7 @@ test("with no classes yet, find any course, read its room and join it", async ({
   await page.goto(next);
 
   await expect(
-    page.getByRole("heading", { name: "Your rooms come from your schedule" }),
+    page.getByRole("heading", { name: /classes yet$/ }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "View schedule" })).toBeVisible();
   // The finder: already in the list on a desktop, and brought in on a phone.
@@ -234,13 +187,16 @@ test("on a phone, a room's bar is the page's only one, and a keyboard's window g
     .click({ timeout: 15_000 });
   const field = page.getByRole("textbox", { name: /^Message/ });
   const log = page.getByRole("log", { name: "Messages" });
-  const rules = page.getByRole("region", { name: "Posting here" });
+  // The posting note, there until a first post.
+  const rules = page.getByText("Your name is on everything you post here");
   const allowed = page.getByRole("button", { name: "What's allowed" });
   await expect(log).toBeVisible();
   // One 48px bar, from the top of the screen.
   await expect(page.locator('[data-slot="app-bar"]')).toBeHidden();
   expect((await log.boundingBox())?.y).toBe(48);
   const back = page.getByRole("link", { name: "Back to Your classes" });
+  // At rest once the account's settings say you haven't posted before.
+  await expect(rules).toBeVisible({ timeout: 15_000 });
   const resting = (await field.boundingBox())?.y;
 
   // What a keyboard leaves of that window. Joining put you in the field.
@@ -371,13 +327,16 @@ test(
   async ({ page, browser, isMobile }, info) => {
     // Two people, a live socket and moderation: longer than most specs.
     test.slow();
-    const { course, section } = courseFor(info);
+    // A course no other test writes in: "E2E is typing…" is "E2E and E2E are
+    // typing…" with someone from another test in the room.
+    const course = isMobile ? "PHIL140" : "MATH240";
+    const section = "0101";
     const tag = `${info.project.name}-${Date.now().toString(36)}`;
     await signInNewUser(page, "/chat");
-    await syncPlan(page, "tstudent");
+    await syncPlan(page, "tstudent", [course]);
     const classmate = await newPerson(browser, info);
     await signInNewUser(classmate.page, "/chat");
-    await syncPlan(classmate.page, "tclassmate");
+    await syncPlan(classmate.page, "tclassmate", [course]);
 
     // The list: your classes, grouped by course, with your rooms. A fresh
     // account's first list is several round trips in a row (the session, the
@@ -396,16 +355,17 @@ test(
       .click();
     // A room is a path now, a prettier link.
     await expect(page).toHaveURL(new RegExp(`/chat/${course}/${section}$`));
-    await dismissRules(page);
-    // Who's here shows as joins in the room, grouped on one quiet line.
-    await expect(
-      page.getByRole("log").locator("[data-join-line]").first(),
-    ).toContainText("joined");
+    await roomDrawn(page);
 
     // tstudent writes; it shows at once, then for everyone once it's checked.
     const first = `Anyone want to study for the midterm? ${tag}`;
     await send(page, first);
     await expect(message(page, first)).toBeVisible();
+    // Who came shows over it, grouped on one quiet line (an empty room names
+    // them in its heading instead).
+    await expect(
+      page.getByRole("log").locator("[data-join-line]").first(),
+    ).toContainText("joined");
     // Messages are what this page is for, so they're the reading size, not
     // a row's 14px: the words, who wrote them, and what you write back.
     const item = message(page, first);
@@ -430,15 +390,20 @@ test(
       ).toContainText(`You: ${first}`);
 
     await classmate.page.goto(roomUrl(course, section));
-    await dismissRules(classmate.page);
+    await roomDrawn(classmate.page);
     await expect(message(classmate.page, first)).toBeVisible();
 
     // Typing shows on the other side, then a reaction arrives live.
-    await classmate.page
-      .getByRole("textbox", { name: /^Message/ })
-      .pressSequentially("me", { delay: 50 });
-    await expect(page.getByText("E2E is typing…")).toBeVisible();
-    await classmate.page.getByRole("textbox", { name: /^Message/ }).fill("");
+    // The room's messages can be in before its socket is, and what's typed
+    // till then goes nowhere: they keep typing, as a person would.
+    const composing = classmate.page.getByRole("textbox", { name: /^Message/ });
+    await expect(async () => {
+      await composing.pressSequentially("me", { delay: 50 });
+      await expect(page.getByText("E2E is typing…")).toBeVisible({
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 5_000 });
+    await composing.fill("");
 
     const theirs = message(classmate.page, first);
     await messageAction(theirs, "React", isMobile);
@@ -569,8 +534,8 @@ test("answers get a nudge, what isn't posted stays with its author, and a report
   await syncPlan(classmate.page, "tclassmate");
   await page.reload();
   await classmate.page.reload();
-  await dismissRules(page);
-  await dismissRules(classmate.page);
+  await roomDrawn(page);
+  await roomDrawn(classmate.page);
 
   // Answers to graded work get a gentle nudge in the composer, once, and
   // still send: classmates see them, and nothing marks them as checked.
@@ -679,7 +644,7 @@ test("the help line: said once, politely, with focus left where it was; the Life
   await signInNewUser(page, roomUrl(course, section));
   await syncPlan(page, "tstudent");
   await page.reload();
-  await dismissRules(page);
+  await roomDrawn(page);
   const field = page.getByRole("textbox", { name: /^Message/ });
   const askCard = page.getByText("Hear back when someone answers?");
 
@@ -867,7 +832,9 @@ for (const width of [768, 1280])
     await expect(list.locator("[data-room-row]").first()).toBeVisible({
       timeout: 15_000,
     });
-    const rows = list.locator("[data-room-row]");
+    // A professor's rooms: the others' names say it all, so they have none.
+    const rows = list.locator('[data-room-row*=":P:"]');
+    expect(await rows.count()).toBeGreaterThan(0);
     const tip = page.getByRole("tooltip");
     const bad: string[] = [];
     for (let i = 0; i < Math.min(await rows.count(), 6); i++) {
@@ -962,7 +929,7 @@ test("the list updates live for rooms other than the open one, in this course an
 
   // Room A open: the student's section room.
   await page.goto(roomUrl(course, section));
-  await dismissRules(page);
+  await roomDrawn(page);
   // By element, not role: on a phone the list is under the room, hidden.
   const row = (room: string) =>
     page.locator(`nav[aria-label="Rooms"] [data-room-row="${room}"]`);
@@ -974,10 +941,10 @@ test("the list updates live for rooms other than the open one, in this course an
   const inCourse = `same course ${tag}`;
   const elsewhere = `other course ${tag}`;
   await classmate.page.goto(`/chat/${course}/everyone`);
-  await dismissRules(classmate.page);
+  await roomDrawn(classmate.page);
   await send(classmate.page, inCourse);
   await classmate.page.goto(`/chat/${other}/everyone`);
-  await dismissRules(classmate.page);
+  await roomDrawn(classmate.page);
   await send(classmate.page, elsewhere);
 
   // Back to the list on a phone, which stayed live under the room.

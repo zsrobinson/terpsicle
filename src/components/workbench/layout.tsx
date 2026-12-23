@@ -24,10 +24,10 @@ export const SHEET =
 const PEEK_CSS = `calc(${PEEK_REM}rem + var(--tab-bar-height) + var(--safe-bottom))`;
 
 // The workbench (CONTEXT.md; docs/COHESION.md §4): a product laid out like
-// the scheduler. The family bar; a rail of the product's views, one sidebar
+// the scheduler. Its part of the top bar; a rail of the product's views, one sidebar
 // panel and a canvas that fills the rest; on phones (below 768px) the same
 // pieces with the sidebar in a bottom drawer. Schedule and Plan are
-// workbenches: each brings its own bar, views and canvas, and this lays
+// workbenches: each brings its own part, views and canvas, and this lays
 // them out the same way.
 
 export function Workbench({
@@ -43,7 +43,7 @@ export function Workbench({
   after,
 }: {
   mobile: boolean;
-  /** The family bar, with the product's context. */
+  /** The product's part of the top bar (~/components/page-bar). */
   bar: ReactNode;
   /** Desktop: a `WorkbenchRail`, or null where there's one tool. */
   rail: ReactNode;
@@ -84,10 +84,7 @@ export function Workbench({
     </main>
   );
   return (
-    <div
-      data-app-shell=""
-      className="flex h-dvh flex-col bg-bg text-fg md:bg-chrome"
-    >
+    <div data-app-shell="" className="flex min-h-0 flex-1 flex-col">
       {before}
       {bar}
       {mobile ? (

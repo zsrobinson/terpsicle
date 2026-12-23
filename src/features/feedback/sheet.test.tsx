@@ -9,7 +9,7 @@ import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { aMeUser } from "~/fixtures";
 import { ApiCallError } from "~/server/fns/api";
 import { RADIUS } from "~/ui/radius";
-import { SEGMENTS } from "~/ui/segmented-control";
+import { SEGMENTS } from "~/ui/segments";
 import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { useDraft } from "./draft-store";

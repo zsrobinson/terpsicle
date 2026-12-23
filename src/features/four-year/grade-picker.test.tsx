@@ -7,7 +7,7 @@ import { MOBILE_QUERY } from "~/hooks/use-media-query";
 import { GradePicker } from "./grade-picker";
 
 // The grade picker on its own: what it offers, its keys, and where focus
-// goes. Its two callers are in src/routes/plan.test.tsx.
+// goes. Its two callers are in src/routes/_app/plan.test.tsx.
 
 function Cell({
   initial = null,

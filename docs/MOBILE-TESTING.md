@@ -140,9 +140,16 @@ In order. Each starts with a fresh load.
 
 To add one, append to `SCENARIOS` or `PRODUCT_SCENARIOS` (what they share is in `steps.ts`): use `lab.tap`, `lab.swipe`, `lab.type`, `lab.hideKeyboard` and `lab.rotate` on `Target`s (a selector, optionally a label), and `lab.step(name, { expect })` after each action.
 
-## Known issue: WebKit's compositor crash
+## WebKit's compositor crash, gone since Playwright 1.66
 
-Playwright's WebKit on Linux (the WPE port, `webkit-2359`, WebKit 26.6, `libWPEWebKit-2.0.so.1.12.0`) sometimes crashes its page process. Playwright reports "Target crashed", usually while taking a screenshot, and the runner's kernel logs a segfault in WPE's compositor thread at the same instruction every time:
+Measured on 2026-12-23 by repeating `e2e/tab-returns.spec.ts` on CI. On Playwright 1.63 (WebKit 26.6), 29 crashes in 417 tests; on 1.65.0 and 1.66.1 (WebKit 27.2), none in 525. If it comes back:
+
+- **It can look like a frozen page.** On a GitHub runner the kernel hands a crashed process to `systemd-coredump`, which can take over 30 seconds. Until it's done Playwright isn't told, so the test times out: a tab that's never "stable", a `goBack` that never returns, an empty address. `sudo dmesg | grep segfault` tells a crash from a freeze.
+- **It says nothing about an iPhone**, for the reasons below.
+
+What was known before the upgrade:
+
+Playwright 1.63's WebKit on Linux (the WPE port, `webkit-2359`, WebKit 26.6, `libWPEWebKit-2.0.so.1.12.0`) sometimes crashes its page process. Playwright reports "Target crashed", usually while taking a screenshot, and the runner's kernel logs a segfault in WPE's compositor thread at the same instruction every time:
 
 ```
 eadedCompositor[6411]: segfault at 0 ip …0f8a sp … error 4 in libWPEWebKit-2.0.so.1.12.0[60a0f8a,…]

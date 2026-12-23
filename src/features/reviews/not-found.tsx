@@ -7,6 +7,7 @@ import { PageHeader } from "~/ui/page-header";
 import { PageSection } from "~/ui/page-section";
 import { WithTooltip } from "~/ui/tooltip";
 import { ReviewsFrame } from "./frame";
+import { useDemo, useReviewsRoutes } from "./site";
 
 // An instructor or course page nobody publishes (a mistyped link, or an old
 // one): a real 404 from the server, with what they may have meant.
@@ -29,6 +30,8 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
   const found = isNotFoundData(data) ? data : null;
   const suggestions = found?.suggestions ?? [];
   const what = found?.what ?? "instructor";
+  const demo = useDemo() !== null;
+  const routes = useReviewsRoutes();
   return (
     <ReviewsFrame>
       <PageHeader
@@ -37,14 +40,16 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
           what === "instructor" ? "Instructor not found" : "Course not found"
         }
         status={
-          what === "instructor"
-            ? "We don't know an instructor at this address."
-            : "No UMD course we know has this code."
+          demo
+            ? "The demo has CHEM, CMSC, ECON and MATH courses, and who's taught them."
+            : what === "instructor"
+              ? "We don't know an instructor at this address."
+              : "No UMD course we know has this code."
         }
       />
       {/* The same shape as every page we don't have: say so, then the way on. */}
       <WithTooltip label="Search every UMD instructor and course">
-        <Button size="lg" className="w-fit" render={<Link to="/reviews" />}>
+        <Button size="lg" className="w-fit" render={<Link to={routes.home} />}>
           Search reviews
         </Button>
       </WithTooltip>
@@ -55,39 +60,20 @@ export function ReviewsNotFound({ data }: { data: unknown }) {
               <ListRow
                 key={s.kind === "course" ? s.code : s.id}
                 as="li"
-                className="relative"
+                className="hover:bg-hover"
               >
-                <WithTooltip
-                  label={
-                    s.kind === "course"
-                      ? `Reviews and grades for ${s.code}`
-                      : `${s.label}'s reviews and grades`
-                  }
+                <Link
+                  to={routes.page}
+                  params={{
+                    slug:
+                      s.kind === "course"
+                        ? courseSlug(s.code)
+                        : instructorSlug(s.id),
+                  }}
+                  className={cn(ROW_COVER, "block truncate font-medium")}
                 >
-                  {s.kind === "course" ? (
-                    <Link
-                      to="/reviews/$slug"
-                      params={{ slug: courseSlug(s.code) }}
-                      className={cn(
-                        ROW_COVER,
-                        "font-medium text-sm hover:underline",
-                      )}
-                    >
-                      {s.label}
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/reviews/$slug"
-                      params={{ slug: instructorSlug(s.id) }}
-                      className={cn(
-                        ROW_COVER,
-                        "font-medium text-sm hover:underline",
-                      )}
-                    >
-                      {s.label}
-                    </Link>
-                  )}
-                </WithTooltip>
+                  {s.label}
+                </Link>
               </ListRow>
             ))}
           </RowList>

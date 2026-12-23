@@ -566,22 +566,22 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
   {
     id: "reviews-demo",
     title:
-      "Reviews' sample course: open it from a scrolled page, read it to the end, and come Back to the same place",
+      "Reviews' demo: open it from a scrolled page, read it to the end, and come Back to the same place",
     path: "/reviews",
     async run(lab) {
       const demo: Target = { selector: 'main a[href="/reviews/demo"]' };
       await lab.arrive(REVIEWS_BOX.selector, "Reviews");
       await lab.wait(1500);
       // Our course pages are off on production (they go to PlanetTerp), so
-      // the sample page is the one a reader can open and come back from.
+      // the demo is the one a reader can open and come back from.
       if (!(await lab.exists(demo)))
-        throw new Skip("this deployment has no sample page to open");
+        throw new Skip("this deployment has no demo to open");
       await lab.swipe({ x: 190, y: 420 }, { dy: -60 }, 400, "scroll");
       await lab.wait(1200);
       const place = await lab.device.evaluate<number>("scrollY");
       await lab.tap(demo);
       await lab.wait(2500);
-      await lab.step("opened the sample", {
+      await lab.step("opened the demo", {
         pageScrolls: true,
         expect: (p) => [
           ...onPage("/reviews/demo")(p),
@@ -608,7 +608,7 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
         ],
       });
 
-      // Left for Todo from down the sample, Reviews' tab comes back to it,
+      // Left for Todo from down the demo, Reviews' tab comes back to it,
       // at the same place; tapped again, to Reviews' own page.
       await lab.tap(demo);
       await lab.wait(2500);
@@ -622,10 +622,10 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
       await lab.waitFor(
         `location.pathname === "/reviews/demo"`,
         10_000,
-        "the sample again",
+        "the demo again",
       );
       await lab.wait(1500);
-      await lab.step("Reviews' tab: the sample, where it was", {
+      await lab.step("Reviews' tab: the demo, where it was", {
         pageScrolls: true,
         expect: (p) => [
           ...onPage("/reviews/demo")(p),
@@ -1085,28 +1085,6 @@ export const PRODUCT_SCENARIOS: Scenario[] = [
           ),
         ],
       });
-      // The posting note is there the first time only: once more without it,
-      // as every later visit is.
-      const gotIt: Target = {
-        selector: "main button",
-        text: "Got it",
-        visible: true,
-      };
-      if (await lab.exists(gotIt)) {
-        await lab.tap(gotIt);
-        await lab.wait(SETTLE);
-        await lab.tap(field);
-        await lab.wait(2000);
-        const plain = await room(lab);
-        await lab.step("the composer again, the posting note gone", {
-          expect: (p) => [
-            ...keyboardUp(lab, true)(p),
-            ...roomWithKeyboard(lab, plain)(p),
-          ],
-        });
-        await lab.hideKeyboard();
-        await lab.wait(1200);
-      }
       if (lab.device.engine === "ios") {
         // Safari's edge swipe back, over the messages, with a thumb's drift
         // down: the room holds only drags more up and down than sideways.

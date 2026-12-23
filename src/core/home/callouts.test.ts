@@ -28,10 +28,11 @@ const SEPTEMBER = "2026-09-28";
 const OCTOBER = "2026-10-20";
 
 describe("inRegistrationSeason", () => {
-  it("is October on for a spring, March to August for a fall", () => {
+  it("is October until it starts for a spring, March to August for a fall", () => {
     expect(inRegistrationSeason("2026-09-30", "202701")).toBe(false);
     expect(inRegistrationSeason("2026-10-01", "202701")).toBe(true);
     expect(inRegistrationSeason("2026-12-20", "202701")).toBe(true);
+    expect(inRegistrationSeason("2027-01-12", "202701")).toBe(true);
     expect(inRegistrationSeason("2027-02-15", "202708")).toBe(false);
     expect(inRegistrationSeason("2027-04-01", "202708")).toBe(true);
     expect(inRegistrationSeason("2027-08-20", "202708")).toBe(true);
@@ -39,23 +40,25 @@ describe("inRegistrationSeason", () => {
 });
 
 describe("setupCallouts", () => {
-  it("puts ELMS first in a term, then Chat, then the plans", () => {
+  it("puts ELMS first in a term, then Chat, then the four-year plan", () => {
     expect(setupCallouts(NEW_STUDENT, NONE, SEPTEMBER)).toEqual([
       "todo",
       "chat",
-      "next-term",
       "plan",
     ]);
   });
 
-  it("puts the next term's plan first in registration season", () => {
+  it("leads with the next term's schedule in registration season, and says nothing of it before", () => {
     expect(setupCallouts(NEW_STUDENT, NONE, OCTOBER)[0]).toBe("next-term");
+    expect(setupCallouts(NEW_STUDENT, NONE, SEPTEMBER)).not.toContain(
+      "next-term",
+    );
   });
 
   it("leaves out what you've closed, and the next one moves up", () => {
     expect(
       setupCallouts(NEW_STUDENT, new Set(["todo", "chat"]), SEPTEMBER),
-    ).toEqual(["next-term", "plan"]);
+    ).toEqual(["plan"]);
   });
 
   it("suggests nothing that's set up, or that isn't known yet", () => {
@@ -79,14 +82,14 @@ describe("setupCallouts", () => {
       setupCallouts(
         { ...NEW_STUDENT, todo: null, chat: null, plan: null },
         NONE,
-        SEPTEMBER,
+        OCTOBER,
       ),
     ).toEqual(["next-term"]);
   });
 
   it("between terms, has no Chat to suggest and ELMS waits behind the plan", () => {
     expect(
-      setupCallouts({ ...NEW_STUDENT, now: null }, NONE, "2026-08-10"),
+      setupCallouts({ ...NEW_STUDENT, now: null }, NONE, "2027-01-10"),
     ).toEqual(["next-term", "todo", "plan"]);
   });
 });
