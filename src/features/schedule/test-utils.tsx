@@ -75,9 +75,16 @@ export function createScheduleRouter(
   routes: ShellRoutes = {},
   path = "/schedule/courses",
 ): AnyRouter {
-  const root = createRootRoute({ component: FrameRoute });
-  const schedule = createRoute({
+  const root = createRootRoute();
+  // The layout every page is under (src/routes/_app.tsx), which is part of
+  // each route's id.
+  const app = createRoute({
     getParentRoute: () => root,
+    id: "_app",
+    component: FrameRoute,
+  });
+  const schedule = createRoute({
+    getParentRoute: () => app,
     path: "schedule",
     validateSearch: ScheduleSearchSchema,
     component: ScheduleRoute,
@@ -112,7 +119,7 @@ export function createScheduleRouter(
   );
   return createRouter({
     routeTree: root.addChildren([
-      schedule.addChildren([index, ...tabs, ...drills]),
+      app.addChildren([schedule.addChildren([index, ...tabs, ...drills])]),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
     stringifySearch: stringifySearchWith(JSON.stringify),

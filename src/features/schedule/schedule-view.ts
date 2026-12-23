@@ -57,17 +57,17 @@ function decoded(value: string | undefined): string | undefined {
   }
 }
 
-/** The route a location matches, by id, and its raw path params. */
+/** The route a location matches, by its path, and its raw path params. */
 export function routeAt(
   router: AnyRouter,
   pathname: string,
-): { id: string | undefined; params: Record<string, string> } {
+): { path: string | undefined; params: Record<string, string> } {
   const [, params, route] = router.getMatchedRoutes(pathname) as [
     unknown,
     Record<string, string>,
     AnyRoute | undefined,
   ];
-  return { id: route?.id, params };
+  return { path: route?.fullPath, params };
 }
 
 /**
@@ -79,12 +79,12 @@ export function viewAt(
   router: AnyRouter,
   location: Pick<ParsedLocation, "pathname" | "search" | "state">,
 ): ScheduleView | null {
-  const { id, params } = routeAt(router, location.pathname);
-  if (!id) return null;
-  const tabRoute = TAB_BY_PATH.get(id);
+  const { path, params } = routeAt(router, location.pathname);
+  if (!path) return null;
+  const tabRoute = TAB_BY_PATH.get(path);
   if (tabRoute) return { tab: tabRoute, drill: null };
   const over = DrillSearchSchema.parse(location.search).tab;
-  if (id === COURSE_PATH) {
+  if (path === COURSE_PATH) {
     const code = CourseCodeSchema.safeParse(
       decoded(params.code)?.toUpperCase(),
     );
@@ -100,7 +100,7 @@ export function viewAt(
         : null,
     };
   }
-  if (id === CONNECTION_PATH) {
+  if (path === CONNECTION_PATH) {
     const connectionId = ConnectionIdSchema.safeParse(
       decoded(params.connectionId),
     );
@@ -111,16 +111,16 @@ export function viewAt(
         : null,
     };
   }
-  if (id === BLOCK_PATH) {
+  if (path === BLOCK_PATH) {
     const blockId = BlockParamSchema.safeParse(decoded(params.blockId));
     return {
       tab: over ?? "courses",
       drill: blockId.success ? { kind: "block", blockId: blockId.data } : null,
     };
   }
-  if (id === WALK_SETTINGS_PATH)
+  if (path === WALK_SETTINGS_PATH)
     return { tab: over ?? "problems", drill: { kind: "walk-settings" } };
-  if (id === RESULT_PATH) {
+  if (path === RESULT_PATH) {
     const resultId = ResultIdSchema.safeParse(decoded(params.resultId));
     return {
       tab: over ?? "generate",
@@ -136,7 +136,7 @@ export function viewAt(
 interface Place {
   raw: AnyRouter["history"]["location"];
   location: ParsedLocation;
-  /** The route's id. */
+  /** The route's path (`/schedule/course/$code`). */
   route: string | undefined;
   view: ScheduleView | null;
 }
@@ -156,7 +156,7 @@ function placeAt(router: AnyRouter, raw: Place["raw"]): Place {
   const place: Place = {
     raw,
     location: parsed,
-    route: routeAt(router, parsed.pathname).id,
+    route: routeAt(router, parsed.pathname).path,
     view: last ? replaceEqualDeep(last.view, view) : view,
   };
   places.set(router, place);
