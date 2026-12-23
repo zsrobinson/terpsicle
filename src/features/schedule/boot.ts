@@ -21,6 +21,7 @@ import {
 import { termsSettled, useCatalog } from "~/state/catalog-store";
 import { demoRequested, loadDemoState } from "~/state/demo";
 import { newLocalId, nowIso } from "~/state/ids";
+import { closeAfter } from "~/state/leaving";
 import {
   followSaved,
   hydrateEmpty,
@@ -182,10 +183,10 @@ export function useBootstrap(client: QueryClient) {
       stopTheme?.();
       stopSidebar?.();
       stopFollowing?.();
-      sync?.stopSync();
+      sync?.leaveSync();
       persistence?.stop();
       stopReturning?.();
-      db.close();
+      closeAfter(db, persistence?.flushed() ?? Promise.resolve());
       // The stores outlive the page (Plan → Schedule again in the same tab):
       // until the next mount has read IndexedDB, nothing may treat them as
       // loaded, or a change made first would be overwritten by that read.

@@ -146,6 +146,18 @@ export const SIGN_OUT_NOTE = "Your schedules and plans stay on this device.";
  */
 export const REMOVE_NOTE = "Your schedules and plans stay on your account.";
 
+/** Signed out, but this device wouldn't let go of the plans. */
+export class PlansKeptError extends Error {
+  constructor() {
+    super("Signed out, but the plans are still on this device");
+    this.name = "PlansKeptError";
+  }
+}
+
+/** What to do about a `PlansKeptError`; a toast, since the menu goes with the account. */
+export const PLANS_KEPT_NOTE =
+  "Your schedules and plans couldn't be removed from this device. To remove them, clear this site's data in your browser's settings.";
+
 /** Why a sign-out didn't go through, in words for the person. */
 export function signOutFailure(error: unknown): string {
   return error instanceof Error && error.name === "UnsavedChangesError"
@@ -384,7 +396,13 @@ export const useAccount = create<AccountState>()((set, get) => ({
     }
     forgetWho();
     const after = hooks ?? (await signOutHooks().catch(() => null));
-    await after?.afterSignOut({ removeLocal }).catch(console.error);
+    try {
+      await after?.afterSignOut({ removeLocal });
+    } catch (error) {
+      console.error(error);
+      // Signed out all the same, but never say they're gone when they aren't.
+      if (removeLocal) throw new PlansKeptError();
+    }
   },
 
   deleteAccount: async () => {

@@ -4,6 +4,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { createDataSource } from "~/state/data-source";
 import { TerpsicleDb } from "~/state/db";
 import { fourYearLinkDb } from "~/state/four-year-link";
+import { earlierSaves } from "~/state/leaving";
 import { hydrate } from "~/state/persist";
 import { connectPublished } from "~/state/query/published";
 import { trackCatalogEvent } from "./actions";
@@ -43,11 +44,16 @@ export async function connectCatalog(
   connectPublished(source);
 }
 
-/** Reads this browser's plans and prefs into the stores (hydrate's `hold`). */
+/**
+ * Reads this browser's plans and prefs into the stores (hydrate's `hold`), once
+ * what the last page changed is saved (~/state/leaving).
+ */
 export function readSaved(): SavedRead {
   const db = new TerpsicleDb();
   let dropped = false;
-  const read = hydrate(db, { hold: true, cancelled: () => dropped });
+  const read = earlierSaves().then(async () => {
+    if (!dropped) await hydrate(db, { hold: true, cancelled: () => dropped });
+  });
   // Whoever waits for it says what went wrong (./boot).
   read.catch(() => {});
   return {

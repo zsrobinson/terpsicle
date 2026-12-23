@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withCalloutDismissed } from "~/core/home";
+import { canUndo } from "~/core/plans/history";
 import type { Plan, SyncPullInput, SyncPushInput } from "~/core/schema";
+import { useFourYear } from "~/features/four-year/store";
 import { savePrefs } from "~/features/prefs/save";
 import {
   aBlock,
@@ -14,12 +16,14 @@ import {
 } from "~/fixtures";
 import { TerpsicleDb } from "~/state/db";
 import { newLocalId, nowIso } from "~/state/ids";
+import { noteSaving } from "~/state/leaving";
 import { hydrate, type Persistence, startPersisting } from "~/state/persist";
 import { resetStores, seedDemoWorkspace, TEST_TERM_ID } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
-import { startSync, stopSync } from "./boot";
+import { leaveSync, startSync, stopSync } from "./boot";
 import { openChannel } from "./options";
 import type { SyncHost } from "./running";
+import { afterSignOut, beforeSignOut } from "./sign-out";
 import {
   SYNC_RESET_KEY,
   SYNC_UPLOADED_EVENT,
@@ -105,6 +109,61 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     persistence.stop();
     db.close();
     await db.delete();
+  });
+
+  it("lets go of the page once it's left, so signing out elsewhere still removes the plans", async () => {
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    leaveSync();
+    db.close();
+    // Settings, which runs no sync of its own.
+    const browser = new TerpsicleDb();
+    await browser.plans.put(aPlan());
+    await afterSignOut({ removeLocal: true });
+    expect(await browser.plans.count()).toBe(0);
+    browser.close();
+    await browser.delete();
+    await db.open();
+  });
+
+  it("waits for what a page left was still saving, before it asks and before it clears", async () => {
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    const late = aPlan();
+    let finish = () => {};
+    const slowly = () =>
+      noteSaving(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }).then(() => db.plans.put(late)),
+      );
+    const settled = vi.fn();
+
+    slowly();
+    const asking = beforeSignOut({ removeLocal: true, userId: "tstudent" });
+    void asking.then(settled);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(settled).not.toHaveBeenCalled();
+    finish();
+    await asking;
+
+    slowly();
+    const clearing = afterSignOut({ removeLocal: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    finish();
+    await clearing;
+    expect(await db.plans.count()).toBe(0);
+  });
+
+  it("leaves Plan nothing to undo once the device is cleared", async () => {
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    const { dispatch } = useFourYear.getState();
+    dispatch({ type: "add-doc", doc: aFourYear({ id: "fouryear_removed_1" }) });
+    dispatch({ type: "delete", docId: "fouryear_removed_1" });
+    expect(canUndo(useFourYear.getState().history)).toBe(true);
+    await afterSignOut({ removeLocal: true });
+    expect(canUndo(useFourYear.getState().history)).toBe(false);
   });
 
   it("joins the account on the first sign-in, and says so quietly", async () => {

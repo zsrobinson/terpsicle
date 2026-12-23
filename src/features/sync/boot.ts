@@ -9,7 +9,12 @@ import { SyncEngine, type SyncNotice } from "./engine";
 import { onlySaved, syncToast } from "./messages";
 import { engineOptions, openChannel, type SyncMessage } from "./options";
 import { applyRemoteChange } from "./remote-change";
-import { runningEngine, type SyncHost, setRunning } from "./running";
+import {
+  forgetHost,
+  runningEngine,
+  type SyncHost,
+  setRunning,
+} from "./running";
 import type { SyncStatus } from "./status";
 import { SYNC_CHANGED_EVENT, SYNC_UPLOADED_EVENT } from "./status";
 import { dexieSyncStorage, type SyncStorage } from "./storage";
@@ -223,6 +228,15 @@ export function startSync(host: SyncHost, userId: string): void {
       if (runningEngine() === engine) return engine.start();
     })
     .then(() => host.settled(), console.error);
+}
+
+/**
+ * Stops syncing for a page that closes its database as it's left: what comes
+ * after (signing out on Settings) must open its own.
+ */
+export function leaveSync(): void {
+  stopSync();
+  forgetHost();
 }
 
 /** Stops syncing; with `host`, only if that page's engine is the one running. */

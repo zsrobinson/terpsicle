@@ -26,6 +26,7 @@ import { FourYearPrefsSchema } from "~/core/schema/local";
 import { fourYearDocKey } from "~/core/sync/docs";
 import { sameJson } from "~/core/sync/equal";
 import { diffById, type TerpsicleDb } from "~/state/db";
+import { noteSaving, onDeviceCleared } from "~/state/leaving";
 import { markUnsynced } from "~/state/unsynced";
 
 // Terpsicle Plan's four-year docs (docs/V3.md §2.3): the core reducer with
@@ -199,7 +200,15 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
         if (get().storageFailed) set({ storageFailed: false });
       })
       .catch(failed);
+    noteSaving(queue);
   };
+
+  // The store outlives Plan's page, undo and all.
+  onDeviceCleared(() => {
+    saved = [];
+    unsaved.clear();
+    set({ history: createHistory(EMPTY_FOUR_YEAR_STATE), activeId: null });
+  });
 
   const savePrefs = (activeId: LocalId | null) => {
     const target = db;

@@ -1,6 +1,7 @@
 import { parseWildcard } from "../catalog/wildcard";
 import type { GenEdCode, WildcardPattern } from "../schema";
 import { CREDIT_OPTIONS, LEVEL_OPTIONS, type SearchFilters } from "./filters";
+import { nicknamedDept } from "./nicknames";
 import type { WildcardSearchInfo } from "./wildcards";
 
 // What someone types into any course search box, read the same way in every
@@ -152,10 +153,15 @@ export type CourseQuery = {
   readonly tokens: readonly FilterToken[];
 };
 
+/** Letters, then a course number with an X in it: "cs4xx", "ee 3xx". */
+const NICKNAMED_PATTERN = /^\s*([a-z]+)\s*(\d[\dx]*x)\s*$/i;
+
 /** A word as a code pattern: "cmsc4xx", "CMSC42X", "cmsc4x" (padded to CMSC4XX). */
 function readPattern(word: string): WildcardPattern | null {
   // No GenEd codes here: those are filter tokens.
-  const parsed = parseWildcard(word, []);
+  const [, name = "", digits = ""] = NICKNAMED_PATTERN.exec(word) ?? [];
+  const dept = nicknamedDept(name);
+  const parsed = parseWildcard(dept ? `${dept}${digits}` : word, []);
   return parsed.kind === "wildcard" && parsed.wildcard.kind === "pattern"
     ? parsed.wildcard.pattern
     : null;
@@ -177,9 +183,17 @@ export function parseCourseQuery(
     const word = words[i] ?? "";
     // "cmsc 4xx 3cr": a department and a number pattern, spaced apart.
     const spaced = readPattern(`${word}${words[i + 1] ?? ""}`);
-    if (/^[a-z]{4}$/i.test(word) && spaced) {
+    if ((/^[a-z]{4}$/i.test(word) || nicknamedDept(word)) && spaced) {
       patterns.push(spaced);
       i++;
+      continue;
+    }
+    // "comp sci 4xx": two words for the department.
+    const dept = nicknamedDept(`${word} ${words[i + 1] ?? ""}`);
+    const named = dept && readPattern(`${dept}${words[i + 2] ?? ""}`);
+    if (named) {
+      patterns.push(named);
+      i += 2;
       continue;
     }
     const pattern = readPattern(word);

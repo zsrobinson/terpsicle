@@ -12,7 +12,8 @@ import { compare, sortedUnique, sortSections } from "./build";
 // How a new sighting of a term joins the record (docs/DATA.md §3.5):
 // - a course is never dropped: a term only gains courses;
 // - our own record beats umd.io's, and umd.io's beats PlanetTerp's,
-//   whichever arrives first;
+//   whichever arrives first, but a record with no sections or names in it
+//   takes those from the other source;
 // - from the same source, the newer sighting's sections win (a section
 //   Testudo stopped listing was cancelled), but a section's names never
 //   go back to TBA: a name we saw is kept over an empty list, and a course
@@ -24,8 +25,10 @@ export function mergeHistoryCourse(
   incoming: HistoryCourse,
 ): HistoryCourse {
   if (!existing) return incoming;
-  if (outranks(existing.source, incoming.source)) return existing;
-  if (outranks(incoming.source, existing.source)) return incoming;
+  if (outranks(existing.source, incoming.source))
+    return joinSources(existing, incoming);
+  if (outranks(incoming.source, existing.source))
+    return joinSources(incoming, existing);
   // A course with no sections never replaces one that has them: a truncated
   // sections answer publishes `sections: []` (DATA.md §4.1, "never replace
   // good data with empty data").
@@ -55,6 +58,25 @@ export function mergeHistoryCourse(
     ]),
     sections,
   };
+}
+
+/**
+ * One course from two sources: the better one's record, but a lesser one's
+ * sections or names over none, and its title or credits where the better one has
+ * neither. Taken whole from the lesser one, so a full record still replaces it.
+ */
+function joinSources(
+  better: HistoryCourse,
+  lesser: HistoryCourse,
+): HistoryCourse {
+  const title = better.title ?? lesser.title;
+  const credits = better.credits ?? lesser.credits;
+  const names = (c: HistoryCourse) => c.sections.length + c.instructors.length;
+  if (names(better) === 0 && names(lesser) > 0)
+    return { ...lesser, title, credits };
+  return title === better.title && credits === better.credits
+    ? better
+    : { ...better, title, credits };
 }
 
 /**

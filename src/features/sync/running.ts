@@ -99,7 +99,15 @@ export function runningEngine(): SyncEngine | null {
   return engine;
 }
 
-/** What the page handed over, once it has started sync. */
+/** The page that handed it over is gone, and its database closed. */
+export function forgetHost(): void {
+  host = null;
+}
+
+/**
+ * What the page handed over, once it has started sync. Kept once that stops:
+ * signing out stops it, then clears the page's database.
+ */
 export function syncHost(): SyncHost | null {
   return host;
 }

@@ -189,12 +189,11 @@ export function notOfferedMatches(input: {
   readonly now: TermId;
   /** The term being searched. */
   readonly termId: TermId;
-  /** As typed: a course that stopped running shows only for its exact code. */
-  readonly query: string;
+  /** The code the query spells out (`spelledCode`): a course that stopped running shows only for its own. */
+  readonly exact: CourseCode | null;
   readonly limit?: number;
 }): NotOfferedMatch[] {
   const recorded = new Set(input.recorded);
-  const exact = input.query.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const out: NotOfferedMatch[] = [];
   for (const code of input.ranked) {
     if (out.length >= (input.limit ?? NOT_OFFERED_LIMIT)) break;
@@ -206,7 +205,8 @@ export function notOfferedMatches(input: {
       recorded,
       now: input.now,
     });
-    if (summary.pattern.kind === "discontinued" && code !== exact) continue;
+    if (summary.pattern.kind === "discontinued" && code !== input.exact)
+      continue;
     const next =
       summary.pattern.kind === "discontinued"
         ? null
