@@ -761,6 +761,17 @@ describe("Generate", () => {
     expect(useGenerateRun.getState().status.kind).toBe("idle");
   });
 
+  it("keeps a copied results link's filters, though its results aren't here", async () => {
+    await renderShell({
+      routes: [panels],
+      path: "/schedule/generate?view=results&start=780&prefer=later-starts",
+    });
+    await waitFor(() => expect(currentPath()).not.toMatch(/view=/));
+    expect(currentPath()).toMatch(/start=780/);
+    expect(currentPath()).toMatch(/prefer=later-starts/);
+    await waitFor(() => expect(draft()?.mustHaves.earliestStart).toBe(780));
+  });
+
   it("suggests what to loosen when nothing fits, and applying one generates again", async () => {
     const { user } = await renderGenerate();
     act(() =>
