@@ -55,6 +55,11 @@ export function moreLabel(entry: MoreEntry): string {
   return `${lead}, ${when(entry)}${names.length > 0 ? `: ${names.join(", ")}` : ""}`;
 }
 
+/** What picking a ghost does: "Switch to 0201", or "Add 0201" for a course the plan has no section of. */
+export function ghostAction(entry: GhostEntry, sectionCode: string): string {
+  return `${entry.switches ? "Switch to" : "Add"} ${sectionCode}`;
+}
+
 /**
  * Ghosts are options, not classes in the plan, and say so. Each name starts
  * with the section code the ghost shows, so a voice user can say what they
@@ -79,9 +84,10 @@ export function ghostName(
     const choose = readOnly ? "Save a copy to change sections." : "Pick one.";
     return `${codeSpan(entry.sectionCodes)}, ${n} sections of ${courseCode} to choose from: ${about}. ${choose}`;
   }
+  const which = `${entry.switches ? "another" : "a"} section of ${courseCode}`;
   if (readOnly)
-    return `${code}, another section of ${courseCode}: ${about}. Save a copy to change sections.`;
-  return `Switch to ${code}, another section of ${courseCode}: ${about}`;
+    return `${code}, ${which}: ${about}. Save a copy to change sections.`;
+  return `${ghostAction(entry, code)}, ${which}: ${about}`;
 }
 
 /**

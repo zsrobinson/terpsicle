@@ -36,6 +36,7 @@ import {
   badgeLabel,
   blockLabel,
   classLabel,
+  ghostAction,
   ghostName,
   moreLabel,
   pillLabel,
@@ -1172,7 +1173,7 @@ export function Ghost({
       <WithTooltip
         label={
           <span className="flex flex-col">
-            <span>Switch to {shown}</span>
+            <span>{ghostAction(entry, shown)}</span>
             <span className="opacity-70">{ghostWords(entry)}</span>
           </span>
         }

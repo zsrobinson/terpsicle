@@ -600,6 +600,12 @@ describe("calendar", () => {
     expect(screen.getByText(/only section/)).toHaveTextContent(
       "Click it to add it.",
     );
+    // Its ghosts say so too, to a screen reader and in their tooltip.
+    expect(
+      screen.getAllByRole("button", {
+        name: /^Add 0101, a section of CMSC425/,
+      }).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText("preview")).toBeNull();
     act(() => {
       closeDrill();
