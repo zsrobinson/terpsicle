@@ -55,6 +55,23 @@ it("lets go once you've pressed something else", async () => {
   expect(first).toHaveFocus();
 });
 
+it("leaves focus on a toast's Undo, moved there without a press", async () => {
+  const { middle } = aList();
+  const toaster = document.createElement("ol");
+  toaster.dataset.sonnerToaster = "";
+  const undo = document.createElement("button");
+  toaster.append(undo);
+  document.body.append(toaster);
+  // As soon as the row has it, while the focus sent there may come again.
+  middle.addEventListener("focus", () => queueMicrotask(() => undo.focus()), {
+    once: true,
+  });
+  focusMovedRow("row:2");
+  await waitFor(() => expect(undo).toHaveFocus());
+  await new Promise((done) => setTimeout(done, 150));
+  expect(undo).toHaveFocus();
+});
+
 it("goes to what adds a row once none is left, but for a pointer", async () => {
   const { first, middle, last, add } = aList();
   middle.remove();

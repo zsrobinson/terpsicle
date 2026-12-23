@@ -34,6 +34,13 @@ if (typeof window !== "undefined")
       { capture: true, passive: true },
     );
 
+/**
+ * Focus in a toast (its Undo) was put there: no popup hands it back to one,
+ * and a screen reader moves it without a press.
+ */
+const inToast = () =>
+  Boolean(document.activeElement?.closest("[data-sonner-toaster]"));
+
 /** Focuses what `find` finds once it's drawn, for a few frames. */
 export function focusOnceDrawn(
   find: Find,
@@ -42,6 +49,7 @@ export function focusOnceDrawn(
 ): void {
   dropOwedFocus();
   owedFocus = requestAnimationFrame(() => {
+    if (inToast()) return;
     const control = find();
     if (control) {
       if (document.activeElement !== control) focus(control);
