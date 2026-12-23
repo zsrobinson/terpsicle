@@ -22,7 +22,7 @@ How Terpsicle knows who someone is. The plan is `docs/V2.md` §4; this is how th
 | Apps that act for you: the OAuth server, consent, connected apps | `src/server/auth/oauth.ts`, `agent-grants.ts`, `agents-api.ts`; the page `src/features/agents/` (docs/MCP.md, "Signing in") |
 | Admins | `config/admins.txt`, read by `src/server/auth/admin.ts` |
 | The account purge | `src/server/auth/purge.ts` (`PURGE_LEDGER` lists every table), run by `src/jobs/daily.ts` (`7 13 * * *`) |
-| Top bar button and menu, `/settings`, `/signin`, `/auth/test` | `src/features/auth/`, `src/routes/{settings,signin}.tsx`, `src/routes/auth/test.tsx`. On phones one top-bar button holds both the account (or Sign in) and the theme, so the plan's name keeps a tappable width. |
+| Top bar button and menu, `/settings`, `/signin`, `/auth/test` | `src/features/auth/`, `src/routes/{settings,signin}.tsx`, `src/routes/_app/auth/test.tsx`. On phones one top-bar button holds both the account (or Sign in) and the theme, so the plan's name keeps a tappable width. |
 | Tests | `src/core/auth/*.test.ts` (golden ID-token payloads in `src/fixtures/users.ts`), `src/server/auth/auth.test.ts` (the whole flow against D1 and R2, Google's token endpoint mocked), `src/features/auth/account.test.tsx`, `e2e/auth.spec.ts` |
 
 ## Configuration

@@ -50,7 +50,7 @@ import {
 } from "./data";
 import { reviewsClient } from "./reviews-store";
 
-// What each public Reviews route's loader returns (src/routes/reviews.*).
+// What each public Reviews route's loader returns (src/routes/_app/reviews.*).
 // The server's render hydrates with its own data, so its HTML and the page
 // agree, reviews and all; after a navigation in the browser the same loader
 // runs there, reading the published files and `reviews/page`. Our numbers

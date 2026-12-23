@@ -10,533 +10,542 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SplatRouteImport } from './routes/$'
-import { Route as AgentsRouteImport } from './routes/agents'
-import { Route as ChatRouteImport } from './routes/chat'
-import { Route as HomeRouteImport } from './routes/home'
-import { Route as PlanRouteImport } from './routes/plan'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as ScheduleRouteImport } from './routes/schedule'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SigninRouteImport } from './routes/signin'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminDecisionsRouteImport } from './routes/admin.decisions'
-import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
-import { Route as AdminGradesRouteImport } from './routes/admin.grades'
-import { Route as AdminKitRouteImport } from './routes/admin.kit'
-import { Route as AuthTestRouteImport } from './routes/auth/test'
-import { Route as ChatIndexRouteImport } from './routes/chat.index'
-import { Route as CoursesCodeRouteImport } from './routes/courses.$code'
-import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
-import { Route as PlanIndexRouteImport } from './routes/plan.index'
-import { Route as PlanImportRouteImport } from './routes/plan.import'
-import { Route as PlanProblemsRouteImport } from './routes/plan.problems'
-import { Route as PlanSamplesRouteImport } from './routes/plan.samples'
-import { Route as PlanSearchRouteImport } from './routes/plan.search'
-import { Route as PlanSharedRouteImport } from './routes/plan_.shared'
-import { Route as ReviewsIndexRouteImport } from './routes/reviews.index'
-import { Route as ReviewsSlugRouteImport } from './routes/reviews.$slug'
-import { Route as ReviewsDemoRouteImport } from './routes/reviews.demo'
-import { Route as ReviewsMineRouteImport } from './routes/reviews.mine'
-import { Route as ReviewsPolicyRouteImport } from './routes/reviews.policy'
-import { Route as ScheduleIndexRouteImport } from './routes/schedule.index'
-import { Route as ScheduleBlocksRouteImport } from './routes/schedule.blocks'
-import { Route as ScheduleCoursesRouteImport } from './routes/schedule.courses'
-import { Route as ScheduleExportRouteImport } from './routes/schedule.export'
-import { Route as ScheduleGenerateRouteImport } from './routes/schedule.generate'
-import { Route as ScheduleProblemsRouteImport } from './routes/schedule.problems'
-import { Route as ScheduleRegisterRouteImport } from './routes/schedule.register'
-import { Route as ScheduleSearchRouteImport } from './routes/schedule.search'
-import { Route as ScheduleTravelRouteImport } from './routes/schedule.travel'
-import { Route as ScheduleWalkSettingsRouteImport } from './routes/schedule.walk-settings'
-import { Route as SettingsAccountRouteImport } from './routes/settings_.account'
-import { Route as SettingsConnectedAppsRouteImport } from './routes/settings_.connected-apps'
-import { Route as SettingsNotificationsRouteImport } from './routes/settings_.notifications'
-import { Route as SettingsSeatAlertsRouteImport } from './routes/settings_.seat-alerts'
-import { Route as SettingsTravelTimesRouteImport } from './routes/settings_.travel-times'
-import { Route as SettingsYourDataRouteImport } from './routes/settings_.your-data'
-import { Route as TodoIndexRouteImport } from './routes/todo.index'
-import { Route as TodoConnectRouteImport } from './routes/todo.connect'
-import { Route as ChatCourseIndexRouteImport } from './routes/chat.$course.index'
-import { Route as ChatCourseRoomRouteImport } from './routes/chat.$course.$room'
-import { Route as PlanCourseCodeRouteImport } from './routes/plan.course.$code'
-import { Route as ReviewsCoursesCodeRouteImport } from './routes/reviews.courses.$code'
-import { Route as ReviewsInstructorsIdRouteImport } from './routes/reviews.instructors.$id'
-import { Route as ScheduleBlockBlockIdRouteImport } from './routes/schedule.block.$blockId'
-import { Route as ScheduleConnectionConnectionIdRouteImport } from './routes/schedule.connection.$connectionId'
-import { Route as ScheduleCourseCodeRouteImport } from './routes/schedule.course.$code'
-import { Route as ScheduleResultResultIdRouteImport } from './routes/schedule.result.$resultId'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppSplatRouteImport } from './routes/_app/$'
+import { Route as AppAgentsRouteImport } from './routes/_app/agents'
+import { Route as AppChatRouteImport } from './routes/_app/chat'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppPlanRouteImport } from './routes/_app/plan'
+import { Route as AppPrivacyRouteImport } from './routes/_app/privacy'
+import { Route as AppScheduleRouteImport } from './routes/_app/schedule'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSigninRouteImport } from './routes/_app/signin'
+import { Route as AppTermsRouteImport } from './routes/_app/terms'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin.index'
+import { Route as AppAdminDecisionsRouteImport } from './routes/_app/admin.decisions'
+import { Route as AppAdminFeedbackRouteImport } from './routes/_app/admin.feedback'
+import { Route as AppAdminGradesRouteImport } from './routes/_app/admin.grades'
+import { Route as AppAdminKitRouteImport } from './routes/_app/admin.kit'
+import { Route as AppAuthTestRouteImport } from './routes/_app/auth/test'
+import { Route as AppChatIndexRouteImport } from './routes/_app/chat.index'
+import { Route as AppCoursesCodeRouteImport } from './routes/_app/courses.$code'
+import { Route as AppOauthConsentRouteImport } from './routes/_app/oauth.consent'
+import { Route as AppPlanIndexRouteImport } from './routes/_app/plan.index'
+import { Route as AppPlanImportRouteImport } from './routes/_app/plan.import'
+import { Route as AppPlanProblemsRouteImport } from './routes/_app/plan.problems'
+import { Route as AppPlanSamplesRouteImport } from './routes/_app/plan.samples'
+import { Route as AppPlanSearchRouteImport } from './routes/_app/plan.search'
+import { Route as AppPlanSharedRouteImport } from './routes/_app/plan_.shared'
+import { Route as AppReviewsIndexRouteImport } from './routes/_app/reviews.index'
+import { Route as AppReviewsSlugRouteImport } from './routes/_app/reviews.$slug'
+import { Route as AppReviewsDemoRouteImport } from './routes/_app/reviews.demo'
+import { Route as AppReviewsMineRouteImport } from './routes/_app/reviews.mine'
+import { Route as AppReviewsPolicyRouteImport } from './routes/_app/reviews.policy'
+import { Route as AppScheduleIndexRouteImport } from './routes/_app/schedule.index'
+import { Route as AppScheduleBlocksRouteImport } from './routes/_app/schedule.blocks'
+import { Route as AppScheduleCoursesRouteImport } from './routes/_app/schedule.courses'
+import { Route as AppScheduleExportRouteImport } from './routes/_app/schedule.export'
+import { Route as AppScheduleGenerateRouteImport } from './routes/_app/schedule.generate'
+import { Route as AppScheduleProblemsRouteImport } from './routes/_app/schedule.problems'
+import { Route as AppScheduleRegisterRouteImport } from './routes/_app/schedule.register'
+import { Route as AppScheduleSearchRouteImport } from './routes/_app/schedule.search'
+import { Route as AppScheduleTravelRouteImport } from './routes/_app/schedule.travel'
+import { Route as AppScheduleWalkSettingsRouteImport } from './routes/_app/schedule.walk-settings'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings_.account'
+import { Route as AppSettingsConnectedAppsRouteImport } from './routes/_app/settings_.connected-apps'
+import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings_.notifications'
+import { Route as AppSettingsSeatAlertsRouteImport } from './routes/_app/settings_.seat-alerts'
+import { Route as AppSettingsTravelTimesRouteImport } from './routes/_app/settings_.travel-times'
+import { Route as AppSettingsYourDataRouteImport } from './routes/_app/settings_.your-data'
+import { Route as AppTodoIndexRouteImport } from './routes/_app/todo.index'
+import { Route as AppTodoConnectRouteImport } from './routes/_app/todo.connect'
+import { Route as AppChatCourseIndexRouteImport } from './routes/_app/chat.$course.index'
+import { Route as AppChatCourseRoomRouteImport } from './routes/_app/chat.$course.$room'
+import { Route as AppPlanCourseCodeRouteImport } from './routes/_app/plan.course.$code'
+import { Route as AppReviewsCoursesCodeRouteImport } from './routes/_app/reviews.courses.$code'
+import { Route as AppReviewsInstructorsIdRouteImport } from './routes/_app/reviews.instructors.$id'
+import { Route as AppScheduleBlockBlockIdRouteImport } from './routes/_app/schedule.block.$blockId'
+import { Route as AppScheduleConnectionConnectionIdRouteImport } from './routes/_app/schedule.connection.$connectionId'
+import { Route as AppScheduleCourseCodeRouteImport } from './routes/_app/schedule.course.$code'
+import { Route as AppScheduleResultResultIdRouteImport } from './routes/_app/schedule.result.$resultId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SplatRoute = SplatRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSplatRoute = AppSplatRouteImport.update({
   id: '/$',
   path: '/$',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AgentsRoute = AgentsRouteImport.update({
+const AppAgentsRoute = AppAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ChatRoute = ChatRouteImport.update({
+const AppChatRoute = AppChatRouteImport.update({
   id: '/chat',
   path: '/chat',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const HomeRoute = HomeRouteImport.update({
+const AppHomeRoute = AppHomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const PlanRoute = PlanRouteImport.update({
+const AppPlanRoute = AppPlanRouteImport.update({
   id: '/plan',
   path: '/plan',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const PrivacyRoute = PrivacyRouteImport.update({
+const AppPrivacyRoute = AppPrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ScheduleRoute = ScheduleRouteImport.update({
+const AppScheduleRoute = AppScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
+const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SigninRoute = SigninRouteImport.update({
+const AppSigninRoute = AppSigninRouteImport.update({
   id: '/signin',
   path: '/signin',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const TermsRoute = TermsRouteImport.update({
+const AppTermsRoute = AppTermsRouteImport.update({
   id: '/terms',
   path: '/terms',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AdminDecisionsRoute = AdminDecisionsRouteImport.update({
+const AppAdminDecisionsRoute = AppAdminDecisionsRouteImport.update({
   id: '/admin/decisions',
   path: '/admin/decisions',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
+const AppAdminFeedbackRoute = AppAdminFeedbackRouteImport.update({
   id: '/admin/feedback',
   path: '/admin/feedback',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AdminGradesRoute = AdminGradesRouteImport.update({
+const AppAdminGradesRoute = AppAdminGradesRouteImport.update({
   id: '/admin/grades',
   path: '/admin/grades',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AdminKitRoute = AdminKitRouteImport.update({
+const AppAdminKitRoute = AppAdminKitRouteImport.update({
   id: '/admin/kit',
   path: '/admin/kit',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AuthTestRoute = AuthTestRouteImport.update({
+const AppAuthTestRoute = AppAuthTestRouteImport.update({
   id: '/auth/test',
   path: '/auth/test',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ChatIndexRoute = ChatIndexRouteImport.update({
+const AppChatIndexRoute = AppChatIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ChatRoute,
+  getParentRoute: () => AppChatRoute,
 } as any)
-const CoursesCodeRoute = CoursesCodeRouteImport.update({
+const AppCoursesCodeRoute = AppCoursesCodeRouteImport.update({
   id: '/courses/$code',
   path: '/courses/$code',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const OauthConsentRoute = OauthConsentRouteImport.update({
+const AppOauthConsentRoute = AppOauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const PlanIndexRoute = PlanIndexRouteImport.update({
+const AppPlanIndexRoute = AppPlanIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => PlanRoute,
+  getParentRoute: () => AppPlanRoute,
 } as any)
-const PlanImportRoute = PlanImportRouteImport.update({
+const AppPlanImportRoute = AppPlanImportRouteImport.update({
   id: '/import',
   path: '/import',
-  getParentRoute: () => PlanRoute,
+  getParentRoute: () => AppPlanRoute,
 } as any)
-const PlanProblemsRoute = PlanProblemsRouteImport.update({
+const AppPlanProblemsRoute = AppPlanProblemsRouteImport.update({
   id: '/problems',
   path: '/problems',
-  getParentRoute: () => PlanRoute,
+  getParentRoute: () => AppPlanRoute,
 } as any)
-const PlanSamplesRoute = PlanSamplesRouteImport.update({
+const AppPlanSamplesRoute = AppPlanSamplesRouteImport.update({
   id: '/samples',
   path: '/samples',
-  getParentRoute: () => PlanRoute,
+  getParentRoute: () => AppPlanRoute,
 } as any)
-const PlanSearchRoute = PlanSearchRouteImport.update({
+const AppPlanSearchRoute = AppPlanSearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => PlanRoute,
+  getParentRoute: () => AppPlanRoute,
 } as any)
-const PlanSharedRoute = PlanSharedRouteImport.update({
+const AppPlanSharedRoute = AppPlanSharedRouteImport.update({
   id: '/plan_/shared',
   path: '/plan/shared',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReviewsIndexRoute = ReviewsIndexRouteImport.update({
+const AppReviewsIndexRoute = AppReviewsIndexRouteImport.update({
   id: '/reviews/',
   path: '/reviews/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReviewsSlugRoute = ReviewsSlugRouteImport.update({
+const AppReviewsSlugRoute = AppReviewsSlugRouteImport.update({
   id: '/reviews/$slug',
   path: '/reviews/$slug',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReviewsDemoRoute = ReviewsDemoRouteImport.update({
+const AppReviewsDemoRoute = AppReviewsDemoRouteImport.update({
   id: '/reviews/demo',
   path: '/reviews/demo',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReviewsMineRoute = ReviewsMineRouteImport.update({
+const AppReviewsMineRoute = AppReviewsMineRouteImport.update({
   id: '/reviews/mine',
   path: '/reviews/mine',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReviewsPolicyRoute = ReviewsPolicyRouteImport.update({
+const AppReviewsPolicyRoute = AppReviewsPolicyRouteImport.update({
   id: '/reviews/policy',
   path: '/reviews/policy',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ScheduleIndexRoute = ScheduleIndexRouteImport.update({
+const AppScheduleIndexRoute = AppScheduleIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleBlocksRoute = ScheduleBlocksRouteImport.update({
+const AppScheduleBlocksRoute = AppScheduleBlocksRouteImport.update({
   id: '/blocks',
   path: '/blocks',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleCoursesRoute = ScheduleCoursesRouteImport.update({
+const AppScheduleCoursesRoute = AppScheduleCoursesRouteImport.update({
   id: '/courses',
   path: '/courses',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleExportRoute = ScheduleExportRouteImport.update({
+const AppScheduleExportRoute = AppScheduleExportRouteImport.update({
   id: '/export',
   path: '/export',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleGenerateRoute = ScheduleGenerateRouteImport.update({
+const AppScheduleGenerateRoute = AppScheduleGenerateRouteImport.update({
   id: '/generate',
   path: '/generate',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleProblemsRoute = ScheduleProblemsRouteImport.update({
+const AppScheduleProblemsRoute = AppScheduleProblemsRouteImport.update({
   id: '/problems',
   path: '/problems',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleRegisterRoute = ScheduleRegisterRouteImport.update({
+const AppScheduleRegisterRoute = AppScheduleRegisterRouteImport.update({
   id: '/register',
   path: '/register',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleSearchRoute = ScheduleSearchRouteImport.update({
+const AppScheduleSearchRoute = AppScheduleSearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleTravelRoute = ScheduleTravelRouteImport.update({
+const AppScheduleTravelRoute = AppScheduleTravelRouteImport.update({
   id: '/travel',
   path: '/travel',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleWalkSettingsRoute = ScheduleWalkSettingsRouteImport.update({
+const AppScheduleWalkSettingsRoute = AppScheduleWalkSettingsRouteImport.update({
   id: '/walk-settings',
   path: '/walk-settings',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const SettingsAccountRoute = SettingsAccountRouteImport.update({
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   id: '/settings_/account',
   path: '/settings/account',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SettingsConnectedAppsRoute = SettingsConnectedAppsRouteImport.update({
-  id: '/settings_/connected-apps',
-  path: '/settings/connected-apps',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
-  id: '/settings_/notifications',
-  path: '/settings/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsSeatAlertsRoute = SettingsSeatAlertsRouteImport.update({
+const AppSettingsConnectedAppsRoute =
+  AppSettingsConnectedAppsRouteImport.update({
+    id: '/settings_/connected-apps',
+    path: '/settings/connected-apps',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsNotificationsRoute =
+  AppSettingsNotificationsRouteImport.update({
+    id: '/settings_/notifications',
+    path: '/settings/notifications',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsSeatAlertsRoute = AppSettingsSeatAlertsRouteImport.update({
   id: '/settings_/seat-alerts',
   path: '/settings/seat-alerts',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SettingsTravelTimesRoute = SettingsTravelTimesRouteImport.update({
+const AppSettingsTravelTimesRoute = AppSettingsTravelTimesRouteImport.update({
   id: '/settings_/travel-times',
   path: '/settings/travel-times',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SettingsYourDataRoute = SettingsYourDataRouteImport.update({
+const AppSettingsYourDataRoute = AppSettingsYourDataRouteImport.update({
   id: '/settings_/your-data',
   path: '/settings/your-data',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const TodoIndexRoute = TodoIndexRouteImport.update({
+const AppTodoIndexRoute = AppTodoIndexRouteImport.update({
   id: '/todo/',
   path: '/todo/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const TodoConnectRoute = TodoConnectRouteImport.update({
+const AppTodoConnectRoute = AppTodoConnectRouteImport.update({
   id: '/todo/connect',
   path: '/todo/connect',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ChatCourseIndexRoute = ChatCourseIndexRouteImport.update({
+const AppChatCourseIndexRoute = AppChatCourseIndexRouteImport.update({
   id: '/$course/',
   path: '/$course/',
-  getParentRoute: () => ChatRoute,
+  getParentRoute: () => AppChatRoute,
 } as any)
-const ChatCourseRoomRoute = ChatCourseRoomRouteImport.update({
+const AppChatCourseRoomRoute = AppChatCourseRoomRouteImport.update({
   id: '/$course/$room',
   path: '/$course/$room',
-  getParentRoute: () => ChatRoute,
+  getParentRoute: () => AppChatRoute,
 } as any)
-const PlanCourseCodeRoute = PlanCourseCodeRouteImport.update({
+const AppPlanCourseCodeRoute = AppPlanCourseCodeRouteImport.update({
   id: '/course/$code',
   path: '/course/$code',
-  getParentRoute: () => PlanRoute,
+  getParentRoute: () => AppPlanRoute,
 } as any)
-const ReviewsCoursesCodeRoute = ReviewsCoursesCodeRouteImport.update({
+const AppReviewsCoursesCodeRoute = AppReviewsCoursesCodeRouteImport.update({
   id: '/reviews/courses/$code',
   path: '/reviews/courses/$code',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReviewsInstructorsIdRoute = ReviewsInstructorsIdRouteImport.update({
+const AppReviewsInstructorsIdRoute = AppReviewsInstructorsIdRouteImport.update({
   id: '/reviews/instructors/$id',
   path: '/reviews/instructors/$id',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ScheduleBlockBlockIdRoute = ScheduleBlockBlockIdRouteImport.update({
+const AppScheduleBlockBlockIdRoute = AppScheduleBlockBlockIdRouteImport.update({
   id: '/block/$blockId',
   path: '/block/$blockId',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleConnectionConnectionIdRoute =
-  ScheduleConnectionConnectionIdRouteImport.update({
+const AppScheduleConnectionConnectionIdRoute =
+  AppScheduleConnectionConnectionIdRouteImport.update({
     id: '/connection/$connectionId',
     path: '/connection/$connectionId',
-    getParentRoute: () => ScheduleRoute,
+    getParentRoute: () => AppScheduleRoute,
   } as any)
-const ScheduleCourseCodeRoute = ScheduleCourseCodeRouteImport.update({
+const AppScheduleCourseCodeRoute = AppScheduleCourseCodeRouteImport.update({
   id: '/course/$code',
   path: '/course/$code',
-  getParentRoute: () => ScheduleRoute,
+  getParentRoute: () => AppScheduleRoute,
 } as any)
-const ScheduleResultResultIdRoute = ScheduleResultResultIdRouteImport.update({
-  id: '/result/$resultId',
-  path: '/result/$resultId',
-  getParentRoute: () => ScheduleRoute,
-} as any)
+const AppScheduleResultResultIdRoute =
+  AppScheduleResultResultIdRouteImport.update({
+    id: '/result/$resultId',
+    path: '/result/$resultId',
+    getParentRoute: () => AppScheduleRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/$': typeof SplatRoute
-  '/agents': typeof AgentsRoute
-  '/chat': typeof ChatRouteWithChildren
-  '/home': typeof HomeRoute
-  '/plan': typeof PlanRouteWithChildren
-  '/privacy': typeof PrivacyRoute
-  '/schedule': typeof ScheduleRouteWithChildren
-  '/settings': typeof SettingsRoute
-  '/signin': typeof SigninRoute
-  '/terms': typeof TermsRoute
-  '/admin/decisions': typeof AdminDecisionsRoute
-  '/admin/feedback': typeof AdminFeedbackRoute
-  '/admin/grades': typeof AdminGradesRoute
-  '/admin/kit': typeof AdminKitRoute
-  '/auth/test': typeof AuthTestRoute
-  '/courses/$code': typeof CoursesCodeRoute
-  '/oauth/consent': typeof OauthConsentRoute
-  '/plan/import': typeof PlanImportRoute
-  '/plan/problems': typeof PlanProblemsRoute
-  '/plan/samples': typeof PlanSamplesRoute
-  '/plan/search': typeof PlanSearchRoute
-  '/plan/shared': typeof PlanSharedRoute
-  '/reviews/$slug': typeof ReviewsSlugRoute
-  '/reviews/demo': typeof ReviewsDemoRoute
-  '/reviews/mine': typeof ReviewsMineRoute
-  '/reviews/policy': typeof ReviewsPolicyRoute
-  '/schedule/blocks': typeof ScheduleBlocksRoute
-  '/schedule/courses': typeof ScheduleCoursesRoute
-  '/schedule/export': typeof ScheduleExportRoute
-  '/schedule/generate': typeof ScheduleGenerateRoute
-  '/schedule/problems': typeof ScheduleProblemsRoute
-  '/schedule/register': typeof ScheduleRegisterRoute
-  '/schedule/search': typeof ScheduleSearchRoute
-  '/schedule/travel': typeof ScheduleTravelRoute
-  '/schedule/walk-settings': typeof ScheduleWalkSettingsRoute
-  '/settings/account': typeof SettingsAccountRoute
-  '/settings/connected-apps': typeof SettingsConnectedAppsRoute
-  '/settings/notifications': typeof SettingsNotificationsRoute
-  '/settings/seat-alerts': typeof SettingsSeatAlertsRoute
-  '/settings/travel-times': typeof SettingsTravelTimesRoute
-  '/settings/your-data': typeof SettingsYourDataRoute
-  '/todo/connect': typeof TodoConnectRoute
-  '/admin/': typeof AdminIndexRoute
-  '/chat/': typeof ChatIndexRoute
-  '/plan/': typeof PlanIndexRoute
-  '/reviews/': typeof ReviewsIndexRoute
-  '/schedule/': typeof ScheduleIndexRoute
-  '/todo/': typeof TodoIndexRoute
-  '/chat/$course/$room': typeof ChatCourseRoomRoute
-  '/plan/course/$code': typeof PlanCourseCodeRoute
-  '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
-  '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
-  '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
-  '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
-  '/schedule/course/$code': typeof ScheduleCourseCodeRoute
-  '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
-  '/chat/$course/': typeof ChatCourseIndexRoute
+  '/$': typeof AppSplatRoute
+  '/agents': typeof AppAgentsRoute
+  '/chat': typeof AppChatRouteWithChildren
+  '/home': typeof AppHomeRoute
+  '/plan': typeof AppPlanRouteWithChildren
+  '/privacy': typeof AppPrivacyRoute
+  '/schedule': typeof AppScheduleRouteWithChildren
+  '/settings': typeof AppSettingsRoute
+  '/signin': typeof AppSigninRoute
+  '/terms': typeof AppTermsRoute
+  '/admin/decisions': typeof AppAdminDecisionsRoute
+  '/admin/feedback': typeof AppAdminFeedbackRoute
+  '/admin/grades': typeof AppAdminGradesRoute
+  '/admin/kit': typeof AppAdminKitRoute
+  '/auth/test': typeof AppAuthTestRoute
+  '/courses/$code': typeof AppCoursesCodeRoute
+  '/oauth/consent': typeof AppOauthConsentRoute
+  '/plan/import': typeof AppPlanImportRoute
+  '/plan/problems': typeof AppPlanProblemsRoute
+  '/plan/samples': typeof AppPlanSamplesRoute
+  '/plan/search': typeof AppPlanSearchRoute
+  '/plan/shared': typeof AppPlanSharedRoute
+  '/reviews/$slug': typeof AppReviewsSlugRoute
+  '/reviews/demo': typeof AppReviewsDemoRoute
+  '/reviews/mine': typeof AppReviewsMineRoute
+  '/reviews/policy': typeof AppReviewsPolicyRoute
+  '/schedule/blocks': typeof AppScheduleBlocksRoute
+  '/schedule/courses': typeof AppScheduleCoursesRoute
+  '/schedule/export': typeof AppScheduleExportRoute
+  '/schedule/generate': typeof AppScheduleGenerateRoute
+  '/schedule/problems': typeof AppScheduleProblemsRoute
+  '/schedule/register': typeof AppScheduleRegisterRoute
+  '/schedule/search': typeof AppScheduleSearchRoute
+  '/schedule/travel': typeof AppScheduleTravelRoute
+  '/schedule/walk-settings': typeof AppScheduleWalkSettingsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/connected-apps': typeof AppSettingsConnectedAppsRoute
+  '/settings/notifications': typeof AppSettingsNotificationsRoute
+  '/settings/seat-alerts': typeof AppSettingsSeatAlertsRoute
+  '/settings/travel-times': typeof AppSettingsTravelTimesRoute
+  '/settings/your-data': typeof AppSettingsYourDataRoute
+  '/todo/connect': typeof AppTodoConnectRoute
+  '/admin/': typeof AppAdminIndexRoute
+  '/chat/': typeof AppChatIndexRoute
+  '/plan/': typeof AppPlanIndexRoute
+  '/reviews/': typeof AppReviewsIndexRoute
+  '/schedule/': typeof AppScheduleIndexRoute
+  '/todo/': typeof AppTodoIndexRoute
+  '/chat/$course/$room': typeof AppChatCourseRoomRoute
+  '/plan/course/$code': typeof AppPlanCourseCodeRoute
+  '/reviews/courses/$code': typeof AppReviewsCoursesCodeRoute
+  '/reviews/instructors/$id': typeof AppReviewsInstructorsIdRoute
+  '/schedule/block/$blockId': typeof AppScheduleBlockBlockIdRoute
+  '/schedule/connection/$connectionId': typeof AppScheduleConnectionConnectionIdRoute
+  '/schedule/course/$code': typeof AppScheduleCourseCodeRoute
+  '/schedule/result/$resultId': typeof AppScheduleResultResultIdRoute
+  '/chat/$course/': typeof AppChatCourseIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/$': typeof SplatRoute
-  '/agents': typeof AgentsRoute
-  '/home': typeof HomeRoute
-  '/privacy': typeof PrivacyRoute
-  '/settings': typeof SettingsRoute
-  '/signin': typeof SigninRoute
-  '/terms': typeof TermsRoute
-  '/admin/decisions': typeof AdminDecisionsRoute
-  '/admin/feedback': typeof AdminFeedbackRoute
-  '/admin/grades': typeof AdminGradesRoute
-  '/admin/kit': typeof AdminKitRoute
-  '/auth/test': typeof AuthTestRoute
-  '/courses/$code': typeof CoursesCodeRoute
-  '/oauth/consent': typeof OauthConsentRoute
-  '/plan/import': typeof PlanImportRoute
-  '/plan/problems': typeof PlanProblemsRoute
-  '/plan/samples': typeof PlanSamplesRoute
-  '/plan/search': typeof PlanSearchRoute
-  '/plan/shared': typeof PlanSharedRoute
-  '/reviews/$slug': typeof ReviewsSlugRoute
-  '/reviews/demo': typeof ReviewsDemoRoute
-  '/reviews/mine': typeof ReviewsMineRoute
-  '/reviews/policy': typeof ReviewsPolicyRoute
-  '/schedule/blocks': typeof ScheduleBlocksRoute
-  '/schedule/courses': typeof ScheduleCoursesRoute
-  '/schedule/export': typeof ScheduleExportRoute
-  '/schedule/generate': typeof ScheduleGenerateRoute
-  '/schedule/problems': typeof ScheduleProblemsRoute
-  '/schedule/register': typeof ScheduleRegisterRoute
-  '/schedule/search': typeof ScheduleSearchRoute
-  '/schedule/travel': typeof ScheduleTravelRoute
-  '/schedule/walk-settings': typeof ScheduleWalkSettingsRoute
-  '/settings/account': typeof SettingsAccountRoute
-  '/settings/connected-apps': typeof SettingsConnectedAppsRoute
-  '/settings/notifications': typeof SettingsNotificationsRoute
-  '/settings/seat-alerts': typeof SettingsSeatAlertsRoute
-  '/settings/travel-times': typeof SettingsTravelTimesRoute
-  '/settings/your-data': typeof SettingsYourDataRoute
-  '/todo/connect': typeof TodoConnectRoute
-  '/admin': typeof AdminIndexRoute
-  '/chat': typeof ChatIndexRoute
-  '/plan': typeof PlanIndexRoute
-  '/reviews': typeof ReviewsIndexRoute
-  '/schedule': typeof ScheduleIndexRoute
-  '/todo': typeof TodoIndexRoute
-  '/chat/$course/$room': typeof ChatCourseRoomRoute
-  '/plan/course/$code': typeof PlanCourseCodeRoute
-  '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
-  '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
-  '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
-  '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
-  '/schedule/course/$code': typeof ScheduleCourseCodeRoute
-  '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
-  '/chat/$course': typeof ChatCourseIndexRoute
+  '/$': typeof AppSplatRoute
+  '/agents': typeof AppAgentsRoute
+  '/home': typeof AppHomeRoute
+  '/privacy': typeof AppPrivacyRoute
+  '/settings': typeof AppSettingsRoute
+  '/signin': typeof AppSigninRoute
+  '/terms': typeof AppTermsRoute
+  '/admin/decisions': typeof AppAdminDecisionsRoute
+  '/admin/feedback': typeof AppAdminFeedbackRoute
+  '/admin/grades': typeof AppAdminGradesRoute
+  '/admin/kit': typeof AppAdminKitRoute
+  '/auth/test': typeof AppAuthTestRoute
+  '/courses/$code': typeof AppCoursesCodeRoute
+  '/oauth/consent': typeof AppOauthConsentRoute
+  '/plan/import': typeof AppPlanImportRoute
+  '/plan/problems': typeof AppPlanProblemsRoute
+  '/plan/samples': typeof AppPlanSamplesRoute
+  '/plan/search': typeof AppPlanSearchRoute
+  '/plan/shared': typeof AppPlanSharedRoute
+  '/reviews/$slug': typeof AppReviewsSlugRoute
+  '/reviews/demo': typeof AppReviewsDemoRoute
+  '/reviews/mine': typeof AppReviewsMineRoute
+  '/reviews/policy': typeof AppReviewsPolicyRoute
+  '/schedule/blocks': typeof AppScheduleBlocksRoute
+  '/schedule/courses': typeof AppScheduleCoursesRoute
+  '/schedule/export': typeof AppScheduleExportRoute
+  '/schedule/generate': typeof AppScheduleGenerateRoute
+  '/schedule/problems': typeof AppScheduleProblemsRoute
+  '/schedule/register': typeof AppScheduleRegisterRoute
+  '/schedule/search': typeof AppScheduleSearchRoute
+  '/schedule/travel': typeof AppScheduleTravelRoute
+  '/schedule/walk-settings': typeof AppScheduleWalkSettingsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/connected-apps': typeof AppSettingsConnectedAppsRoute
+  '/settings/notifications': typeof AppSettingsNotificationsRoute
+  '/settings/seat-alerts': typeof AppSettingsSeatAlertsRoute
+  '/settings/travel-times': typeof AppSettingsTravelTimesRoute
+  '/settings/your-data': typeof AppSettingsYourDataRoute
+  '/todo/connect': typeof AppTodoConnectRoute
+  '/admin': typeof AppAdminIndexRoute
+  '/chat': typeof AppChatIndexRoute
+  '/plan': typeof AppPlanIndexRoute
+  '/reviews': typeof AppReviewsIndexRoute
+  '/schedule': typeof AppScheduleIndexRoute
+  '/todo': typeof AppTodoIndexRoute
+  '/chat/$course/$room': typeof AppChatCourseRoomRoute
+  '/plan/course/$code': typeof AppPlanCourseCodeRoute
+  '/reviews/courses/$code': typeof AppReviewsCoursesCodeRoute
+  '/reviews/instructors/$id': typeof AppReviewsInstructorsIdRoute
+  '/schedule/block/$blockId': typeof AppScheduleBlockBlockIdRoute
+  '/schedule/connection/$connectionId': typeof AppScheduleConnectionConnectionIdRoute
+  '/schedule/course/$code': typeof AppScheduleCourseCodeRoute
+  '/schedule/result/$resultId': typeof AppScheduleResultResultIdRoute
+  '/chat/$course': typeof AppChatCourseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/$': typeof SplatRoute
-  '/agents': typeof AgentsRoute
-  '/chat': typeof ChatRouteWithChildren
-  '/home': typeof HomeRoute
-  '/plan': typeof PlanRouteWithChildren
-  '/privacy': typeof PrivacyRoute
-  '/schedule': typeof ScheduleRouteWithChildren
-  '/settings': typeof SettingsRoute
-  '/signin': typeof SigninRoute
-  '/terms': typeof TermsRoute
-  '/admin/decisions': typeof AdminDecisionsRoute
-  '/admin/feedback': typeof AdminFeedbackRoute
-  '/admin/grades': typeof AdminGradesRoute
-  '/admin/kit': typeof AdminKitRoute
-  '/auth/test': typeof AuthTestRoute
-  '/courses/$code': typeof CoursesCodeRoute
-  '/oauth/consent': typeof OauthConsentRoute
-  '/plan/import': typeof PlanImportRoute
-  '/plan/problems': typeof PlanProblemsRoute
-  '/plan/samples': typeof PlanSamplesRoute
-  '/plan/search': typeof PlanSearchRoute
-  '/plan_/shared': typeof PlanSharedRoute
-  '/reviews/$slug': typeof ReviewsSlugRoute
-  '/reviews/demo': typeof ReviewsDemoRoute
-  '/reviews/mine': typeof ReviewsMineRoute
-  '/reviews/policy': typeof ReviewsPolicyRoute
-  '/schedule/blocks': typeof ScheduleBlocksRoute
-  '/schedule/courses': typeof ScheduleCoursesRoute
-  '/schedule/export': typeof ScheduleExportRoute
-  '/schedule/generate': typeof ScheduleGenerateRoute
-  '/schedule/problems': typeof ScheduleProblemsRoute
-  '/schedule/register': typeof ScheduleRegisterRoute
-  '/schedule/search': typeof ScheduleSearchRoute
-  '/schedule/travel': typeof ScheduleTravelRoute
-  '/schedule/walk-settings': typeof ScheduleWalkSettingsRoute
-  '/settings_/account': typeof SettingsAccountRoute
-  '/settings_/connected-apps': typeof SettingsConnectedAppsRoute
-  '/settings_/notifications': typeof SettingsNotificationsRoute
-  '/settings_/seat-alerts': typeof SettingsSeatAlertsRoute
-  '/settings_/travel-times': typeof SettingsTravelTimesRoute
-  '/settings_/your-data': typeof SettingsYourDataRoute
-  '/todo/connect': typeof TodoConnectRoute
-  '/admin/': typeof AdminIndexRoute
-  '/chat/': typeof ChatIndexRoute
-  '/plan/': typeof PlanIndexRoute
-  '/reviews/': typeof ReviewsIndexRoute
-  '/schedule/': typeof ScheduleIndexRoute
-  '/todo/': typeof TodoIndexRoute
-  '/chat/$course/$room': typeof ChatCourseRoomRoute
-  '/plan/course/$code': typeof PlanCourseCodeRoute
-  '/reviews/courses/$code': typeof ReviewsCoursesCodeRoute
-  '/reviews/instructors/$id': typeof ReviewsInstructorsIdRoute
-  '/schedule/block/$blockId': typeof ScheduleBlockBlockIdRoute
-  '/schedule/connection/$connectionId': typeof ScheduleConnectionConnectionIdRoute
-  '/schedule/course/$code': typeof ScheduleCourseCodeRoute
-  '/schedule/result/$resultId': typeof ScheduleResultResultIdRoute
-  '/chat/$course/': typeof ChatCourseIndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_app/$': typeof AppSplatRoute
+  '/_app/agents': typeof AppAgentsRoute
+  '/_app/chat': typeof AppChatRouteWithChildren
+  '/_app/home': typeof AppHomeRoute
+  '/_app/plan': typeof AppPlanRouteWithChildren
+  '/_app/privacy': typeof AppPrivacyRoute
+  '/_app/schedule': typeof AppScheduleRouteWithChildren
+  '/_app/settings': typeof AppSettingsRoute
+  '/_app/signin': typeof AppSigninRoute
+  '/_app/terms': typeof AppTermsRoute
+  '/_app/admin/decisions': typeof AppAdminDecisionsRoute
+  '/_app/admin/feedback': typeof AppAdminFeedbackRoute
+  '/_app/admin/grades': typeof AppAdminGradesRoute
+  '/_app/admin/kit': typeof AppAdminKitRoute
+  '/_app/auth/test': typeof AppAuthTestRoute
+  '/_app/courses/$code': typeof AppCoursesCodeRoute
+  '/_app/oauth/consent': typeof AppOauthConsentRoute
+  '/_app/plan/import': typeof AppPlanImportRoute
+  '/_app/plan/problems': typeof AppPlanProblemsRoute
+  '/_app/plan/samples': typeof AppPlanSamplesRoute
+  '/_app/plan/search': typeof AppPlanSearchRoute
+  '/_app/plan_/shared': typeof AppPlanSharedRoute
+  '/_app/reviews/$slug': typeof AppReviewsSlugRoute
+  '/_app/reviews/demo': typeof AppReviewsDemoRoute
+  '/_app/reviews/mine': typeof AppReviewsMineRoute
+  '/_app/reviews/policy': typeof AppReviewsPolicyRoute
+  '/_app/schedule/blocks': typeof AppScheduleBlocksRoute
+  '/_app/schedule/courses': typeof AppScheduleCoursesRoute
+  '/_app/schedule/export': typeof AppScheduleExportRoute
+  '/_app/schedule/generate': typeof AppScheduleGenerateRoute
+  '/_app/schedule/problems': typeof AppScheduleProblemsRoute
+  '/_app/schedule/register': typeof AppScheduleRegisterRoute
+  '/_app/schedule/search': typeof AppScheduleSearchRoute
+  '/_app/schedule/travel': typeof AppScheduleTravelRoute
+  '/_app/schedule/walk-settings': typeof AppScheduleWalkSettingsRoute
+  '/_app/settings_/account': typeof AppSettingsAccountRoute
+  '/_app/settings_/connected-apps': typeof AppSettingsConnectedAppsRoute
+  '/_app/settings_/notifications': typeof AppSettingsNotificationsRoute
+  '/_app/settings_/seat-alerts': typeof AppSettingsSeatAlertsRoute
+  '/_app/settings_/travel-times': typeof AppSettingsTravelTimesRoute
+  '/_app/settings_/your-data': typeof AppSettingsYourDataRoute
+  '/_app/todo/connect': typeof AppTodoConnectRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/chat/': typeof AppChatIndexRoute
+  '/_app/plan/': typeof AppPlanIndexRoute
+  '/_app/reviews/': typeof AppReviewsIndexRoute
+  '/_app/schedule/': typeof AppScheduleIndexRoute
+  '/_app/todo/': typeof AppTodoIndexRoute
+  '/_app/chat/$course/$room': typeof AppChatCourseRoomRoute
+  '/_app/plan/course/$code': typeof AppPlanCourseCodeRoute
+  '/_app/reviews/courses/$code': typeof AppReviewsCoursesCodeRoute
+  '/_app/reviews/instructors/$id': typeof AppReviewsInstructorsIdRoute
+  '/_app/schedule/block/$blockId': typeof AppScheduleBlockBlockIdRoute
+  '/_app/schedule/connection/$connectionId': typeof AppScheduleConnectionConnectionIdRoute
+  '/_app/schedule/course/$code': typeof AppScheduleCourseCodeRoute
+  '/_app/schedule/result/$resultId': typeof AppScheduleResultResultIdRoute
+  '/_app/chat/$course/': typeof AppChatCourseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -659,101 +668,69 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/$'
-    | '/agents'
-    | '/chat'
-    | '/home'
-    | '/plan'
-    | '/privacy'
-    | '/schedule'
-    | '/settings'
-    | '/signin'
-    | '/terms'
-    | '/admin/decisions'
-    | '/admin/feedback'
-    | '/admin/grades'
-    | '/admin/kit'
-    | '/auth/test'
-    | '/courses/$code'
-    | '/oauth/consent'
-    | '/plan/import'
-    | '/plan/problems'
-    | '/plan/samples'
-    | '/plan/search'
-    | '/plan_/shared'
-    | '/reviews/$slug'
-    | '/reviews/demo'
-    | '/reviews/mine'
-    | '/reviews/policy'
-    | '/schedule/blocks'
-    | '/schedule/courses'
-    | '/schedule/export'
-    | '/schedule/generate'
-    | '/schedule/problems'
-    | '/schedule/register'
-    | '/schedule/search'
-    | '/schedule/travel'
-    | '/schedule/walk-settings'
-    | '/settings_/account'
-    | '/settings_/connected-apps'
-    | '/settings_/notifications'
-    | '/settings_/seat-alerts'
-    | '/settings_/travel-times'
-    | '/settings_/your-data'
-    | '/todo/connect'
-    | '/admin/'
-    | '/chat/'
-    | '/plan/'
-    | '/reviews/'
-    | '/schedule/'
-    | '/todo/'
-    | '/chat/$course/$room'
-    | '/plan/course/$code'
-    | '/reviews/courses/$code'
-    | '/reviews/instructors/$id'
-    | '/schedule/block/$blockId'
-    | '/schedule/connection/$connectionId'
-    | '/schedule/course/$code'
-    | '/schedule/result/$resultId'
-    | '/chat/$course/'
+    | '/_app'
+    | '/_app/$'
+    | '/_app/agents'
+    | '/_app/chat'
+    | '/_app/home'
+    | '/_app/plan'
+    | '/_app/privacy'
+    | '/_app/schedule'
+    | '/_app/settings'
+    | '/_app/signin'
+    | '/_app/terms'
+    | '/_app/admin/decisions'
+    | '/_app/admin/feedback'
+    | '/_app/admin/grades'
+    | '/_app/admin/kit'
+    | '/_app/auth/test'
+    | '/_app/courses/$code'
+    | '/_app/oauth/consent'
+    | '/_app/plan/import'
+    | '/_app/plan/problems'
+    | '/_app/plan/samples'
+    | '/_app/plan/search'
+    | '/_app/plan_/shared'
+    | '/_app/reviews/$slug'
+    | '/_app/reviews/demo'
+    | '/_app/reviews/mine'
+    | '/_app/reviews/policy'
+    | '/_app/schedule/blocks'
+    | '/_app/schedule/courses'
+    | '/_app/schedule/export'
+    | '/_app/schedule/generate'
+    | '/_app/schedule/problems'
+    | '/_app/schedule/register'
+    | '/_app/schedule/search'
+    | '/_app/schedule/travel'
+    | '/_app/schedule/walk-settings'
+    | '/_app/settings_/account'
+    | '/_app/settings_/connected-apps'
+    | '/_app/settings_/notifications'
+    | '/_app/settings_/seat-alerts'
+    | '/_app/settings_/travel-times'
+    | '/_app/settings_/your-data'
+    | '/_app/todo/connect'
+    | '/_app/admin/'
+    | '/_app/chat/'
+    | '/_app/plan/'
+    | '/_app/reviews/'
+    | '/_app/schedule/'
+    | '/_app/todo/'
+    | '/_app/chat/$course/$room'
+    | '/_app/plan/course/$code'
+    | '/_app/reviews/courses/$code'
+    | '/_app/reviews/instructors/$id'
+    | '/_app/schedule/block/$blockId'
+    | '/_app/schedule/connection/$connectionId'
+    | '/_app/schedule/course/$code'
+    | '/_app/schedule/result/$resultId'
+    | '/_app/chat/$course/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  SplatRoute: typeof SplatRoute
-  AgentsRoute: typeof AgentsRoute
-  ChatRoute: typeof ChatRouteWithChildren
-  HomeRoute: typeof HomeRoute
-  PlanRoute: typeof PlanRouteWithChildren
-  PrivacyRoute: typeof PrivacyRoute
-  ScheduleRoute: typeof ScheduleRouteWithChildren
-  SettingsRoute: typeof SettingsRoute
-  SigninRoute: typeof SigninRoute
-  TermsRoute: typeof TermsRoute
-  AdminDecisionsRoute: typeof AdminDecisionsRoute
-  AdminFeedbackRoute: typeof AdminFeedbackRoute
-  AdminGradesRoute: typeof AdminGradesRoute
-  AdminKitRoute: typeof AdminKitRoute
-  AuthTestRoute: typeof AuthTestRoute
-  CoursesCodeRoute: typeof CoursesCodeRoute
-  OauthConsentRoute: typeof OauthConsentRoute
-  PlanSharedRoute: typeof PlanSharedRoute
-  ReviewsSlugRoute: typeof ReviewsSlugRoute
-  ReviewsDemoRoute: typeof ReviewsDemoRoute
-  ReviewsMineRoute: typeof ReviewsMineRoute
-  ReviewsPolicyRoute: typeof ReviewsPolicyRoute
-  SettingsAccountRoute: typeof SettingsAccountRoute
-  SettingsConnectedAppsRoute: typeof SettingsConnectedAppsRoute
-  SettingsNotificationsRoute: typeof SettingsNotificationsRoute
-  SettingsSeatAlertsRoute: typeof SettingsSeatAlertsRoute
-  SettingsTravelTimesRoute: typeof SettingsTravelTimesRoute
-  SettingsYourDataRoute: typeof SettingsYourDataRoute
-  TodoConnectRoute: typeof TodoConnectRoute
-  AdminIndexRoute: typeof AdminIndexRoute
-  ReviewsIndexRoute: typeof ReviewsIndexRoute
-  TodoIndexRoute: typeof TodoIndexRoute
-  ReviewsCoursesCodeRoute: typeof ReviewsCoursesCodeRoute
-  ReviewsInstructorsIdRoute: typeof ReviewsInstructorsIdRoute
+  AppRoute: typeof AppRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -765,516 +742,569 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$': {
-      id: '/$'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/$': {
+      id: '/_app/$'
       path: '/$'
       fullPath: '/$'
-      preLoaderRoute: typeof SplatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/agents': {
-      id: '/agents'
+    '/_app/agents': {
+      id: '/_app/agents'
       path: '/agents'
       fullPath: '/agents'
-      preLoaderRoute: typeof AgentsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAgentsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/chat': {
-      id: '/chat'
+    '/_app/chat': {
+      id: '/_app/chat'
       path: '/chat'
       fullPath: '/chat'
-      preLoaderRoute: typeof ChatRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppChatRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/home': {
-      id: '/home'
+    '/_app/home': {
+      id: '/_app/home'
       path: '/home'
       fullPath: '/home'
-      preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/plan': {
-      id: '/plan'
+    '/_app/plan': {
+      id: '/_app/plan'
       path: '/plan'
       fullPath: '/plan'
-      preLoaderRoute: typeof PlanRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppPlanRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/privacy': {
-      id: '/privacy'
+    '/_app/privacy': {
+      id: '/_app/privacy'
       path: '/privacy'
       fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppPrivacyRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/schedule': {
-      id: '/schedule'
+    '/_app/schedule': {
+      id: '/_app/schedule'
       path: '/schedule'
       fullPath: '/schedule'
-      preLoaderRoute: typeof ScheduleRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppScheduleRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings': {
-      id: '/settings'
+    '/_app/settings': {
+      id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/signin': {
-      id: '/signin'
+    '/_app/signin': {
+      id: '/_app/signin'
       path: '/signin'
       fullPath: '/signin'
-      preLoaderRoute: typeof SigninRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSigninRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/terms': {
-      id: '/terms'
+    '/_app/terms': {
+      id: '/_app/terms'
       path: '/terms'
       fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppTermsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/admin/': {
-      id: '/admin/'
+    '/_app/admin/': {
+      id: '/_app/admin/'
       path: '/admin'
       fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/admin/decisions': {
-      id: '/admin/decisions'
+    '/_app/admin/decisions': {
+      id: '/_app/admin/decisions'
       path: '/admin/decisions'
       fullPath: '/admin/decisions'
-      preLoaderRoute: typeof AdminDecisionsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAdminDecisionsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/admin/feedback': {
-      id: '/admin/feedback'
+    '/_app/admin/feedback': {
+      id: '/_app/admin/feedback'
       path: '/admin/feedback'
       fullPath: '/admin/feedback'
-      preLoaderRoute: typeof AdminFeedbackRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAdminFeedbackRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/admin/grades': {
-      id: '/admin/grades'
+    '/_app/admin/grades': {
+      id: '/_app/admin/grades'
       path: '/admin/grades'
       fullPath: '/admin/grades'
-      preLoaderRoute: typeof AdminGradesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAdminGradesRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/admin/kit': {
-      id: '/admin/kit'
+    '/_app/admin/kit': {
+      id: '/_app/admin/kit'
       path: '/admin/kit'
       fullPath: '/admin/kit'
-      preLoaderRoute: typeof AdminKitRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAdminKitRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/auth/test': {
-      id: '/auth/test'
+    '/_app/auth/test': {
+      id: '/_app/auth/test'
       path: '/auth/test'
       fullPath: '/auth/test'
-      preLoaderRoute: typeof AuthTestRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAuthTestRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/chat/': {
-      id: '/chat/'
+    '/_app/chat/': {
+      id: '/_app/chat/'
       path: '/'
       fullPath: '/chat/'
-      preLoaderRoute: typeof ChatIndexRouteImport
-      parentRoute: typeof ChatRoute
+      preLoaderRoute: typeof AppChatIndexRouteImport
+      parentRoute: typeof AppChatRoute
     }
-    '/courses/$code': {
-      id: '/courses/$code'
+    '/_app/courses/$code': {
+      id: '/_app/courses/$code'
       path: '/courses/$code'
       fullPath: '/courses/$code'
-      preLoaderRoute: typeof CoursesCodeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppCoursesCodeRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/oauth/consent': {
-      id: '/oauth/consent'
+    '/_app/oauth/consent': {
+      id: '/_app/oauth/consent'
       path: '/oauth/consent'
       fullPath: '/oauth/consent'
-      preLoaderRoute: typeof OauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppOauthConsentRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/plan/': {
-      id: '/plan/'
+    '/_app/plan/': {
+      id: '/_app/plan/'
       path: '/'
       fullPath: '/plan/'
-      preLoaderRoute: typeof PlanIndexRouteImport
-      parentRoute: typeof PlanRoute
+      preLoaderRoute: typeof AppPlanIndexRouteImport
+      parentRoute: typeof AppPlanRoute
     }
-    '/plan/import': {
-      id: '/plan/import'
+    '/_app/plan/import': {
+      id: '/_app/plan/import'
       path: '/import'
       fullPath: '/plan/import'
-      preLoaderRoute: typeof PlanImportRouteImport
-      parentRoute: typeof PlanRoute
+      preLoaderRoute: typeof AppPlanImportRouteImport
+      parentRoute: typeof AppPlanRoute
     }
-    '/plan/problems': {
-      id: '/plan/problems'
+    '/_app/plan/problems': {
+      id: '/_app/plan/problems'
       path: '/problems'
       fullPath: '/plan/problems'
-      preLoaderRoute: typeof PlanProblemsRouteImport
-      parentRoute: typeof PlanRoute
+      preLoaderRoute: typeof AppPlanProblemsRouteImport
+      parentRoute: typeof AppPlanRoute
     }
-    '/plan/samples': {
-      id: '/plan/samples'
+    '/_app/plan/samples': {
+      id: '/_app/plan/samples'
       path: '/samples'
       fullPath: '/plan/samples'
-      preLoaderRoute: typeof PlanSamplesRouteImport
-      parentRoute: typeof PlanRoute
+      preLoaderRoute: typeof AppPlanSamplesRouteImport
+      parentRoute: typeof AppPlanRoute
     }
-    '/plan/search': {
-      id: '/plan/search'
+    '/_app/plan/search': {
+      id: '/_app/plan/search'
       path: '/search'
       fullPath: '/plan/search'
-      preLoaderRoute: typeof PlanSearchRouteImport
-      parentRoute: typeof PlanRoute
+      preLoaderRoute: typeof AppPlanSearchRouteImport
+      parentRoute: typeof AppPlanRoute
     }
-    '/plan_/shared': {
-      id: '/plan_/shared'
+    '/_app/plan_/shared': {
+      id: '/_app/plan_/shared'
       path: '/plan/shared'
       fullPath: '/plan/shared'
-      preLoaderRoute: typeof PlanSharedRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppPlanSharedRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reviews/': {
-      id: '/reviews/'
+    '/_app/reviews/': {
+      id: '/_app/reviews/'
       path: '/reviews'
       fullPath: '/reviews/'
-      preLoaderRoute: typeof ReviewsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reviews/$slug': {
-      id: '/reviews/$slug'
+    '/_app/reviews/$slug': {
+      id: '/_app/reviews/$slug'
       path: '/reviews/$slug'
       fullPath: '/reviews/$slug'
-      preLoaderRoute: typeof ReviewsSlugRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsSlugRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reviews/demo': {
-      id: '/reviews/demo'
+    '/_app/reviews/demo': {
+      id: '/_app/reviews/demo'
       path: '/reviews/demo'
       fullPath: '/reviews/demo'
-      preLoaderRoute: typeof ReviewsDemoRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsDemoRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reviews/mine': {
-      id: '/reviews/mine'
+    '/_app/reviews/mine': {
+      id: '/_app/reviews/mine'
       path: '/reviews/mine'
       fullPath: '/reviews/mine'
-      preLoaderRoute: typeof ReviewsMineRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsMineRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reviews/policy': {
-      id: '/reviews/policy'
+    '/_app/reviews/policy': {
+      id: '/_app/reviews/policy'
       path: '/reviews/policy'
       fullPath: '/reviews/policy'
-      preLoaderRoute: typeof ReviewsPolicyRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsPolicyRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/schedule/': {
-      id: '/schedule/'
+    '/_app/schedule/': {
+      id: '/_app/schedule/'
       path: '/'
       fullPath: '/schedule/'
-      preLoaderRoute: typeof ScheduleIndexRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleIndexRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/blocks': {
-      id: '/schedule/blocks'
+    '/_app/schedule/blocks': {
+      id: '/_app/schedule/blocks'
       path: '/blocks'
       fullPath: '/schedule/blocks'
-      preLoaderRoute: typeof ScheduleBlocksRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleBlocksRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/courses': {
-      id: '/schedule/courses'
+    '/_app/schedule/courses': {
+      id: '/_app/schedule/courses'
       path: '/courses'
       fullPath: '/schedule/courses'
-      preLoaderRoute: typeof ScheduleCoursesRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleCoursesRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/export': {
-      id: '/schedule/export'
+    '/_app/schedule/export': {
+      id: '/_app/schedule/export'
       path: '/export'
       fullPath: '/schedule/export'
-      preLoaderRoute: typeof ScheduleExportRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleExportRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/generate': {
-      id: '/schedule/generate'
+    '/_app/schedule/generate': {
+      id: '/_app/schedule/generate'
       path: '/generate'
       fullPath: '/schedule/generate'
-      preLoaderRoute: typeof ScheduleGenerateRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleGenerateRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/problems': {
-      id: '/schedule/problems'
+    '/_app/schedule/problems': {
+      id: '/_app/schedule/problems'
       path: '/problems'
       fullPath: '/schedule/problems'
-      preLoaderRoute: typeof ScheduleProblemsRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleProblemsRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/register': {
-      id: '/schedule/register'
+    '/_app/schedule/register': {
+      id: '/_app/schedule/register'
       path: '/register'
       fullPath: '/schedule/register'
-      preLoaderRoute: typeof ScheduleRegisterRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleRegisterRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/search': {
-      id: '/schedule/search'
+    '/_app/schedule/search': {
+      id: '/_app/schedule/search'
       path: '/search'
       fullPath: '/schedule/search'
-      preLoaderRoute: typeof ScheduleSearchRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleSearchRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/travel': {
-      id: '/schedule/travel'
+    '/_app/schedule/travel': {
+      id: '/_app/schedule/travel'
       path: '/travel'
       fullPath: '/schedule/travel'
-      preLoaderRoute: typeof ScheduleTravelRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleTravelRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/walk-settings': {
-      id: '/schedule/walk-settings'
+    '/_app/schedule/walk-settings': {
+      id: '/_app/schedule/walk-settings'
       path: '/walk-settings'
       fullPath: '/schedule/walk-settings'
-      preLoaderRoute: typeof ScheduleWalkSettingsRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleWalkSettingsRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/settings_/account': {
-      id: '/settings_/account'
+    '/_app/settings_/account': {
+      id: '/_app/settings_/account'
       path: '/settings/account'
       fullPath: '/settings/account'
-      preLoaderRoute: typeof SettingsAccountRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings_/connected-apps': {
-      id: '/settings_/connected-apps'
+    '/_app/settings_/connected-apps': {
+      id: '/_app/settings_/connected-apps'
       path: '/settings/connected-apps'
       fullPath: '/settings/connected-apps'
-      preLoaderRoute: typeof SettingsConnectedAppsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsConnectedAppsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings_/notifications': {
-      id: '/settings_/notifications'
+    '/_app/settings_/notifications': {
+      id: '/_app/settings_/notifications'
       path: '/settings/notifications'
       fullPath: '/settings/notifications'
-      preLoaderRoute: typeof SettingsNotificationsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsNotificationsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings_/seat-alerts': {
-      id: '/settings_/seat-alerts'
+    '/_app/settings_/seat-alerts': {
+      id: '/_app/settings_/seat-alerts'
       path: '/settings/seat-alerts'
       fullPath: '/settings/seat-alerts'
-      preLoaderRoute: typeof SettingsSeatAlertsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsSeatAlertsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings_/travel-times': {
-      id: '/settings_/travel-times'
+    '/_app/settings_/travel-times': {
+      id: '/_app/settings_/travel-times'
       path: '/settings/travel-times'
       fullPath: '/settings/travel-times'
-      preLoaderRoute: typeof SettingsTravelTimesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsTravelTimesRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/settings_/your-data': {
-      id: '/settings_/your-data'
+    '/_app/settings_/your-data': {
+      id: '/_app/settings_/your-data'
       path: '/settings/your-data'
       fullPath: '/settings/your-data'
-      preLoaderRoute: typeof SettingsYourDataRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppSettingsYourDataRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/todo/': {
-      id: '/todo/'
+    '/_app/todo/': {
+      id: '/_app/todo/'
       path: '/todo'
       fullPath: '/todo/'
-      preLoaderRoute: typeof TodoIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppTodoIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/todo/connect': {
-      id: '/todo/connect'
+    '/_app/todo/connect': {
+      id: '/_app/todo/connect'
       path: '/todo/connect'
       fullPath: '/todo/connect'
-      preLoaderRoute: typeof TodoConnectRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppTodoConnectRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/chat/$course/': {
-      id: '/chat/$course/'
+    '/_app/chat/$course/': {
+      id: '/_app/chat/$course/'
       path: '/$course'
       fullPath: '/chat/$course/'
-      preLoaderRoute: typeof ChatCourseIndexRouteImport
-      parentRoute: typeof ChatRoute
+      preLoaderRoute: typeof AppChatCourseIndexRouteImport
+      parentRoute: typeof AppChatRoute
     }
-    '/chat/$course/$room': {
-      id: '/chat/$course/$room'
+    '/_app/chat/$course/$room': {
+      id: '/_app/chat/$course/$room'
       path: '/$course/$room'
       fullPath: '/chat/$course/$room'
-      preLoaderRoute: typeof ChatCourseRoomRouteImport
-      parentRoute: typeof ChatRoute
+      preLoaderRoute: typeof AppChatCourseRoomRouteImport
+      parentRoute: typeof AppChatRoute
     }
-    '/plan/course/$code': {
-      id: '/plan/course/$code'
+    '/_app/plan/course/$code': {
+      id: '/_app/plan/course/$code'
       path: '/course/$code'
       fullPath: '/plan/course/$code'
-      preLoaderRoute: typeof PlanCourseCodeRouteImport
-      parentRoute: typeof PlanRoute
+      preLoaderRoute: typeof AppPlanCourseCodeRouteImport
+      parentRoute: typeof AppPlanRoute
     }
-    '/reviews/courses/$code': {
-      id: '/reviews/courses/$code'
+    '/_app/reviews/courses/$code': {
+      id: '/_app/reviews/courses/$code'
       path: '/reviews/courses/$code'
       fullPath: '/reviews/courses/$code'
-      preLoaderRoute: typeof ReviewsCoursesCodeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsCoursesCodeRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reviews/instructors/$id': {
-      id: '/reviews/instructors/$id'
+    '/_app/reviews/instructors/$id': {
+      id: '/_app/reviews/instructors/$id'
       path: '/reviews/instructors/$id'
       fullPath: '/reviews/instructors/$id'
-      preLoaderRoute: typeof ReviewsInstructorsIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReviewsInstructorsIdRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/schedule/block/$blockId': {
-      id: '/schedule/block/$blockId'
+    '/_app/schedule/block/$blockId': {
+      id: '/_app/schedule/block/$blockId'
       path: '/block/$blockId'
       fullPath: '/schedule/block/$blockId'
-      preLoaderRoute: typeof ScheduleBlockBlockIdRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleBlockBlockIdRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/connection/$connectionId': {
-      id: '/schedule/connection/$connectionId'
+    '/_app/schedule/connection/$connectionId': {
+      id: '/_app/schedule/connection/$connectionId'
       path: '/connection/$connectionId'
       fullPath: '/schedule/connection/$connectionId'
-      preLoaderRoute: typeof ScheduleConnectionConnectionIdRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleConnectionConnectionIdRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/course/$code': {
-      id: '/schedule/course/$code'
+    '/_app/schedule/course/$code': {
+      id: '/_app/schedule/course/$code'
       path: '/course/$code'
       fullPath: '/schedule/course/$code'
-      preLoaderRoute: typeof ScheduleCourseCodeRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleCourseCodeRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
-    '/schedule/result/$resultId': {
-      id: '/schedule/result/$resultId'
+    '/_app/schedule/result/$resultId': {
+      id: '/_app/schedule/result/$resultId'
       path: '/result/$resultId'
       fullPath: '/schedule/result/$resultId'
-      preLoaderRoute: typeof ScheduleResultResultIdRouteImport
-      parentRoute: typeof ScheduleRoute
+      preLoaderRoute: typeof AppScheduleResultResultIdRouteImport
+      parentRoute: typeof AppScheduleRoute
     }
   }
 }
 
-interface ChatRouteChildren {
-  ChatIndexRoute: typeof ChatIndexRoute
-  ChatCourseRoomRoute: typeof ChatCourseRoomRoute
-  ChatCourseIndexRoute: typeof ChatCourseIndexRoute
+interface AppChatRouteChildren {
+  AppChatIndexRoute: typeof AppChatIndexRoute
+  AppChatCourseRoomRoute: typeof AppChatCourseRoomRoute
+  AppChatCourseIndexRoute: typeof AppChatCourseIndexRoute
 }
 
-const ChatRouteChildren: ChatRouteChildren = {
-  ChatIndexRoute: ChatIndexRoute,
-  ChatCourseRoomRoute: ChatCourseRoomRoute,
-  ChatCourseIndexRoute: ChatCourseIndexRoute,
+const AppChatRouteChildren: AppChatRouteChildren = {
+  AppChatIndexRoute: AppChatIndexRoute,
+  AppChatCourseRoomRoute: AppChatCourseRoomRoute,
+  AppChatCourseIndexRoute: AppChatCourseIndexRoute,
 }
 
-const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
+const AppChatRouteWithChildren =
+  AppChatRoute._addFileChildren(AppChatRouteChildren)
 
-interface PlanRouteChildren {
-  PlanImportRoute: typeof PlanImportRoute
-  PlanProblemsRoute: typeof PlanProblemsRoute
-  PlanSamplesRoute: typeof PlanSamplesRoute
-  PlanSearchRoute: typeof PlanSearchRoute
-  PlanIndexRoute: typeof PlanIndexRoute
-  PlanCourseCodeRoute: typeof PlanCourseCodeRoute
+interface AppPlanRouteChildren {
+  AppPlanImportRoute: typeof AppPlanImportRoute
+  AppPlanProblemsRoute: typeof AppPlanProblemsRoute
+  AppPlanSamplesRoute: typeof AppPlanSamplesRoute
+  AppPlanSearchRoute: typeof AppPlanSearchRoute
+  AppPlanIndexRoute: typeof AppPlanIndexRoute
+  AppPlanCourseCodeRoute: typeof AppPlanCourseCodeRoute
 }
 
-const PlanRouteChildren: PlanRouteChildren = {
-  PlanImportRoute: PlanImportRoute,
-  PlanProblemsRoute: PlanProblemsRoute,
-  PlanSamplesRoute: PlanSamplesRoute,
-  PlanSearchRoute: PlanSearchRoute,
-  PlanIndexRoute: PlanIndexRoute,
-  PlanCourseCodeRoute: PlanCourseCodeRoute,
+const AppPlanRouteChildren: AppPlanRouteChildren = {
+  AppPlanImportRoute: AppPlanImportRoute,
+  AppPlanProblemsRoute: AppPlanProblemsRoute,
+  AppPlanSamplesRoute: AppPlanSamplesRoute,
+  AppPlanSearchRoute: AppPlanSearchRoute,
+  AppPlanIndexRoute: AppPlanIndexRoute,
+  AppPlanCourseCodeRoute: AppPlanCourseCodeRoute,
 }
 
-const PlanRouteWithChildren = PlanRoute._addFileChildren(PlanRouteChildren)
+const AppPlanRouteWithChildren =
+  AppPlanRoute._addFileChildren(AppPlanRouteChildren)
 
-interface ScheduleRouteChildren {
-  ScheduleBlocksRoute: typeof ScheduleBlocksRoute
-  ScheduleCoursesRoute: typeof ScheduleCoursesRoute
-  ScheduleExportRoute: typeof ScheduleExportRoute
-  ScheduleGenerateRoute: typeof ScheduleGenerateRoute
-  ScheduleProblemsRoute: typeof ScheduleProblemsRoute
-  ScheduleRegisterRoute: typeof ScheduleRegisterRoute
-  ScheduleSearchRoute: typeof ScheduleSearchRoute
-  ScheduleTravelRoute: typeof ScheduleTravelRoute
-  ScheduleWalkSettingsRoute: typeof ScheduleWalkSettingsRoute
-  ScheduleIndexRoute: typeof ScheduleIndexRoute
-  ScheduleBlockBlockIdRoute: typeof ScheduleBlockBlockIdRoute
-  ScheduleConnectionConnectionIdRoute: typeof ScheduleConnectionConnectionIdRoute
-  ScheduleCourseCodeRoute: typeof ScheduleCourseCodeRoute
-  ScheduleResultResultIdRoute: typeof ScheduleResultResultIdRoute
+interface AppScheduleRouteChildren {
+  AppScheduleBlocksRoute: typeof AppScheduleBlocksRoute
+  AppScheduleCoursesRoute: typeof AppScheduleCoursesRoute
+  AppScheduleExportRoute: typeof AppScheduleExportRoute
+  AppScheduleGenerateRoute: typeof AppScheduleGenerateRoute
+  AppScheduleProblemsRoute: typeof AppScheduleProblemsRoute
+  AppScheduleRegisterRoute: typeof AppScheduleRegisterRoute
+  AppScheduleSearchRoute: typeof AppScheduleSearchRoute
+  AppScheduleTravelRoute: typeof AppScheduleTravelRoute
+  AppScheduleWalkSettingsRoute: typeof AppScheduleWalkSettingsRoute
+  AppScheduleIndexRoute: typeof AppScheduleIndexRoute
+  AppScheduleBlockBlockIdRoute: typeof AppScheduleBlockBlockIdRoute
+  AppScheduleConnectionConnectionIdRoute: typeof AppScheduleConnectionConnectionIdRoute
+  AppScheduleCourseCodeRoute: typeof AppScheduleCourseCodeRoute
+  AppScheduleResultResultIdRoute: typeof AppScheduleResultResultIdRoute
 }
 
-const ScheduleRouteChildren: ScheduleRouteChildren = {
-  ScheduleBlocksRoute: ScheduleBlocksRoute,
-  ScheduleCoursesRoute: ScheduleCoursesRoute,
-  ScheduleExportRoute: ScheduleExportRoute,
-  ScheduleGenerateRoute: ScheduleGenerateRoute,
-  ScheduleProblemsRoute: ScheduleProblemsRoute,
-  ScheduleRegisterRoute: ScheduleRegisterRoute,
-  ScheduleSearchRoute: ScheduleSearchRoute,
-  ScheduleTravelRoute: ScheduleTravelRoute,
-  ScheduleWalkSettingsRoute: ScheduleWalkSettingsRoute,
-  ScheduleIndexRoute: ScheduleIndexRoute,
-  ScheduleBlockBlockIdRoute: ScheduleBlockBlockIdRoute,
-  ScheduleConnectionConnectionIdRoute: ScheduleConnectionConnectionIdRoute,
-  ScheduleCourseCodeRoute: ScheduleCourseCodeRoute,
-  ScheduleResultResultIdRoute: ScheduleResultResultIdRoute,
+const AppScheduleRouteChildren: AppScheduleRouteChildren = {
+  AppScheduleBlocksRoute: AppScheduleBlocksRoute,
+  AppScheduleCoursesRoute: AppScheduleCoursesRoute,
+  AppScheduleExportRoute: AppScheduleExportRoute,
+  AppScheduleGenerateRoute: AppScheduleGenerateRoute,
+  AppScheduleProblemsRoute: AppScheduleProblemsRoute,
+  AppScheduleRegisterRoute: AppScheduleRegisterRoute,
+  AppScheduleSearchRoute: AppScheduleSearchRoute,
+  AppScheduleTravelRoute: AppScheduleTravelRoute,
+  AppScheduleWalkSettingsRoute: AppScheduleWalkSettingsRoute,
+  AppScheduleIndexRoute: AppScheduleIndexRoute,
+  AppScheduleBlockBlockIdRoute: AppScheduleBlockBlockIdRoute,
+  AppScheduleConnectionConnectionIdRoute:
+    AppScheduleConnectionConnectionIdRoute,
+  AppScheduleCourseCodeRoute: AppScheduleCourseCodeRoute,
+  AppScheduleResultResultIdRoute: AppScheduleResultResultIdRoute,
 }
 
-const ScheduleRouteWithChildren = ScheduleRoute._addFileChildren(
-  ScheduleRouteChildren,
+const AppScheduleRouteWithChildren = AppScheduleRoute._addFileChildren(
+  AppScheduleRouteChildren,
 )
+
+interface AppRouteChildren {
+  AppSplatRoute: typeof AppSplatRoute
+  AppAgentsRoute: typeof AppAgentsRoute
+  AppChatRoute: typeof AppChatRouteWithChildren
+  AppHomeRoute: typeof AppHomeRoute
+  AppPlanRoute: typeof AppPlanRouteWithChildren
+  AppPrivacyRoute: typeof AppPrivacyRoute
+  AppScheduleRoute: typeof AppScheduleRouteWithChildren
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppSigninRoute: typeof AppSigninRoute
+  AppTermsRoute: typeof AppTermsRoute
+  AppAdminDecisionsRoute: typeof AppAdminDecisionsRoute
+  AppAdminFeedbackRoute: typeof AppAdminFeedbackRoute
+  AppAdminGradesRoute: typeof AppAdminGradesRoute
+  AppAdminKitRoute: typeof AppAdminKitRoute
+  AppAuthTestRoute: typeof AppAuthTestRoute
+  AppCoursesCodeRoute: typeof AppCoursesCodeRoute
+  AppOauthConsentRoute: typeof AppOauthConsentRoute
+  AppPlanSharedRoute: typeof AppPlanSharedRoute
+  AppReviewsSlugRoute: typeof AppReviewsSlugRoute
+  AppReviewsDemoRoute: typeof AppReviewsDemoRoute
+  AppReviewsMineRoute: typeof AppReviewsMineRoute
+  AppReviewsPolicyRoute: typeof AppReviewsPolicyRoute
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsConnectedAppsRoute: typeof AppSettingsConnectedAppsRoute
+  AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
+  AppSettingsSeatAlertsRoute: typeof AppSettingsSeatAlertsRoute
+  AppSettingsTravelTimesRoute: typeof AppSettingsTravelTimesRoute
+  AppSettingsYourDataRoute: typeof AppSettingsYourDataRoute
+  AppTodoConnectRoute: typeof AppTodoConnectRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppReviewsIndexRoute: typeof AppReviewsIndexRoute
+  AppTodoIndexRoute: typeof AppTodoIndexRoute
+  AppReviewsCoursesCodeRoute: typeof AppReviewsCoursesCodeRoute
+  AppReviewsInstructorsIdRoute: typeof AppReviewsInstructorsIdRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppSplatRoute: AppSplatRoute,
+  AppAgentsRoute: AppAgentsRoute,
+  AppChatRoute: AppChatRouteWithChildren,
+  AppHomeRoute: AppHomeRoute,
+  AppPlanRoute: AppPlanRouteWithChildren,
+  AppPrivacyRoute: AppPrivacyRoute,
+  AppScheduleRoute: AppScheduleRouteWithChildren,
+  AppSettingsRoute: AppSettingsRoute,
+  AppSigninRoute: AppSigninRoute,
+  AppTermsRoute: AppTermsRoute,
+  AppAdminDecisionsRoute: AppAdminDecisionsRoute,
+  AppAdminFeedbackRoute: AppAdminFeedbackRoute,
+  AppAdminGradesRoute: AppAdminGradesRoute,
+  AppAdminKitRoute: AppAdminKitRoute,
+  AppAuthTestRoute: AppAuthTestRoute,
+  AppCoursesCodeRoute: AppCoursesCodeRoute,
+  AppOauthConsentRoute: AppOauthConsentRoute,
+  AppPlanSharedRoute: AppPlanSharedRoute,
+  AppReviewsSlugRoute: AppReviewsSlugRoute,
+  AppReviewsDemoRoute: AppReviewsDemoRoute,
+  AppReviewsMineRoute: AppReviewsMineRoute,
+  AppReviewsPolicyRoute: AppReviewsPolicyRoute,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsConnectedAppsRoute: AppSettingsConnectedAppsRoute,
+  AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
+  AppSettingsSeatAlertsRoute: AppSettingsSeatAlertsRoute,
+  AppSettingsTravelTimesRoute: AppSettingsTravelTimesRoute,
+  AppSettingsYourDataRoute: AppSettingsYourDataRoute,
+  AppTodoConnectRoute: AppTodoConnectRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+  AppReviewsIndexRoute: AppReviewsIndexRoute,
+  AppTodoIndexRoute: AppTodoIndexRoute,
+  AppReviewsCoursesCodeRoute: AppReviewsCoursesCodeRoute,
+  AppReviewsInstructorsIdRoute: AppReviewsInstructorsIdRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  SplatRoute: SplatRoute,
-  AgentsRoute: AgentsRoute,
-  ChatRoute: ChatRouteWithChildren,
-  HomeRoute: HomeRoute,
-  PlanRoute: PlanRouteWithChildren,
-  PrivacyRoute: PrivacyRoute,
-  ScheduleRoute: ScheduleRouteWithChildren,
-  SettingsRoute: SettingsRoute,
-  SigninRoute: SigninRoute,
-  TermsRoute: TermsRoute,
-  AdminDecisionsRoute: AdminDecisionsRoute,
-  AdminFeedbackRoute: AdminFeedbackRoute,
-  AdminGradesRoute: AdminGradesRoute,
-  AdminKitRoute: AdminKitRoute,
-  AuthTestRoute: AuthTestRoute,
-  CoursesCodeRoute: CoursesCodeRoute,
-  OauthConsentRoute: OauthConsentRoute,
-  PlanSharedRoute: PlanSharedRoute,
-  ReviewsSlugRoute: ReviewsSlugRoute,
-  ReviewsDemoRoute: ReviewsDemoRoute,
-  ReviewsMineRoute: ReviewsMineRoute,
-  ReviewsPolicyRoute: ReviewsPolicyRoute,
-  SettingsAccountRoute: SettingsAccountRoute,
-  SettingsConnectedAppsRoute: SettingsConnectedAppsRoute,
-  SettingsNotificationsRoute: SettingsNotificationsRoute,
-  SettingsSeatAlertsRoute: SettingsSeatAlertsRoute,
-  SettingsTravelTimesRoute: SettingsTravelTimesRoute,
-  SettingsYourDataRoute: SettingsYourDataRoute,
-  TodoConnectRoute: TodoConnectRoute,
-  AdminIndexRoute: AdminIndexRoute,
-  ReviewsIndexRoute: ReviewsIndexRoute,
-  TodoIndexRoute: TodoIndexRoute,
-  ReviewsCoursesCodeRoute: ReviewsCoursesCodeRoute,
-  ReviewsInstructorsIdRoute: ReviewsInstructorsIdRoute,
+  AppRoute: AppRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

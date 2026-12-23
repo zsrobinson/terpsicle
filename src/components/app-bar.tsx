@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { HOME_PATH, tabBarAt } from "~/core/routing";
 import type { FeedbackProduct } from "~/core/schema/feedback";
 import { SETTINGS_PATH, settingsSectionAt } from "~/features/settings/sections";
@@ -15,6 +15,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { AccountCluster } from "./account-cluster";
 import { Mark } from "./brand/mark";
 import { Wordmark } from "./brand/wordmark";
+import { BarContext, type PageBarState } from "./page-bar";
 import { ProductMenu } from "./product-menu";
 import { ProductTabs } from "./product-tabs";
 
@@ -22,6 +23,11 @@ import { ProductTabs } from "./product-tabs";
 // five products, a divider, the product's context, then at the far right
 // its status, its save dot and Share, and the account cluster. 4px inside a
 // group, 12px between groups, every control 28px tall.
+//
+// It's mounted once, above every page (src/routes/_app.tsx), and stays as
+// pages change. What it says of the address is given here; what's the page's
+// own (its context, its status and actions) the page puts in itself, through
+// the bar's two slots (./page-bar).
 //
 // It has one form per width, all in CSS, so the first paint is the last:
 // words from 1280px ("Feedback", "5 problems"; the term's whole name waits
@@ -34,23 +40,41 @@ import { ProductTabs } from "./product-tabs";
 
 export function AppBar({
   current,
+  going = current,
+  page = null,
+  contextSlot,
+  endSlot,
   context,
+  heldContext,
   wideContext,
   bootContext,
-  save,
-  status,
-  share,
+  actions,
+  heldActions,
+  heldInset,
   feedback,
   pathname,
-  compact = false,
-  heading = false,
   stays = false,
   phoneTitle,
 }: {
-  /** The product you're in; null on Settings and the site's own pages. */
+  /** The product on screen; null on Settings and the site's own pages. */
   current: ProductId | null;
-  /** After the divider: the term and plan, the course, the room. */
+  /** The product on its way: its tab answers the click before its page does. */
+  going?: ProductId | null;
+  /** What the page on screen puts in the slots; null while none does. */
+  page?: PageBarState | null;
+  /** Where the page's context goes, and its status, save dot and Share. */
+  contextSlot?: Ref<HTMLDivElement>;
+  endSlot?: Ref<HTMLDivElement>;
+  /** After the divider, where the address alone says it: the admin pages' name. */
   context?: ReactNode;
+  /**
+   * What stands in the slots while the page is still loading, at the size
+   * its own part will be: gone the moment that's in, in CSS (`HELD`).
+   */
+  heldContext?: ReactNode;
+  heldActions?: ReactNode;
+  /** The bar's own padding then, where the page's shape has another. */
+  heldInset?: string;
   /**
    * Context from `md` only (Reviews' search box): drawn at every width and
    * hidden below `md` by CSS, with the phone's title in its place, so the
@@ -60,33 +84,18 @@ export function AppBar({
   wideContext?: ReactNode;
   /**
    * The context a browser signed in last time will get (Todo's week, Chat's
-   * term), for a bar drawn before the page's code or the account answers
-   * (a route's loading bar): shown by CSS where `<html>` says so
-   * (~/lib/boot-hints), the page's title in its place otherwise, so the
-   * bar is its final shape from the first frame (review round 7).
+   * term), for a bar drawn before the page's code or the account answers:
+   * shown by CSS where `<html>` says so (~/lib/boot-hints), the page's
+   * title in its place otherwise, so the bar is its final shape from the
+   * first frame (review round 7).
    */
   bootContext?: ReactNode;
-  /**
-   * A workbench's save dot (~/features/sync/save-dot), given where it sits:
-   * after the status, just before Share, from `md`; on a phone (`phone`),
-   * beside the account.
-   */
-  save?: (phone: boolean) => ReactNode;
-  /**
-   * Before Share: the page's status (the problem count; Todo's ELMS sync),
-   * in a slot of its final size.
-   */
-  status?: ReactNode;
-  /** A workbench's Share, an icon before the account cluster (`ShareButton`). */
-  share?: ReactNode;
+  /** Before the account cluster, where the address alone says it. */
+  actions?: ReactNode;
   /** Where feedback is filed; null where there's no Feedback (`/privacy`). */
   feedback: FeedbackProduct | null;
   /** Where an admin's pinned notes are looked up. */
   pathname: string;
-  /** The scheduler's phone layout, which measures instead of using CSS. */
-  compact?: boolean;
-  /** The bar holds the page's h1 (the scheduler has no page title). */
-  heading?: boolean;
   /**
    * The page's title is the product's name (Reviews' front page): on a
    * phone that name joins the mark once the page's own title is out of
@@ -103,20 +112,14 @@ export function AppBar({
   // Below `md` the phone's tab bar moves between products, where the page
   // has one: the product menu gives way to the product's context.
   const tabbed = tabBarAt(pathname) !== null;
-  const titled = tabbed && !context;
+  const compact = page?.compact ?? false;
+  const hasContext = page?.context || Boolean(context ?? heldContext);
+  const titled = tabbed && !hasContext;
   const scrolled = useScrolled(titled);
   const mobile = useIsMobile();
-  const crowded = compact || mobile;
   const product = PRODUCTS.find((p) => p.id === current) ?? null;
   // Off the products, what the page is comes from the address.
   const place = product ? null : pagePlace(pathname);
-  // The page's one h1, where the bar holds it: the product's name, unseen
-  // because the tab bar or the named tab already shows where you are. The
-  // wordmark and the product menu stay plain, or a page would have two h1s
-  // ("Terpsicle" and "Schedule") at once (docs/QUALITY-GATE.md).
-  const named = heading ? (
-    <h1 className="sr-only">{product?.label ?? "Terpsicle"}</h1>
-  ) : null;
   return (
     <header
       data-slot="app-bar"
@@ -124,6 +127,7 @@ export function AppBar({
       data-family-bar=""
       // Which product's bar this is ("site" off the products), for tests.
       data-bar={current ?? "site"}
+      data-tabbed={tabbed ? "" : undefined}
       className={cn(
         // 48px under whatever the status bar or the notch covers, and a
         // phone's rule at its foot. Clipped across: the touch targets around
@@ -131,77 +135,69 @@ export function AppBar({
         "flex h-[calc(--spacing(12)+var(--safe-top))] shrink-0 items-center gap-2 overflow-x-clip border-hairline border-b px-3 pt-[calc(var(--safe-top)+1px)] md:gap-3 md:border-b-0 md:pt-(--safe-top)",
         // The bar's rule appears with the small title, as iOS's bars do.
         titled && !scrolled && "max-md:border-b-transparent",
-        compact && "pl-2",
+        compact ? "pl-2" : heldInset,
       )}
     >
       <div
         data-bar-start=""
         className={cn(
-          "flex min-w-0 flex-1 items-center",
+          // The bar's height, not its contents': what comes later, taller,
+          // doesn't move it.
+          "flex min-w-0 flex-1 items-center self-stretch",
           compact ? "gap-1" : "gap-2 md:gap-3",
         )}
       >
-        {compact ? null : (
-          <div
-            // What the gate's `frame-same` holds still across pages.
-            data-frame-region="start"
-            className="flex shrink-0 items-center gap-3 max-md:hidden"
-          >
-            <WithTooltip label="Home">
-              <Link
-                to="/home"
-                // Off the products no tab is current: on Home, this is.
-                aria-current={pathname === HOME_PATH ? "page" : undefined}
-                className={cn(
-                  "flex h-7 w-whole items-center gap-2 px-1.5 transition-colors hover:bg-hover",
-                  RADIUS.control,
-                )}
-              >
-                <Mark id="umbrella" size={20} label="Terpsicle" />
-                <span className="flex max-lg:hidden">
-                  <Wordmark />
-                </span>
-              </Link>
-            </WithTooltip>
-            <ProductTabs current={current} />
-          </div>
-        )}
+        <div
+          // What the gate's `frame-same` holds still across pages.
+          data-frame-region="start"
+          className="flex shrink-0 items-center gap-3 max-md:hidden"
+        >
+          <WithTooltip label="Home">
+            <Link
+              to="/home"
+              // Off the products no tab is current: on Home, this is.
+              aria-current={pathname === HOME_PATH ? "page" : undefined}
+              className={cn(
+                "flex h-7 w-whole items-center gap-2 px-1.5 transition-colors hover:bg-hover",
+                RADIUS.control,
+              )}
+            >
+              <Mark id="umbrella" size={20} label="Terpsicle" />
+              <span className="flex max-lg:hidden">
+                <Wordmark />
+              </span>
+            </Link>
+          </WithTooltip>
+          <ProductTabs current={current} going={going} />
+        </div>
         {tabbed ? null : (
           <div data-bar-menu="" className="flex shrink-0 md:hidden">
             <ProductMenu current={current} home={pathname === HOME_PATH} />
           </div>
         )}
-        {named}
         <div
           data-bar-context=""
           className={cn(
-            "flex min-w-0 flex-1 items-center",
+            "flex min-w-0 flex-1 items-center self-stretch",
             compact ? "gap-1" : "gap-2 md:gap-3",
             CONTEXT_COVERED,
           )}
         >
-          {compact ? null : (
-            <>
-              {context || wideContext ? <Divider /> : null}
-              {bootContext && !context ? <Divider boot /> : null}
-            </>
-          )}
-          {context ? (
-            <div
-              className={cn(
-                "flex min-h-7 min-w-0 flex-1 items-center gap-2 md:gap-3",
-                GLIDE_GROUP,
-                // Leading the bar, it lines up with the page's text below.
-                tabbed && "max-md:pl-1",
-              )}
-            >
-              <GlideFill deep />
-              {context}
+          {hasContext || wideContext ? <Divider /> : null}
+          {bootContext && !hasContext ? <Divider boot /> : null}
+          {/* The page's own context (./page-bar), or the address's. */}
+          <div ref={contextSlot} data-bar-slot="" className="contents" />
+          {context ? <BarContext>{context}</BarContext> : null}
+          {heldContext ? (
+            <div className={HELD}>
+              <BarContext>{heldContext}</BarContext>
             </div>
           ) : null}
-          {bootContext && !context ? (
-            <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
-              {bootContext}
+          {bootContext && !hasContext ? (
+            <div className={HELD}>
+              <div className="hidden min-h-7 min-w-0 flex-1 items-center gap-2 [:root[data-boot-account=in]_&]:flex">
+                {bootContext}
+              </div>
             </div>
           ) : null}
           {wideContext ? (
@@ -242,22 +238,14 @@ export function AppBar({
         )}
       >
         <GlideFill deep />
-        {status}
-        {(save && !crowded) || share ? (
-          <div
-            data-share-group=""
-            className="flex shrink-0 items-center gap-1 max-md:contents"
-          >
-            {save && !crowded ? save(false) : null}
-            {share}
-          </div>
-        ) : null}
-        {save && crowded ? save(true) : null}
+        <div ref={endSlot} data-bar-slot="" className="contents" />
+        {heldActions ? <div className={HELD}>{heldActions}</div> : null}
+        {actions}
         <AccountCluster
           feedback={feedback}
           pathname={pathname}
           compact={compact}
-          crowded={crowded}
+          crowded={compact || mobile}
           tabbed={tabbed}
         />
         {/* The end marker the bar's end waits for (above). */}
@@ -276,6 +264,14 @@ export function AppBar({
  */
 const CONTEXT_COVERED =
   "data-covered:[mask-image:linear-gradient(to_right,transparent_calc(var(--names-open)*1px-var(--spacing)*3),#000_calc(var(--names-open)*1px-var(--spacing)*3+min(24px,var(--names-open)*2px)))]";
+
+/**
+ * A loading page's places, beside the slot they stand in for. They give way
+ * to what fills it in CSS, not a render later: a page fits its part to the
+ * room as it mounts, and with both there it measured half (Todo's week lost
+ * its arrows for a frame).
+ */
+const HELD = "contents [[data-bar-slot]:not(:empty)~&]:hidden";
 
 /** The bar's one rule: between the products and the context. */
 function Divider({
@@ -308,7 +304,7 @@ interface PagePlace {
 /**
  * What a page off the products is called: Home, Settings and its sections,
  * and the site's own pages. The admin's say "Admin" (~/features/site/
- * site-page), and a page that isn't found has no name here: the Worker draws
+ * app-frame), and a page that isn't found has no name here: the Worker draws
  * it at an address of its own, and it hydrates at the one asked for.
  */
 function pagePlace(pathname: string): PagePlace | null {
