@@ -143,6 +143,8 @@ export class CourseChatSession {
   readonly #now: () => number;
   readonly #typedAt = new Map<RoomId, number>();
   readonly #readUpTo = new Map<RoomId, ChatMessageId>();
+  /** The room on screen, as `looking` last said. */
+  #looking: RoomId | null = null;
   /** Deletes waiting out their undo, sent at once if the session closes. */
   readonly #deletes = new Map<
     ChatMessageId,
@@ -276,6 +278,9 @@ export class CourseChatSession {
       if (pending.frame.type === "send") this.#showSending(pending.frame);
       pending.sent = this.#socket.send(pending.frame) || pending.sent;
     }
+    // A new socket knows of no room on screen.
+    if (this.#looking)
+      this.#socket.send({ type: "looking", room: this.#looking });
     // Nothing answers a read, so one made while the socket was down or dying
     // is lost without a word. Markers never go back: saying it twice is safe.
     for (const [room, upTo] of this.#readUpTo)
@@ -584,6 +589,16 @@ export class CourseChatSession {
     // after it opens says so, not the first one seconds later.
     if (this.#socket.send({ type: "typing", room }))
       this.#typedAt.set(room, now);
+  }
+
+  /**
+   * The room on screen in a visible tab, or null for none: what's said there
+   * needs no push. Said again after a reconnect.
+   */
+  looking(room: RoomId | null): void {
+    if (room === this.#looking) return;
+    this.#looking = room;
+    this.#socket.send({ type: "looking", room });
   }
 
   /** Clears the room's unread count up to its newest message, once per message. */

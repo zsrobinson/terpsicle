@@ -753,6 +753,29 @@ describe("CourseChatSession", () => {
     await vi.waitFor(() => expect(refused).toHaveBeenCalledWith("read-only"));
   });
 
+  it("says which room is on screen once, and again to a new socket", () => {
+    const socket = start();
+    const looks = (s: FakeSocket) => s.sent.filter((f) => f.type === "looking");
+    session.looking(room);
+    session.looking(room);
+    expect(looks(socket)).toEqual([{ type: "looking", room }]);
+    socket.drop();
+    vi.advanceTimersByTime(1_000);
+    const again = sockets[1] as FakeSocket;
+    again.open();
+    again.serve(welcome);
+    expect(looks(again)).toEqual([{ type: "looking", room }]);
+    session.looking(null);
+    expect(again.last("looking")).toEqual({ type: "looking", room: null });
+    // Nothing on screen: a new socket starts there.
+    again.drop();
+    vi.advanceTimersByTime(2_000);
+    const third = sockets[2] as FakeSocket;
+    third.open();
+    third.serve(welcome);
+    expect(looks(third)).toEqual([]);
+  });
+
   it("says someone's typing with the next key once it connects, whatever was typed before", () => {
     const socket = start({ connected: false });
     session.typing(room);

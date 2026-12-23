@@ -291,6 +291,7 @@ function servedSockets(
   let up = true;
   let sockets = 0;
   let histories = 0;
+  const looks: (string | null)[] = [];
   class ServedSocket {
     readyState = 0;
     #on: Record<string, ((event: { data?: unknown }) => void)[]> = {};
@@ -314,6 +315,7 @@ function servedSockets(
     send(data: string) {
       if (data === "ping") return;
       const frame = JSON.parse(data) as ChatClientFrame;
+      if (frame.type === "looking") looks.push(frame.room);
       if (frame.type === "hello")
         this.#serve({
           type: "welcome",
@@ -353,6 +355,8 @@ function servedSockets(
     /** How many have been opened, and pages of messages asked for. */
     sockets: () => sockets,
     histories: () => histories,
+    /** Which room they've been told is on screen, in order. */
+    looks: () => looks,
     serve: (frame: ChatServerFrame) =>
       act(() => {
         for (const send of open) send(frame);
@@ -1519,6 +1523,34 @@ describe("ChatPage, live", () => {
     expect(within(log).getByText("New messages")).toBeVisible();
     expect(served.histories()).toBe(asked);
     expect(served.sockets()).toBe(2);
+  });
+
+  it("says it's being looked at only for the room on screen, while the tab shows", async () => {
+    const other = courseRoomId(fixtureTermId, "CMSC330");
+    const served = servedSockets([]);
+    joinedRoom({ following: true });
+    signedIn();
+    useChatHome.setState({ follows: { [fixtureTermId]: ["CMSC330"] } });
+    fakeClient(rows(2), newest);
+    const shown = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("visible");
+    const { open, leave } = await page({ course: "CMSC351", room: "everyone" });
+    // Both classes' sockets are open; one room is on screen.
+    await waitFor(() => expect(served.sockets()).toBe(2));
+    await waitFor(() => expect(served.looks()).toEqual([everyone]));
+    const turn = (to: DocumentVisibilityState) => {
+      shown.mockReturnValue(to);
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    turn("hidden");
+    expect(served.looks()).toEqual([everyone, null]);
+    turn("visible");
+    expect(served.looks().slice(2)).toEqual([everyone]);
+    open({ course: "CMSC330", room: "everyone" });
+    await waitFor(() => expect(served.looks().slice(3)).toEqual([null, other]));
+    await leave();
+    expect(served.looks().at(-1)).not.toBe(everyone);
   });
 
   it("keeps its list up when you come back to Chat, while what it read is still cached", async () => {

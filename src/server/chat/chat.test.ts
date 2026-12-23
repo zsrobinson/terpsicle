@@ -69,7 +69,12 @@ import { moderationHandlers } from "../moderation/handlers";
 import { sendChatDigests } from "../notifications/digest";
 import { openedBodyFor } from "../sync/testing";
 import { createWorker } from "../worker";
-import { CHAT_CLOSE, type CourseChat, chatScreening } from "./course-chat";
+import {
+  CHAT_CLOSE,
+  type CourseChat,
+  chatScreening,
+  LOOKING_FOR_MS,
+} from "./course-chat";
 import { chatTargetId } from "./moderation-handler";
 import { chatNotifier, notifyChatMessage } from "./notify";
 
@@ -362,6 +367,8 @@ type Frame<T extends ChatServerFrame["type"]> = Extract<
 class Client {
   readonly frames: ChatServerFrame[] = [];
   readonly closes: number[] = [];
+  /** Keepalives answered. */
+  pongs = 0;
   #taken = new Set<number>();
   #waiters: (() => void)[] = [];
   #req = 0;
@@ -369,6 +376,10 @@ class Client {
   constructor(readonly ws: WebSocket) {
     ws.accept();
     ws.addEventListener("message", (event) => {
+      if (event.data === "pong") {
+        this.pongs++;
+        return;
+      }
       // Protocol conformance: every server frame parses.
       const frame = ChatServerFrameSchema.parse(JSON.parse(String(event.data)));
       this.frames.push(frame);
@@ -411,6 +422,12 @@ class Client {
         setTimeout(resolve, 100);
       });
     }
+  }
+
+  /** Says the room's on screen (null: none is), and waits until it's kept. */
+  async looks(room: string | null) {
+    this.send({ type: "looking", room });
+    await this.flush();
   }
 
   /** Waits for the next close. */
@@ -3481,7 +3498,7 @@ describe("mentions and replies", () => {
     const a = await student.join([courseRoom]);
     const reply = await published(a.client, courseRoom, "yes, here", root);
     a.client.close();
-    // The classmate's row for the reply (no push: they're looking).
+    // The classmate's row for the reply.
     await vi.waitFor(() => expect(notifySpy).toHaveBeenCalled());
     notifySpy.mockClear();
     const thanks = await published(b.client, courseRoom, "thank you!", reply);
@@ -3499,14 +3516,106 @@ describe("mentions and replies", () => {
     ).toEqual([["tstudent", `chat-reply:${reply}`]]);
   });
 
-  it("records but doesn't push to someone looking at the course's chat", async () => {
+  it("records but doesn't push to someone looking at the room, even after it hibernates", async () => {
+    const { student, classmate } = await twoPeople();
+    const b = await classmate.join([courseRoom]);
+    await b.client.looks(courseRoom);
+    await evictDurableObject(stub());
+    const a = await student.join([courseRoom]);
+    await published(a.client, courseRoom, "@Test Classmate look");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
+    expect(pushes()).toEqual([]);
+  });
+
+  it("pushes to someone whose chat is open on another room, or in a hidden tab", async () => {
+    const { student, classmate } = await twoPeople();
+    const b = await classmate.join([courseRoom, room0201]);
+    const a = await student.join([courseRoom]);
+    // Open somewhere, and the room isn't on screen.
+    await published(a.client, courseRoom, "@Test Classmate one");
+    await vi.waitFor(() => expect(pushes()).toHaveLength(1));
+    await b.client.looks(room0201);
+    await published(a.client, courseRoom, "@Test Classmate two");
+    await vi.waitFor(() => expect(pushes()).toHaveLength(2));
+    await b.client.looks(courseRoom);
+    await published(a.client, courseRoom, "@Test Classmate three");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(3));
+    expect(pushes()).toHaveLength(2);
+    await b.client.looks(null);
+    await published(a.client, courseRoom, "@Test Classmate four");
+    await vi.waitFor(() => expect(pushes()).toHaveLength(3));
+  });
+
+  it("keeps who's looking when they say so while a hello is being answered", async () => {
     const { student, classmate } = await twoPeople();
     const b = await classmate.join([courseRoom]);
     const a = await student.join([courseRoom]);
+    const gates = await holdGates();
+    b.client.send({
+      type: "hello",
+      protocol: CHAT_PROTOCOL_VERSION,
+      rooms: [courseRoom, room0201],
+    });
+    await gates.waiting(1);
+    await b.client.looks(courseRoom);
+    await gates.releaseAll();
+    await b.client.next("welcome");
     await published(a.client, courseRoom, "@Test Classmate look");
-    await b.client.flush();
     await vi.waitFor(async () => expect(await rows()).toHaveLength(1));
     expect(pushes()).toEqual([]);
+  });
+
+  it("pushes to someone who was looking until their phone went quiet", async () => {
+    const { student, classmate } = await twoPeople();
+    const b = await classmate.join([courseRoom]);
+    const a = await student.join([courseRoom]);
+    await b.client.looks(courseRoom);
+    await runInDurableObject(stub(), (_instance, state) => {
+      for (const ws of state.getWebSockets("tclassmate")) {
+        const att = ws.deserializeAttachment();
+        ws.serializeAttachment({
+          ...att,
+          looking: { ...att.looking, at: Date.now() - LOOKING_FOR_MS - 1 },
+        });
+      }
+    });
+    await published(a.client, courseRoom, "@Test Classmate one");
+    await vi.waitFor(() => expect(pushes()).toHaveLength(1));
+    // Its keepalive again: it was only slow.
+    b.client.send("ping");
+    await vi.waitFor(() => expect(b.client.pongs).toBe(1));
+    await published(a.client, courseRoom, "@Test Classmate two");
+    await vi.waitFor(async () => expect(await rows()).toHaveLength(2));
+    expect(pushes()).toHaveLength(1);
+  });
+
+  it("clears the notification of a message read before it was written", async () => {
+    const { student, classmate } = await twoPeople();
+    const b = await classmate.join([courseRoom]);
+    const a = await student.join([courseRoom]);
+    await b.client.looks(courseRoom);
+    // Read as it lands, while the object is still working out who it's for.
+    messageSpy.mockImplementationOnce(async (at, input) => {
+      await vi.waitFor(async () =>
+        expect(
+          await at.DB.prepare("SELECT seq FROM chat_read_markers").first(),
+        ).not.toBeNull(),
+      );
+      return notifyChatMessage(at, input);
+    });
+    const sent = published(a.client, courseRoom, "@Test Classmate seen");
+    const { message } = await b.client.next("message");
+    b.client.send({ type: "read", room: courseRoom, upTo: message.id });
+    await sent;
+    await vi.waitFor(async () =>
+      expect(await rows()).toMatchObject([
+        { user_id: "tclassmate", read_at: expect.any(String) },
+      ]),
+    );
+    // One that hasn't been read stays unread.
+    await published(a.client, courseRoom, "@Test Classmate not yet");
+    await b.client.flush();
+    expect((await rows()).filter((r) => r.read_at === null)).toHaveLength(1);
   });
 
   it("sends no reply push in a muted room, but mentions still push", async () => {

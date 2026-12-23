@@ -46,6 +46,7 @@ import {
   parseRoomId,
   type ReplyPreview,
   type RoomId,
+  RoomIdSchema,
   TermIdSchema,
 } from "~/core/schema";
 import {
@@ -80,6 +81,7 @@ import {
   readMarkers,
   readNotifications,
   readProfiles,
+  readSeenNotifications,
   recordAuthorCourse,
   recordVisible,
   recordWithdrawn,
@@ -124,6 +126,8 @@ const AttachmentSchema = z.object({
   hello: z.boolean(),
   /** This course's sections in any of the person's plans, as of the last `hello`. */
   sections: z.array(z.string()).max(MAX_SECTIONS),
+  /** The room on their screen, and when they last said so; null for none. */
+  looking: z.object({ room: RoomIdSchema, at: z.number().int() }).nullable(),
 });
 type Attachment = z.infer<typeof AttachmentSchema>;
 
@@ -146,6 +150,12 @@ const PROFILE_TTL_MS = 10 * 60_000;
 /** Typing frames per person per room, at most one this often. */
 const TYPING_EVERY_MS = 2_000;
 const MAX_FRAME_CHARS = 16_384;
+/**
+ * Heard from this lately, by frame or by keepalive (the app pings every 30 s),
+ * someone who said they're looking still is. A phone that's locked or put away
+ * can stop without saying so, and a push too many beats one that never comes.
+ */
+export const LOOKING_FOR_MS = 45_000;
 /** While retention dates aren't known (no calendar yet), ask again this often. */
 const RETENTION_RETRY_MS = 24 * 60 * 60_000;
 const RECHECK_BATCH = 20;
@@ -245,6 +255,7 @@ export class CourseChat extends DurableObject<Env> {
       canSend: level === "on",
       hello: false,
       sections: [],
+      looking: null,
     };
     server.serializeAttachment(attachment);
     return new Response(null, { status: 101, webSocket: client });
@@ -297,6 +308,8 @@ export class CourseChat extends DurableObject<Env> {
         return this.#typingFrame(att, frame);
       case "read":
         return this.#read(att, frame);
+      case "looking":
+        return this.#lookingFrame(ws, att, frame);
     }
   }
 
@@ -332,8 +345,9 @@ export class CourseChat extends DurableObject<Env> {
     }
     if (!course) return this.#error(ws, null, "not-found");
     // A hello again (after a sync) rechecks which rooms you can read.
+    // Read again: a `looking` may have come while D1 answered.
     const next: Attachment = {
-      ...att,
+      ...(this.#attachment(ws) ?? att),
       hello: true,
       sections: sections.slice(0, MAX_SECTIONS),
     };
@@ -668,6 +682,19 @@ export class CourseChat extends DurableObject<Env> {
       row.seq,
       new Date().toISOString(),
     );
+  }
+
+  /** Kept on the socket, so it's still known after the object hibernates. */
+  #lookingFrame(
+    ws: WebSocket,
+    att: Attachment,
+    frame: Extract<ChatClientFrame, { type: "looking" }>,
+  ): void {
+    const next: Attachment = {
+      ...att,
+      looking: frame.room ? { room: frame.room, at: Date.now() } : null,
+    };
+    ws.serializeAttachment(next);
   }
 
   // ---------- moderation ----------
@@ -1134,7 +1161,7 @@ export class CourseChat extends DurableObject<Env> {
 
   /**
    * Mentions and replies (V2.md §6.1): who the message is for hears about
-   * it, unless they're looking at this course's chat now. A failure here
+   * it, with a push unless they're looking at the room now. A failure here
    * never undoes the message; it's logged and the person still has it
    * unread.
    */
@@ -1145,16 +1172,20 @@ export class CourseChat extends DurableObject<Env> {
       // A reply notifies the author of the message it answers.
       const original = row.reply_to ? this.#store.message(row.reply_to) : null;
       const actor = await this.#profile(row.author_id, PROFILE_TTL_MS);
-      await chatNotifier.message(this.env, {
+      const looking = this.#looking(row.room_id, course, Date.now());
+      const told = await chatNotifier.message(this.env, {
         row,
         course,
         actorName: actor?.author.name ?? row.author_name,
         repliedTo:
           original && original.status !== "removed" ? original.author_id : null,
-        connected: this.#looking(row.room_id, course),
+        looking,
         hiddenFrom: this.#store.hiders(row.id),
         now: new Date(),
       });
+      // Someone looking may have read it before their row was there to clear.
+      const seen = told.map((r) => r.userId).filter((id) => looking.has(id));
+      await readSeenNotifications(this.env.DB, row, seen, new Date());
       // Gone, or not posted after an edit, while that was written: read it,
       // as those do.
       const still = this.#store.message(row.id);
@@ -1169,13 +1200,23 @@ export class CourseChat extends DurableObject<Env> {
     }
   }
 
-  /** People with a socket on this course that can read the room: they're looking. */
-  #looking(room: RoomId, course: ChatCourse): Set<string> {
+  /**
+   * People with the room on their screen now. A socket alone doesn't say so:
+   * the app keeps one for every class in the list, in a hidden tab too.
+   */
+  #looking(room: RoomId, course: ChatCourse, now: number): Set<string> {
     const out = new Set<string>();
     for (const ws of this.ctx.getWebSockets()) {
       const att = this.#attachment(ws);
-      if (att?.hello && canReadRoom(course.tree, room, att.sections))
-        out.add(att.user);
+      if (
+        att?.looking?.room !== room ||
+        !canReadRoom(course.tree, room, att.sections)
+      )
+        continue;
+      // Pings are answered without waking the object, which can still tell when.
+      const pinged = this.ctx.getWebSocketAutoResponseTimestamp(ws);
+      const heard = Math.max(att.looking.at, pinged?.getTime() ?? 0);
+      if (now - heard <= LOOKING_FOR_MS) out.add(att.user);
     }
     return out;
   }

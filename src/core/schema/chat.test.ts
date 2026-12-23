@@ -217,6 +217,8 @@ describe("the WebSocket protocol", () => {
       },
       { type: "typing", room },
       { type: "read", room, upTo: "msg_fixture_01" },
+      { type: "looking", room },
+      { type: "looking", room: null },
     ];
     for (const frame of frames)
       expect(ChatClientFrameSchema.parse(frame)).toEqual(frame);
@@ -225,6 +227,8 @@ describe("the WebSocket protocol", () => {
   it("is strict about what clients send", () => {
     for (const bad of [
       { type: "typing", room, extra: true },
+      { type: "looking" },
+      { type: "looking", room: "somewhere" },
       { type: "send", req: "r2", room, text: "", replyTo: null },
       {
         type: "history",

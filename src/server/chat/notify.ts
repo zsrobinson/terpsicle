@@ -2,7 +2,7 @@
 // visible to its room, the CourseChat object notifies each person it
 // mentions and, for a reply, the author of the message it answers, through
 // notify(), which writes their inbox row and, unless they're looking at the
-// course's chat now or (for a reply) muted the room, pushes. A room's
+// room now or (for a reply) muted the room, pushes. A room's
 // mentions and the replies to one message are one notification each,
 // updated with a count, so
 // nothing is capped. One notification per person per message, however
@@ -43,8 +43,8 @@ export interface ChatNotifyInput {
   actorName: string;
   /** The author of the message it answers, for a reply; null otherwise. */
   repliedTo: string | null;
-  /** People with a socket open on the course's chat now. */
-  connected: ReadonlySet<string>;
+  /** People with the room on their screen now. */
+  looking: ReadonlySet<string>;
   /** People who reported it: it's hidden for them, so it never notifies them. */
   hiddenFrom?: ReadonlySet<string>;
   now: Date;
@@ -133,7 +133,7 @@ export async function notifyChatMessage(
     author: row.author_id,
     mentioned,
     repliedTo,
-    connected: input.connected,
+    looking: input.looking,
     muted,
   }).filter((r) => !input.hiddenFrom?.has(r.userId));
   const place = chatPlaceWords(

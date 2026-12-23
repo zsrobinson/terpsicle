@@ -22,7 +22,7 @@ describe("chatRecipients", () => {
         author: "me",
         mentioned: ["a", "b"],
         repliedTo: "c",
-        connected: none,
+        looking: none,
         muted: none,
       }),
     ).toEqual([
@@ -35,7 +35,7 @@ describe("chatRecipients", () => {
         author: "me",
         mentioned: ["me"],
         repliedTo: "me",
-        connected: none,
+        looking: none,
         muted: none,
       }),
     ).toEqual([]);
@@ -47,7 +47,7 @@ describe("chatRecipients", () => {
         author: "me",
         mentioned: ["c"],
         repliedTo: "c",
-        connected: none,
+        looking: none,
         muted: none,
       }),
     ).toEqual([{ userId: "c", type: "chat-mention", push: true }]);
@@ -59,7 +59,7 @@ describe("chatRecipients", () => {
         author: "me",
         mentioned: ["a", "m"],
         repliedTo: "r",
-        connected: new Set(["a"]),
+        looking: new Set(["a"]),
         muted: new Set(["m", "r"]),
       }),
     ).toEqual([

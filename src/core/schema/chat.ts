@@ -328,6 +328,11 @@ export const ChatClientFrameSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("typing"), room }),
   /** Everything up to and including `upTo` has been seen: clears the unread count. */
   z.strictObject({ type: z.literal("read"), room, upTo: id }),
+  /**
+   * The room on screen in a visible tab, or null once it isn't: only someone
+   * looking at a room gets no push for what's said there.
+   */
+  z.strictObject({ type: z.literal("looking"), room: room.nullable() }),
 ]);
 export type ChatClientFrame = z.infer<typeof ChatClientFrameSchema>;
 
