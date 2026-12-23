@@ -107,6 +107,35 @@ export function missingFromPlan(
   return courses.filter((c) => !there.has(c));
 }
 
+/**
+ * The other way: what the term's main schedule has a section of and its
+ * semester doesn't have. Bookmarks are only maybes, so they don't count, and
+ * neither does a course planned for another semester, which adding would put
+ * in twice. A semester that's over and has its courses is left as it was.
+ */
+export function missingFromSemester(
+  doc: { readonly entries: readonly HandoffEntry[] },
+  termId: TermId,
+  plan: Pick<Plan, "courses">,
+  statusOf: (term: FourYearTerm) => FourYearTermStatus,
+): CourseCode[] {
+  if (statusOf(termId) === "done" && doc.entries.some((e) => e.term === termId))
+    return [];
+  const planned = new Set(
+    doc.entries.flatMap((e) =>
+      e.kind === "course" &&
+      (e.term === termId ||
+        (e.term !== "before" && statusOf(e.term) === "planned"))
+        ? [e.code]
+        : [],
+    ),
+  );
+  const placed = plan.courses.flatMap((c) =>
+    c.sectionCode !== null && !planned.has(c.courseCode) ? [c.courseCode] : [],
+  );
+  return [...new Set(placed)];
+}
+
 /** "From Plan A: 4 of 5 placed": how many of the column's courses have a section in the plan. */
 export function placedInPlan(
   courses: readonly CourseCode[],
@@ -144,10 +173,20 @@ export function handoffToast(planName: string, count: number): string {
     : `${planName} has your ${count} courses from your four-year plan. Pick sections for each.`;
 }
 
-/** The Courses tab's line while the plan lacks some of the column's courses. */
-export function missingLine(missing: readonly CourseCode[]): string {
+const FOUR_YEAR_PLAN = "your four-year plan";
+
+/**
+ * What one of the two has that the other doesn't, said where it's missing:
+ * the Courses tab's line, and a semester card's, which names a few and counts
+ * the rest (`shown`).
+ */
+export function missingLine(
+  missing: readonly CourseCode[],
+  from = FOUR_YEAR_PLAN,
+  shown?: number,
+): string {
   const verb = missing.length === 1 ? "isn't" : "aren't";
-  return `From your four-year plan: ${listWords(missing)} ${verb} here.`;
+  return `From ${from}: ${listWords(missing, shown)} ${verb} here.`;
 }
 
 /** The Courses tab's line for the column's placeholders, which can't be bookmarked. */
@@ -161,8 +200,12 @@ export function placeholderLine(placeholders: readonly Wildcard[]): string {
 }
 
 /** The Undo toast for "Add them". */
-export function addedLine(added: readonly CourseCode[]): string {
-  return `Added ${listWords(added)} from your four-year plan`;
+export function addedLine(
+  added: readonly CourseCode[],
+  from = FOUR_YEAR_PLAN,
+  shown?: number,
+): string {
+  return `Added ${listWords(added, shown)} from ${from}`;
 }
 
 /**

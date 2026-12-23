@@ -17,6 +17,7 @@ import {
   type NotificationsInboxResult,
   type PushDevicesResult,
 } from "~/core/schema/notifications";
+import { runNotificationsJob } from "~/jobs/notifications";
 import { alertAdmins } from "../admin/alerts";
 import { type ApiEnv, handleApi } from "../api/router";
 import { type PurgeEnv, purgeDueAccounts } from "../auth/purge";
@@ -1309,6 +1310,78 @@ describe("quiet hours (V2.md §6.7)", () => {
     );
     expect(report).toEqual({ groups: 2, sent: 1, failed: 1 });
     expect(service.received).toHaveLength(1);
+    // The one that failed goes on the next run, and only that one.
+    at("08:05");
+    expect(await releaseHeldPushes(testEnv, options())).toEqual({
+      groups: 1,
+      sent: 1,
+    });
+    expect(service.received).toHaveLength(2);
+    expect((await held()).results).toEqual([]);
+  });
+
+  it("still alerts admins when the held pushes can't be read", async () => {
+    const prepare = env.DB.prepare.bind(env.DB);
+    const asked: string[] = [];
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      asked.push(sql);
+      if (sql.includes("push_held_at IS NOT NULL")) throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    at("08:00");
+    await runNotificationsJob({
+      env: testEnv as Env,
+      now: options().now,
+    }).finally(() => spy.mockRestore());
+    expect(asked.some((sql) => sql.includes("push_held_at IS NOT NULL"))).toBe(
+      true,
+    );
+    expect(asked.some((sql) => sql.includes("moderation_queue"))).toBe(true);
+  });
+
+  it("doesn't push a group again when the error came after it was sent", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await settle(phone, { seatThroughQuiet: false });
+    at("02:00");
+    await notify(testEnv, "tstudent", seatOnly(), options());
+    at("08:00");
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.startsWith("UPDATE notification_deliveries"))
+        throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    await releaseHeldPushes(testEnv, options()).finally(() =>
+      spy.mockRestore(),
+    );
+    at("08:05");
+    await releaseHeldPushes(testEnv, options());
+    expect(service.received).toHaveLength(1);
+  });
+
+  it("stops trying a held group that keeps failing", async () => {
+    const phone = await device();
+    await subscribe(phone, await aSubscription(1));
+    await settle(phone, { seatThroughQuiet: false });
+    at("02:00");
+    await notify(testEnv, "tstudent", seatOnly(), options());
+    const prepare = env.DB.prepare.bind(env.DB);
+    const spy = vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+      if (sql.includes("FROM notification_settings"))
+        throw new Error("D1_ERROR");
+      return prepare(sql);
+    });
+    try {
+      at("08:00");
+      await releaseHeldPushes(testEnv, options());
+      expect((await held()).results).toHaveLength(1);
+      at("15:00");
+      await releaseHeldPushes(testEnv, options());
+      expect((await held()).results).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("sends nothing at 8am for a group read in the night, or a type turned off since", async () => {

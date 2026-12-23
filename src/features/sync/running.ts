@@ -15,7 +15,9 @@ import type { SyncStatusState } from "./status";
 /** What a page hands plan sync: the scheduler, Plan (`/plan`), or any page for the prefs. */
 interface SyncHostBase {
   db: TerpsicleDb;
-  persistence: Persistence;
+  persistence: Pick<Persistence, "enqueue" | "flushed" | "stop"> &
+    /** The scheduler's, whose store writes back what changes in it. */
+    Partial<Pick<Persistence, "showSaved" | "showingSaved">>;
   /** `useSyncStatus`. */
   status: {
     getState: () => SyncStatusState;
@@ -25,6 +27,11 @@ interface SyncHostBase {
   /** Asks /api/me again (the session ended, or another tab signed out). */
   reloadAccount: () => void;
   toast: (title: string, description?: string) => void;
+  /**
+   * The page is saying how what the person signed in to do went (a seat
+   * watch): a note that only says their work is saved would cover it.
+   */
+  answering?: () => boolean;
   /** Counts the first sign-in's union (`sync_first_sign_in`). */
   trackFirstSignIn: (counts: {
     uploaded: number;

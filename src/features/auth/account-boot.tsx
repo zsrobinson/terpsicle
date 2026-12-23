@@ -1,8 +1,16 @@
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
 import { SIGNED_IN_KEPT, SIGNED_IN_PARAM } from "~/core/schema";
 import { track } from "~/lib/analytics";
-import { setAccountQueryClient, useAccount } from "./account-store";
+import {
+  askAgainIfFailed,
+  setAccountQueryClient,
+  useAccount,
+} from "./account-store";
 
 /** Set once this browser has signed in, for `firstOnDevice`. */
 const SIGNED_IN_BEFORE_KEY = "terpsicle:signed-in-before";
@@ -10,6 +18,20 @@ const SIGNED_IN_BEFORE_KEY = "terpsicle:signed-in-before";
 /** The quiet note when signing in cancelled a pending deletion (V2.md §4.7). */
 export const KEPT_ACCOUNT_NOTE = "Your account is staying";
 export const KEPT_ACCOUNT_DETAIL = "Signing in cancelled its deletion.";
+
+/** Asks again as the page is back online, or looked at again. Returns a stop. */
+function askAgainOnReturn(): () => void {
+  const stopOnline = onlineManager.subscribe((online) => {
+    if (online) askAgainIfFailed();
+  });
+  const stopFocus = focusManager.subscribe((focused) => {
+    if (focused) askAgainIfFailed();
+  });
+  return () => {
+    stopOnline();
+    stopFocus();
+  };
+}
 
 /**
  * Asks /api/me who's signed in, once per page load, on every route, in the
@@ -19,6 +41,7 @@ export const KEPT_ACCOUNT_DETAIL = "Signing in cancelled its deletion.";
  */
 export function AccountBoot() {
   const queryClient = useQueryClient();
+  useEffect(askAgainOnReturn, []);
   useEffect(() => {
     setAccountQueryClient(queryClient);
     void useAccount.getState().load();

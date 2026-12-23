@@ -44,6 +44,13 @@ export function sidebarWidthForKey(width: number, key: string): number | null {
   }
 }
 
+/** The whole page's cursor, with no text selection under a drag's; "" gives both back. */
+function setPageCursor(cursor: "col-resize" | ""): void {
+  const root = document.documentElement.style;
+  root.cursor = cursor;
+  root.userSelect = cursor ? "none" : "";
+}
+
 export function SidebarResizeHandle({
   controls,
   width: saved,
@@ -68,7 +75,9 @@ export function SidebarResizeHandle({
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current);
-      if (drag.current) holdToastsBeside(null);
+      if (!drag.current) return;
+      holdToastsBeside(null);
+      setPageCursor("");
     },
     [],
   );
@@ -82,9 +91,7 @@ export function SidebarResizeHandle({
     holdToastsBeside(width);
     // The pointer can outrun the 9px handle: keep the cursor and stop text
     // selection everywhere until release.
-    const root = document.documentElement.style;
-    root.cursor = "col-resize";
-    root.userSelect = "none";
+    setPageCursor("col-resize");
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -109,9 +116,7 @@ export function SidebarResizeHandle({
     frame.current = 0;
     setDragging(false);
     holdToastsBeside(null);
-    const root = document.documentElement.style;
-    root.cursor = "";
-    root.userSelect = "";
+    setPageCursor("");
     // The store saves it; if it's unchanged, put the variable back.
     if (d.next === width) setSidebarWidthVar(width);
     else setWidth(d.next);

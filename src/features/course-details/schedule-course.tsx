@@ -48,6 +48,7 @@ import {
   useFitContext,
   useTermCatalog,
 } from "~/state/hooks";
+import { useUi } from "~/state/ui-store";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { RADIUS } from "~/ui/radius";
@@ -199,6 +200,13 @@ function Details({
     if (first) setOpenReviews(new Set([first]));
   }, [jumpTo, ptLoading, course, planetTerp.data]);
 
+  const sectionsAsked = useUi((s) => s.sectionsRequest === course.code);
+  const requestSections = useUi((s) => s.requestSections);
+  const sectionsShown = useCallback(
+    () => requestSections(null),
+    [requestSections],
+  );
+
   // With no set times there's nothing on the week to tap: the section's row,
   // with its Add, is the way in, so it opens in view however long the
   // description over it. Once, before it paints.
@@ -221,6 +229,8 @@ function Details({
       seats={seats}
       stale={stale}
       jumpTo={jumpTo}
+      sectionsAsked={sectionsAsked}
+      onSectionsShown={sectionsShown}
       rows={course.sections.length}
       onOpenCourse={openCourse}
       mark={

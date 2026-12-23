@@ -5,7 +5,11 @@ import { termLabel } from "~/core/catalog/terms";
 import { reviewStanding } from "~/core/reviews";
 import type { MyReview, PublicReview } from "~/core/schema";
 import { formatMonthYear } from "~/core/time/format";
-import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
+import {
+  ActionMenu,
+  ActionMenuItem,
+  ActionMenuSeparator,
+} from "~/ui/action-menu";
 import { Badge } from "~/ui/badge";
 import { Button } from "~/ui/button";
 import { ListRow, RowList } from "~/ui/list-row";
@@ -330,12 +334,15 @@ function OwnMenu({
   return (
     <ReviewMenu>
       {edits ? (
-        <ActionMenuItem
-          icon={<Pencil aria-hidden="true" />}
-          onSelect={() => edits(own)}
-        >
-          Edit
-        </ActionMenuItem>
+        <>
+          <ActionMenuItem
+            icon={<Pencil aria-hidden="true" />}
+            onSelect={() => edits(own)}
+          >
+            Edit
+          </ActionMenuItem>
+          <ActionMenuSeparator />
+        </>
       ) : null}
       <ActionMenuItem
         variant="destructive"

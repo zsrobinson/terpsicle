@@ -18,7 +18,7 @@ import { ListRow, ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
 import { WithTooltip } from "~/ui/tooltip";
 import { openCourse } from "./actions";
 import { CourseColorPicker } from "./color-picker";
-import { CourseMenu, WithCourseMenu } from "./course-menu";
+import { CourseMenu, courseRowId, WithCourseMenu } from "./course-menu";
 import { ProblemLine } from "./problem-line";
 import { mostSevere, problemWords } from "./problem-words";
 import { SeatMeter } from "./seat-meter";
@@ -131,6 +131,7 @@ export function PlacedRow({
       <button
         type="button"
         onClick={() => openCourse(courseCode)}
+        data-row-of={courseRowId(courseCode)}
         className={cn("@container block w-full text-left", ROW_COVER)}
         data-testid={`course-row-${courseCode}`}
       >
@@ -244,6 +245,7 @@ export function BookmarkRow({
       <button
         type="button"
         onClick={() => openCourse(courseCode)}
+        data-row-of={courseRowId(courseCode)}
         className={cn(
           "flex w-full items-baseline gap-2 text-left text-sm",
           ROW_COVER,
@@ -288,6 +290,7 @@ export function AddRow({
     >
       <button
         type="button"
+        data-add-row=""
         onClick={onAdd}
         className={cn("block w-full text-left text-sm", ROW_COVER)}
       >

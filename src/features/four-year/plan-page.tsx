@@ -27,6 +27,7 @@ import {
   PlanPending,
 } from "~/components/workbench/semesters-skeleton";
 import { SkipLinks } from "~/components/workbench/skip-links";
+import { termTags } from "~/core/catalog/term-tag";
 import { semesterCounts } from "~/core/four-year/loading-shape";
 import { statusResolver } from "~/core/four-year/status";
 import { defaultFirstTerm } from "~/core/four-year/terms";
@@ -72,6 +73,7 @@ import {
 } from "./model";
 import { PlanBar } from "./plan-bar";
 import { PLAN_SIDEBAR_FRAME_ID, PlanSidebarContent } from "./plan-sidebar";
+import { ScheduleGapsProvider, useScheduleGaps } from "./schedule-line";
 import { useActiveFourYear, useFourYear } from "./store";
 import { PlanTabTitle } from "./tab-title";
 import { PlanToasts } from "./toasts";
@@ -566,21 +568,35 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   const coming = useAccountPlanComing(hasPlan);
   const read = loaded && phase === "ready";
   const known = read && !coming;
+  const statusOf = useMemo(
+    () => statusResolver(today, calendars),
+    [today, calendars],
+  );
+  const tags = useMemo(() => termTags(today, calendars), [today, calendars]);
+  const gaps = useScheduleGaps(doc, {
+    statusOf,
+    tags,
+    ready: phase !== "loading",
+  });
   useEffect(() => {
-    if (known)
-      rememberFourYear(
-        doc && semesterCounts(doc, statusResolver(today, calendars)),
-      );
-  }, [known, doc, today, calendars]);
+    if (!known) return;
+    if (!doc) rememberFourYear(null);
+    else if (gaps) rememberFourYear(semesterCounts(doc, statusOf, gaps));
+  }, [known, doc, statusOf, gaps]);
   usePlanSync(read);
   useArrivalWithoutPlan(known, hasPlan, nav, today);
-  const loading = phase === "loading" || coming;
+  // The semesters wait for the schedules they're compared with; a first visit
+  // has none to compare.
+  const comparing = doc !== null && !gaps;
+  const loading = phase === "loading" || coming || comparing;
   // The toasts stay put as the page changes under them (Delete, then Undo).
   return (
     <>
       <PlanToasts />
-      {doc && !loading ? (
-        <Workspace nav={nav} view={view} />
+      {doc && gaps && !loading ? (
+        <ScheduleGapsProvider value={gaps}>
+          <Workspace nav={nav} view={view} />
+        </ScheduleGapsProvider>
       ) : (
         // The first visit is the page every product starts from
         // (`StartPage`). The moment before the plans are read is the

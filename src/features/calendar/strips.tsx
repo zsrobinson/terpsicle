@@ -254,16 +254,23 @@ export function PreviewHint({
 }: {
   label: string;
   planName: string;
-  /** How much of it isn't in the open schedule; only "some" is outlined. */
-  differ: PreviewDiffer;
+  /** How much of it isn't in the open schedule; only "some" is outlined. Null when that one's empty. */
+  differ: PreviewDiffer | null;
 }) {
   return (
     <div className={HINT_CLASS}>
       <HintWords
         words={
           <>
-            <span className="font-medium">Previewing {label}.</span>{" "}
-            <span className="text-muted">{previewWords(differ, planName)}</span>
+            <span className="font-medium">Previewing {label}.</span>
+            {differ ? (
+              <>
+                {" "}
+                <span className="text-muted">
+                  {previewWords(differ, planName)}
+                </span>
+              </>
+            ) : null}
           </>
         }
         short={<span className="font-medium">Previewing {label}.</span>}

@@ -7,9 +7,12 @@ import { chatClient } from "./chat-client";
 // "TanStack Query for server data"). On its own, apart from ./queries, so
 // Home's first load carries this and nothing else of Chat's.
 
+/** Every term's unread counts. */
+export const UNREAD_KEY = ["chat", "unread"] as const;
+
 /** The unread counts' key, for the socket's writes (./chat-home's `listLive`). */
 export const unreadKey = (termId: TermId | null) =>
-  ["chat", "unread", termId] as const;
+  [...UNREAD_KEY, termId] as const;
 
 /**
  * How often your rooms' unread counts are asked for while Chat or Home is

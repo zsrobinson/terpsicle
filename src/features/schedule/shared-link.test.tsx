@@ -21,6 +21,18 @@ async function sharedLink() {
   );
 }
 
+function asPhone() {
+  return vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query.includes("max-width"),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
+}
+
 describe("shared link view", () => {
   it("shows the pill in place of the plan tabs, and changes nothing", async () => {
     const onClearShared = vi.fn();
@@ -91,15 +103,7 @@ describe("shared link view", () => {
 
   it("on a phone, the bar holds the pill alone, its ✕ clear of the status", async () => {
     // Below md: the term beside the pill pushed its ✕ under the problem count.
-    const media = vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query.includes("max-width"),
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    const media = asPhone();
     try {
       await renderShell({ sharedParam: await sharedLink() });
       const banner = await screen.findByRole("banner");
@@ -108,10 +112,24 @@ describe("shared link view", () => {
           name: "Close shared schedule",
         }),
       ).toBeInTheDocument();
-      // The term is the Courses panel's to say (its header, in the drawer).
+      // The term is the drawer's to say, right under it.
       expect(within(banner).queryByText("Summer 2026")).toBeNull();
     } finally {
       media.mockRestore();
+    }
+  });
+
+  it("on a phone, the resting drawer says it's shared, and its term", async () => {
+    const phone = asPhone();
+    try {
+      await renderShell({ sharedParam: await sharedLink() });
+      expect(
+        await screen.findByRole("button", {
+          name: "Shared schedule, Summer 2026. Raise the panel",
+        }),
+      ).toBeInTheDocument();
+    } finally {
+      phone.mockRestore();
     }
   });
 

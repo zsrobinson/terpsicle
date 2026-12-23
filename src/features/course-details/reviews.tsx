@@ -1,10 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, PenLine } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { MetaSep } from "~/components/panel";
 import { formatGpa, formatRating, gradeSummary } from "~/core/grades";
 import { type CombinedRating, combineRatings } from "~/core/reviews";
-import { instructorPagePath } from "~/core/reviews/slugs";
+import { instructorSlug } from "~/core/reviews/slugs";
 import {
   type Course,
   type CourseCode,
@@ -127,8 +128,8 @@ export function hasReviews(
  * Where full reviews live: Terpsicle Reviews while our pages are open here (V2
  * §7.1), as a View link; otherwise PlanetTerp, as ways out (all their reviews,
  * and the professor's page, one button from PlanetTerp's form, which has no
- * address of its own). A plain link: none of Reviews' code loads with the
- * scheduler.
+ * address of its own). Reviews' code is its routes', so none of it loads with
+ * the scheduler.
  */
 export function ReadThem({
   slug,
@@ -155,14 +156,16 @@ export function ReadThem({
         <WithTooltip
           label={`All of ${name}'s reviews and grades in ${course}, in Reviews`}
         >
-          <a
-            href={`${instructorPagePath(slug)}?course=${course}`}
+          <Link
+            to="/reviews/$slug"
+            params={{ slug: instructorSlug(slug) }}
+            search={{ course }}
             onClick={() => crossLinkClicked("schedule", "reviews")}
             className={link}
           >
             <IntegrationLabel product="reviews" />
             <ArrowRight size={12} aria-hidden="true" />
-          </a>
+          </Link>
         </WithTooltip>
       </p>
     );

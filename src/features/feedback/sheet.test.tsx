@@ -14,7 +14,7 @@ import { Toaster } from "~/ui/sonner";
 import { TooltipProvider } from "~/ui/tooltip";
 import { useDraft } from "./draft-store";
 import { usePins } from "./pin-store";
-import { type Shot, takeScreenshot } from "./screenshot";
+import { type Shot, shotFromFile, takeScreenshot } from "./screenshot";
 import { FeedbackForm } from "./sheet";
 
 const api = vi.hoisted(() => ({
@@ -30,6 +30,8 @@ vi.mock("./screenshot", async (original) => {
   const real = await original<typeof import("./screenshot")>();
   const shot = (): Shot => ({
     source: document.createElement("canvas"),
+    crop: null,
+    boxes: [],
     blob: new Blob(["x"], { type: "image/webp" }),
     type: "image/webp",
     width: 10,
@@ -41,6 +43,7 @@ vi.mock("./screenshot", async (original) => {
   return {
     ...real,
     takeScreenshot: vi.fn(async () => shot()),
+    shotFromFile: vi.fn(async () => null),
     base64Of: vi.fn(async () => "UklGRg=="),
     releaseShot: vi.fn(),
   };
@@ -276,6 +279,33 @@ describe("the feedback sheet", () => {
     ).toBeEnabled();
     expect(api.send).not.toHaveBeenCalled();
     expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it("keeps the image someone chose while the screenshot was still being taken", async () => {
+    const page = await takeScreenshot();
+    let finish: (shot: Shot) => void = () => {};
+    vi.mocked(takeScreenshot).mockReturnValueOnce(
+      new Promise<Shot>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const { user } = renderForm();
+    await waitFor(() => expect(takeScreenshot).toHaveBeenCalledTimes(2));
+    const chosen: Shot = { ...page, url: "blob:chosen", fromFile: true };
+    vi.mocked(shotFromFile).mockResolvedValueOnce(chosen);
+    await user.upload(
+      screen.getByTestId("feedback-file"),
+      new File(["x"], "mine.png", { type: "image/png" }),
+    );
+    expect(await screen.findByTestId("feedback-shot")).toHaveAttribute(
+      "src",
+      "blob:chosen",
+    );
+    await act(async () => finish({ ...page, url: "blob:page" }));
+    expect(screen.getByTestId("feedback-shot")).toHaveAttribute(
+      "src",
+      "blob:chosen",
+    );
   });
 
   it("stops the screenshot when it's closed, and takes one clean one when it opens again", async () => {

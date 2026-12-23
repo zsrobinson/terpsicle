@@ -23,8 +23,10 @@ import {
 import type { LocalId } from "~/core/schema";
 import { type FourYearDoc, FourYearDocSchema } from "~/core/schema/four-year";
 import { FourYearPrefsSchema } from "~/core/schema/local";
+import { fourYearDocKey } from "~/core/sync/docs";
 import { sameJson } from "~/core/sync/equal";
 import { diffById, type TerpsicleDb } from "~/state/db";
+import { markUnsynced } from "~/state/unsynced";
 
 // Terpsicle Plan's four-year docs (docs/V3.md §2.3): the core reducer with
 // the scheduler's undo history, saved to Dexie's `fourYear` table after each
@@ -190,6 +192,9 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
           if (put.length > 0) await target.fourYear.bulkPut(put);
           if (remove.length > 0) await target.fourYear.bulkDelete(remove);
         });
+        // Only the person's changes come here, so they're unsaved to the
+        // account even if sync isn't running to hear of them.
+        await markUnsynced(target, [...ids].map(fourYearDocKey));
         unsaved.clear();
         if (get().storageFailed) set({ storageFailed: false });
       })
