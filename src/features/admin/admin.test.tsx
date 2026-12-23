@@ -69,6 +69,7 @@ const anItem = (over: Partial<QueueItem> = {}): QueueItem => ({
   targetId: "review-1",
   course: "CMSC351",
   text: "Great class. Email the TA at ta@example.com if your grade is wrong.",
+  textHash: "a".repeat(64),
   reasons: [
     { code: "email", source: "rules", action: "hold", span: [29, 43] },
     { code: "personal-info", source: "policy", action: "hold", score: 0.74 },
@@ -362,6 +363,7 @@ describe("the queue", () => {
     await user.click(await screen.findByRole("button", { name: /Publish/ }));
     expect(client.resolve).toHaveBeenCalledWith({
       id: "AAAAAAAAAAAAAAAAAAAAAA",
+      textHash: "a".repeat(64),
       action: "approve",
       reason: "fine",
     });
@@ -404,6 +406,7 @@ describe("the queue", () => {
     );
     expect(client.resolve).toHaveBeenCalledWith({
       id: "AAAAAAAAAAAAAAAAAAAAAA",
+      textHash: "a".repeat(64),
       action: "remove",
       reason: "spam",
     });
@@ -471,6 +474,7 @@ describe("the queue", () => {
     await user.click(within(reasons).getByRole("button", { name: "Hate" }));
     expect(client.resolve).toHaveBeenCalledWith({
       id: "AAAAAAAAAAAAAAAAAAAAAA",
+      textHash: "a".repeat(64),
       action: "remove",
       reason: "hate",
       authorAction: "stop",
@@ -628,6 +632,33 @@ describe("the queue", () => {
     expect(client.queue).toHaveBeenCalledTimes(1);
     // The numbers have changed, so they're asked for again.
     await waitFor(() => expect(client.health).toHaveBeenCalledTimes(2));
+  });
+
+  it("decides about the words on screen, and shows the new ones when they've changed", async () => {
+    const edited = anItem({
+      text: "Great class. The author rewrote this just now.",
+      textHash: "b".repeat(64),
+      reasons: [],
+    });
+    let items = [anItem()];
+    const client = fakeClient(items, {
+      queue: vi.fn(async () => ({ items, open: 1 })),
+      resolve: vi.fn(async (): Promise<ResolveResult> => {
+        items = [edited];
+        return { status: "changed" };
+      }),
+    });
+    const user = userEvent.setup();
+    renderQueue(client);
+    await user.click(await screen.findByRole("button", { name: /Publish/ }));
+    expect(
+      await screen.findByText("Its author just edited that post"),
+    ).toBeVisible();
+    expect(await screen.findByText(edited.text ?? "")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Publish/ }));
+    expect(client.resolve).toHaveBeenLastCalledWith(
+      expect.objectContaining({ textHash: edited.textHash }),
+    );
   });
 
   it("says so plainly when an action fails, and keeps the post", async () => {

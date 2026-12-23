@@ -44,6 +44,7 @@ import {
   openQueue,
   Person,
   publishPlanetTerp,
+  queuedTextHash,
   resetTables,
   setClock,
 } from "./test-harness";
@@ -132,6 +133,7 @@ async function resolve(id: string, action: "approve" | "remove") {
   return ResolveResultSchema.parse(
     await admin.json("admin/moderation/resolve", {
       id,
+      textHash: await queuedTextHash(id),
       action,
       reason: action === "approve" ? "fine" : "targets-person",
     }),
@@ -771,6 +773,41 @@ describe("moderation", () => {
     expect(await openQueue(admin)).toMatchObject([{ text: second }]);
   });
 
+  it("never publishes an edit nobody has read, whatever a retry says of the old words", async () => {
+    models("down");
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    models("clean");
+    advance(5 * 60_000);
+    whileReading(BAD, async () => {
+      expect(await retryHeld(apiEnv(), { now: now() })).toMatchObject({
+        published: 0,
+        waiting: 1,
+      });
+      expect((await list()).reviews).toEqual([]);
+    });
+    expect(await edit(author, id, BAD)).toMatchObject({ status: "held" });
+    expect((await list()).reviews).toEqual([]);
+    expect(await openQueue(admin)).toMatchObject([{ text: BAD }]);
+  });
+
+  it("asks the owner again when the author edited what they approved", async () => {
+    models("targets-person");
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const [seen] = await openQueue(admin);
+    if (!seen) throw new Error("expected a queue item");
+    whileReading(BAD, async () => {
+      // The edit is stored, and its own check is still running.
+      expect(await resolve(seen.id, "approve")).toEqual({ status: "changed" });
+      expect((await list()).reviews).toEqual([]);
+      expect(await openQueue(admin)).toMatchObject([
+        { id: seen.id, text: BAD },
+      ]);
+    });
+    expect(await edit(author, id, BAD)).toMatchObject({ status: "held" });
+    expect(await resolve(seen.id, "approve")).toMatchObject({ status: "ok" });
+    expect((await list()).reviews).toMatchObject([{ body: BAD }]);
+  });
+
   it("leaves nothing in the owner's queue of a review deleted while it was read", async () => {
     whileReading(BAD, async () => {
       const [held] = await mine(author);
@@ -980,6 +1017,7 @@ describe("the owner's stop (V2 §7.5 rule 3)", () => {
     ResolveResultSchema.parse(
       await admin.json("admin/moderation/resolve", {
         id,
+        textHash: await queuedTextHash(id),
         action: "remove",
         reason: "targets-person",
         authorAction: "stop",
@@ -1120,6 +1158,7 @@ describe("the owner's stop (V2 §7.5 rule 3)", () => {
     const { id, item } = await heldItem();
     const approveAndStop = await admin.call("admin/moderation/resolve", {
       id: item.id,
+      textHash: item.textHash,
       action: "approve",
       reason: "fine",
       authorAction: "stop",

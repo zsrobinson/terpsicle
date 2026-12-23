@@ -14,6 +14,7 @@ import type {
   PolicyLabel,
   QueueItem,
   QueueListResult,
+  ResolveResult,
 } from "~/core/schema";
 import { relativeWords } from "~/core/words";
 import { useAccount } from "~/features/auth/account-store";
@@ -140,14 +141,14 @@ export function QueuePage({
     try {
       const result = await client.resolve({
         id: item.id,
+        textHash: item.textHash,
         action,
         reason,
         ...(stop && action === "remove" ? { authorAction: "stop" } : {}),
       });
       if (result.status !== "ok") {
-        noteToast("That post is gone", {
-          description: "It was decided or deleted since this list loaded.",
-        });
+        const [title, description] = REFUSED[result.status];
+        noteToast(title, { description });
         refresh();
         return;
       }
@@ -312,6 +313,25 @@ export function QueuePage({
     </>
   );
 }
+
+/** Why a decision didn't go through; the list loads again with it. */
+const REFUSED: Readonly<
+  Record<Exclude<ResolveResult["status"], "ok">, readonly [string, string]>
+> = {
+  changed: [
+    "Its author just edited that post",
+    "Nothing's decided yet. Read the new words here first.",
+  ],
+  "already-decided": [
+    "That post is already decided",
+    "You can undo it under Decided.",
+  ],
+  "not-found": [
+    "That post is gone",
+    "It was edited, decided or deleted since this list loaded.",
+  ],
+  "nothing-to-undo": ["That post is gone", "It isn't waiting any more."],
+};
 
 /** "Publish" a review, "Allow" a chat message (V2 §10). */
 function publishWord(item: QueueItem): "Publish" | "Allow" {

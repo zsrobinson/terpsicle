@@ -477,7 +477,7 @@ Expected outcomes come back as `200` with a result union (`status: …`). Bad in
 | `sync/push` (`auth: "user"`) | `SyncPushInputSchema` `{docs: [{kind, id, baseRev, body}]}` (≤ 50, each body ≤ 64 KiB) | `SyncPushResultSchema` `{results}`: per doc `ok` (with `rev`), `conflict` (with the server's `doc`, or null) or `too-many-plans` | none; 1,200 per user |
 | `sync/pull` (`auth: "user"`) | `SyncPullInputSchema` `{since, fromStart?}` | `SyncPullResultSchema`: `ok` (`cursor`, `docs`, `more`) or `reset` | none; 600 per user |
 | `admin/moderation/queue` (`auth: "admin"`) | `QueueListInputSchema` `{status?, limit?}` | `QueueListResultSchema` | 600 |
-| `admin/moderation/resolve` (`auth: "admin"`) | `ResolveInputSchema` `{id, action, reason}` | `ResolveResultSchema` | 600 |
+| `admin/moderation/resolve` (`auth: "admin"`) | `ResolveInputSchema` `{id, textHash, action, reason, authorAction?}` | `ResolveResultSchema` | 600 |
 | `admin/moderation/undo` (`auth: "admin"`) | `UndoInputSchema` `{id}` | `ResolveResultSchema` | 600 |
 | `reviews/list` (`REVIEWS_ENABLED` ≥ `read`) | `ReviewListInputSchema` `{instructorId, course, cursor, limit?}` | `ReviewListResultSchema` `{reviews: PublicReview[], next}` | 1,200 |
 | `reviews/submit` (`auth: "user"`, `on`) | `ReviewSubmitInputSchema` `{instructorId, reviewedName, dept, course, termId, rating, grade, body}` | `ReviewWriteResultSchema` | none; 20 per user |

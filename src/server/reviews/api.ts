@@ -53,6 +53,7 @@ import {
   getOwnReview,
   getReview,
   hasPublishedCopy,
+  heldWords,
   insertReview,
   instructorActivity,
   listOwnReviews,
@@ -419,8 +420,7 @@ async function screenNow(
       await withdrawFromQueue(env.DB, "review", id);
       return null;
     }
-    const edit = review.pending_edit;
-    const holds = edit?.state === "waiting" ? edit.body : review.body;
+    const holds = heldWords(review);
     if (holds === words) return { review, result };
     words = holds;
   }

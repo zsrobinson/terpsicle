@@ -745,24 +745,35 @@ export class CourseChat extends DurableObject<Env> {
     /** Why, when moderation says (a retry's reasons); none from the owner's approve. */
     reasons?: readonly ModerationReason[];
     /**
-     * A re-read's: the words it read. It applies only while the message
-     * still says them and is up or being checked, so it never lands on an
-     * edit or lifts what the spam guard or reports kept out.
+     * The words it's about, a re-read's or the owner's: it applies only
+     * while the message still says them, so it never lands on an edit.
      */
-    retriedText?: string;
-  }): Promise<void> {
+    text?: string;
+    /**
+     * A re-read's: it applies only to a message that's up or being checked,
+     * so it never lifts what the spam guard or reports kept out.
+     */
+    retry?: true;
+  }): Promise<{ changedTo: string } | null> {
     this.#bind(target.termId, target.courseCode);
     const moderation = chatModeration(target.decision, target.reasons ?? []);
-    if (target.retriedText === undefined)
-      // The owner's own tools: what they say goes.
-      return this.#apply(target.messageId, moderation, undefined, {
-        lift: true,
-      });
     const row = this.#store.message(target.messageId);
-    if (row?.status !== "visible" && row?.status !== "checking") return;
-    await this.#apply(target.messageId, moderation, target.retriedText, {
-      help: offersHelpLine(target.decision, target.reasons ?? []),
-    });
+    if (!row) return null;
+    if (target.text !== undefined && row.body !== target.text)
+      // Deleted since: only its tombstone's left, with nothing to decide.
+      return row.deleted_at ? null : { changedTo: row.body };
+    if (target.retry && row.status !== "visible" && row.status !== "checking")
+      return null;
+    await this.#apply(
+      row.id,
+      moderation,
+      target.text,
+      target.retry
+        ? { help: offersHelpLine(target.decision, target.reasons ?? []) }
+        : // The owner's own tools: what they say goes.
+          { lift: true },
+    );
+    return null;
   }
 
   /** Drops a re-read waiting in moderation for this message: it's moot now. */

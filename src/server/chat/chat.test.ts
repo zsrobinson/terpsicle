@@ -876,7 +876,8 @@ describe("sending", () => {
             category: "S11",
           },
         ]),
-        retriedText: text,
+        text,
+        retry: true,
       },
     );
     expect(
@@ -906,7 +907,8 @@ describe("sending", () => {
         ...decided([
           { code: "violence", source: "guard", action: "hold", category: "S1" },
         ]),
-        retriedText: "is the exam curved [retry]",
+        text: "is the exam curved [retry]",
+        retry: true,
       },
     );
     expect(
@@ -1056,7 +1058,7 @@ describe("sending", () => {
     await moderationHandlers(env).chat?.(
       chatTargetId(TERM, COURSE, id),
       "publish",
-      { ...decided(), retriedText: "is the exam curved [retry]" },
+      { ...decided(), text: "is the exam curved [retry]", retry: true },
     );
     await a.client.flush();
     expect(a.client.pending("moderation")).toEqual([]);
@@ -2507,7 +2509,8 @@ describe("reports", () => {
     // The cron's re-read passes the words it read: nothing changes.
     await moderationHandlers(env).chat?.(ref, "publish", {
       ...decided(),
-      retriedText: text,
+      text,
+      retry: true,
     });
     await a.client.flush();
     expect(a.client.pending("moderation")).toEqual([]);
@@ -2531,7 +2534,8 @@ describe("reports", () => {
         ...decided([
           { code: "violence", source: "guard", action: "hold", category: "S1" },
         ]),
-        retriedText: "hello all [retry]",
+        text: "hello all [retry]",
+        retry: true,
       },
     );
     await a.client.flush();

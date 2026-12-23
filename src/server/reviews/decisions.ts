@@ -4,10 +4,15 @@
 // again, and a retry that failed partway runs it again.
 import { mainReason } from "~/core/reviews";
 import { liftStopStatements } from "../auth/stops";
-import type { AuthorActor, HandlerContext } from "../moderation/handlers";
+import type {
+  AuthorActor,
+  HandlerContext,
+  ItemChanged,
+} from "../moderation/handlers";
 import { openReports } from "../moderation/store";
 import {
   getReview,
+  heldWords,
   publish,
   reject,
   setPendingEdit,
@@ -18,11 +23,15 @@ import {
 export async function applyReviewDecision(
   reviewId: string,
   decision: "publish" | "hold" | "remove",
-  { db, now, reasons }: HandlerContext,
-): Promise<void> {
+  { db, now, reasons, text }: HandlerContext,
+): Promise<ItemChanged | undefined> {
   const review = await getReview(db, reviewId);
   // Deleted by its author since: there's nothing left to decide.
   if (!review || review.status === "deleted") return;
+  // An edit is stored before it's read, so the words here can be newer than
+  // the ones decided about, and nobody has checked those yet.
+  const words = heldWords(review);
+  if (text !== undefined && words !== text) return { changedTo: words };
   const edit = review.pending_edit;
 
   switch (decision) {

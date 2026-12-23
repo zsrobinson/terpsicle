@@ -17,7 +17,9 @@ import {
 import { type ApiEnv, handleApi } from "../api/router";
 import { startSession } from "../auth/session";
 import { upsertUser } from "../auth/store";
+import { sha256Hex } from "../crypto";
 import { GUARD_MODEL, POLICY_MODELS } from "../moderation/models";
+import { getQueueRow } from "../moderation/store";
 
 export const ORIGIN = "http://localhost:3000";
 
@@ -177,6 +179,12 @@ export async function openQueue(admin: Person): Promise<QueueItem[]> {
   return QueueListResultSchema.parse(
     await admin.json("admin/moderation/queue", { status: "open" }),
   ).items;
+}
+
+/** The words the owner sees on an item, as a decision names them. */
+export async function queuedTextHash(id: string): Promise<string> {
+  const row = await getQueueRow(env.DB, id);
+  return sha256Hex(row?.snapshot?.text ?? "");
 }
 
 /** The review id of a published, held or rejected write. */

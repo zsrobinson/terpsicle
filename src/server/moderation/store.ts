@@ -29,7 +29,7 @@ import {
   type StoredVerdict,
 } from "~/core/schema";
 import { type DecisionDay, DecisionDaySchema } from "~/core/schema/admin";
-import { randomToken } from "../crypto";
+import { randomToken, sha256Hex } from "../crypto";
 
 /** Closed items keep their text this long, for undo and context (V2 §9.4). */
 export const SNAPSHOT_DAYS = 30;
@@ -333,6 +333,47 @@ export function updateRetryRow(
     );
 }
 
+/**
+ * Gives a waiting row the words its item says now, if it still has the ones
+ * that were read from it. What was made of the old words goes: where their
+ * problems were, and the scores.
+ */
+export function updateWaitingText(
+  db: D1Database,
+  row: ModerationQueueRow,
+  text: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE moderation_queue SET labels = ?4,
+         snapshot = json_set(snapshot, '$.text', ?3, '$.scores', json('{}'), '$.retries', 0)
+       WHERE id = ?1 AND status IN ('retry', 'open') AND json_extract(snapshot, '$.text') = ?2`,
+    )
+    .bind(
+      row.id,
+      row.snapshot?.text ?? "",
+      text,
+      JSON.stringify(row.labels.map(({ span: _, score: __, ...r }) => r)),
+    );
+}
+
+/**
+ * Closes an item the owner decided. If an edit was queued on it since (the
+ * author's new words, held again), it stays open for those.
+ */
+export function closeDecidedRow(
+  db: D1Database,
+  row: ModerationQueueRow,
+  now: Date,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE moderation_queue SET status = 'closed', closed_at = ?3
+       WHERE id = ?1 AND json_extract(snapshot, '$.text') IS ?2`,
+    )
+    .bind(row.id, row.snapshot?.text ?? null, now.toISOString());
+}
+
 /** Drops a retry's row once it's answered, if it's still the one it read. */
 export function deleteRetryRow(
   db: D1Database,
@@ -559,6 +600,7 @@ export async function toQueueItem(
     targetId: row.ref,
     course: row.snapshot?.course ?? null,
     text: row.snapshot?.text ?? null,
+    textHash: await sha256Hex(row.snapshot?.text ?? ""),
     reasons: row.labels,
     scores: row.snapshot?.scores ?? {},
     urgent: row.urgent,

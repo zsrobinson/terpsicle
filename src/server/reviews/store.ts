@@ -359,6 +359,12 @@ export async function getReview(
   return row ? parseRow(row) : null;
 }
 
+/** The words a review waits on: its waiting edit's, else its own. */
+export const heldWords = (review: ReviewRow): string =>
+  review.pending_edit?.state === "waiting"
+    ? review.pending_edit.body
+    : review.body;
+
 const QueueContextRowSchema = ReviewRowSchema.pick({
   id: true,
   rating: true,
