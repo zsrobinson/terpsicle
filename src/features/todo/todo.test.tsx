@@ -2147,6 +2147,40 @@ describe("the composer", () => {
     );
   });
 
+  it("finds the day again as a time is corrected, until a day is picked", async () => {
+    const client = fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", { name: "New task" });
+    await user.type(field, "Call the bursar");
+    await user.click(screen.getByRole("button", { name: "Due: No date" }));
+    const time = await screen.findByLabelText("Time");
+    const pickTime = (value: string) =>
+      fireEvent.change(time, { target: { value } });
+    // It's Monday noon. AM first, which has passed, then PM.
+    pickTime("05:30");
+    expect(field).toHaveAccessibleDescription(/^Due: Tue, Sep 29, 5:30am/);
+    pickTime("17:30");
+    expect(field).toHaveAccessibleDescription(/^Due: Mon, Sep 28, 5:30pm/);
+    pickTime("05:30");
+    expect(field).toHaveAccessibleDescription(/^Due: Tue, Sep 29, 5:30am/);
+    // A day picked stays, whatever the time.
+    await user.click(screen.getByRole("button", { name: "Tomorrow" }));
+    await user.click(
+      screen.getByRole("button", { name: "Due: Tue, Sep 29, 5:30am" }),
+    );
+    fireEvent.change(await screen.findByLabelText("Time"), {
+      target: { value: "17:30" },
+    });
+    expect(field).toHaveAccessibleDescription(/^Due: Tue, Sep 29, 5:30pm/);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Add task" }));
+    expect(client.saveTask).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: "2026-09-29", dueTime: 17 * 60 + 30 }),
+    );
+  });
+
   it("picks any day Todo keeps, a year ahead, and says when the words are past it", async () => {
     const client = fakeClient({ items: [aTodoItem()] });
     signedIn();
