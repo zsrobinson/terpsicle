@@ -22,7 +22,6 @@ import {
   SectionSnapshotSchema,
   seatsKey,
   TERMS_KEY,
-  TermsFileSchema,
 } from "~/core/schema";
 import type { BlobStore } from "./blob-store";
 import { contentHash } from "./hash";
@@ -38,7 +37,7 @@ import {
 import { fetchDepartmentPage, fetchSections } from "./soc/client";
 import { assertNoSharpDrop } from "./soc/drop";
 import { normalizeSections } from "./soc/normalize";
-import { activeTermIds } from "./soc/terms";
+import { AnyTermsFileSchema, activeTermIds } from "./soc/terms";
 import { parseSeatsStamp } from "./time";
 
 // The seats job (every 5 min, 30 s CPU; DATA.md §3.2–3.3): per active term,
@@ -113,7 +112,7 @@ export interface SeatsResult {
 
 export async function runSeats(options: SeatsOptions): Promise<SeatsResult> {
   const { store } = options;
-  const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
+  const terms = await readJson(store, TERMS_KEY, AnyTermsFileSchema);
   if (!terms)
     throw new Error(`${TERMS_KEY} is missing; run the catalog job first`);
   const wanted = options.terms ? new Set(options.terms) : null;
@@ -214,8 +213,11 @@ async function refreshTerm(
   );
 
   const stamp = await readStamp(http, termId, manifest.departments);
+  // After a schema bump the crawl publishes the term without seats, so an
+  // unmoved stamp isn't a reason to leave it that way.
   const fresh =
     baseline !== null &&
+    manifest.seats !== null &&
     now.getTime() - Date.parse(baseline.fullAt) < FULL_REFRESH_MS;
   if (!options.force && fresh && baseline?.stamp === stamp) {
     return {
