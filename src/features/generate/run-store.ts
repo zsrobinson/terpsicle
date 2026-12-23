@@ -112,6 +112,13 @@ async function gatherInput(
     throw new Error(
       "Couldn't load this term's courses. Check your connection and try again.",
     );
+  // Without its department a course looks like one the term doesn't offer, and
+  // the answer would be that nothing fits.
+  const failed = depts.filter((d) => term.depts[d] === "error");
+  if (failed.length > 0)
+    throw new Error(
+      `Couldn't load ${failed.join(" and ")}'s courses. Check your connection and try again.`,
+    );
   const listed = codes.flatMap((code) => {
     const course = term.index.courses.get(code);
     return course ? [course] : [];
