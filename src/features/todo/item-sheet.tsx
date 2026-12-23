@@ -1,9 +1,15 @@
-import { useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { taskFieldsOf } from "~/core/todo";
 import { ActionSheet } from "~/ui/action-menu";
 import { Sheet, SheetTitle } from "~/ui/sheet";
+import {
+  AddTask,
+  type ComposerWeek,
+  EditTask,
+  stopTask,
+  useAddRequest,
+} from "./composer";
 import { ItemFacts } from "./item-facts";
-import { TaskEditor } from "./task-form";
 import { TaskMenuItems } from "./task-menu";
 import type { ViewProps } from "./todo-lists";
 import {
@@ -35,6 +41,7 @@ export function ItemSheet({ props }: { props: ViewProps }) {
   // While it slides away, the item it was on (a delete takes it off the list
   // as the sheet goes).
   const last = useRef(item);
+  const field = useRef<HTMLTextAreaElement>(null);
   if (item) last.current = item;
   const shown = item ?? last.current;
   const editing = details?.editing ?? false;
@@ -68,27 +75,68 @@ export function ItemSheet({ props }: { props: ViewProps }) {
           onEdit={() => openItemDetails(shown.uid, true)}
         />
       </ActionSheet>
-      <Sheet
+      <TaskSheet
+        title="Change the task"
         open={item !== null && editing}
-        onOpenChange={(open) => {
-          if (!open) closeItemDetails();
-        }}
+        field={field}
+        onClose={closeItemDetails}
         finalFocus={() => rowButton(shown.uid) ?? false}
       >
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-y-contain px-4 pt-1 pb-6">
-          {/* Its title heads what's under it (DESIGN §7.8). */}
-          <SheetTitle className="emph-title text-sm">{title}</SheetTitle>
-          <TaskEditor
-            key={shown.uid}
-            uid={shown.uid}
-            initial={taskFieldsOf(shown)}
-            courses={props.taskCourses}
-            today={props.today}
-            stacked
-            onClose={closeItemDetails}
-          />
-        </div>
-      </Sheet>
+        <EditTask
+          key={shown.uid}
+          uid={shown.uid}
+          task={taskFieldsOf(shown)}
+          week={props.week}
+          field={field}
+          onClose={closeItemDetails}
+        />
+      </TaskSheet>
     </>
+  );
+}
+
+/** The one form on a phone, in a sheet that sits on the keyboard. */
+function TaskSheet({
+  title,
+  open,
+  field,
+  onClose,
+  finalFocus,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  field: RefObject<HTMLTextAreaElement | null>;
+  onClose: () => void;
+  finalFocus?: () => HTMLElement | false;
+  children: ReactNode;
+}) {
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      initialFocus={field}
+      finalFocus={finalFocus}
+    >
+      <SheetTitle className="emph-title px-4 pt-1 text-base">
+        {title}
+      </SheetTitle>
+      <div className="px-1.5 pt-1 pb-3">{children}</div>
+    </Sheet>
+  );
+}
+
+/** Adding a task on a phone: from the drawer's +, or a day's. */
+export function AddSheet({ week }: { week: ComposerWeek }) {
+  const { open, date } = useAddRequest();
+  const field = useRef<HTMLTextAreaElement>(null);
+  // A request left open as the page closes isn't the next page's.
+  useEffect(() => stopTask, []);
+  return (
+    <TaskSheet title="Add a task" open={open} field={field} onClose={stopTask}>
+      <AddTask week={week} from={date} field={field} onAdded={stopTask} />
+    </TaskSheet>
   );
 }

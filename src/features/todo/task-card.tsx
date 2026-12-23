@@ -8,19 +8,20 @@ import {
   useState,
 } from "react";
 import type { CourseCode, CourseColor, TodoItem } from "~/core/schema";
-import { dueTimeLabel, isOverdue, relativeDue } from "~/core/todo";
+import {
+  dueTimeLabel,
+  isOverdue,
+  relativeDue,
+  weekdayShort,
+} from "~/core/todo";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { ROW_COVER, ROW_REVEAL } from "~/ui/list-row";
-import {
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
-  PopoverTrigger,
-} from "~/ui/popover";
+import { Popover, PopoverAnchor, PopoverTrigger } from "~/ui/popover";
 import { RADIUS } from "~/ui/radius";
 import { Skeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
-import { ItemDetails } from "./item-details";
+import { useArrival } from "./arrival";
+import { DetailsPopover, EditPopover } from "./item-details";
 import { TaskContextMenu, TaskMenu } from "./task-menu";
 import {
   CourseDot,
@@ -67,6 +68,7 @@ export function TaskFace({
   onTime,
   zone = false,
   overdue = false,
+  late = false,
   roomy = false,
   checkbox,
   factsId,
@@ -91,6 +93,8 @@ export function TaskFace({
   /** The time says "ET": for a reader whose clock isn't New York's. */
   zone?: boolean;
   overdue?: boolean;
+  /** Its list is headed "Overdue", so the card needn't say it again. */
+  late?: boolean;
   /** In a list as wide as the page: the ⋯ has room of its own. */
   roomy?: boolean;
   checkbox: ReactNode;
@@ -159,7 +163,9 @@ export function TaskFace({
                   overdue && "text-warn",
                 )}
               >
-                {overdue && exact === null ? <span>Overdue</span> : null}
+                {overdue && exact === null && !late ? (
+                  <span>Overdue</span>
+                ) : null}
                 {exact === null ? (
                   <span className="whitespace-nowrap">{time}</span>
                 ) : (
@@ -205,10 +211,13 @@ export function TaskCard({
   item,
   props,
   roomy = false,
+  dated = false,
 }: {
   item: TodoItem;
   props: ViewProps;
   roomy?: boolean;
+  /** Under "Overdue", not under its day: the day's with its time. */
+  dated?: boolean;
 }) {
   const eastern = useEasternLabel();
   const done = props.done.has(item.uid);
@@ -219,14 +228,14 @@ export function TaskCard({
     roomy && !done ? relativeDue(item, props.now, props.today) : null;
   const via = roomy ? "list" : "week";
   const justChecked = useCheckHere(item.uid, roomy);
-  const [shown, setShown] = useState<"details" | "edit" | null>(null);
+  const [open, setOpen] = useState(false);
   const face = useRef<HTMLLIElement>(null);
+  useArrival(item.uid, face);
   const factsId = useId();
   // A phone opens the page's one details sheet (./item-sheet); a pointer,
   // a popover on the card.
   const sheet = props.openDetails;
-  const edit = () =>
-    sheet ? openItemDetails(item.uid, true) : setShown("edit");
+  const edit = () => (sheet ? openItemDetails(item.uid, true) : setOpen(true));
   const card = (
     <TaskContextMenu item={item} props={props} via={via} onEdit={edit}>
       <TaskFace
@@ -240,10 +249,17 @@ export function TaskCard({
         color={color}
         overdue={overdue}
         roomy={roomy}
-        className="hover:bg-hover menu-open:bg-hover-weak"
-        time={item.dueDate === null ? null : (relative ?? dueTimeLabel(item))}
+        className="scroll-mt-12 scroll-mb-4 hover:bg-hover menu-open:bg-hover-weak"
+        late={dated}
+        time={
+          item.dueDate === null
+            ? null
+            : dated
+              ? `${weekdayShort(item.dueDate)}, ${dueTimeLabel(item)}`
+              : (relative ?? dueTimeLabel(item))
+        }
         exact={relative === null ? null : dueTimeLabel(item, { eastern })}
-        onTime={() => (sheet ? sheet(item) : setShown("details"))}
+        onTime={() => (sheet ? sheet(item) : setOpen(true))}
         zone={eastern && relative === null && item.dueAt !== null}
         factsId={factsId}
         checkbox={
@@ -320,22 +336,19 @@ export function TaskCard({
   );
   if (sheet) return card;
   return (
-    <Popover
-      open={shown !== null}
-      onOpenChange={(open) => setShown(open ? "details" : null)}
-    >
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor virtualRef={face} />
       {card}
-      <PopoverContent className="w-80 max-w-[calc(100vw-16px)]">
-        <ItemDetails
-          key={shown ?? "closed"}
+      {item.source === "own" ? (
+        <EditPopover item={item} props={props} onClose={() => setOpen(false)} />
+      ) : (
+        <DetailsPopover
           item={item}
           props={props}
           via={via}
-          startEditing={shown === "edit"}
-          onClose={() => setShown(null)}
+          onClose={() => setOpen(false)}
         />
-      </PopoverContent>
+      )}
     </Popover>
   );
 }

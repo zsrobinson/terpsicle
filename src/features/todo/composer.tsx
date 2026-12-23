@@ -1,302 +1,597 @@
+import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CornerDownLeft, X } from "lucide-react";
 import {
   type FormEvent,
+  Fragment,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
 import { create } from "zustand";
-import type { CourseCode, IsoDate } from "~/core/schema";
-import { formatTime } from "~/core/time";
+import type { CourseCode, CourseColor, IsoDate } from "~/core/schema";
 import {
-  dayLabel,
+  comingTime,
+  NOTHING_SET,
   newYorkClock,
   parseQuickAdd,
-  type QuickAddChoice,
+  type QuickAddBase,
   type QuickAddKind,
+  type QuickAddPart,
+  quickAddDue,
   quickAddFields,
-  shortDayLabel,
+  type TaskFields,
   weekStartOf,
+  withoutWords,
 } from "~/core/todo";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
-import { Input } from "~/ui/input";
+import { Kbd } from "~/ui/kbd";
+import { RADIUS } from "~/ui/radius";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/ui/select";
 import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
-import { newTaskUid, saveFailedNote, TASK_TOAST_ID } from "./task-form";
+import { showArrival } from "./arrival";
+import {
+  newTaskUid,
+  saveFailedNote,
+  TASK_TOAST_ID,
+  wentToWords,
+} from "./task-notes";
+import { TODO_PATH } from "./todo-bar";
+import { CourseDot } from "./todo-item";
 import { useSaveTask } from "./use-todo";
+import { WhenPicker, whenWords } from "./when-picker";
 
-// The composer (docs/V3.md §3.10): type a task the way you'd say it, "PS3
-// due fri 11:59pm cmsc351", and press Enter. The line under the field says
-// how it was read (the title, when it's due, the course), and pressing one of
-// those puts its words back in the title. The title is plain text,
-// `data-private`, and never reaches analytics.
+// The one form a task is written in (docs/V3.md §3.10), added or changed.
+// You type it the way you'd say it, "PS3 due fri 11:59pm cmsc351": the words
+// it reads are marked where they are, and the day, time and course under them
+// say how. Pressing either picks another, and Enter saves. It opens where you
+// are: in the panel, on the day you clicked, over a task's card, and on a
+// phone in a sheet. The words are plain text, `data-private`, and never reach
+// analytics.
 
 /** What the field understands, for a screen reader before anything's typed. */
 const HINT =
   "Type the course, date and time the way you'd say them, like “PS3 due fri 11:59pm cmsc351”, then press Enter.";
 
-/** The composer's field: the Q shortcut and "start a task on this day" land here. */
-export const COMPOSER_ID = "todo-composer";
+/** The Select's value for "No course" (it needs a non-empty one). */
+const NO_COURSE = "none";
 
-/** What the calendar asks of the composer: a task on a day, now. */
-interface ComposerRequest {
-  /** A day clicked on the calendar. */
-  date: IsoDate | null;
-  /** Changes with every request, so the same day twice still asks. */
-  seq: number;
-  /**
-   * The last request a composer took. On a phone the composer is in a sheet
-   * that opens for the request, so one that arrives before its composer
-   * does waits for it; a desktop's is always there and takes it at once.
-   */
-  taken: number;
+/** What the composer needs of the week it's on. */
+export interface ComposerWeek {
+  /** The courses a task can be for: the person's plans' and ELMS's. */
+  courses: readonly CourseCode[];
+  /** A course's color; undefined while it isn't known yet. */
+  courseColor: (code: CourseCode) => CourseColor | undefined;
+  /** The Monday of the week on screen. */
+  weekFirst: IsoDate;
 }
 
-export const useComposerRequest = create<ComposerRequest>()(() => ({
+// ---------- Starting one ----------
+
+/** Asks for the composer: the panel's on a desktop, a phone's sheet. */
+interface AddRequest {
+  open: boolean;
+  /** The day it starts on: a phone's + beside a day's name. */
+  date: IsoDate | null;
+}
+
+export const useAddRequest = create<AddRequest>()(() => ({
+  open: false,
   date: null,
-  seq: 0,
-  taken: 0,
 }));
 
-/**
- * Starts a task: on `date` (an empty day clicked on the calendar), or on
- * no day in particular. The composer takes the date and focus.
- */
+/** Starts a task: on `date`, or on no day in particular. */
 export function startTask(date: IsoDate | null = null): void {
-  useComposerRequest.setState((s) => ({ date, seq: s.seq + 1 }));
+  useAddRequest.setState({ open: true, date });
 }
 
-/** "Added for Friday, Dec 11 at 5pm": where a task went that isn't on screen. */
-export function addedForWords(
-  date: IsoDate,
-  minutes: number | null,
-  today: IsoDate,
-  eastern = false,
-): string {
-  const day = dayLabel(date, today);
-  const time =
-    minutes === null ? "" : ` at ${formatTime(minutes)}${eastern ? " ET" : ""}`;
-  return `Added for ${/^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : day}${time}`;
+export function stopTask(): void {
+  useAddRequest.setState({ open: false });
 }
 
-/** One thing read from the words; pressing it puts them back in the title. */
-function ReadPart({
-  words,
-  label,
-  onClear,
-  children = words,
+// ---------- The one being typed ----------
+
+/** The task being added, for the week to show where it will be (./calendar). */
+interface Draft extends TaskFields {
+  /** The day it was started on, which has the composer itself. */
+  from: IsoDate | null;
+}
+
+export const useDraft = create<{ draft: Draft | null }>()(() => ({
+  draft: null,
+}));
+
+// ---------- The form ----------
+
+/**
+ * What's typed behind the field, unseen, so the field is as tall as its
+ * words and the ones it reads can be marked where they are.
+ */
+function Marked({
+  text,
+  parts,
 }: {
-  /** How it was read: "Fri, Oct 9, 5pm". */
-  words: string;
-  /** What a press says: "Not the due date". */
-  label: string;
-  onClear: () => void;
-  /** The words as they look. */
-  children?: ReactNode;
+  text: string;
+  parts: readonly QuickAddPart[];
 }) {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const part of parts) {
+    out.push(
+      <Fragment key={part.kind}>
+        {text.slice(at, part.start)}
+        <mark
+          data-kind={part.kind}
+          className={cn(
+            "-mx-0.5 bg-hover box-decoration-clone px-0.5 py-0.5 text-transparent",
+            RADIUS.mark,
+          )}
+        >
+          {text.slice(part.start, part.end)}
+        </mark>
+      </Fragment>,
+    );
+    at = part.end;
+  }
   return (
     <>
-      <span aria-hidden="true">·</span>
-      <WithTooltip label={label}>
-        <button
-          type="button"
-          // Its visible words first, so asking for them by voice finds it.
-          aria-label={`${words}: ${label[0]?.toLowerCase()}${label.slice(1)}`}
-          onClick={onClear}
-          className="hit inline-flex shrink-0 items-center gap-0.5 transition-colors hover:text-fg"
-        >
-          {children}
-          <X size={12} aria-hidden="true" />
-        </button>
-      </WithTooltip>
+      {out}
+      {text.slice(at)}
+      {/* A last line with nothing on it yet still has a height. */}
+      {"\u200b"}
     </>
   );
 }
 
-export function Composer({
-  courses,
-  onSaved,
-  weekFirst,
-  className,
+/** The words' own box, the same for what's typed and what's marked. */
+const WORDS =
+  "whitespace-pre-wrap break-words px-2.5 py-1.5 text-sm finger:py-2.5 finger:text-base";
+
+/** The course, or none: the menus' own card under a small field. */
+function CoursePicker({
+  value,
+  week,
+  onPick,
 }: {
-  /** The courses a task can be for: the person's plans' and ELMS's. */
-  courses: readonly CourseCode[];
-  /**
-   * The Monday of the week on screen: a task dated outside it says where
-   * it went, since it won't appear in front of you.
-   */
-  weekFirst?: IsoDate;
-  /** A task was added, on this date or none: a phone shows it there. */
-  onSaved?: (date: IsoDate | null) => void;
-  className?: string;
+  value: CourseCode | null;
+  week: ComposerWeek;
+  onPick: (code: CourseCode | null) => void;
 }) {
-  const saveTask = useSaveTask();
+  // A course picked earlier stays offered, even once it's off the feed.
+  const offered = [
+    ...new Set(value === null ? week.courses : [...week.courses, value]),
+  ].sort();
+  return (
+    <Select
+      value={value ?? NO_COURSE}
+      onValueChange={(next) => onPick(next === NO_COURSE ? null : next)}
+    >
+      <SelectTrigger
+        size="sm"
+        aria-label="Course"
+        className={cn(value === null && "text-muted")}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {offered.map((code) => (
+          <SelectItem key={code} value={code}>
+            <span className="flex items-center gap-1.5">
+              <CourseDot color={week.courseColor(code)} />
+              <span className="ident">{code}</span>
+            </span>
+          </SelectItem>
+        ))}
+        <SelectItem value={NO_COURSE}>No course</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function TaskForm({
+  week,
+  label,
+  submit,
+  title = "",
+  start = NOTHING_SET,
+  field,
+  folded = false,
+  previewFrom,
+  end,
+  onSubmit,
+  onCancel,
+}: {
+  week: ComposerWeek;
+  /** The field's name: "New task", or "Title" while changing one. */
+  label: string;
+  /** What Enter does, on its button: "Add", "Save". */
+  submit: "Add" | "Save";
+  title?: string;
+  /** What the task has before any words: a day clicked, or all it had. */
+  start?: QuickAddBase;
+  field: RefObject<HTMLTextAreaElement | null>;
+  /** The panel's, at rest: the field alone, one line. */
+  folded?: boolean;
+  /**
+   * Shows the task on the week as it's typed; the day it was started on,
+   * which holds the form itself, has no need to.
+   */
+  previewFrom?: IsoDate | null;
+  /** More for the task, at the end of its controls: its ⋯. */
+  end?: ReactNode;
+  /** `typed`: whether a date, time or course was read from the words. */
+  onSubmit: (fields: TaskFields, typed: boolean) => void;
+  /** Esc, with nothing left to take back. */
+  onCancel?: () => void;
+}) {
   const eastern = useEasternLabel();
-  const [text, setText] = useState("");
-  const [ignore, setIgnore] = useState<ReadonlySet<QuickAddKind>>(new Set());
-  const [choice, setChoice] = useState<QuickAddChoice>({});
-  const field = useRef<HTMLInputElement>(null);
-  const hintId = useId();
   // Read as it's typed: "today" and "5pm" are New York's right now.
   const now = Date.now();
   const today = newYorkClock(now).date;
-  const parse = parseQuickAdd(text, { now, courses, ignore });
-  const fields = quickAddFields(text, parse, choice);
-  const date = choice.date !== undefined ? choice.date : parse.date;
-  const time = date === null ? null : parse.time;
-  const course = parse.course;
-  const due =
-    date === null
-      ? null
-      : `${shortDayLabel(date)}${time === null ? "" : `, ${formatTime(time)}${eastern ? " ET" : ""}`}`;
+  const readWords = (words: string, ignore?: ReadonlySet<QuickAddKind>) =>
+    parseQuickAdd(words, { now, courses: week.courses, ignore });
+  const [text, setText] = useState(title);
+  const [base, setBase] = useState(start);
+  // Kinds no longer read from the words: one that was picked, and, in a task
+  // being changed, one its title already had ("Read Friday's handout").
+  const [settled, setSettled] = useState<ReadonlySet<QuickAddKind>>(
+    () => new Set(title ? readWords(title).parts.map((p) => p.kind) : []),
+  );
+  const parse = readWords(text, settled);
+  const due = quickAddDue(parse, base);
+  const fields = quickAddFields(text, parse, base);
+  const describedBy = useId();
+  const id = useId();
 
   const reset = () => {
-    setText("");
-    setIgnore(new Set());
-    setChoice({});
+    setText(title);
+    setBase(start);
+    setSettled(new Set());
   };
 
-  // The calendar's "add on this day", and Q: each request once, by the
-  // composer on screen, including one made just before it opened.
-  const request = useComposerRequest();
+  /** Something picked: it takes the place of the words read as the same. */
+  const pick = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
+    setText(withoutWords(text, parse, kinds));
+    setBase({ ...base, ...next });
+    setSettled(new Set([...settled, ...kinds]));
+  };
+  /** Not a date, or not a course: its words are the title's again. */
+  const clear = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
+    setBase({ ...base, ...next });
+    setSettled(new Set([...settled, ...kinds]));
+  };
+
+  const preview = previewFrom !== undefined && fields !== null;
+  const { courseCode, dueDate, dueTime } = due;
+  const words = fields?.title ?? "";
   useEffect(() => {
-    if (request.seq === request.taken) return;
-    useComposerRequest.setState({ taken: request.seq });
-    if (request.date !== null) {
-      setIgnore((s) => new Set([...s, "date"]));
-      setChoice((c) => ({ ...c, date: request.date }));
-    }
-    field.current?.focus({ preventScroll: true });
-  }, [request]);
-
-  /** Puts words read as one of these back in the title. */
-  const unread = (...kinds: QuickAddKind[]) => {
-    setIgnore((s) => new Set([...s, ...kinds]));
-    if (kinds.includes("date")) setChoice({});
-    field.current?.focus();
-  };
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!fields) return;
-    track("todo_task_added", {
-      date: fields.dueDate !== null,
-      time: fields.dueTime !== null,
-      course: fields.courseCode !== null,
-      typed: parse.parts.length > 0,
+    if (!preview) return;
+    useDraft.setState({
+      draft: {
+        title: words,
+        courseCode,
+        dueDate,
+        dueTime,
+        from: previewFrom ?? null,
+      },
     });
-    const uid = newTaskUid();
-    const save = () =>
-      void saveTask(uid, fields).then((status) => {
-        if (status !== "saved") saveFailedNote(status, save);
-      });
-    save();
-    // Shown at once (a failure takes the note's place): the task is in
-    // another week, so say where.
-    if (
-      weekFirst !== undefined &&
-      fields.dueDate !== null &&
-      weekStartOf(fields.dueDate) !== weekFirst
-    )
-      noteToast(addedForWords(fields.dueDate, fields.dueTime, today, eastern), {
-        id: TASK_TOAST_ID,
-      });
-    reset();
-    field.current?.focus();
-    onSaved?.(fields.dueDate);
+    return () => useDraft.setState({ draft: null });
+  }, [preview, words, courseCode, dueDate, dueTime, previewFrom]);
+
+  const send = (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!fields) return;
+    onSubmit(fields, parse.parts.length > 0);
+    if (submit === "Add") reset();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || (text === "" && date === null)) return;
+    // Enter saves, but not the one that ends a word in an IME.
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      send();
+    }
+    if (event.key !== "Escape" || !onCancel) return;
     event.stopPropagation();
-    reset();
+    if (text === title && base === start) onCancel();
+    else reset();
   };
 
   return (
     <form
-      onSubmit={submit}
-      onKeyDown={onKeyDown}
-      aria-label="Add a task"
-      className={cn("relative", className)}
+      onSubmit={send}
+      aria-label={submit === "Add" ? "Add a task" : "Change the task"}
+      className="flex flex-col"
     >
-      <label htmlFor={COMPOSER_ID} className="sr-only">
-        New task
-      </label>
-      <div className="relative">
-        <WithTooltip
-          label="Say the day, time and course in your own words"
-          shortcut="Q"
-        >
-          <Input
+      <div className="flex items-end">
+        <div className="relative min-w-0 flex-1">
+          <div
+            aria-hidden="true"
+            data-private=""
+            className={cn("ph-no-capture text-transparent", WORDS)}
+          >
+            <Marked text={text} parts={parse.parts} />
+          </div>
+          <label htmlFor={id} className="sr-only">
+            {label}
+          </label>
+          <textarea
             ref={field}
-            id={COMPOSER_ID}
+            id={id}
+            rows={1}
             data-private=""
             autoComplete="off"
             enterKeyHint="done"
             spellCheck={false}
             maxLength={300}
-            aria-describedby={hintId}
-            placeholder="Add a task: essay fri 5pm"
+            aria-describedby={describedBy}
+            placeholder={
+              folded
+                ? "Add a task"
+                : `Essay draft Fri 5pm${week.courses[0] ? ` ${week.courses[0]}` : ""}`
+            }
             value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="ph-no-capture pr-8"
+            // One line, however it's pasted.
+            onChange={(e) => setText(e.target.value.replace(/\s*\n\s*/g, " "))}
+            onKeyDown={onKeyDown}
+            className={cn(
+              "ph-no-capture absolute inset-0 size-full resize-none overflow-hidden bg-transparent text-fg outline-hidden placeholder:text-muted",
+              WORDS,
+            )}
           />
-        </WithTooltip>
-        {text === "" ? null : (
-          <span className="absolute inset-y-0 right-0.5 flex items-center">
-            <WithTooltip label="Add task" shortcut="Enter">
+          <span
+            id={describedBy}
+            data-private=""
+            className="ph-no-capture sr-only"
+          >
+            {fields === null && dueDate === null
+              ? HINT
+              : `Due: ${whenWords(dueDate, dueTime, eastern)}. ${courseCode ?? "No course"}.`}
+          </span>
+        </div>
+        {folded ? (
+          <span className="flex h-8 items-center pr-1.5 pointer-coarse:hidden">
+            <Kbd>Q</Kbd>
+          </span>
+        ) : (
+          <span className="flex h-8 items-center pr-1 finger:h-11">
+            <WithTooltip label={`${submit} task`} shortcut="Enter">
               <Button
                 type="submit"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Add task"
+                size="sm"
+                disabled={fields === null}
+                aria-label={`${submit} task`}
               >
-                <CornerDownLeft aria-hidden="true" />
+                {submit}
               </Button>
             </WithTooltip>
           </span>
         )}
       </div>
-      {/* In the gap under the field, over nothing: it comes and goes as you
-          type, and the list below holds still. */}
-      <div
-        id={hintId}
-        className="absolute inset-x-0 top-full flex h-6 items-center gap-1 px-px text-muted text-xs"
-      >
-        {fields ? (
-          <span data-private="" className="ph-no-capture min-w-0 truncate">
-            {fields.title}
-          </span>
-        ) : date === null ? (
-          <span className="sr-only">{HINT}</span>
-        ) : (
-          <span>Due</span>
-        )}
-        {due === null ? null : (
-          <ReadPart
-            words={due}
-            label={text === "" ? "No due date" : "Not the due date"}
-            onClear={() => unread("date", "time")}
-          >
-            <span className="tnum whitespace-nowrap">{due}</span>
-          </ReadPart>
-        )}
-        {course === null ? null : (
-          <ReadPart
-            words={course}
-            label="Not the course"
-            onClear={() => unread("course")}
-          >
-            <span className="ident">{course}</span>
-          </ReadPart>
-        )}
-      </div>
+      {folded ? null : (
+        <div className="flex flex-wrap items-center gap-1 p-1">
+          <WhenPicker
+            date={dueDate}
+            time={dueTime}
+            today={today}
+            onDate={(date) => pick({ dueDate: date }, "date")}
+            onTime={(minutes) =>
+              pick(
+                {
+                  dueTime: minutes,
+                  // A time's own day, once its words are gone.
+                  dueDate:
+                    dueDate ??
+                    (minutes === null ? null : comingTime(minutes, now)),
+                },
+                "time",
+              )
+            }
+            onClear={() =>
+              clear({ dueDate: null, dueTime: null }, "date", "time")
+            }
+            field={() => field.current}
+          />
+          <CoursePicker
+            value={courseCode}
+            week={week}
+            onPick={(code) =>
+              code === null
+                ? clear({ courseCode: null }, "course")
+                : pick({ courseCode: code }, "course")
+            }
+          />
+          {end ? <span className="ml-auto">{end}</span> : null}
+        </div>
+      )}
     </form>
+  );
+}
+
+/**
+ * Saves a task and shows where it went: its row takes a soft flash as it
+ * lands (./arrival), and one in another week says so, with the way there.
+ */
+export function useSendTask(week: ComposerWeek) {
+  const saveTask = useSaveTask();
+  const navigate = useNavigate();
+  const eastern = useEasternLabel();
+  return (uid: string, fields: TaskFields, was?: TaskFields) => {
+    const save = () =>
+      void saveTask(uid, fields).then((status) => {
+        if (status !== "saved") saveFailedNote(status, save);
+      });
+    save();
+    const { dueDate, dueTime } = fields;
+    if (was && was.dueDate === dueDate) return;
+    showArrival(uid);
+    if (dueDate === null || weekStartOf(dueDate) === week.weekFirst) return;
+    // Shown at once: a failure takes the note's place.
+    const today = newYorkClock(Date.now()).date;
+    noteToast(
+      wentToWords(
+        was ? "Moved to" : "Added for",
+        dueDate,
+        dueTime,
+        today,
+        eastern,
+      ),
+      {
+        id: TASK_TOAST_ID,
+        action: {
+          label: "Show",
+          onClick: () => {
+            showArrival(uid);
+            void navigate({ to: TODO_PATH, search: { date: dueDate } });
+          },
+        },
+      },
+    );
+  };
+}
+
+/** Adds a task, wherever the form is. */
+export function AddTask({
+  week,
+  from = null,
+  onAdded,
+  ...form
+}: Pick<
+  Parameters<typeof TaskForm>[0],
+  "week" | "field" | "folded" | "onCancel"
+> & {
+  /** The day it's started on. */
+  from?: IsoDate | null;
+  onAdded?: () => void;
+}) {
+  const send = useSendTask(week);
+  const [start] = useState<QuickAddBase>(() =>
+    from === null ? NOTHING_SET : { ...NOTHING_SET, dueDate: from },
+  );
+  return (
+    <TaskForm
+      {...form}
+      week={week}
+      label="New task"
+      submit="Add"
+      start={start}
+      previewFrom={from}
+      onSubmit={(fields, typed) => {
+        track("todo_task_added", {
+          date: fields.dueDate !== null,
+          time: fields.dueTime !== null,
+          course: fields.courseCode !== null,
+          typed,
+        });
+        send(newTaskUid(), fields);
+        onAdded?.();
+      }}
+    />
+  );
+}
+
+/** Changes one of your own tasks: the same form, with what it has. */
+export function EditTask({
+  uid,
+  task,
+  week,
+  field,
+  end,
+  onClose,
+}: {
+  uid: string;
+  task: TaskFields;
+  week: ComposerWeek;
+  field: RefObject<HTMLTextAreaElement | null>;
+  end?: ReactNode;
+  onClose: () => void;
+}) {
+  const send = useSendTask(week);
+  const [{ title, ...start }] = useState(task);
+  const [base] = useState<QuickAddBase>(start);
+  return (
+    <TaskForm
+      week={week}
+      label="Title"
+      submit="Save"
+      title={title}
+      start={base}
+      field={field}
+      end={end}
+      onSubmit={(fields) => {
+        send(uid, fields, task);
+        onClose();
+      }}
+    />
+  );
+}
+
+/**
+ * The panel's: one line at rest, and the whole form once you're in it, over
+ * what's below, so the panel holds still. It stays open while there's
+ * something in it.
+ */
+export function PanelComposer({
+  week,
+  className,
+}: {
+  week: ComposerWeek;
+  className?: string;
+}) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [inside, setInside] = useState(false);
+  const typing = useDraft((s) => s.draft !== null && s.draft.from === null);
+  const open = inside || typing;
+  const asked = useAddRequest((s) => s.open);
+  useEffect(() => {
+    if (!asked) return;
+    stopTask();
+    field.current?.focus({ preventScroll: true });
+  }, [asked]);
+  return (
+    <div className={cn("relative h-8 finger:h-11", className)}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: watches focus come and go; its controls are its own */}
+      <div
+        ref={box}
+        // The pickers' popups are this box's too: React's focus events come
+        // up through them.
+        onFocus={() => setInside(true)}
+        onBlur={(e) => {
+          if (!box.current?.contains(e.relatedTarget)) setInside(false);
+        }}
+        className={cn(
+          "absolute inset-x-0 top-0 border focus-ring-within transition-[border-color,box-shadow]",
+          open
+            ? cn(
+                "z-30 border-hairline-strong bg-popover shadow-pop",
+                RADIUS.container,
+              )
+            : cn(
+                "border-hairline bg-bg hover:border-hairline-strong",
+                RADIUS.control,
+              ),
+        )}
+      >
+        <AddTask
+          week={week}
+          field={field}
+          folded={!open}
+          onCancel={() => field.current?.blur()}
+        />
+      </div>
+    </div>
   );
 }

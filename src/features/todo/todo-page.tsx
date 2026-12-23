@@ -58,7 +58,7 @@ import {
   WeekGrid,
   weekHasItems,
 } from "./calendar";
-import { startTask } from "./composer";
+import { type ComposerWeek, startTask } from "./composer";
 import {
   shownCourseColors,
   todoColorCodes,
@@ -70,7 +70,7 @@ import {
   TodoSyncButton,
   TodoSyncPlaceholder,
 } from "./elms";
-import { ItemSheet } from "./item-sheet";
+import { AddSheet, ItemSheet } from "./item-sheet";
 import { SampleWeek } from "./sample";
 import { TodoSaveDot, TodoSaveDotPlaceholder } from "./save-dot";
 import {
@@ -83,7 +83,7 @@ import {
   useUndated,
 } from "./sidebar";
 import { TaskCard } from "./task-card";
-import { TASK_TOAST_ID } from "./task-form";
+import { TASK_TOAST_ID } from "./task-notes";
 import {
   TODO_CONNECT_PATH,
   TODO_PATH,
@@ -431,6 +431,15 @@ function useTodoWeek(
     [onHide, scheduler],
   );
 
+  const composer = useMemo(
+    (): ComposerWeek => ({
+      courses: taskCourses,
+      courseColor: (code) => colors[code],
+      weekFirst,
+    }),
+    [taskCourses, colors, weekFirst],
+  );
+
   const props: ViewProps = {
     items: shown,
     done,
@@ -439,7 +448,7 @@ function useTodoWeek(
     look,
     onToggle,
     finishes,
-    taskCourses,
+    week: composer,
     onDeleteTask,
     onHideCourse,
     // "Nothing due" only when it's known: not before there's anything to
@@ -503,7 +512,7 @@ function useTodoWeek(
       onCourse,
       onHide,
       celebrated: celebrated.current,
-      courses: taskCourses,
+      week: composer,
       elms,
       // Offline it isn't coming: no placeholders beside the canvas's words.
       phase: !online && phase === "loading" ? ("failed" as const) : phase,
@@ -866,6 +875,7 @@ function TodoWorkbench({
             {mobile ? (
               <>
                 <ItemSheet props={week.props} />
+                <AddSheet week={week.props.week} />
                 <SyncSheet
                   hasFileItems={week.hasFileItems}
                   now={week.props.now}
