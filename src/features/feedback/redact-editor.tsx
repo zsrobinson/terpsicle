@@ -38,8 +38,10 @@ export function RedactEditor({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>("hide");
-  const [boxes, setBoxes] = useState<Rect[]>([]);
-  const [crop, setCrop] = useState<Rect | null>(null);
+  // Opened again, it goes on from the edits already made: the image it draws
+  // is the one before them, so without these a black-out would come off.
+  const [boxes, setBoxes] = useState<readonly Rect[]>(shot.boxes);
+  const [crop, setCrop] = useState<Rect | null>(shot.crop);
   const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

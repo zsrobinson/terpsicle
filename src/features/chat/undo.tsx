@@ -19,7 +19,7 @@ let shown = 0;
 export function showUndo(
   label: string,
   onUndo: () => void,
-  onDone?: () => void,
+  onDone?: () => unknown,
   description?: string,
 ): () => void {
   const mine = ++shown;

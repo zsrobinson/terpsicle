@@ -18,6 +18,7 @@ import {
   undoToast,
 } from "~/ui/toast";
 import { TooltipProvider } from "~/ui/tooltip";
+import { sendWaitingWrites } from "~/ui/waiting-writes";
 
 function renderToaster() {
   render(
@@ -38,6 +39,40 @@ afterEach(async () => {
 });
 
 describe("undoToast", () => {
+  it("ends as you sign out, which waits for what it sends", async () => {
+    renderToaster();
+    let answer = () => {};
+    const onDone = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const onUndo = vi.fn();
+    act(() => undoToast({ id: "t", message: "Deleted", onUndo, onDone }));
+    const sent = vi.fn();
+    const sending = act(() => sendWaitingWrites().then(sent));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(sent).not.toHaveBeenCalled();
+    answer();
+    await sending;
+    // Its Undo has nothing left to undo, so it's gone.
+    await waitFor(() => expect(screen.queryByText("Deleted")).toBeNull());
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onUndo).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing on signing out once it's undone", async () => {
+    renderToaster();
+    const onDone = vi.fn();
+    act(() =>
+      undoToast({ id: "t", message: "Deleted", onUndo: () => {}, onDone }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await sendWaitingWrites();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it("says what happened, and Undo runs once and closes it", async () => {
     renderToaster();
     const onUndo = vi.fn();

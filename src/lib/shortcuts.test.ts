@@ -6,6 +6,7 @@ import {
   SEARCH_KEY,
   searchKeyWords,
   useSearchKey,
+  useShortcut,
 } from "./shortcuts";
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -57,6 +58,75 @@ describe("matches", () => {
     expect(matches(ctrlZ, redo)).toBe(false);
     expect(matches(ctrlShiftZ, redo)).toBe(true);
     expect(matches(ctrlShiftZ, undo)).toBe(false);
+  });
+});
+
+describe("a layout with no Latin letters", () => {
+  const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+  const undo = { key: "z", mod: true, shift: false };
+
+  it("finds a ⌘ shortcut by the key's place", () => {
+    expect(matches(key({ key: "я", code: "KeyZ", ctrlKey: true }), undo)).toBe(
+      true,
+    );
+    expect(
+      matches(key({ key: "л", code: "KeyK", ctrlKey: true }), SEARCH_KEY),
+    ).toBe(true);
+    expect(matches(key({ key: "л", code: "KeyK", ctrlKey: true }), undo)).toBe(
+      false,
+    );
+  });
+
+  it("goes by the letter wherever there is one", () => {
+    // Dvorak: the key in QWERTY's Z types ";", and its Z is by Slash.
+    expect(matches(key({ key: ";", code: "KeyZ", ctrlKey: true }), undo)).toBe(
+      false,
+    );
+    expect(matches(key({ key: "z", code: "Slash", ctrlKey: true }), undo)).toBe(
+      true,
+    );
+    // A letter alone is what it types.
+    expect(matches(key({ key: "й", code: "KeyQ" }), { key: "q" })).toBe(false);
+  });
+});
+
+describe("behind an open dialog", () => {
+  const modal = (html: string) => {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    document.body.append(root);
+    return root;
+  };
+
+  it.each([
+    [
+      "a dialog",
+      '<div data-slot="dialog-content" data-open=""><button>Done</button></div>',
+    ],
+    [
+      "a sheet",
+      '<div data-sheet-viewport=""><div data-slot="action-sheet" data-open=""><button>Done</button></div></div>',
+    ],
+  ])("the page's shortcuts wait for %s to close", (_name, html) => {
+    const act = vi.fn(() => true);
+    renderHook(() => useShortcut([{ key: "3" }, SEARCH_KEY], act));
+    const root = modal(html);
+    const button = root.querySelector("button") as HTMLButtonElement;
+    fireEvent.keyDown(button, { key: "3" });
+    fireEvent.keyDown(button, { key: "k", ctrlKey: true });
+    expect(act).not.toHaveBeenCalled();
+    root.remove();
+    fireEvent.keyDown(document.body, { key: "3" });
+    expect(act).toHaveBeenCalledTimes(1);
+  });
+
+  it("the list's own key still works", () => {
+    const act = vi.fn(() => true);
+    renderHook(() => useShortcut({ key: "?", overDialogs: true }, act));
+    const root = modal('<div data-slot="dialog-content" data-open=""></div>');
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(act).toHaveBeenCalledTimes(1);
+    root.remove();
   });
 });
 

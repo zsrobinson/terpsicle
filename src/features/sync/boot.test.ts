@@ -245,6 +245,25 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     expect(settings()?.prefs).toEqual(theirs);
   });
 
+  it("sends what changed while sync wasn't running, and never shows it as saved first", async () => {
+    seedDemoWorkspace();
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    stopSync();
+
+    // The page opened again offline: no engine, and the person edits.
+    useWorkspace.getState().commit("Renamed", (w) => ({
+      ...w,
+      plans: w.plans.map((p) =>
+        p.id === demoPlan.id ? { ...p, name: "Offline" } : p,
+      ),
+    }));
+    await persistence.flushed();
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    expect(fake.plans().get(demoPlan.id)?.name).toBe("Offline");
+  });
+
   it("stops quietly on sign-out, and starts over after a sign-out elsewhere", async () => {
     useWorkspace.setState({ plans: [aPlan({ id: "plan_mine_01" })] });
     startSync(host, "tstudent");

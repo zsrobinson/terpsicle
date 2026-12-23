@@ -36,6 +36,9 @@ export const PRIVATE = "[data-private]";
 export interface Shot {
   /** The image before any edits: the editor starts from this. */
   source: HTMLCanvasElement;
+  /** The edits made to it, for the editor to go on from when opened again. */
+  crop: Rect | null;
+  boxes: readonly Rect[];
   blob: Blob;
   type: FeedbackImageType;
   width: number;
@@ -474,17 +477,24 @@ export async function encodeCanvas(
 async function shotFrom(
   source: HTMLCanvasElement,
   image: HTMLCanvasElement,
-  flags: { edited: boolean; fromFile: boolean },
+  {
+    fromFile,
+    crop = null,
+    boxes = [],
+  }: { fromFile: boolean; crop?: Rect | null; boxes?: readonly Rect[] },
 ): Promise<Shot> {
   const { blob, type } = await encodeCanvas(image);
   return {
     source,
+    crop,
+    boxes,
     blob,
     type,
     width: image.width,
     height: image.height,
     url: URL.createObjectURL(blob),
-    ...flags,
+    edited: crop !== null || boxes.length > 0,
+    fromFile,
   };
 }
 
@@ -493,7 +503,7 @@ export async function takeScreenshot(
   options: CaptureOptions = {},
 ): Promise<Shot> {
   const { canvas } = await captureViewport(options);
-  return shotFrom(canvas, canvas, { edited: false, fromFile: false });
+  return shotFrom(canvas, canvas, { fromFile: false });
 }
 
 /**
@@ -514,7 +524,7 @@ export async function shotFromFile(file: File): Promise<Shot | null> {
   canvas.height = size.height;
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, size.width, size.height);
   bitmap.close();
-  return shotFrom(canvas, canvas, { edited: false, fromFile: true });
+  return shotFrom(canvas, canvas, { fromFile: true });
 }
 
 /** The editor's result: `source` cropped, with boxes painted over it. */
@@ -546,10 +556,7 @@ export async function editShot(
   );
   ctx.fillStyle = "#000";
   for (const b of edits.boxes) ctx.fillRect(b.x, b.y, b.width, b.height);
-  return shotFrom(shot.source, out, {
-    edited: crop !== null || boxes.length > 0,
-    fromFile: shot.fromFile,
-  });
+  return shotFrom(shot.source, out, { fromFile: shot.fromFile, crop, boxes });
 }
 
 /** A crop of `canvas` as its own image (a pinned element's close-up). */

@@ -180,8 +180,11 @@ function ProblemsPiece({
     el.scrollTop = 0;
     el.querySelector("button")?.focus({ preventScroll: true });
   }, [count]);
+  // What's there when an Undo is pressed: it takes back its own change, not
+  // the ones made since.
+  const latest = useRef(state);
+  latest.current = state;
   const fix = (problem: SampleProblem, f: SampleFix) => {
-    const before = state;
     if (f.kind === "watch") {
       const watching = !state.watching;
       onChange({ ...state, watching });
@@ -194,16 +197,17 @@ function ProblemsPiece({
         description: watching
           ? "A sample: sign in to get a real one."
           : undefined,
-        onUndo: () => onChange(before),
+        onUndo: () => onChange({ ...latest.current, watching: !watching }),
       });
       return;
     }
+    const from = state[f.course];
     refocus.current = true;
     onChange({ ...state, [f.course]: f.to });
     undoToast({
       id: `mk-${problem.id}`,
       message: `Switched ${f.course} to ${f.to}`,
-      onUndo: () => onChange(before),
+      onUndo: () => onChange({ ...latest.current, [f.course]: from }),
     });
   };
   return (
@@ -634,16 +638,19 @@ const DUE: readonly Due[] = [
 function TodoPiece() {
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const toggle = (item: Due) => {
-    const before = done;
-    const next = new Set(done);
-    const nowDone = !next.has(item.id);
-    if (nowDone) next.add(item.id);
-    else next.delete(item.id);
-    setDone(next);
+    const nowDone = !done.has(item.id);
+    const mark = (isDone: boolean) =>
+      setDone((was) => {
+        const next = new Set(was);
+        if (isDone) next.add(item.id);
+        else next.delete(item.id);
+        return next;
+      });
+    mark(nowDone);
     undoToast({
       id: `mk-todo-${item.id}`,
       message: nowDone ? `Done: ${item.title}` : `Not done: ${item.title}`,
-      onUndo: () => setDone(before),
+      onUndo: () => mark(!nowDone),
     });
   };
   const open = DUE.length - done.size;
