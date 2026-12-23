@@ -57,6 +57,28 @@ describe("Plan's store with another tab", () => {
     await new TerpsicleDb(name).delete();
   });
 
+  it("names what undoing a fresh start took back, with no toast for the start", () => {
+    const { dispatch, undo, redo } = useFourYear.getState();
+    const before = useFourYear.getState().notice;
+    dispatch({
+      type: "create",
+      id: "fouryear_started_01",
+      firstTermId: "202608",
+      now: NOW,
+    });
+    expect(useFourYear.getState().notice).toBe(before);
+    undo();
+    expect(useFourYear.getState().notice).toMatchObject({
+      kind: "undo",
+      label: "Started a four-year plan",
+    });
+    redo();
+    expect(useFourYear.getState().notice).toMatchObject({
+      kind: "redo",
+      label: "Started a four-year plan",
+    });
+  });
+
   it(
     "shows another tab's change, and keeps it through this tab's next edit",
     async () => {
