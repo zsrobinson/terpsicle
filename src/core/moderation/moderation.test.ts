@@ -266,6 +266,14 @@ describe("precheck (golden)", () => {
       { host: "umd.edu", span: [36, 47] },
     ]);
   });
+
+  it("reads a link's host where a browser would go, not what it's dressed as", () => {
+    const host = (text: string) => findLinks(text)[0]?.host;
+    expect(host("https://umd.edu@evil.example/x")).toBe("evil.example");
+    expect(host("https://umd.edu:443@evil.example")).toBe("evil.example");
+    expect(host("https://evil.example\\@umd.edu")).toBe("evil.example");
+    expect(host("https://umd.edu:443/~me@home")).toBe("umd.edu");
+  });
 });
 
 const r = (
