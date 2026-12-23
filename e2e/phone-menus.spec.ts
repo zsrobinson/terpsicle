@@ -229,6 +229,29 @@ test("Back closes a menu a step at a time, and the page stays", {
   await expect(page).not.toHaveURL(url);
 });
 
+test("Back closes a sheet that isn't a menu, and the page stays", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.goto("/schedule?demo=1");
+  await page.goto("/schedule/course/CMSC351");
+  await expect(page.getByTestId("sections")).toBeVisible({ timeout: 20_000 });
+  const url = page.url();
+  const back = () => page.evaluate(() => history.back());
+  await page.getByRole("button", { name: /^Spring 2027, / }).tap();
+  await page.getByRole("menuitem", { name: /^Share Schedule A/ }).tap();
+  // The menu's sheet makes way for Share's own.
+  const sheet = page.getByRole("dialog", { name: "Share Schedule A" });
+  await expect(sheet).toHaveAttribute("data-slot", "sheet");
+  await settle(page);
+  await back();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId("sections")).toBeVisible();
+  expect(page.url()).toBe(url);
+  // One Back, one thing: the next is the page's own.
+  await back();
+  await expect(page).not.toHaveURL(url);
+});
+
 test("a term picked with a course open leaves the course behind", {
   tag: "@phone",
 }, async ({ page }) => {

@@ -5,6 +5,7 @@ import {
   createRootRoute,
   createRouter,
   RouterContextProvider,
+  type RouterHistory,
   RouterProvider,
 } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
@@ -48,4 +49,17 @@ export function InRouter({ children }: { children: ReactNode }) {
   return (
     <RouterContextProvider router={router}>{children}</RouterContextProvider>
   );
+}
+
+/** A Back, as the browser's history takes it: asks each blocker, oldest first. */
+export async function pressBack(
+  history: RouterHistory,
+): Promise<"stays" | "leaves"> {
+  const at = history.location;
+  for (const { blockerFn } of history._getBlockers())
+    if (
+      await blockerFn({ currentLocation: at, nextLocation: at, action: "BACK" })
+    )
+      return "stays";
+  return "leaves";
 }

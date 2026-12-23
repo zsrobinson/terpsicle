@@ -2,13 +2,13 @@ import {
   createMemoryHistory,
   createRootRoute,
   createRouter,
-  type RouterHistory,
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { writesAtOnce } from "~/lib/writes-at-once";
+import { pressBack } from "./test-utils";
 import { useBackCloses } from "./use-back-closes";
 
 function Layer({ name }: { name: string }) {
@@ -39,21 +39,10 @@ async function show() {
   return history;
 }
 
-/** A Back, as the browser's history takes it: asks each blocker, oldest first. */
-async function back(history: RouterHistory): Promise<"stays" | "leaves"> {
-  const at = history.location;
-  for (const { blockerFn } of history._getBlockers())
-    if (
-      await blockerFn({ currentLocation: at, nextLocation: at, action: "BACK" })
-    )
-      return "stays";
-  return "leaves";
-}
-
 describe("useBackCloses", () => {
   it("closes one thing for each Back, the topmost first, whichever the router asks first", async () => {
     const history = await show();
-    const press = () => act(() => back(history));
+    const press = () => act(() => pressBack(history));
     expect(await press()).toBe("stays");
     expect(screen.getByText("top closed")).toBeInTheDocument();
     expect(screen.getByText("under open")).toBeInTheDocument();
