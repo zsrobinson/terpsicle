@@ -242,7 +242,7 @@ describe("writing and reading", () => {
     expect(odd.status).toBe(400);
   });
 
-  it("filters by course and pages newest first", async () => {
+  it("filters by course and pages in one order", async () => {
     const courses = ["CMSC351", "CMSC330", "CMSC351", "CMSC216"];
     const ids: string[] = [];
     for (const [i, course] of courses.entries()) {
@@ -256,6 +256,8 @@ describe("writing and reading", () => {
       );
       advance(HOUR);
     }
+    // All from one month, so by id.
+    const inOrder = [...ids].sort();
     const first = ReviewListResultSchema.parse(
       await (
         await call("reviews/list", {
@@ -266,8 +268,8 @@ describe("writing and reading", () => {
         })
       ).json(),
     );
-    expect(first.reviews.map((r) => r.id)).toEqual(ids.slice(1).reverse());
-    expect(first.next).toBe(ids[1]);
+    expect(first.reviews.map((r) => r.id)).toEqual(inOrder.slice(0, 3));
+    expect(first.next).toBe(inOrder[2]);
     const second = ReviewListResultSchema.parse(
       await (
         await call("reviews/list", {
@@ -279,13 +281,12 @@ describe("writing and reading", () => {
       ).json(),
     );
     expect(second).toEqual({
-      reviews: [expect.objectContaining({ id: ids[0] })],
+      reviews: [expect.objectContaining({ id: inOrder[3] })],
       next: null,
     });
-    expect((await list("brandt", "CMSC351")).reviews.map((r) => r.id)).toEqual([
-      ids[2],
-      ids[0],
-    ]);
+    expect((await list("brandt", "CMSC351")).reviews.map((r) => r.id)).toEqual(
+      inOrder.filter((id) => id === ids[0] || id === ids[2]),
+    );
   });
 
   it("makes a second review of the same instructor and course an edit of the first", async () => {
@@ -383,6 +384,73 @@ describe("numbers and the newest reviews", () => {
       planetTerp: [],
       instructors: {},
     });
+  });
+
+  it("doesn't say on a page, or page by page, which review went up a moment ago", async () => {
+    const people = [author, reader, admin];
+    const written: string[] = [];
+    // The last evening of September in College Park, then a day in October.
+    for (const at of ["2026-10-01T02:00:00.000Z", "2026-10-02T15:00:00.000Z"]) {
+      for (const [i, person] of people.entries())
+        written.push(
+          idOf(
+            await person.submit(
+              aReviewSubmitInput({
+                course: at.startsWith("2026-10-01") ? "CMSC351" : "CMSC250",
+                body: `${BODY_2} (${at} ${i})`,
+              }),
+            ),
+          ),
+        );
+      // Six at once would be a burst, held for the owner.
+      advance(48 * HOUR);
+    }
+    await env.DB.batch(
+      written.map((id, i) => {
+        const minute = String(i % 3).padStart(2, "0");
+        const at =
+          i < 3
+            ? `2026-10-01T02:${minute}:00.000Z`
+            : `2026-10-02T15:${minute}:00.000Z`;
+        return env.DB.prepare(
+          "UPDATE reviews SET created_at = ?2, published_at = ?2 WHERE id = ?1",
+        ).bind(id, at);
+      }),
+    );
+    const wanted = [...written.slice(3).sort(), ...written.slice(0, 3).sort()];
+    const page = PageReviewsSchema.parse(
+      await (
+        await call("reviews/page", { instructorId: "brandt", course: null })
+      ).json(),
+    );
+    expect(page.terpsicle?.map((r) => r.id)).toEqual(wanted);
+    expect([...new Set(page.terpsicle?.map((r) => r.createdMonth))]).toEqual([
+      "2026-10",
+      "2026-09",
+    ]);
+
+    const pageAfter = async (cursor: string | null) =>
+      ReviewListResultSchema.parse(
+        await (
+          await call("reviews/list", {
+            instructorId: "brandt",
+            course: null,
+            cursor,
+            limit: 2,
+          })
+        ).json(),
+      );
+    const first = await pageAfter(null);
+    expect(first.reviews.map((r) => r.id)).toEqual(wanted.slice(0, 2));
+    // The one the cursor names is deleted meanwhile: the rest still follow.
+    await env.DB.prepare("UPDATE reviews SET status = 'deleted' WHERE id = ?1")
+      .bind(first.next)
+      .run();
+    const second = await pageAfter(first.next);
+    expect(second.reviews.map((r) => r.id)).toEqual(wanted.slice(2, 4));
+    const third = await pageAfter(second.next);
+    expect(third.reviews.map((r) => r.id)).toEqual(wanted.slice(4));
+    expect(third.next).toBeNull();
   });
 
   it("sums published reviews per instructor and per course for server renders", async () => {
