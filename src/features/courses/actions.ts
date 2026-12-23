@@ -32,6 +32,11 @@ export function openCourse(courseCode: CourseCode): void {
   openDrill({ kind: "course", courseCode });
 }
 
+/** "Sections" by name (a class's tools, a course's menu): its details, at its section list. */
+export function openSections(courseCode: CourseCode): void {
+  openDrill({ kind: "course", courseCode, tab: "sections" });
+}
+
 /**
  * Removes a course (placed or bookmarked) from the open plan. Undoable.
  * From the calendar (`inPlace`), a class with a slot leaves a dashed outline

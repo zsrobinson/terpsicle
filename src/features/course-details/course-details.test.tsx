@@ -18,7 +18,7 @@ import {
   watching,
 } from "~/features/alerts/testing";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
-import { openCourse } from "~/features/courses/actions";
+import { openCourse, openSections } from "~/features/courses/actions";
 import { openPlanNow, renderPlanTab } from "~/features/courses/testing";
 import { forgetReads } from "~/features/notifications/read-here";
 import { openDrill } from "~/features/schedule/schedule-nav";
@@ -67,7 +67,7 @@ vi.mock("~/server/fns/api", async (importOriginal) => {
 
 async function renderDetails(
   courseCode = "CMSC351",
-  tab?: "instructors" | "grades" | "about",
+  tab?: "instructors" | "grades" | "about" | "sections",
   before?: () => void,
 ) {
   const view = await renderPlanTab([searchPanels, panels], "search");
@@ -264,6 +264,22 @@ describe("Course details", () => {
       Element.prototype.scrollIntoView = scrolled;
       await renderDetails("CMSC351", "grades");
       expect(scrolled).toHaveBeenCalled();
+    });
+
+    it("scrolls to its sections when the Sections action opens it, and not otherwise", async () => {
+      const scrolled = vi.fn();
+      Element.prototype.scrollIntoView = scrolled;
+      await renderDetails("CMSC351");
+      expect(scrolled).not.toHaveBeenCalled();
+      // The same course, already open: the action still goes there.
+      act(() => openSections("CMSC351"));
+      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "start" });
+      expect(scrolled.mock.contexts[0]).toContainElement(
+        screen.getByTestId("sections"),
+      );
+      expect(scrolled.mock.contexts[0]).not.toContainElement(
+        screen.getByTestId("course-facts"),
+      );
     });
 
     it("leaves Testudo and PlanetTerp as its ways out, and no page of its own", async () => {

@@ -21,7 +21,7 @@ import {
 import { buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
 import { COURSE_ACTIONS } from "./action-names";
-import { bookmarkInstead, openCourse, removeCourse } from "./actions";
+import { bookmarkInstead, openSections, removeCourse } from "./actions";
 import { copySectionNumber } from "./copy-section";
 import { SectionName } from "./section-name";
 
@@ -138,7 +138,7 @@ function MenuItems({
       <ActionMenuItem
         icon={<COURSE_ACTIONS.sections.icon aria-hidden className={ICON} />}
         tooltip={COURSE_ACTIONS.sections.tooltip(courseCode)}
-        onSelect={() => openCourse(courseCode)}
+        onSelect={() => openSections(courseCode)}
       >
         {placed ? COURSE_ACTIONS.sections.label : "Pick a section"}
       </ActionMenuItem>
