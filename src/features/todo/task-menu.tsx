@@ -107,10 +107,14 @@ export function TaskMenuItems({
     focusMovedRow(taskRowId(item));
     move?.(by);
   };
-  // The last one leaves its day's "Add a task".
+  // The last one leaves its day's "Add a task", or, with no date, the panel's.
   const focusNext = () =>
     focusPastRow(taskRowId(item), () =>
-      document.querySelector<HTMLElement>(`#day-${item.dueDate} button`),
+      document.querySelector<HTMLElement>(
+        item.dueDate === null
+          ? "button[data-add-task], [data-add-task] textarea"
+          : `#day-${item.dueDate} button`,
+      ),
     );
 
   return (

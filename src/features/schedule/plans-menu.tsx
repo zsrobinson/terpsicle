@@ -40,6 +40,7 @@ import {
   ActionMenuSeparator,
 } from "~/ui/action-menu";
 import { BAR_PICKER } from "~/ui/button";
+import { isDrawn } from "~/ui/is-drawn";
 import { Skeleton } from "~/ui/skeleton";
 import { MainPlanMark, TermTag } from "~/ui/term-tag";
 import {
@@ -367,7 +368,7 @@ function useFolds(button: RefObject<HTMLButtonElement | null>, key: string) {
     const room = el?.parentElement;
     if (!el || !room) return;
     const foldToRoom = () => {
-      if (!el.checkVisibility()) return;
+      if (!isDrawn(el, {})) return;
       for (const fold of PLANS_FOLDS) {
         el.setAttribute("data-fold", fold);
         if (el.scrollWidth - room.clientWidth <= 0.5) return;

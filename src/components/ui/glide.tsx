@@ -7,6 +7,7 @@ import {
   glideStep,
   nearBox,
 } from "~/core/glide";
+import { isDrawn } from "./is-drawn";
 import { DUR_MS, durationToken, easeToken, reducedMotion } from "./motion";
 import { hovers, pointerMoved } from "./pointer";
 
@@ -93,12 +94,6 @@ const OWN_ARROWS =
 const POPUP_BUTTON =
   "button:is([aria-haspopup='menu'], [aria-haspopup='listbox'])";
 
-/** Whether `el` is drawn: not `display: none`, nor `visibility: hidden`. */
-const seen = (el: Element) =>
-  typeof el.checkVisibility === "function"
-    ? el.checkVisibility({ visibilityProperty: true })
-    : true;
-
 /**
  * Where focus lands on `item`: the item, when it takes focus; else the control
  * that covers it (`row-cover`), or its largest, not the color dot or the ⋯
@@ -107,11 +102,11 @@ const seen = (el: Element) =>
 function focusTarget(item: Element): HTMLElement | null {
   if (item.matches(FOCUSABLE)) return item instanceof HTMLElement ? item : null;
   const cover = item.querySelector<HTMLElement>(".row-cover");
-  if (cover && seen(cover)) return cover;
+  if (cover && isDrawn(cover)) return cover;
   let best: HTMLElement | null = null;
   let most = -1;
   for (const el of item.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-    if (!seen(el) || el.closest(INERT)) continue;
+    if (!isDrawn(el) || el.closest(INERT)) continue;
     const box = el.getBoundingClientRect();
     const area = box.width * box.height;
     if (area > most) {
@@ -407,7 +402,7 @@ export function GlideFill({
           (item) =>
             itemOf(item) === item &&
             (item === current ||
-              (seen(item) &&
+              (isDrawn(item) &&
                 !item.matches(INERT) &&
                 focusTarget(item) !== null)),
         );
