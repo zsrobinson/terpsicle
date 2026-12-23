@@ -27,7 +27,7 @@ import { restDrawer } from "./workbench-store";
 // What a row's ⋯ does, in the panel the row opens: its semester, its place
 // in it, its credits, what it counts as, and Remove. Touch has no ⋯ on a row
 // (./block.tsx), so a course, a placeholder and a transfer credit each have
-// all of its actions where a tap lands (src/routes/plan.test.tsx, "a tap
+// all of its actions where a tap lands (src/routes/_app/plan.test.tsx, "a tap
 // opens what the row's menu does").
 
 /** Where it is, and the way to move it: the term itself, as a small select. */

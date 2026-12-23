@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { InstructorSlugSchema, TermIdSchema } from "./primitives";
-import { ReviewSortSchema } from "./reviews";
+import { TermIdSchema } from "./primitives";
+import { ReviewBandSchema, ReviewSortSchema } from "./reviews";
 import { searchParam } from "./schedule-url";
 
 // Terpsicle Reviews' search params. As with the scheduler's, a bad value is
@@ -20,34 +20,15 @@ export type ReviewsHomeSearch = z.infer<typeof ReviewsHomeSearchSchema>;
  * - `write`: opens the review form, "1" on an instructor's page, or who
  *   taught you on a course's ("Review your classes" links here).
  * - `sort`: the reviews' order (`ReviewSortSchema`).
+ * - `rating`: only the reviews in one band (`ReviewBandSchema`).
+ * - `term`: the one term the grades are of, where they're known by term.
  */
 export const ReviewsPageSearchSchema = z.object({
   course: searchParam(z.string().max(12)),
   write: searchParam(z.string().max(120)),
   /** The reviews' order; absent is `latest`. Each order is a page of its own. */
   sort: searchParam(ReviewSortSchema),
+  rating: searchParam(ReviewBandSchema),
+  term: searchParam(TermIdSchema),
 });
 export type ReviewsPageSearch = z.infer<typeof ReviewsPageSearchSchema>;
-
-/** The demo's rating filter: 4 and up, 3 to 3.5, under 3. */
-export const ReviewsDemoRatingSchema = z.enum(["high", "middle", "low"]);
-export type ReviewsDemoRating = z.infer<typeof ReviewsDemoRatingSchema>;
-
-/**
- * `/reviews/demo`, one course's page:
- * - `instructor`, `term`: whose grades and reviews show, and from when.
- * - `rating`, `sort`: the reviews alone.
- * - `open`: the instructor whose view is open beside the course.
- * - `write`: the review form is open, "1" or on an instructor's slug.
- * - `yours`: your own reviews in the list's place.
- */
-export const ReviewsDemoSearchSchema = z.object({
-  instructor: searchParam(InstructorSlugSchema),
-  term: searchParam(TermIdSchema),
-  rating: searchParam(ReviewsDemoRatingSchema),
-  sort: searchParam(ReviewSortSchema),
-  open: searchParam(InstructorSlugSchema),
-  write: searchParam(z.string().max(120)),
-  yours: searchParam(z.literal("1")),
-});
-export type ReviewsDemoSearch = z.infer<typeof ReviewsDemoSearchSchema>;

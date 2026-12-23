@@ -8,9 +8,9 @@ import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import { EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { chatUnreadQuery } from "~/features/chat/unread-query";
-import { SitePage } from "~/features/site/site-page";
 import { PageHeader } from "~/ui/page-header";
 import { PhraseLine } from "~/ui/phrase-line";
+import { ProductPage } from "~/ui/product-page";
 import { SplitLayout } from "~/ui/split-layout";
 import { SetupGroup, useDismissedCallouts } from "./callouts";
 import { ChatSection } from "./chat-section";
@@ -265,7 +265,7 @@ export function HomePage() {
   const leadLast = day?.phase === "finals";
 
   return (
-    <SitePage layout="wide" footer={false}>
+    <ProductPage width="wide" footer={false}>
       <PageHeader
         size="reading"
         title={homeTitle(clock.today)}
@@ -362,6 +362,6 @@ export function HomePage() {
           }
         />
       )}
-    </SitePage>
+    </ProductPage>
   );
 }

@@ -1,0 +1,1802 @@
+{
+  "dept": "CHEM",
+  "instructors": {
+    "alexander_millard": ["Millard Alexander", "professor", 2.167, 6],
+    "ammon_herman": ["Herman Ammon", "professor", null, 0],
+    "anderson_alan": ["Alan Anderson", "professor", null, 0],
+    "baxter_ashley": ["Ashley Baxter", "professor", 3.256, 82],
+    "blough": ["Neil Blough", "professor", 4.182, 11],
+    "boyle_benjamin": ["Benjamin Boyle", "professor", 5, 2],
+    "brooks_michelle": ["Michelle Brooks", "professor", 2.471, 17],
+    "bueno": ["Pedro Bueno", "professor", 3.5, 6],
+    "collins": ["Shane Collins", "professor", 3.722, 18],
+    "davis_jeffery": ["Jeffery Davis", "professor", 4.514, 70],
+    "deshong": ["Philip DeShong", "professor", 3.769, 13],
+    "dixon_bonnie": ["Bonnie Dixon", "professor", 3.423, 265],
+    "dodson_leah": ["Leah Dodson", "professor", 1.762, 63],
+    "doyle_michael": ["Michael Doyle", "professor", null, 0],
+    "eichhorn": ["Bryan Eichhorn", "professor", 3.923, 26],
+    "falvey": ["Daniel Falvey", "professor", 4.622, 45],
+    "ferraioli": ["Charles Ferraioli", "professor", null, 0],
+    "fourkas": ["John Fourkas", "professor", 4.909, 11],
+    "fribush": ["Howard Fribush", "professor", 1, 1],
+    "friedman_lee": ["Lee Friedman", "professor", 2.638, 94],
+    "geller": ["Aaron Geller", "professor", null, 0],
+    "gowetski": ["Daniel Gowetski", "professor", null, 0],
+    "griffith": ["Elizabeth Griffith", "professor", 4.411, 151],
+    "guest_christiana": ["Christiana Guest", "professor", 2.312, 154],
+    "gutierrez_osvaldo": ["Osvaldo Gutierrez", "professor", 3.8, 10],
+    "hao_ling": ["Ling Hao", "professor", null, 0],
+    "hirschauer": ["Sonia Hirschauer", "professor", 4.337, 101],
+    "hollinsed": ["William Hollinsed", "professor", null, 0],
+    "houck": ["Joseph Houck", "professor", null, 0],
+    "huynh": ["Kim Huynh", "professor", null, 0],
+    "isaacs": ["Lyle Isaacs", "professor", 3.163, 49],
+    "jarzynski": ["Christopher Jarzynski", "professor", 4.867, 15],
+    "jones_maryann": ["Maryann Jones", "professor", null, 0],
+    "julin": ["Douglas Julin", "professor", 3.824, 34],
+    "kahn_jason": ["Jason Kahn", "professor", 2.589, 56],
+    "khachik": ["Frederick Khachik", "professor", 3.14, 57],
+    "koppel": ["Monique Koppel", "professor", 3.228, 123],
+    "lascio": ["Samuel Lascio", "professor", 4.131, 61],
+    "lee_cheng": ["Cheng Lee", "professor", 3.667, 3],
+    "lee_jinwoo": ["Jinwoo Lee", "professor", 2.632, 19],
+    "lee_sangbok": ["Sangbok Lee", "professor", 2.333, 9],
+    "li_zhiwei": ["Zhiwei Li", "professor", null, 0],
+    "liaros": ["Nikolaos Liaros", "professor", null, 0],
+    "liu_yu": ["Yu Liu", "professor", 4.8, 5],
+    "mallya": ["Ajay Mallya", "professor", null, 0],
+    "mignerey": ["Alice Mignerey", "professor", 1.864, 154],
+    "montague-smith": ["Michael Montague-Smith", "professor", 4.209, 43],
+    "mullin": ["Amy Mullin", "professor", 2.059, 17],
+    "nemes": ["Peter Nemes", "professor", 3, 5],
+    "nie_zhihong": ["Zhihong Nie", "professor", null, 0],
+    "ondov": ["John Ondov", "professor", 2.679, 28],
+    "pacella": ["Michael Pacella", "professor", 4.714, 28],
+    "papoian": ["Garegin Papoian", "professor", 2.875, 8],
+    "perrotta": ["Raffaele Perrotta", "professor", null, 0],
+    "plank_taylor": ["Taylor Plank", "professor", 2.571, 7],
+    "poulin": ["Myles Poulin", "professor", 4.583, 12],
+    "rainbolt_james": ["James Rainbolt", "professor", 2.566, 106],
+    "rastogi": ["Soumya Rastogi", "professor", null, 0],
+    "reutt-robey": ["Janice Reutt-Robey", "professor", 2, 10],
+    "richman_robert": ["Robert Richman", "professor", null, 0],
+    "rodriguez_efrain": ["Efrain Rodriguez", "professor", 3.429, 14],
+    "rotella": ["Madeline Rotella", "professor", null, 0],
+    "salawitch": ["Ross Salawitch", "professor", 5, 4],
+    "schech": ["Amanda Schech", "professor", 4.363, 146],
+    "sexton-radney": ["Ashley Sexton-Radney", "professor", null, 0],
+    "shi": ["Xiaodong Shi", "professor", 2.231, 13],
+    "sintim": ["Herman Sintim", "professor", 3.177, 17],
+    "sita": ["Lawrence Sita", "professor", 3.556, 9],
+    "souna": ["Amanda Souna", "professor", 4, 34],
+    "steffek": ["Daniel Steffek", "professor", null, 0],
+    "stocker_lenea": ["Lenea Stocker", "professor", 3.488, 172],
+    "stone_earle": ["Earle Stone", "professor", 2.429, 7],
+    "stump_frances": ["Frances Stump", "professor", 3.724, 29],
+    "taylor_mercedes": ["Mercedes Taylor", "professor", 4.556, 18],
+    "thirumalai": ["Devarajan Thirumalai", "professor", 1.429, 14],
+    "thum": ["Matthew Thum", "professor", 4, 4],
+    "tienson-tseng": ["Heather Tienson-Tseng", "professor", 1.718, 39],
+    "tiwary": ["Pratyush Tiwary", "professor", 5, 2],
+    "udeochu": ["Uche Udeochu", "professor", null, 0],
+    "vedernikov": ["Andrei Vedernikov", "professor", 2.611, 108],
+    "walters_william": ["William Walters", "professor", 4, 1],
+    "wang_lai-xi": ["Lai-Xi Wang", "professor", 3.84, 25],
+    "wang_yang": ["Yang Wang", "professor", null, 0],
+    "wang_yuhuang": ["YuHuang Wang", "professor", 2.647, 17],
+    "warehime": ["Michael Warehime", "professor", null, 0],
+    "webb_kyle": ["Kyle Webb", "professor", null, 0],
+    "white_natalia": ["Natalia White", "professor", 2.9, 40],
+    "wimsatt": ["Maura Wimsatt", "professor", null, 0],
+    "ye_hongzhou": ["Hongzhou Ye", "professor", 5, 2],
+    "zachariah": ["Michael Zachariah", "professor", null, 0],
+    "zhulficar_fathima-zhulfaa": [
+      "Fathima-Zhulfaa Zhulficar",
+      "professor",
+      null,
+      0
+    ]
+  },
+  "names": {
+    "alice mignerey": "mignerey",
+    "amanda schech": "schech",
+    "amy mullin": "mullin",
+    "andrei vedernikov": "vedernikov",
+    "benjamin boyle": "boyle_benjamin",
+    "bonnie dixon": "dixon_bonnie",
+    "christiana guest": "guest_christiana",
+    "christopher jarzynski": "jarzynski",
+    "daniel falvey": "falvey",
+    "efrain rodriguez": "rodriguez_efrain",
+    "fathima-zhulfaa zhulficar": "zhulficar_fathima-zhulfaa",
+    "hongzhou ye": "ye_hongzhou",
+    "jason kahn": "kahn_jason",
+    "lai-xi wang": "wang_lai-xi",
+    "leah dodson": "dodson_leah",
+    "lee friedman": "friedman_lee",
+    "lenea stocker": "stocker_lenea",
+    "ling hao": "hao_ling",
+    "lyle isaacs": "isaacs",
+    "madeline rotella": "rotella",
+    "maura wimsatt": "wimsatt",
+    "mercedes taylor": "taylor_mercedes",
+    "monique koppel": "koppel",
+    "myles poulin": "poulin",
+    "natalia white": "white_natalia",
+    "ross salawitch": "salawitch",
+    "samuel lascio": "lascio",
+    "sonia hirschauer": "hirschauer",
+    "xiaodong shi": "shi",
+    "yang wang": "wang_yang",
+    "yu liu": "liu_yu",
+    "yuhuang wang": "wang_yuhuang",
+    "zhiwei li": "li_zhiwei"
+  },
+  "courses": [
+    {
+      "code": "CHEM131",
+      "title": "Chemistry I - Fundamentals of General Chemistry",
+      "credits": [3, 3],
+      "teaching": ["Madeline Rotella", "Amanda Schech"],
+      "since": {
+        "202605": ["Natalia White"],
+        "202608": [
+          "Amanda Schech",
+          "Lee Friedman",
+          "Madeline Rotella",
+          "Yang Wang"
+        ]
+      },
+      "grades": [
+        [
+          725, 3281, 1656, 1767, 3527, 1548, 1421, 2534, 1212, 370, 969, 181,
+          1244, 2064, 253
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "baxter_ashley": [
+          [57, 68, 64, 68, 93, 83, 107, 64, 47, 51, 26, 11, 46, 64, 4],
+          4,
+          "202401"
+        ],
+        "blough": [
+          [7, 14, 4, 9, 24, 6, 24, 24, 13, 0, 23, 0, 7, 13, 0],
+          1,
+          "201201"
+        ],
+        "brooks_michelle": [
+          [13, 28, 8, 9, 18, 3, 2, 5, 3, 0, 2, 0, 4, 23, 1],
+          5,
+          "201601"
+        ],
+        "bueno": [
+          [12, 70, 59, 75, 96, 88, 84, 55, 45, 8, 34, 9, 26, 35, 2],
+          2,
+          "201908"
+        ],
+        "dixon_bonnie": [
+          [30, 166, 26, 47, 117, 15, 56, 128, 28, 14, 65, 0, 38, 107, 2],
+          3,
+          "202508"
+        ],
+        "eichhorn": [
+          [9, 129, 35, 26, 222, 57, 23, 168, 72, 0, 102, 0, 89, 119, 0],
+          4,
+          "201508"
+        ],
+        "ferraioli": [
+          [0, 9, 10, 12, 15, 11, 10, 7, 3, 3, 2, 2, 5, 1, 0],
+          1,
+          "201308"
+        ],
+        "friedman_lee": [
+          [7, 144, 276, 219, 204, 203, 201, 147, 128, 73, 74, 55, 162, 196, 0],
+          10,
+          "202601"
+        ],
+        "geller": [
+          [11, 42, 0, 5, 69, 0, 3, 62, 9, 0, 17, 0, 7, 11, 0],
+          1,
+          "201701"
+        ],
+        "griffith": [
+          [13, 92, 23, 29, 72, 25, 47, 67, 58, 1, 12, 2, 19, 27, 0],
+          3,
+          "202308"
+        ],
+        "guest_christiana": [
+          [39, 62, 37, 59, 68, 53, 26, 33, 39, 2, 4, 4, 7, 35, 57],
+          4,
+          "202301"
+        ],
+        "hollinsed": [
+          [58, 68, 78, 39, 92, 76, 42, 47, 33, 14, 19, 8, 42, 41, 1],
+          7,
+          "201801"
+        ],
+        "huynh": [
+          [14, 30, 0, 23, 17, 0, 14, 25, 6, 2, 3, 0, 9, 35, 0],
+          1,
+          "201801"
+        ],
+        "jarzynski": [
+          [6, 25, 22, 31, 42, 22, 24, 39, 17, 12, 13, 5, 6, 15, 1],
+          2,
+          "201308"
+        ],
+        "khachik": [
+          [44, 50, 27, 45, 68, 17, 13, 16, 8, 3, 10, 0, 15, 50, 0],
+          2,
+          "201501"
+        ],
+        "koppel": [
+          [5, 80, 23, 40, 50, 34, 51, 29, 47, 14, 20, 0, 17, 33, 2],
+          2,
+          "201908"
+        ],
+        "lascio": [
+          [1, 10, 5, 15, 38, 11, 11, 19, 0, 0, 10, 0, 3, 17, 0],
+          1,
+          "202008"
+        ],
+        "mallya": [
+          [11, 20, 4, 10, 15, 4, 3, 9, 4, 0, 4, 0, 6, 30, 0],
+          4,
+          "201308"
+        ],
+        "mignerey": [
+          [29, 389, 111, 223, 485, 104, 92, 287, 119, 4, 68, 1, 163, 222, 60],
+          11,
+          "202301"
+        ],
+        "ondov": [
+          [25, 152, 49, 30, 188, 63, 27, 134, 71, 21, 84, 25, 58, 113, 1],
+          5,
+          "201708"
+        ],
+        "pacella": [
+          [1, 38, 32, 13, 30, 12, 23, 21, 12, 6, 8, 1, 4, 18, 1],
+          1,
+          "202201"
+        ],
+        "papoian": [
+          [16, 123, 159, 83, 125, 88, 29, 68, 30, 7, 27, 6, 47, 68, 15],
+          3,
+          "202101"
+        ],
+        "rainbolt_james": [
+          [2, 15, 15, 16, 10, 7, 23, 13, 10, 7, 2, 0, 14, 21, 0],
+          1,
+          "202308"
+        ],
+        "rastogi": [
+          [12, 269, 2, 30, 253, 1, 24, 260, 43, 0, 60, 0, 93, 107, 1],
+          4,
+          "201701"
+        ],
+        "richman_robert": [
+          [1, 6, 4, 5, 11, 4, 1, 0, 0, 0, 1, 0, 2, 15, 2],
+          2,
+          "202001"
+        ],
+        "schech": [
+          [
+            147, 443, 308, 273, 356, 270, 181, 302, 144, 74, 97, 20, 95, 253, 94
+          ],
+          17,
+          "202601"
+        ],
+        "steffek": [
+          [0, 40, 0, 0, 49, 0, 16, 34, 6, 0, 7, 0, 22, 26, 1],
+          1,
+          "201208"
+        ],
+        "stocker_lenea": [
+          [39, 455, 121, 149, 458, 122, 117, 331, 136, 3, 95, 2, 166, 216, 6],
+          10,
+          "202601"
+        ],
+        "stone_earle": [
+          [4, 4, 24, 17, 28, 49, 30, 16, 22, 6, 3, 6, 0, 20, 0],
+          2,
+          "201708"
+        ],
+        "stump_frances": [
+          [27, 75, 42, 37, 39, 42, 16, 15, 10, 8, 3, 5, 3, 12, 0],
+          2,
+          "202508"
+        ],
+        "tienson-tseng": [
+          [15, 39, 25, 35, 49, 17, 21, 33, 15, 5, 34, 0, 9, 34, 0],
+          2,
+          "202208"
+        ],
+        "white_natalia": [
+          [0, 16, 3, 1, 9, 2, 0, 4, 2, 0, 0, 0, 5, 12, 0],
+          2,
+          "201901"
+        ]
+      }
+    },
+    {
+      "code": "CHEM132",
+      "title": "General Chemistry I Laboratory",
+      "credits": [1, 1],
+      "teaching": ["Christiana Guest"],
+      "since": { "202605": ["Natalia White"], "202608": ["Christiana Guest"] },
+      "grades": [
+        [
+          1019, 2491, 1892, 2037, 2654, 1735, 1262, 1394, 878, 132, 188, 61,
+          222, 1286, 155
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "guest_christiana": [
+          [
+            970, 1684, 1444, 1544, 1635, 1254, 805, 708, 580, 108, 87, 52, 109,
+            861, 142
+          ],
+          19,
+          "202508"
+        ],
+        "jones_maryann": [
+          [0, 363, 112, 36, 363, 108, 14, 279, 134, 1, 50, 1, 31, 151, 7],
+          3,
+          "201301"
+        ],
+        "lascio": [
+          [8, 87, 56, 94, 150, 38, 44, 42, 10, 0, 17, 0, 22, 21, 1],
+          1,
+          "202601"
+        ],
+        "stocker_lenea": [
+          [31, 219, 152, 209, 303, 182, 219, 245, 106, 6, 21, 3, 37, 176, 3],
+          5,
+          "202101"
+        ]
+      }
+    },
+    {
+      "code": "CHEM132C",
+      "title": "General Chemistry I Laboratory",
+      "credits": [1, 1],
+      "since": { "202608": ["Christiana Guest"] },
+      "grades": [
+        [392, 650, 472, 337, 323, 204, 96, 90, 45, 8, 7, 6, 11, 67, 1],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "guest_christiana": [
+          [388, 531, 393, 280, 240, 169, 69, 65, 29, 8, 5, 5, 10, 58, 0],
+          11,
+          "202508"
+        ],
+        "jones_maryann": [
+          [0, 75, 13, 4, 38, 10, 0, 15, 8, 0, 1, 0, 1, 1, 0],
+          1,
+          "201208"
+        ],
+        "stocker_lenea": [
+          [4, 21, 12, 21, 12, 6, 5, 3, 3, 0, 1, 0, 0, 1, 1],
+          1,
+          "201308"
+        ]
+      }
+    },
+    {
+      "code": "CHEM132S",
+      "title": "General Chemistry I Laboratory",
+      "credits": [1, 1],
+      "since": { "202608": ["Christiana Guest"] },
+      "grades": [
+        [89, 196, 152, 117, 123, 82, 34, 31, 16, 5, 2, 0, 4, 17, 0],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "guest_christiana": [
+          [89, 184, 130, 100, 91, 72, 26, 23, 12, 5, 2, 0, 3, 17, 0],
+          11,
+          "202508"
+        ],
+        "jones_maryann": [
+          [0, 5, 3, 0, 11, 5, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201208"
+        ],
+        "stocker_lenea": [
+          [0, 4, 6, 5, 5, 3, 0, 2, 3, 0, 0, 0, 0, 0, 0],
+          1,
+          "201308"
+        ]
+      }
+    },
+    {
+      "code": "CHEM134",
+      "title": "Chemical Principles for Engineering",
+      "credits": [1, 1],
+      "teaching": ["Maura Wimsatt"],
+      "since": { "202608": ["Maura Wimsatt"] },
+      "grades": [
+        [86, 273, 233, 272, 312, 252, 143, 182, 102, 19, 82, 0, 73, 112, 35],
+        22,
+        "202601"
+      ],
+      "byInstructor": {
+        "dixon_bonnie": [
+          [6, 60, 0, 16, 43, 0, 18, 54, 0, 5, 11, 0, 12, 38, 0],
+          3,
+          "202108"
+        ],
+        "griffith": [
+          [1, 14, 9, 9, 12, 10, 12, 17, 6, 0, 3, 0, 6, 6, 0],
+          1,
+          "202008"
+        ],
+        "kahn_jason": [
+          [10, 44, 23, 22, 36, 25, 15, 23, 24, 0, 30, 0, 18, 15, 0],
+          2,
+          "201701"
+        ],
+        "souna": [
+          [42, 111, 83, 83, 95, 86, 35, 45, 43, 0, 28, 0, 14, 27, 0],
+          8,
+          "202601"
+        ],
+        "stocker_lenea": [
+          [3, 6, 1, 4, 4, 1, 1, 2, 1, 0, 1, 0, 3, 7, 17],
+          1,
+          "202101"
+        ],
+        "stone_earle": [
+          [16, 32, 108, 123, 121, 126, 56, 35, 18, 8, 6, 0, 15, 16, 18],
+          6,
+          "202001"
+        ],
+        "white_natalia": [
+          [8, 6, 9, 15, 1, 4, 6, 6, 10, 6, 3, 0, 5, 3, 0],
+          1,
+          "202208"
+        ]
+      }
+    },
+    {
+      "code": "CHEM135",
+      "title": "General Chemistry for Engineers",
+      "credits": [3, 3],
+      "teaching": ["Samuel Lascio"],
+      "since": {
+        "202605": ["Samuel Lascio"],
+        "202608": [
+          "Alice Mignerey",
+          "Andrei Vedernikov",
+          "Fathima-Zhulfaa Zhulficar",
+          "Samuel Lascio"
+        ]
+      },
+      "grades": [
+        [
+          593, 2326, 887, 1247, 2599, 1049, 1097, 2281, 974, 178, 688, 100, 825,
+          1069, 155
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "collins": [
+          [9, 43, 31, 31, 39, 30, 22, 22, 22, 1, 20, 5, 12, 18, 0],
+          2,
+          "202508"
+        ],
+        "dixon_bonnie": [
+          [16, 219, 2, 58, 206, 8, 45, 167, 4, 18, 87, 0, 63, 113, 53],
+          5,
+          "202101"
+        ],
+        "griffith": [
+          [
+            161, 668, 197, 248, 567, 221, 266, 636, 310, 15, 104, 0, 125, 211,
+            55
+          ],
+          15,
+          "202501"
+        ],
+        "koppel": [
+          [7, 102, 98, 107, 90, 103, 100, 136, 112, 23, 31, 9, 23, 63, 0],
+          3,
+          "201508"
+        ],
+        "lascio": [
+          [15, 51, 34, 27, 118, 30, 64, 118, 63, 0, 80, 0, 83, 48, 19],
+          3,
+          "202601"
+        ],
+        "lee_cheng": [
+          [98, 144, 74, 78, 98, 72, 81, 89, 72, 19, 45, 17, 116, 93, 0],
+          7,
+          "201901"
+        ],
+        "mignerey": [
+          [5, 191, 49, 155, 302, 82, 80, 140, 66, 0, 56, 0, 127, 99, 2],
+          6,
+          "202508"
+        ],
+        "ondov": [
+          [13, 62, 29, 16, 106, 44, 16, 117, 53, 1, 46, 12, 10, 30, 0],
+          3,
+          "201808"
+        ],
+        "pacella": [
+          [28, 79, 57, 46, 44, 53, 49, 64, 6, 14, 9, 8, 9, 25, 0],
+          2,
+          "202201"
+        ],
+        "perrotta": [
+          [4, 8, 1, 4, 40, 2, 1, 30, 2, 0, 3, 0, 4, 9, 1],
+          1,
+          "201301"
+        ],
+        "rainbolt_james": [
+          [9, 3, 0, 11, 10, 9, 7, 6, 5, 4, 0, 4, 5, 2, 0],
+          1,
+          "202208"
+        ],
+        "reutt-robey": [
+          [3, 74, 25, 26, 65, 18, 19, 30, 6, 0, 12, 0, 17, 8, 0],
+          1,
+          "201208"
+        ],
+        "schech": [
+          [27, 33, 33, 37, 30, 30, 14, 33, 24, 9, 6, 4, 3, 11, 0],
+          2,
+          "202308"
+        ],
+        "sexton-radney": [
+          [3, 21, 9, 6, 27, 3, 19, 23, 12, 0, 1, 0, 2, 11, 0],
+          1,
+          "201608"
+        ],
+        "steffek": [
+          [0, 36, 13, 15, 55, 13, 8, 48, 22, 5, 21, 5, 28, 25, 1],
+          2,
+          "201301"
+        ],
+        "stocker_lenea": [
+          [18, 194, 82, 95, 237, 82, 88, 197, 69, 8, 72, 10, 91, 160, 23],
+          3,
+          "202008"
+        ],
+        "thum": [
+          [15, 79, 6, 20, 117, 16, 15, 65, 7, 0, 3, 0, 7, 41, 0],
+          1,
+          "201908"
+        ],
+        "vedernikov": [
+          [23, 201, 124, 140, 303, 141, 99, 245, 57, 38, 59, 15, 65, 46, 1],
+          5,
+          "202508"
+        ],
+        "warehime": [
+          [16, 36, 0, 23, 40, 0, 25, 34, 0, 5, 19, 0, 2, 9, 0],
+          2,
+          "201308"
+        ],
+        "white_natalia": [
+          [10, 32, 12, 6, 67, 20, 4, 40, 12, 0, 14, 0, 5, 25, 0],
+          2,
+          "201908"
+        ]
+      }
+    },
+    {
+      "code": "CHEM136",
+      "title": "General Chemistry Laboratory for Engineers",
+      "credits": [1, 1],
+      "teaching": ["Natalia White"],
+      "since": { "202608": ["Natalia White"] },
+      "grades": [
+        [101, 699, 118, 69, 467, 51, 25, 136, 49, 5, 37, 1, 6, 73, 9],
+        28,
+        "202601"
+      ],
+      "byInstructor": {
+        "falvey": [[0, 35, 4, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, "202601"],
+        "guest_christiana": [
+          [7, 10, 8, 3, 10, 1, 0, 2, 5, 1, 1, 0, 1, 1, 0],
+          1,
+          "202008"
+        ],
+        "white_natalia": [
+          [91, 622, 103, 64, 439, 46, 22, 117, 43, 4, 29, 1, 5, 69, 9],
+          25,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CHEM146",
+      "title": "Principles of General Chemistry",
+      "credits": [3, 3],
+      "since": { "202608": ["Andrei Vedernikov", "Mercedes Taylor"] },
+      "grades": [
+        [26, 99, 62, 88, 93, 63, 48, 39, 25, 5, 11, 4, 19, 14, 0],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "fourkas": [
+          [5, 17, 11, 10, 20, 15, 9, 6, 7, 0, 0, 0, 3, 4, 0],
+          3,
+          "201408"
+        ],
+        "rodriguez_efrain": [
+          [12, 26, 19, 30, 30, 17, 12, 3, 4, 1, 5, 1, 4, 1, 0],
+          4,
+          "202308"
+        ],
+        "taylor_mercedes": [
+          [0, 17, 14, 18, 7, 7, 5, 4, 1, 0, 3, 0, 1, 1, 0],
+          2,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CHEM177",
+      "title": "Introduction to Laboratory Practices and Research in the Chemical Sciences",
+      "credits": [2, 2],
+      "since": { "202608": ["Amanda Schech"] },
+      "grades": [
+        [81, 257, 160, 157, 178, 70, 51, 62, 26, 6, 9, 2, 17, 48, 2],
+        13,
+        "202508"
+      ],
+      "byInstructor": {
+        "griffith": [
+          [37, 205, 72, 70, 133, 31, 25, 50, 18, 1, 7, 0, 11, 22, 2],
+          9,
+          "202508"
+        ],
+        "stocker_lenea": [
+          [1, 16, 18, 28, 10, 7, 9, 3, 1, 0, 1, 0, 2, 2, 0],
+          1,
+          "201308"
+        ],
+        "stone_earle": [
+          [8, 33, 64, 53, 30, 27, 15, 4, 7, 5, 1, 2, 2, 17, 0],
+          3,
+          "201608"
+        ]
+      }
+    },
+    {
+      "code": "CHEM231",
+      "title": "Organic Chemistry I",
+      "credits": [3, 3],
+      "teaching": [
+        "Sonia Hirschauer",
+        "Lenea Stocker",
+        "Lee Friedman",
+        "Monique Koppel"
+      ],
+      "since": {
+        "202605": ["Bonnie Dixon", "Monique Koppel"],
+        "202608": [
+          "Bonnie Dixon",
+          "Lenea Stocker",
+          "Monique Koppel",
+          "Sonia Hirschauer"
+        ]
+      },
+      "grades": [
+        [
+          929, 3641, 1408, 2002, 3393, 1451, 1562, 2896, 1066, 390, 1238, 160,
+          1475, 2981, 482
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "ammon_herman": [
+          [17, 84, 25, 14, 123, 25, 14, 165, 46, 0, 41, 0, 41, 60, 0],
+          3,
+          "201301"
+        ],
+        "anderson_alan": [
+          [5, 51, 0, 10, 29, 7, 3, 15, 3, 0, 0, 0, 0, 27, 3],
+          4,
+          "201308"
+        ],
+        "davis_jeffery": [
+          [4, 191, 48, 71, 188, 26, 55, 180, 27, 2, 20, 0, 8, 48, 1],
+          4,
+          "201901"
+        ],
+        "dixon_bonnie": [
+          [193, 796, 48, 269, 669, 69, 202, 629, 32, 81, 240, 9, 194, 679, 113],
+          17,
+          "202601"
+        ],
+        "falvey": [
+          [47, 147, 26, 30, 91, 32, 20, 40, 18, 7, 16, 7, 11, 48, 31],
+          2,
+          "202508"
+        ],
+        "friedman_lee": [
+          [
+            19, 208, 312, 264, 302, 275, 273, 233, 192, 118, 98, 68, 219, 424,
+            113
+          ],
+          16,
+          "202408"
+        ],
+        "gutierrez_osvaldo": [
+          [17, 56, 17, 9, 32, 20, 7, 17, 3, 0, 4, 0, 6, 20, 0],
+          1,
+          "201908"
+        ],
+        "hirschauer": [
+          [21, 158, 103, 111, 115, 92, 96, 108, 124, 5, 145, 0, 43, 107, 3],
+          4,
+          "202601"
+        ],
+        "hollinsed": [
+          [9, 24, 14, 7, 20, 6, 3, 8, 6, 0, 2, 2, 15, 23, 1],
+          5,
+          "201601"
+        ],
+        "houck": [
+          [22, 207, 84, 96, 209, 101, 80, 183, 55, 8, 89, 3, 58, 160, 3],
+          6,
+          "201601"
+        ],
+        "khachik": [
+          [172, 242, 92, 246, 196, 108, 143, 266, 17, 0, 75, 1, 129, 224, 4],
+          5,
+          "201401"
+        ],
+        "koppel": [
+          [
+            158, 515, 290, 337, 401, 298, 266, 347, 232, 91, 181, 39, 234, 474,
+            80
+          ],
+          21,
+          "202601"
+        ],
+        "montague-smith": [
+          [1, 25, 25, 19, 48, 4, 9, 45, 11, 0, 7, 0, 12, 20, 0],
+          1,
+          "201308"
+        ],
+        "plank_taylor": [
+          [1, 23, 18, 24, 32, 24, 36, 17, 20, 12, 13, 1, 5, 22, 0],
+          1,
+          "201801"
+        ],
+        "rainbolt_james": [
+          [5, 58, 44, 49, 52, 38, 34, 59, 24, 24, 31, 0, 41, 62, 2],
+          3,
+          "202401"
+        ],
+        "stocker_lenea": [
+          [
+            154, 818, 249, 364, 850, 268, 260, 551, 220, 14, 267, 10, 403, 523,
+            127
+          ],
+          18,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM232",
+      "title": "Organic Chemistry Laboratory I",
+      "credits": [1, 1],
+      "teaching": ["Monique Koppel"],
+      "since": {
+        "202605": ["Bonnie Dixon", "Monique Koppel"],
+        "202608": ["Monique Koppel"]
+      },
+      "grades": [
+        [
+          496, 5029, 2327, 2316, 3092, 1898, 1294, 1577, 891, 63, 133, 34, 192,
+          1459, 373
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "jones_maryann": [
+          [1, 622, 213, 57, 589, 142, 3, 297, 92, 1, 8, 1, 11, 170, 7],
+          3,
+          "201301"
+        ],
+        "khachik": [
+          [246, 516, 381, 355, 245, 219, 112, 70, 31, 4, 2, 2, 14, 175, 1],
+          4,
+          "201501"
+        ],
+        "koppel": [
+          [
+            200, 3781, 1648, 1834, 2179, 1481, 1157, 1190, 758, 57, 123, 30,
+            163, 1088, 365
+          ],
+          22,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM232S",
+      "title": "Organic Chemistry Laboratory I",
+      "credits": [1, 1],
+      "teaching": ["Monique Koppel"],
+      "grades": [
+        [1, 181, 105, 67, 78, 29, 27, 22, 6, 0, 1, 0, 2, 7, 10],
+        13,
+        "202601"
+      ],
+      "byInstructor": {
+        "jones_maryann": [
+          [0, 9, 12, 3, 7, 2, 0, 2, 0, 0, 0, 0, 0, 1, 0],
+          2,
+          "201301"
+        ],
+        "koppel": [
+          [1, 172, 93, 64, 71, 27, 27, 20, 6, 0, 1, 0, 2, 6, 10],
+          11,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM237",
+      "title": "Principles of Organic Chemistry I",
+      "credits": [4, 4],
+      "teaching": ["Benjamin Boyle"],
+      "grades": [
+        [54, 195, 84, 63, 152, 51, 35, 66, 27, 2, 5, 0, 8, 28, 19],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "davis_jeffery": [
+          [0, 43, 14, 12, 40, 8, 14, 24, 11, 2, 1, 0, 0, 5, 0],
+          3,
+          "201701"
+        ],
+        "falvey": [
+          [5, 13, 3, 2, 14, 2, 0, 4, 1, 0, 0, 0, 0, 1, 1],
+          1,
+          "202201"
+        ],
+        "gutierrez_osvaldo": [
+          [25, 50, 32, 19, 18, 13, 5, 5, 4, 0, 1, 0, 3, 11, 18],
+          4,
+          "202101"
+        ],
+        "isaacs": [[1, 10, 7, 4, 7, 4, 4, 3, 2, 0, 2, 0, 0, 4, 0], 1, "201401"],
+        "koppel": [
+          [14, 62, 14, 14, 49, 8, 5, 25, 7, 0, 1, 0, 1, 0, 0],
+          3,
+          "202601"
+        ],
+        "sintim": [
+          [2, 5, 6, 2, 13, 12, 0, 2, 0, 0, 0, 0, 2, 2, 0],
+          2,
+          "201301"
+        ],
+        "wang_lai-xi": [
+          [7, 12, 8, 10, 11, 4, 7, 3, 2, 0, 0, 0, 2, 5, 0],
+          1,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "CHEM241",
+      "title": "Organic Chemistry II",
+      "credits": [3, 3],
+      "teaching": ["Bonnie Dixon", "Lyle Isaacs", "Monique Koppel"],
+      "since": {
+        "202605": ["Lenea Stocker", "Sonia Hirschauer"],
+        "202608": [
+          "Bonnie Dixon",
+          "Lai-Xi Wang",
+          "Lyle Isaacs",
+          "Monique Koppel"
+        ]
+      },
+      "grades": [
+        [
+          617, 2490, 1122, 1082, 2661, 861, 991, 2214, 715, 97, 438, 21, 715,
+          2272, 228
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "davis_jeffery": [
+          [49, 366, 242, 169, 235, 75, 123, 303, 61, 4, 33, 0, 24, 97, 3],
+          7,
+          "202508"
+        ],
+        "deshong": [
+          [14, 155, 38, 25, 226, 30, 34, 188, 51, 0, 2, 0, 155, 200, 3],
+          5,
+          "201808"
+        ],
+        "dixon_bonnie": [
+          [81, 232, 10, 74, 167, 14, 63, 191, 15, 24, 76, 0, 42, 295, 2],
+          7,
+          "202601"
+        ],
+        "doyle_michael": [
+          [2, 22, 17, 16, 65, 25, 34, 39, 37, 6, 9, 0, 13, 46, 1],
+          2,
+          "201408"
+        ],
+        "falvey": [
+          [80, 228, 47, 137, 158, 54, 184, 156, 48, 22, 8, 3, 9, 89, 50],
+          7,
+          "202001"
+        ],
+        "fribush": [
+          [15, 55, 66, 55, 52, 68, 56, 60, 36, 1, 8, 1, 5, 140, 7],
+          29,
+          "202601"
+        ],
+        "friedman_lee": [
+          [1, 7, 16, 14, 9, 19, 9, 15, 10, 4, 5, 5, 9, 17, 0],
+          1,
+          "202301"
+        ],
+        "isaacs": [
+          [32, 313, 180, 112, 396, 143, 84, 317, 123, 0, 77, 0, 174, 345, 75],
+          16,
+          "202601"
+        ],
+        "koppel": [
+          [46, 52, 32, 56, 59, 33, 38, 42, 11, 22, 27, 10, 40, 43, 1],
+          3,
+          "202601"
+        ],
+        "montague-smith": [
+          [71, 682, 247, 134, 834, 165, 142, 575, 146, 3, 111, 0, 130, 673, 84],
+          20,
+          "202208"
+        ],
+        "sintim": [
+          [3, 16, 28, 11, 61, 29, 17, 15, 7, 0, 0, 2, 3, 5, 0],
+          1,
+          "201508"
+        ],
+        "stocker_lenea": [
+          [11, 91, 39, 47, 110, 32, 26, 85, 28, 0, 32, 0, 45, 55, 1],
+          3,
+          "202501"
+        ],
+        "wang_lai-xi": [
+          [86, 137, 137, 114, 176, 96, 88, 138, 89, 0, 35, 0, 38, 177, 1],
+          7,
+          "202508"
+        ]
+      }
+    },
+    {
+      "code": "CHEM242",
+      "title": "Organic Chemistry Laboratory II",
+      "credits": [1, 1],
+      "teaching": ["Sonia Hirschauer"],
+      "since": {
+        "202605": ["Lenea Stocker", "Sonia Hirschauer"],
+        "202608": ["Sonia Hirschauer"]
+      },
+      "grades": [
+        [
+          145, 1813, 2469, 1836, 1936, 1708, 1690, 1181, 770, 93, 82, 49, 161,
+          858, 217
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "friedman_lee": [
+          [
+            108, 882, 1880, 1391, 1365, 1326, 1483, 666, 455, 80, 47, 47, 121,
+            645, 214
+          ],
+          22,
+          "202401"
+        ],
+        "hirschauer": [
+          [36, 646, 404, 307, 284, 205, 91, 61, 76, 7, 28, 0, 10, 74, 1],
+          4,
+          "202601"
+        ],
+        "steffek": [
+          [0, 255, 126, 93, 214, 92, 38, 413, 207, 0, 2, 0, 20, 103, 2],
+          3,
+          "201301"
+        ]
+      }
+    },
+    {
+      "code": "CHEM247",
+      "title": "Principles of Organic Chemistry II",
+      "credits": [4, 4],
+      "since": { "202608": ["Xiaodong Shi"] },
+      "grades": [
+        [52, 130, 52, 40, 66, 38, 36, 52, 15, 1, 9, 0, 5, 32, 1],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "davis_jeffery": [
+          [3, 6, 9, 3, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "202008"
+        ],
+        "deshong": [[1, 1, 1, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "201208"],
+        "isaacs": [[4, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0], 1, "202208"],
+        "poulin": [
+          [2, 20, 9, 13, 15, 11, 19, 13, 9, 0, 2, 0, 1, 9, 0],
+          3,
+          "201908"
+        ],
+        "shi": [[7, 7, 5, 3, 3, 5, 0, 2, 2, 0, 0, 0, 0, 7, 0], 1, "202508"],
+        "sita": [
+          [21, 80, 18, 12, 40, 12, 14, 29, 3, 1, 7, 0, 3, 8, 1],
+          6,
+          "202308"
+        ],
+        "wang_lai-xi": [
+          [6, 13, 9, 2, 3, 2, 1, 5, 0, 0, 0, 0, 1, 8, 0],
+          1,
+          "202408"
+        ]
+      }
+    },
+    {
+      "code": "CHEM271",
+      "title": "General Chemistry and Energetics",
+      "credits": [2, 2],
+      "teaching": ["Alice Mignerey", "Jason Kahn", "Natalia White"],
+      "since": {
+        "202605": ["Amanda Schech"],
+        "202608": ["Efrain Rodriguez", "Jason Kahn", "Natalia White"]
+      },
+      "grades": [
+        [
+          354, 1668, 854, 1088, 1754, 862, 732, 1339, 455, 56, 352, 24, 173,
+          523, 172
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "bueno": [
+          [4, 49, 44, 62, 82, 61, 42, 43, 21, 0, 34, 0, 13, 5, 0],
+          1,
+          "201901"
+        ],
+        "dixon_bonnie": [
+          [66, 78, 22, 35, 89, 12, 26, 83, 2, 2, 16, 0, 18, 44, 60],
+          3,
+          "202508"
+        ],
+        "dodson_leah": [
+          [20, 24, 42, 61, 62, 46, 29, 27, 17, 14, 8, 3, 3, 14, 32],
+          3,
+          "202208"
+        ],
+        "eichhorn": [
+          [4, 63, 9, 23, 60, 18, 8, 58, 19, 0, 18, 0, 6, 14, 0],
+          2,
+          "201708"
+        ],
+        "gowetski": [
+          [10, 67, 20, 21, 36, 3, 3, 11, 2, 0, 0, 0, 0, 28, 2],
+          15,
+          "201908"
+        ],
+        "griffith": [
+          [6, 47, 11, 20, 41, 22, 16, 32, 16, 2, 4, 0, 10, 4, 0],
+          1,
+          "202201"
+        ],
+        "jarzynski": [
+          [5, 50, 52, 81, 68, 49, 42, 20, 10, 1, 10, 0, 1, 14, 0],
+          2,
+          "202008"
+        ],
+        "julin": [
+          [12, 108, 58, 34, 109, 39, 72, 157, 22, 2, 11, 0, 5, 44, 0],
+          3,
+          "201701"
+        ],
+        "kahn_jason": [
+          [32, 308, 148, 120, 233, 128, 117, 204, 79, 0, 116, 1, 17, 111, 63],
+          9,
+          "202501"
+        ],
+        "mignerey": [
+          [27, 226, 65, 178, 319, 83, 85, 160, 20, 0, 43, 0, 38, 45, 2],
+          6,
+          "202601"
+        ],
+        "nie_zhihong": [
+          [11, 12, 24, 16, 21, 20, 11, 14, 19, 1, 1, 2, 2, 3, 0],
+          1,
+          "201701"
+        ],
+        "ondov": [
+          [28, 115, 64, 86, 209, 65, 48, 167, 77, 8, 23, 2, 13, 65, 0],
+          5,
+          "201808"
+        ],
+        "plank_taylor": [
+          [1, 19, 18, 16, 25, 19, 14, 19, 3, 5, 8, 2, 8, 6, 10],
+          1,
+          "202101"
+        ],
+        "rainbolt_james": [
+          [6, 106, 37, 56, 54, 31, 25, 22, 12, 7, 14, 0, 6, 18, 0],
+          2,
+          "202401"
+        ],
+        "rodriguez_efrain": [
+          [41, 94, 74, 93, 106, 71, 61, 63, 15, 0, 16, 0, 11, 30, 2],
+          5,
+          "202508"
+        ],
+        "udeochu": [[2, 3, 4, 0, 2, 3, 0, 2, 0, 1, 0, 0, 0, 1, 0], 1, "201201"],
+        "vedernikov": [
+          [9, 36, 20, 34, 22, 16, 16, 6, 5, 4, 1, 3, 1, 4, 0],
+          2,
+          "202308"
+        ],
+        "wang_yuhuang": [
+          [6, 36, 57, 37, 63, 59, 18, 41, 29, 0, 7, 0, 2, 17, 0],
+          3,
+          "202408"
+        ],
+        "white_natalia": [
+          [13, 34, 7, 9, 12, 13, 5, 11, 4, 1, 1, 1, 0, 15, 0],
+          11,
+          "202601"
+        ],
+        "ye_hongzhou": [
+          [24, 55, 33, 25, 43, 21, 20, 33, 3, 2, 4, 0, 0, 8, 0],
+          1,
+          "202601"
+        ],
+        "zachariah": [
+          [0, 50, 21, 21, 30, 23, 20, 71, 16, 0, 9, 0, 10, 13, 0],
+          2,
+          "201708"
+        ]
+      }
+    },
+    {
+      "code": "CHEM272",
+      "title": "General Bioanalytical Chemistry Laboratory",
+      "credits": [2, 2],
+      "teaching": ["Samuel Lascio"],
+      "since": { "202605": ["Amanda Schech"], "202608": ["Samuel Lascio"] },
+      "grades": [
+        [
+          413, 2586, 1408, 1517, 2012, 1211, 954, 1260, 621, 43, 150, 26, 148,
+          632, 154
+        ],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "friedman_lee": [
+          [6, 104, 192, 195, 223, 195, 198, 125, 99, 21, 18, 14, 20, 71, 3],
+          3,
+          "201301"
+        ],
+        "houck": [
+          [19, 279, 201, 234, 383, 290, 241, 278, 162, 4, 55, 0, 38, 133, 3],
+          6,
+          "201601"
+        ],
+        "kahn_jason": [
+          [0, 7, 1, 2, 4, 2, 1, 6, 0, 0, 2, 0, 0, 5, 0],
+          3,
+          "201908"
+        ],
+        "rastogi": [
+          [6, 255, 0, 33, 201, 0, 36, 251, 44, 0, 16, 0, 16, 77, 0],
+          2,
+          "201701"
+        ],
+        "schech": [
+          [
+            306, 1865, 967, 975, 1138, 628, 442, 538, 272, 16, 50, 12, 62, 326,
+            146
+          ],
+          18,
+          "202601"
+        ],
+        "white_natalia": [
+          [2, 5, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          1,
+          "201308"
+        ]
+      }
+    },
+    {
+      "code": "CHEM276",
+      "title": "General Chemistry and Energetics - Majors",
+      "credits": [2, 2],
+      "teaching": ["Yu Liu"],
+      "grades": [
+        [64, 242, 92, 66, 56, 35, 23, 26, 12, 2, 2, 1, 3, 5, 6],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "fourkas": [
+          [58, 212, 63, 39, 24, 13, 2, 7, 0, 0, 0, 0, 0, 3, 5],
+          9,
+          "202601"
+        ],
+        "mullin": [
+          [6, 13, 15, 11, 13, 11, 8, 6, 2, 0, 0, 0, 1, 1, 0],
+          3,
+          "201401"
+        ],
+        "vedernikov": [
+          [0, 17, 14, 16, 19, 11, 13, 13, 10, 2, 2, 1, 2, 1, 1],
+          3,
+          "201901"
+        ]
+      }
+    },
+    {
+      "code": "CHEM277",
+      "title": "Fundamentals of Analytical and Bioanalytical Chemistry Laboratory",
+      "credits": [3, 3],
+      "teaching": ["Yu Liu"],
+      "since": { "202608": ["Yu Liu"] },
+      "grades": [
+        [52, 342, 194, 200, 216, 89, 40, 32, 15, 2, 6, 0, 11, 36, 14],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "baxter_ashley": [
+          [2, 34, 36, 36, 7, 3, 0, 0, 1, 0, 0, 0, 2, 3, 0],
+          2,
+          "202401"
+        ],
+        "blough": [
+          [14, 62, 31, 21, 44, 15, 9, 9, 5, 2, 4, 0, 2, 12, 0],
+          8,
+          "202501"
+        ],
+        "fourkas": [
+          [4, 28, 14, 10, 8, 4, 1, 0, 0, 0, 0, 0, 1, 1, 0],
+          2,
+          "201708"
+        ],
+        "friedman_lee": [
+          [2, 22, 28, 28, 13, 12, 13, 6, 2, 0, 0, 0, 2, 1, 1],
+          3,
+          "201301"
+        ],
+        "houck": [
+          [6, 52, 30, 42, 41, 33, 11, 4, 3, 0, 0, 0, 2, 9, 0],
+          6,
+          "201601"
+        ],
+        "kahn_jason": [
+          [17, 121, 42, 40, 84, 21, 4, 10, 4, 0, 2, 0, 2, 8, 13],
+          6,
+          "202601"
+        ],
+        "liu_yu": [[2, 8, 9, 6, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202508"],
+        "rastogi": [
+          [4, 13, 4, 15, 15, 0, 2, 2, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "201701"
+        ]
+      }
+    },
+    {
+      "code": "CHEM316",
+      "title": "Chemical Demonstrations and Outreach",
+      "credits": [1, 1],
+      "teaching": ["Lenea Stocker"],
+      "grades": [[0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0], 1, "202501"],
+      "byInstructor": {
+        "stocker_lenea": [
+          [0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
+          1,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "CHEM395",
+      "title": "Professional Issues in Chemistry and Biochemistry",
+      "credits": [1, 1],
+      "teaching": ["Daniel Falvey"],
+      "grades": [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 18, 1518],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "falvey": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 130],
+          1,
+          "202601"
+        ],
+        "montague-smith": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 106],
+          1,
+          "201201"
+        ],
+        "reutt-robey": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 13, 1059],
+          11,
+          "202501"
+        ]
+      }
+    },
+    {
+      "code": "CHEM398",
+      "title": "Special Projects",
+      "credits": [2, 2],
+      "teaching": [],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CHEM399A",
+      "title": "Introduction to Chemical Research",
+      "credits": [1, 1],
+      "teaching": [],
+      "grades": [[0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 2, "202601"],
+      "byInstructor": {
+        "shi": [[0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 2, "202601"]
+      }
+    },
+    {
+      "code": "CHEM399B",
+      "title": "Introduction to Chemical Research",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": [[0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3, "202601"],
+      "byInstructor": {
+        "lee_jinwoo": [
+          [0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          2,
+          "202601"
+        ],
+        "poulin": [[0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202401"]
+      }
+    },
+    {
+      "code": "CHEM399C",
+      "title": "Introduction to Chemical Research",
+      "credits": [1, 3],
+      "teaching": [],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CHEM399X",
+      "title": "Introduction to Chemical Research",
+      "credits": [1, 1],
+      "teaching": [],
+      "grades": [[8, 93, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 13, "202601"],
+      "byInstructor": {
+        "friedman_lee": [
+          [0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          6,
+          "202601"
+        ],
+        "montague-smith": [
+          [8, 43, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+          7,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "CHEM401",
+      "title": "Inorganic Chemistry",
+      "credits": [3, 3],
+      "teaching": ["Zhiwei Li"],
+      "grades": [
+        [37, 166, 136, 98, 151, 85, 51, 97, 51, 8, 11, 1, 13, 20, 37],
+        15,
+        "202601"
+      ],
+      "byInstructor": {
+        "eichhorn": [
+          [5, 20, 8, 7, 30, 6, 1, 18, 13, 0, 1, 0, 3, 0, 1],
+          2,
+          "201701"
+        ],
+        "li_zhiwei": [
+          [4, 9, 18, 8, 12, 5, 11, 4, 4, 2, 3, 0, 1, 2, 0],
+          1,
+          "202601"
+        ],
+        "rodriguez_efrain": [
+          [14, 23, 33, 32, 27, 36, 17, 19, 14, 5, 2, 1, 3, 7, 0],
+          4,
+          "201901"
+        ],
+        "sita": [[8, 34, 7, 5, 25, 2, 0, 9, 0, 0, 1, 0, 2, 2, 24], 2, "202201"],
+        "taylor_mercedes": [
+          [0, 17, 40, 17, 17, 14, 6, 11, 16, 0, 0, 0, 1, 0, 0],
+          2,
+          "202501"
+        ],
+        "vedernikov": [
+          [6, 63, 30, 29, 40, 22, 16, 36, 4, 1, 4, 0, 3, 9, 12],
+          4,
+          "202401"
+        ]
+      }
+    },
+    {
+      "code": "CHEM403",
+      "title": "Radiochemistry",
+      "credits": [3, 3],
+      "since": { "202608": ["Alice Mignerey"] },
+      "grades": [
+        [18, 134, 16, 35, 73, 10, 2, 20, 5, 0, 0, 0, 5, 20, 2],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "mignerey": [
+          [3, 56, 16, 29, 39, 10, 1, 11, 5, 0, 0, 0, 2, 12, 2],
+          8,
+          "202508"
+        ],
+        "walters_william": [
+          [15, 78, 0, 6, 34, 0, 1, 9, 0, 0, 0, 0, 3, 8, 0],
+          6,
+          "202108"
+        ]
+      }
+    },
+    {
+      "code": "CHEM425",
+      "title": "Instrumental Methods of Analysis",
+      "credits": [4, 4],
+      "teaching": ["Ling Hao"],
+      "since": { "202608": ["Natalia White"] },
+      "grades": [
+        [112, 262, 95, 113, 341, 94, 73, 166, 68, 2, 27, 1, 7, 43, 46],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "blough": [
+          [12, 40, 20, 20, 62, 21, 22, 41, 20, 0, 7, 0, 2, 12, 0],
+          5,
+          "201608"
+        ],
+        "lee_cheng": [
+          [3, 2, 10, 4, 13, 5, 7, 1, 2, 0, 1, 0, 0, 3, 0],
+          1,
+          "201201"
+        ],
+        "lee_sangbok": [
+          [13, 10, 7, 21, 20, 7, 12, 8, 5, 0, 1, 0, 0, 5, 1],
+          2,
+          "201501"
+        ],
+        "nemes": [
+          [30, 51, 21, 29, 79, 25, 11, 28, 15, 1, 2, 0, 2, 10, 1],
+          6,
+          "202408"
+        ],
+        "white_natalia": [
+          [48, 157, 34, 25, 164, 33, 14, 87, 25, 0, 16, 1, 3, 11, 44],
+          15,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM433",
+      "title": "Atmospheric Chemistry and Climate",
+      "credits": [3, 3],
+      "teaching": ["Ross Salawitch"],
+      "grades": null,
+      "byInstructor": {}
+    },
+    {
+      "code": "CHEM441",
+      "title": "Advanced Organic Chemistry",
+      "credits": [3, 3],
+      "since": { "202608": ["Benjamin Boyle"] },
+      "grades": [
+        [12, 90, 30, 47, 68, 23, 1, 5, 1, 0, 2, 0, 8, 12, 7],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "boyle_benjamin": [
+          [0, 7, 3, 8, 12, 5, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+          1,
+          "202508"
+        ],
+        "davis_jeffery": [
+          [0, 8, 0, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+          1,
+          "201508"
+        ],
+        "falvey": [
+          [3, 25, 6, 4, 14, 3, 0, 2, 0, 0, 1, 0, 1, 2, 3],
+          3,
+          "201408"
+        ],
+        "gutierrez_osvaldo": [
+          [3, 9, 7, 10, 14, 0, 0, 1, 1, 0, 1, 0, 2, 2, 2],
+          3,
+          "201808"
+        ],
+        "isaacs": [
+          [1, 29, 7, 12, 6, 6, 0, 1, 0, 0, 0, 0, 1, 0, 0],
+          3,
+          "202108"
+        ],
+        "poulin": [[5, 12, 7, 9, 17, 9, 1, 1, 0, 0, 0, 0, 3, 7, 1], 3, "202408"]
+      }
+    },
+    {
+      "code": "CHEM460",
+      "title": "Structure Determination Using Spectroscopic Methods",
+      "credits": [3, 3],
+      "since": { "202608": ["Myles Poulin"] },
+      "grades": [
+        [27, 99, 60, 34, 52, 22, 0, 2, 2, 0, 1, 0, 9, 20, 2],
+        14,
+        "202508"
+      ],
+      "byInstructor": {
+        "falvey": [
+          [13, 51, 8, 11, 24, 9, 0, 2, 2, 0, 0, 0, 3, 12, 1],
+          6,
+          "202308"
+        ],
+        "isaacs": [
+          [5, 19, 4, 7, 11, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
+          3,
+          "201808"
+        ],
+        "poulin": [
+          [5, 9, 17, 11, 10, 9, 0, 0, 0, 0, 0, 0, 4, 2, 0],
+          2,
+          "202508"
+        ],
+        "sintim": [[4, 20, 31, 5, 7, 4, 0, 0, 0, 0, 1, 0, 1, 5, 1], 3, "201408"]
+      }
+    },
+    {
+      "code": "CHEM480",
+      "title": "Principles of Physical Chemistry",
+      "credits": [3, 3],
+      "teaching": ["Amy Mullin"],
+      "since": { "202608": ["Amy Mullin"] },
+      "grades": [[6, 14, 3, 3, 6, 5, 1, 0, 1, 0, 0, 0, 0, 1, 0], 4, "202601"],
+      "byInstructor": {
+        "griffith": [
+          [1, 3, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+          1,
+          "202501"
+        ],
+        "mullin": [[5, 11, 3, 3, 4, 4, 1, 0, 0, 0, 0, 0, 0, 1, 0], 3, "202601"]
+      }
+    },
+    {
+      "code": "CHEM481",
+      "title": "Physical Chemistry I",
+      "credits": [3, 3],
+      "teaching": ["YuHuang Wang"],
+      "since": { "202608": ["Christopher Jarzynski"] },
+      "grades": [
+        [157, 254, 200, 247, 277, 169, 115, 147, 88, 7, 26, 2, 37, 92, 29],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "alexander_millard": [
+          [19, 45, 26, 30, 47, 26, 36, 82, 39, 0, 13, 0, 10, 30, 7],
+          7,
+          "202201"
+        ],
+        "griffith": [
+          [5, 6, 1, 1, 7, 3, 0, 3, 3, 0, 0, 0, 0, 0, 0],
+          1,
+          "202301"
+        ],
+        "jarzynski": [
+          [33, 50, 35, 86, 98, 39, 10, 7, 8, 0, 1, 0, 3, 10, 1],
+          5,
+          "202508"
+        ],
+        "mullin": [
+          [17, 15, 7, 17, 12, 13, 10, 11, 7, 0, 0, 0, 2, 5, 0],
+          1,
+          "201408"
+        ],
+        "nie_zhihong": [
+          [43, 35, 45, 18, 25, 19, 15, 10, 12, 4, 3, 0, 6, 16, 1],
+          4,
+          "201601"
+        ],
+        "papoian": [
+          [3, 5, 2, 10, 13, 3, 5, 6, 3, 2, 3, 2, 5, 2, 0],
+          1,
+          "201801"
+        ],
+        "tiwary": [
+          [27, 49, 42, 37, 28, 35, 15, 6, 4, 1, 0, 0, 3, 10, 2],
+          3,
+          "202108"
+        ],
+        "wang_yuhuang": [
+          [4, 30, 30, 41, 34, 12, 14, 12, 7, 0, 6, 0, 5, 11, 18],
+          6,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM482",
+      "title": "Physical Chemistry II",
+      "credits": [3, 3],
+      "teaching": ["Hongzhou Ye"],
+      "since": { "202608": ["Leah Dodson"] },
+      "grades": [
+        [60, 162, 113, 104, 175, 104, 77, 120, 66, 4, 23, 3, 30, 45, 34],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "dodson_leah": [
+          [4, 7, 8, 10, 11, 12, 13, 6, 1, 0, 0, 1, 0, 3, 0],
+          3,
+          "202508"
+        ],
+        "griffith": [
+          [11, 44, 12, 12, 31, 11, 12, 27, 16, 0, 2, 0, 3, 10, 18],
+          5,
+          "202001"
+        ],
+        "liu_yu": [
+          [12, 14, 33, 20, 20, 15, 12, 8, 5, 1, 1, 0, 2, 3, 0],
+          3,
+          "202601"
+        ],
+        "mullin": [[3, 10, 7, 2, 5, 9, 5, 5, 4, 0, 1, 0, 0, 7, 0], 2, "202108"],
+        "nie_zhihong": [
+          [11, 16, 8, 7, 18, 7, 6, 9, 6, 0, 3, 1, 3, 2, 0],
+          2,
+          "201501"
+        ],
+        "papoian": [
+          [6, 7, 4, 11, 14, 14, 4, 3, 5, 0, 1, 0, 3, 2, 0],
+          2,
+          "201308"
+        ],
+        "reutt-robey": [
+          [5, 31, 5, 5, 33, 3, 6, 26, 1, 0, 13, 0, 15, 4, 1],
+          2,
+          "201301"
+        ],
+        "souna": [[1, 2, 2, 2, 0, 1, 1, 1, 2, 1, 0, 0, 0, 1, 0], 1, "202208"],
+        "thirumalai": [
+          [1, 6, 3, 2, 6, 1, 8, 5, 3, 2, 0, 1, 1, 6, 0],
+          2,
+          "201508"
+        ],
+        "wang_yuhuang": [
+          [6, 25, 31, 33, 37, 31, 10, 30, 23, 0, 2, 0, 3, 7, 15],
+          7,
+          "202301"
+        ]
+      }
+    },
+    {
+      "code": "CHEM483",
+      "title": "Physical Chemistry Laboratory I",
+      "credits": [2, 2],
+      "teaching": ["Maura Wimsatt"],
+      "since": { "202608": ["Maura Wimsatt"] },
+      "grades": [
+        [45, 160, 246, 255, 302, 237, 75, 45, 52, 7, 6, 1, 17, 42, 12],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "souna": [
+          [17, 98, 103, 76, 79, 44, 20, 15, 16, 2, 3, 0, 9, 13, 5],
+          11,
+          "202508"
+        ],
+        "stone_earle": [
+          [10, 40, 133, 158, 194, 174, 53, 26, 31, 4, 1, 1, 8, 27, 7],
+          17,
+          "202001"
+        ],
+        "white_natalia": [
+          [6, 16, 3, 2, 8, 0, 0, 3, 2, 0, 2, 0, 0, 0, 0],
+          1,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM484",
+      "title": "Physical Chemistry Laboratory II",
+      "credits": [2, 2],
+      "teaching": ["Maura Wimsatt"],
+      "since": { "202608": ["Maura Wimsatt"] },
+      "grades": [
+        [9, 89, 138, 100, 91, 77, 24, 30, 12, 1, 0, 2, 4, 13, 17],
+        29,
+        "202601"
+      ],
+      "byInstructor": {
+        "liaros": [[1, 3, 5, 5, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 1, "202008"],
+        "souna": [
+          [2, 67, 58, 25, 19, 24, 7, 12, 5, 0, 0, 0, 3, 2, 9],
+          10,
+          "202601"
+        ],
+        "stone_earle": [
+          [3, 19, 75, 70, 70, 52, 17, 17, 7, 1, 0, 2, 1, 10, 8],
+          17,
+          "202001"
+        ],
+        "webb_kyle": [
+          [3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+          1,
+          "202208"
+        ]
+      }
+    },
+    {
+      "code": "CHEM498E",
+      "title": "Special Topics in Chemistry; Chemistry for Energy and Sustainability",
+      "credits": [3, 3],
+      "teaching": ["Efrain Rodriguez"],
+      "grades": [[5, 17, 16, 10, 5, 6, 2, 0, 1, 0, 0, 0, 0, 1, 3], 3, "202601"],
+      "byInstructor": {
+        "rodriguez_efrain": [
+          [5, 17, 16, 10, 5, 6, 2, 0, 1, 0, 0, 0, 0, 1, 3],
+          3,
+          "202601"
+        ]
+      }
+    },
+    {
+      "code": "CHEM498P",
+      "title": "Special Topics in Chemistry; Chemical Biology",
+      "credits": [3, 3],
+      "teaching": ["Lai-Xi Wang"],
+      "grades": null,
+      "byInstructor": {}
+    }
+  ]
+}

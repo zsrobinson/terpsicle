@@ -18,6 +18,7 @@ import {
   setAccountClient,
   useAccount,
 } from "~/features/auth/account-store";
+import { AppFrame } from "~/features/site/app-frame";
 import { resetPageSource } from "~/lib/published-source";
 import { createMemoryDataSource } from "~/state/data-source";
 import { connectPublished } from "~/state/query/published";
@@ -150,14 +151,17 @@ export async function renderPage(
   const root = createRootRoute({
     component: () => (
       <TooltipProvider delayDuration={0}>
-        <Outlet />
+        <AppFrame>
+          <Outlet />
+        </AppFrame>
         <Toaster />
       </TooltipProvider>
     ),
   });
   const page = createRoute({
     getParentRoute: () => root,
-    path: "$",
+    // Its own route, since the bar says where you are from it.
+    path: new URL(path, "https://terpsicle.test").pathname,
     component: () => ui,
   });
   const router = createRouter({

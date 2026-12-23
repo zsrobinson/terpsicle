@@ -1,35 +1,20 @@
 import { cn } from "cn";
+import { Ellipsis } from "lucide-react";
 import {
-  Ellipsis,
-  LogOut,
-  MonitorX,
-  Settings,
-  ShieldCheck,
-} from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { AboutItems } from "~/components/product-menu";
-import { ThemeMenuItems } from "~/components/theme-toggle";
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import type { MeUser } from "~/core/schema";
-import { InstallAppMenuItem } from "~/features/pwa/install-entry";
-import { SaveLine } from "~/features/sync/save-dot";
-import { track } from "~/lib/analytics";
-import {
-  ActionMenu,
-  ActionMenuItem,
-  ActionMenuLinkItem,
-  ActionMenuSeparator,
-  ActionMenuText,
-} from "~/ui/action-menu";
+import { lazyComponent } from "~/lib/lazy-component";
+import { ActionMenu, ActionMenuText } from "~/ui/action-menu";
 import { BAR_BUTTON, BAR_ICON_BUTTON, buttonVariants } from "~/ui/button";
 import { RADIUS } from "~/ui/radius";
-import {
-  REMOVE_NOTE,
-  SIGN_OUT_NOTE,
-  signOutFailure,
-  useAccount,
-} from "./account-store";
+import type { AccountItems, MenuRows } from "./account-menu";
+import { useAccount } from "./account-store";
 import { Avatar } from "./avatar";
-import { currentPath } from "./sign-in-panel";
+import { currentPath } from "./current-path";
 
 // The account control (docs/PRODUCT-MODEL.md §2.5): one control, last in the
 // bar, at every size. Signed in, your initials, whose menu holds who you are,
@@ -41,6 +26,38 @@ import { currentPath } from "./sign-in-panel";
 // While /api/me answers it draws what this browser last saw, from the frame
 // snapshot the head script read (~/lib/boot-hints), so nothing moves when the
 // answer comes.
+//
+// The menus' rows (./account-menu) load once the page is up, not with it:
+// no page shows them until the button is pressed.
+
+const loadRows = () => import("./account-menu");
+
+const LazyMenuRows = lazyComponent<ComponentProps<typeof MenuRows>>(
+  () => loadRows().then((m) => m.MenuRows),
+  RowsUnavailable,
+  { Loading: null },
+);
+const LazyAccountItems = lazyComponent<ComponentProps<typeof AccountItems>>(
+  () => loadRows().then((m) => m.AccountItems),
+  RowsUnavailable,
+  { Loading: null },
+);
+
+/** Fetches the menus' rows; settles once they're here or have failed. */
+export async function preloadAccountMenu(): Promise<void> {
+  await Promise.all([LazyMenuRows.preload(), LazyAccountItems.preload()]);
+}
+
+/** The rows' code didn't arrive: what happened, until it does. */
+function RowsUnavailable() {
+  return (
+    <ActionMenuText>
+      <p role="status">
+        This menu didn't load. Check your connection, then open it again.
+      </p>
+    </ActionMenuText>
+  );
+}
 
 /** The signed-out "Sign in": an outline, never filled, as small as the bar's. */
 // Its words at every width: an arrow alone below 430px wasn't read as
@@ -73,6 +90,10 @@ export function AccountButton({
    */
   note?: string | null;
 }) {
+  // After the page is up, not with it.
+  useEffect(() => {
+    void preloadAccountMenu();
+  }, []);
   const status = useAccount((s) => s.status);
   const last = useAccount((s) => s.lastKnown);
   const user = useAccount((s) => s.user);
@@ -211,49 +232,8 @@ function MoreMenu({ phoneItems }: { phoneItems: ReactNode }) {
         </button>
       }
     >
-      <MenuRows phoneItems={phoneItems} />
+      <LazyMenuRows phoneItems={phoneItems} />
     </ActionMenu>
-  );
-}
-
-/**
- * The rows every account menu shares (§2.5's 3 to 7): Settings, the theme,
- * Install, a phone's own rows, then About.
- */
-function MenuRows({
-  phoneItems,
-  admin = false,
-}: {
-  phoneItems: ReactNode;
-  admin?: boolean;
-}) {
-  return (
-    <>
-      <ActionMenuLinkItem
-        href="/settings"
-        icon={<Settings aria-hidden="true" className="text-muted" />}
-      >
-        Settings
-      </ActionMenuLinkItem>
-      {admin ? (
-        <ActionMenuLinkItem
-          href="/admin"
-          icon={<ShieldCheck aria-hidden="true" className="text-muted" />}
-        >
-          Admin
-        </ActionMenuLinkItem>
-      ) : null}
-      <ThemeMenuItems />
-      <InstallAppMenuItem />
-      {phoneItems ? (
-        <>
-          <ActionMenuSeparator />
-          {phoneItems}
-        </>
-      ) : null}
-      <ActionMenuSeparator />
-      <AboutItems icons />
-    </>
   );
 }
 
@@ -301,76 +281,11 @@ function AccountMenu({
         </button>
       }
     >
-      <AccountItems
+      <LazyAccountItems
         user={user}
         phoneItems={phoneItems}
         onSignedOut={() => setOpen(false)}
       />
     </ActionMenu>
-  );
-}
-
-/** Who's signed in and where their changes are, the shared rows, then Sign out. */
-function AccountItems({
-  user,
-  phoneItems,
-  onSignedOut,
-}: {
-  user: MeUser;
-  phoneItems: ReactNode;
-  /** Closes the menu: it stays open through a sign-out to say if it failed. */
-  onSignedOut: () => void;
-}) {
-  const signOut = useAccount((s) => s.signOut);
-  const [failed, setFailed] = useState<string | null>(null);
-  const run = (removeLocal: boolean) => {
-    setFailed(null);
-    signOut({ removeLocal })
-      .then(() => {
-        track("signed_out", { removedLocal: removeLocal });
-        onSignedOut();
-      })
-      .catch((error: unknown) => setFailed(signOutFailure(error)));
-  };
-  return (
-    <>
-      <ActionMenuText className="py-2">
-        <span
-          data-private=""
-          className="block truncate font-medium text-sm text-fg"
-        >
-          {user.name}
-        </span>
-        <span data-private="" className="block truncate text-muted text-xs">
-          {user.email}
-        </span>
-      </ActionMenuText>
-      <SaveLine />
-      <ActionMenuSeparator />
-      <MenuRows phoneItems={phoneItems} admin={user.isAdmin} />
-      <ActionMenuSeparator />
-      <ActionMenuItem
-        keepOpen
-        note={SIGN_OUT_NOTE}
-        icon={<LogOut aria-hidden="true" className="text-muted" />}
-        onSelect={() => run(false)}
-      >
-        Sign out
-      </ActionMenuItem>
-      <ActionMenuItem
-        keepOpen
-        note={`For a shared computer. ${REMOVE_NOTE}`}
-        // Taken off this device, not deleted: they stay on the account.
-        icon={<MonitorX aria-hidden="true" className="text-muted" />}
-        onSelect={() => run(true)}
-      >
-        Sign out and remove plans from this device
-      </ActionMenuItem>
-      {failed ? (
-        <ActionMenuText>
-          <p role="status">{failed}</p>
-        </ActionMenuText>
-      ) : null}
-    </>
   );
 }

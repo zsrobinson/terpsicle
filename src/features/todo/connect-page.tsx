@@ -6,7 +6,6 @@ import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { usePushAskCard } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
-import { SiteHeader } from "~/features/site/site-page";
 import { Button } from "~/ui/button";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
@@ -211,17 +210,14 @@ export function ConnectPage() {
   // rule 12), and sign-in comes back here.
   if (status === "signed-out")
     return (
-      <div className="flex min-h-dvh flex-col bg-bg text-fg md:bg-chrome">
-        <SiteHeader />
-        <SignedOutPage
-          product="todo"
-          title="Connect ELMS"
-          line="Sign in, then copy your ELMS calendar's link and paste it here, and your deadlines stay with your account."
-          returnTo={TODO_CONNECT_PATH}
-          from="todo"
-          before={[WHAT_COMES_THROUGH]}
-        />
-      </div>
+      <SignedOutPage
+        product="todo"
+        title="Connect ELMS"
+        line="Sign in, then copy your ELMS calendar's link and paste it here, and your deadlines stay with your account."
+        returnTo={TODO_CONNECT_PATH}
+        from="todo"
+        before={[WHAT_COMES_THROUGH]}
+      />
     );
   return (
     <TodoFrame>

@@ -400,7 +400,7 @@ const OWN_PAGE_WIDTH = new Set<string>([]);
 const OWN_H1 = new Set([
   "/src/components/ui/page-header.tsx",
   "/src/features/marketing/hero.tsx",
-  "/src/components/app-bar.tsx",
+  "/src/components/page-bar.tsx",
 ]);
 
 /**
@@ -723,9 +723,8 @@ const SIGN_IN_CALLOUTS = new Set([
   "/src/features/auth/settings-account.tsx",
   "/src/features/settings/section-page.tsx",
   "/src/features/home/callouts.tsx",
-  "/src/features/sync/save-dot.tsx",
+  "/src/features/sync/save-detail.tsx",
   "/src/features/course-details/seat-bell.tsx",
-  "/src/features/reviews/review-box.tsx",
   "/src/features/reviews/sign-in-prompt.tsx",
 ]);
 
