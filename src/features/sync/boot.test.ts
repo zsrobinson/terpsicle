@@ -17,9 +17,10 @@ import { newLocalId, nowIso } from "~/state/ids";
 import { hydrate, type Persistence, startPersisting } from "~/state/persist";
 import { resetStores, seedDemoWorkspace, TEST_TERM_ID } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
-import { startSync, stopSync } from "./boot";
+import { leaveSync, startSync, stopSync } from "./boot";
 import { openChannel } from "./options";
 import type { SyncHost } from "./running";
+import { afterSignOut } from "./sign-out";
 import {
   SYNC_RESET_KEY,
   SYNC_UPLOADED_EVENT,
@@ -105,6 +106,21 @@ describe("plan sync in the scheduler", { timeout: TEST_TIMEOUT }, () => {
     persistence.stop();
     db.close();
     await db.delete();
+  });
+
+  it("lets go of the page once it's left, so signing out elsewhere still removes the plans", async () => {
+    startSync(host, "tstudent");
+    await vi.waitFor(() => expect(status()).toBe("saved"), WAIT);
+    leaveSync();
+    db.close();
+    // Settings, which runs no sync of its own.
+    const browser = new TerpsicleDb();
+    await browser.plans.put(aPlan());
+    await afterSignOut({ removeLocal: true });
+    expect(await browser.plans.count()).toBe(0);
+    browser.close();
+    await browser.delete();
+    await db.open();
   });
 
   it("joins the account on the first sign-in, and says so quietly", async () => {

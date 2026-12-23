@@ -38,6 +38,13 @@ import { noteToast } from "~/ui/toast";
 import { trackCatalogEvent } from "./actions";
 
 /**
+ * What earlier visits to the scheduler in this tab were still saving as they
+ * were left. Leaving doesn't wait for it; the next visit does, or it would
+ * show, and then save, what was there before the last change.
+ */
+let leaving: Promise<unknown> = Promise.resolve();
+
+/**
  * Loads this browser's plans and prefs and connects the catalog: what the
  * scheduler stands on.
  */
@@ -68,6 +75,7 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       // until that's in either: it replaces what's saved.
       const demo = demoRequested(window.location.search);
       try {
+        await leaving;
         await hydrate(db, { hold: true, cancelled: () => cancelled });
         if (cancelled) return;
         persistence = startPersisting(db, (error) => {
@@ -191,10 +199,13 @@ export function useBootstrap(config: ClientConfig, client: QueryClient) {
       stopTheme?.();
       stopSidebar?.();
       stopFollowing?.();
-      sync?.stopSync();
+      sync?.leaveSync();
       persistence?.stop();
       stopReturning?.();
-      db.close();
+      // Closed under them, the last changes would be refused and lost.
+      leaving = leaving
+        .then(() => persistence?.flushed())
+        .finally(() => db.close());
       // The stores outlive the page (Plan → Schedule again in the same tab):
       // until the next mount has read IndexedDB, nothing may treat them as
       // loaded, or a change made first would be overwritten by that read.

@@ -13,6 +13,8 @@ import { RowSkeleton } from "~/ui/skeleton";
 import { noteToast, undoToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import {
+  PLANS_KEPT_NOTE,
+  PlansKeptError,
   REMOVE_NOTE,
   SIGN_OUT_NOTE,
   signOutFailure,
@@ -143,7 +145,9 @@ function AccountActions() {
             "Your schedules and plans are removed from this browser. They're still on your account.",
         });
     } catch (error) {
-      setFailed(signOutFailure(error));
+      if (error instanceof PlansKeptError)
+        noteToast("Signed out", { description: PLANS_KEPT_NOTE });
+      else setFailed(signOutFailure(error));
     } finally {
       setWorking(null);
     }
