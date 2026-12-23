@@ -550,17 +550,21 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
     ready: phase !== "loading",
   });
   useEffect(() => {
-    if (known && gaps)
-      rememberFourYear(doc && semesterCounts(doc, statusOf, gaps));
+    if (!known) return;
+    if (!doc) rememberFourYear(null);
+    else if (gaps) rememberFourYear(semesterCounts(doc, statusOf, gaps));
   }, [known, doc, statusOf, gaps]);
   usePlanSync(read);
   useArrivalWithoutPlan(known, hasPlan, nav, today);
-  const loading = phase === "loading" || coming || !gaps;
+  // The semesters wait for the schedules they're compared with; a first visit
+  // has none to compare.
+  const comparing = doc !== null && !gaps;
+  const loading = phase === "loading" || coming || comparing;
   // The toasts stay put as the page changes under them (Delete, then Undo).
   return (
     <>
       <PlanToasts />
-      {doc && !loading ? (
+      {doc && gaps && !loading ? (
         <ScheduleGapsProvider value={gaps}>
           <Workspace nav={nav} view={view} />
         </ScheduleGapsProvider>
