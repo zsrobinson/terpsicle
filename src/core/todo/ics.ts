@@ -181,18 +181,41 @@ function canvasAllDayDue(date: IsoDate): number | null {
   );
 }
 
+/** One reading of a UID: events that share one compete, and `beats` says which stays. */
+interface EventRead {
+  uid: string;
+  /** Null for a cancelled event: it takes the place of what it cancels, and shows nothing. */
+  item: FeedItem | null;
+  sequence: number;
+  /** One date of a recurring event, moved or changed on its own (RECURRENCE-ID). */
+  instance: boolean;
+  override: boolean;
+}
+
+/** Whether `next` takes the place of `kept`, which came before it. */
+function beats(next: EventRead, kept: EventRead): boolean {
+  if (next.instance !== kept.instance) return !next.instance;
+  if (next.override !== kept.override) return next.override;
+  return next.sequence >= kept.sequence;
+}
+
+/** Null for an event we can't read; "ignored" for a cancelled one that cancels nothing here. */
 function readEvent(
   event: EventLines,
   source: FeedSource,
-):
-  | { item: FeedItem; sequence: number; override: boolean }
-  | "cancelled"
-  | null {
+): EventRead | "ignored" | null {
   const get = (name: string) => event.byName.get(name);
-  if (get("STATUS")?.value.trim().toUpperCase() === "CANCELLED")
-    return "cancelled";
-
   const rawUid = unescapeText(get("UID")?.value ?? "").trim();
+  const rawSequence = Number.parseInt(get("SEQUENCE")?.value ?? "", 10);
+  const sequence = Number.isFinite(rawSequence) ? rawSequence : 0;
+  const instance = get("RECURRENCE-ID") !== undefined;
+  if (get("STATUS")?.value.trim().toUpperCase() === "CANCELLED")
+    // One date off leaves the rest of the series, and an override that's
+    // gone leaves its assignment.
+    return rawUid === "" || instance || CANVAS_OVERRIDE_UID.test(rawUid)
+      ? "ignored"
+      : { uid: rawUid, item: null, sequence, instance, override: false };
+
   const summary = unescapeText(get("SUMMARY")?.value ?? "").trim();
   const startLine = get("DTSTART");
   const when = startLine ? readWhen(startLine) : null;
@@ -209,7 +232,6 @@ function readEvent(
   const { courseLabel } = split;
   const courses = matchFeedCourse(courseLabel);
   const kind = feedItemKind(uid, title);
-  const sequence = Number.parseInt(get("SEQUENCE")?.value ?? "", 10);
   // An all-day Canvas assignment is due at 11:59pm (see CANVAS_ALL_DAY_DUE_MINUTES).
   const allDayDue =
     when.kind === "date" && CANVAS_ASSIGNMENT_UID.test(uid)
@@ -219,7 +241,9 @@ function readEvent(
     allDayDue === null ? when : { kind: "instant", ms: allDayDue };
 
   return {
-    sequence: Number.isFinite(sequence) ? sequence : 0,
+    uid,
+    sequence,
+    instance,
     override: override !== null,
     item: {
       uid,
@@ -244,18 +268,16 @@ function readEvent(
 /**
  * Reads an ELMS calendar feed, or a dropped file with `source: "file"`.
  * Never throws: an event we can't read is skipped and counted, a cancelled
- * one is left out, and text without `BEGIN:VCALENDAR` isn't recognized.
+ * one is left out with the earlier copies it cancels, and text without `BEGIN:VCALENDAR` isn't recognized.
  * `complete` says the calendar's `END:VCALENDAR` came too: a body cut off on
  * the way is recognized but not complete, and a feed's isn't trusted.
  * Events that share a UID become one item: an assignment's override over
  * the assignment (it's the date that applies), then the higher SEQUENCE,
- * else the later one. A recurring event is read as its first occurrence.
+ * else the later one. A recurring event is read as its first occurrence,
+ * whichever of its other dates moved.
  */
 export function parseIcs(text: string, source: FeedSource = "elms"): IcsParse {
-  const byUid = new Map<
-    string,
-    { item: FeedItem; sequence: number; override: boolean }
-  >();
+  const byUid = new Map<string, EventRead>();
   let recognized = false;
   let complete = false;
   let skipped = 0;
@@ -282,14 +304,9 @@ export function parseIcs(text: string, source: FeedSource = "elms"): IcsParse {
         const read = readEvent(event, source);
         event = null;
         if (read === null) skipped++;
-        else if (read !== "cancelled") {
-          const kept = byUid.get(read.item.uid);
-          const wins =
-            !kept ||
-            (read.override !== kept.override
-              ? read.override
-              : read.sequence >= kept.sequence);
-          if (wins) byUid.set(read.item.uid, read);
+        else if (read !== "ignored") {
+          const kept = byUid.get(read.uid);
+          if (!kept || beats(read, kept)) byUid.set(read.uid, read);
         }
       }
       continue;
@@ -301,7 +318,7 @@ export function parseIcs(text: string, source: FeedSource = "elms"): IcsParse {
   return {
     recognized,
     complete: recognized && complete,
-    items: [...byUid.values()].map((r) => r.item),
+    items: [...byUid.values()].flatMap((r) => r.item ?? []),
     skipped,
   };
 }
@@ -322,6 +339,7 @@ export const ICS_READ_PROPERTIES: ReadonlySet<string> = new Set([
   "URL",
   "SEQUENCE",
   "STATUS",
+  "RECURRENCE-ID",
 ]);
 
 /**
