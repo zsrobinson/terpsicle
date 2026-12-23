@@ -893,7 +893,6 @@ test("a 320px phone's bar names its schedule beside the problem count", {
 test("on a phone's shared schedule, Save a copy and close take their own taps", {
   tag: "@phone",
 }, async ({ page }) => {
-  test.setTimeout(120_000);
   const save = bar(page).getByRole("button", { name: "Save a copy" });
   const close = bar(page).getByRole("button", {
     name: "Close shared schedule",

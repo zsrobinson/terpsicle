@@ -8,6 +8,25 @@ import { frameHydrated } from "../account";
 // the calendar sit on what a finger scrolls or drags, so theirs waits a moment
 // and never shows under a finger that's moving on.
 
+/** Nothing's moving: what slides or fades has got where it's going. */
+async function still(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (a) =>
+                a.playState === "running" &&
+                a.effect?.getComputedTiming().endTime !==
+                  Number.POSITIVE_INFINITY,
+            ).length,
+      ),
+    )
+    .toBe(0);
+}
+
 /**
  * Puts a finger down on `target` and leaves it there; answers the fill of
  * `fill` (the target, or what inside it draws the press) on the next frame.
@@ -88,12 +107,21 @@ test("a finger's press fills a tab and a More sheet row on its first frame", asy
     .getByRole("menuitem", { name: "Send feedback" });
   await expect(row).toBeVisible();
   // The sheet has finished sliding in.
-  await page.waitForTimeout(600);
+  await still(page);
   const rowPress = await fillOnFirstFrame(page, row, row);
   expect(rowPress.pressed, "the sheet's row").not.toBe(rowPress.rest);
 });
 
-/** The most `target` (or its `::after`) filled while `gesture` ran, from none. */
+/** The fills seen since `fillsDuring` began. */
+const fillsSoFar = (page: Page) =>
+  page.evaluate(() =>
+    // Nothing filled is transparent, however the browser writes it.
+    [...(window as unknown as { __fills: Set<string> }).__fills].filter(
+      (fill) => !/[ ,/]0\)$/.test(fill),
+    ),
+  );
+
+/** Every fill `target` (or its `::after`) had on any frame of `gesture`. */
 async function fillsDuring(
   target: Locator,
   pseudo: "" | "::after",
@@ -110,12 +138,10 @@ async function fillsDuring(
     look();
   }, pseudo);
   await gesture();
-  return target.evaluate(() => {
-    const w = window as unknown as { __fills: Set<string>; __watch: boolean };
-    w.__watch = false;
-    // Nothing filled is transparent, however the browser writes it.
-    return [...w.__fills].filter((fill) => !/[ ,/]0\)$/.test(fill));
+  await target.evaluate(() => {
+    (window as unknown as { __watch: boolean }).__watch = false;
   });
+  return fillsSoFar(target.page());
 }
 
 test("a finger that stays fills a course's row and its class on the week; one that scrolls or drags the drawer doesn't", async ({
@@ -137,26 +163,28 @@ test("a finger that stays fills a course's row and its class on the week; one th
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y }] });
   const lift = (type: "touchEnd" | "touchCancel") =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
+  const pressed = page.locator("[data-touch-press]");
   const hold = (target: Locator) => async () => {
     const { x, y } = await middle(target);
     await touch("touchStart", x, y);
-    // Past the wait, short of a long press.
-    await page.waitForTimeout(300);
+    // Until the wait is over and it fills.
+    await expect.poll(() => fillsSoFar(page)).not.toEqual([]);
     await lift("touchCancel");
+    await expect(pressed).toHaveCount(0);
+    await still(page);
   };
   const drag = (target: Locator, by: number) => async () => {
     const { x, y } = await middle(target);
     await touch("touchStart", x, y);
     for (let i = 1; i <= 15; i++)
       await touch("touchMove", x, y + (by * i) / 15);
-    // Held at the end of the drag, where a press left on would show.
-    await page.waitForTimeout(300);
+    // Held at the end of the drag, where a press left on would fill.
+    await expect(pressed).toHaveCount(0);
     await lift("touchEnd");
-    await page.waitForTimeout(500);
+    await still(page);
   };
 
   expect(await fillsDuring(block, "::after", hold(block))).not.toEqual([]);
-  await page.waitForTimeout(300);
   expect(await fillsDuring(block, "::after", drag(block, -120))).toEqual([]);
 
   await page.getByRole("button", { name: /Raise the panel/ }).tap();
@@ -164,9 +192,8 @@ test("a finger that stays fills a course's row and its class on the week; one th
   const row = page.locator("[data-glide-item]", { has: cover });
   await expect(cover).toBeVisible();
   // The drawer has finished rising.
-  await page.waitForTimeout(800);
+  await still(page);
   expect(await fillsDuring(row, "", hold(cover))).not.toEqual([]);
-  await page.waitForTimeout(300);
   expect(await fillsDuring(row, "", drag(cover, -200))).toEqual([]);
   await cdp.detach();
 });
