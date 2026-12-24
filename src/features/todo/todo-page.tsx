@@ -40,14 +40,13 @@ import {
   weekStartOf,
 } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
-import { SignedOutPage } from "~/features/auth/signed-out-page";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
 import { useViewportFitsRem } from "~/hooks/use-viewport-rem";
 import { track } from "~/lib/analytics";
-import { bootSignedIn } from "~/lib/boot-hints";
+import { bootSignedIn, bootSignedOut } from "~/lib/boot-hints";
 import { useShortcut } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
@@ -71,8 +70,8 @@ import {
   useSchedulerCourses,
 } from "./course-colors";
 import { SyncLine, SyncSheet, TodoSyncButton } from "./elms";
+import { FIRST_TITLE, TodoFrontDoor } from "./front-door";
 import { AddSheet, ItemSheet } from "./item-sheet";
-import { SampleWeek } from "./sample";
 import { TodoSaveDot } from "./save-dot";
 import {
   type CourseRow,
@@ -169,24 +168,18 @@ export function TodoOff() {
   );
 }
 
-/** The first visit's headline, signed in or out. */
-const FIRST_TITLE = "See what's due";
-
 /**
- * Signed out: the shared template (V3 §3.9), with an example week below it,
- * inside the workbench's canvas, which is the page's main landmark.
+ * Signed out: a page you read, not the workbench. The same page the Worker
+ * drew where this browser was last signed out (~/features/site/first-visit),
+ * so it stays as the account answers.
  */
-function FrontDoor({ returnTo }: { returnTo: string }) {
+function SignedOut() {
+  useForgetTodoOnSignOut();
   return (
-    <SignedOutPage
-      inCanvas
-      product="todo"
-      title={FIRST_TITLE}
-      line="Your assignments from ELMS and your own tasks, on the days they're due."
-      returnTo={returnTo}
-      from="todo"
-      example={<SampleWeek />}
-    />
+    <>
+      <PageBar context={null} />
+      <TodoFrontDoor />
+    </>
   );
 }
 
@@ -806,6 +799,8 @@ export function TodoPage({
   const status = useAccount((s) => s.status);
   const on = useAccount((s) => s.flags.todo);
   if (status !== "loading" && !on) return <TodoOff />;
+  if (status === "signed-out" || (status === "loading" && bootSignedOut()))
+    return <SignedOut />;
   return (
     <TodoWorkbench status={status} anchor={anchor} day={day} course={course} />
   );
@@ -873,8 +868,7 @@ function TodoWorkbench({
                 anchor={anchor}
                 status={<span className="invisible">ELMS</span>}
               />
-            ) : // Signed out: none, not even the loading bar's room for it.
-            null
+            ) : null
           }
           // While the account answers, the save dot's and the sync slot's
           // places are held where this browser was last signed in, so the
@@ -927,8 +921,6 @@ function TodoWorkbench({
             day={day}
             week={week}
           />
-        ) : status === "signed-out" ? (
-          <FrontDoor returnTo={TODO_PATH} />
         ) : null
       }
       canvasId={CANVAS_ID}

@@ -17,13 +17,14 @@ import { BACK_TO_LIST, ROOM_OPENING } from "~/features/chat/room-bar";
 import { useLiveTitle } from "~/hooks/use-live-title";
 import { useOnline } from "~/hooks/use-online";
 import { logError } from "~/lib/activity-log";
-import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
+import { FIRST_FRAME_END } from "~/lib/first-frame";
 import { InlineError } from "~/ui/inline-error";
 import { PageHeader } from "~/ui/page-header";
 import { ProductPage } from "~/ui/product-page";
 import { PageSkeleton } from "~/ui/skeleton";
 import { TooltipProvider } from "~/ui/tooltip";
 import { AppFrame } from "./app-frame";
+import { FirstVisit } from "./first-visit";
 import { FRAME_ROUTE } from "./missing";
 import { NotFoundPage } from "./not-found-page";
 
@@ -54,6 +55,9 @@ declare module "@tanstack/react-router" {
      * - `chat`: an empty page. On a phone, a room's address has the room's
      *   own bar in the top bar's place, where this browser was last signed
      *   in: a room there has no other.
+     *
+     * Todo and Chat open on their signed-out page where this browser was
+     * last signed out, whatever they ask for here (./first-visit).
      */
     pending?: "bar" | "reading" | "schedule" | "plan" | "chat";
     /**
@@ -146,12 +150,20 @@ export function RoutePending() {
   const { id, pending, column } = useRouteMatch();
   const place = usePlaceIn(id);
   if (place === "inner") return <PageSkeleton className="p-4" />;
-  return (
-    <Framed bare={place === "bare"}>
+  const loading = (
+    <>
       <p role="status" className="sr-only">
         Loading
       </p>
       <PendingPage pending={pending} column={column} />
+    </>
+  );
+  return (
+    <Framed bare={place === "bare"}>
+      <FirstVisit>{loading}</FirstVisit>
+      {/* The frame's end: a route whose head waits for it (FIRST_FRAME_LINK)
+          is drawn once this is parsed. */}
+      <span id={FIRST_FRAME_END} hidden />
     </Framed>
   );
 }
@@ -186,8 +198,6 @@ function PendingPage({
           </div>
         </div>
         <PendingSheet rail />
-        {/* The frame's end: the page is drawn once this is parsed. */}
-        <span id={SCHEDULE_FIRST_FRAME_END} hidden />
       </>
     );
   if (pending === "reading")

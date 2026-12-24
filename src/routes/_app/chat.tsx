@@ -13,6 +13,7 @@ import { ChatPage } from "~/features/chat/chat-page";
 import { type ChatGo, targetLocation } from "~/features/chat/nav";
 import { useStillHere } from "~/hooks/use-still-here";
 import { initAnalytics } from "~/lib/analytics";
+import { FIRST_FRAME_LINK } from "~/lib/first-frame";
 
 // Terpsicle Chat (V2.md §8.6). The list is `/chat` (chat.index.tsx) and a
 // room is `/chat/<COURSE>/<room>` (chat.$course.$room.tsx), with a message
@@ -20,11 +21,15 @@ import { initAnalytics } from "~/lib/analytics";
 // shows its first message). This layout holds the one page
 // both show, so opening a room keeps the list, its scroll and its socket.
 // Everything talks to the Worker from the browser (the socket, chat/*,
-// sync/pull), so it renders only there.
+// sync/pull), so it renders only there; signed out, the Worker draws its
+// front door (~/features/site/first-visit).
 export const Route = createFileRoute("/_app/chat")({
   ssr: false,
   staticData: { pending: "chat" },
-  head: () => ({ meta: [{ title: chatTabTitle(null) }] }),
+  head: () => ({
+    meta: [{ title: chatTabTitle(null) }],
+    links: [FIRST_FRAME_LINK],
+  }),
   component: ChatRoute,
 });
 

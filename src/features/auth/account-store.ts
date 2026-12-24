@@ -77,7 +77,8 @@ export interface AccountState {
  * Everything off: until /api/me answers, or when it can't. Except our Reviews
  * pages in mock mode (dev and e2e), whose server opens them: the tab would
  * otherwise start as a way out to PlanetTerp and turn into a tab under the
- * pointer.
+ * pointer. And test mode, which mock mode always signs in with: a signed-out
+ * page would start on Google's button and change it.
  */
 export const FLAGS_OFF: Flags = {
   signIn: false,
@@ -88,7 +89,7 @@ export const FLAGS_OFF: Flags = {
   todo: false,
   plan: false,
   reviewsPages: clientConfig.dataSource === "mock",
-  authTestMode: false,
+  authTestMode: clientConfig.dataSource === "mock",
 };
 
 /**
