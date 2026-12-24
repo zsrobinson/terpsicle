@@ -209,6 +209,29 @@ describe("the head script", () => {
     expect(root().hasAttribute(BOOT_ATTRS.termTag)).toBe(false);
   });
 
+  it("doesn't paint a term that's over, unless the address asks for it", () => {
+    const term = (until: string) =>
+      rememberFrame({
+        term: { name: "Fall 2026", short: "Fall ’26", until },
+        widths: { "term-s": 80, "term-l": 107 },
+      });
+    const drawn = () => {
+      for (const name of [BOOT_ATTRS.term, BOOT_ATTRS.termWidth])
+        root().removeAttribute(name);
+      runHeadScript();
+      return [
+        root().hasAttribute(BOOT_ATTRS.term),
+        root().hasAttribute(BOOT_ATTRS.termWidth),
+      ];
+    };
+    term("2999-12-31");
+    expect(drawn()).toEqual([true, true]);
+    term("2020-12-31");
+    expect(drawn()).toEqual([false, false]);
+    window.history.replaceState(null, "", "/schedule?term=202008");
+    expect(drawn()).toEqual([true, true]);
+  });
+
   it("draws no initials for someone signed out, and a first visit as most are", () => {
     rememberFrame({ initials: "TS" });
     runHeadScript();

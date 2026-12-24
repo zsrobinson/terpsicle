@@ -44,9 +44,15 @@ export type FrameSnapshot = {
   /**
    * The scheduler's term as its picker draws it: "Spring 2027", "Spring ’27"
    * where the bar folds it, and its Now or Next tag, if it has one. The one
-   * picked, not the default.
+   * picked, not the default. `until` is its last day: past it, Schedule
+   * doesn't reopen on it (~/state/persist), so it isn't painted either.
    */
-  term?: { name: string; short: string; tag?: "now" | "next" };
+  term?: {
+    name: string;
+    short: string;
+    tag?: "now" | "next";
+    until?: string;
+  };
   /** This browser has a four-year plan: Plan opens as its workbench. */
   fourYear?: true;
   /** How many courses its lists hold, so its loading cards are their height. */
@@ -231,7 +237,14 @@ function applyBootHints(
     const initials = quoted(frame.initials);
     if (signedIn === "1" && initials !== null && frame.initials.length <= 3)
       root.style.setProperty(attrs.initials, initials);
-    const term = frame.term;
+    // Over since the last visit, and not asked for by the address.
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const over =
+      typeof frame.term?.until === "string" &&
+      today > frame.term.until &&
+      !params.has("term");
+    const term = over ? undefined : frame.term;
     const name = quoted(term?.name);
     const short = quoted(term?.short);
     if (name !== null && short !== null) {
@@ -254,7 +267,7 @@ function applyBootHints(
         : null;
     };
     const picker = px(window.innerWidth < wordsFrom ? "term-s" : "term-l");
-    if (picker !== null && picker > 0 && !shared) {
+    if (picker !== null && picker > 0 && !shared && !over) {
       root.setAttribute(attrs.termWidth, "");
       root.style.setProperty(attrs.termWidthVar, `${picker}px`);
     }
@@ -316,11 +329,15 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
   if (text(record.initials) && record.initials.length <= 3)
     out.initials = record.initials;
   const term = record.term as Record<string, unknown> | undefined;
-  if (term && text(term.name) && text(term.short))
-    out.term =
-      term.tag === "now" || term.tag === "next"
-        ? { name: term.name, short: term.short, tag: term.tag }
-        : { name: term.name, short: term.short };
+  if (term && text(term.name) && text(term.short)) {
+    out.term = { name: term.name, short: term.short };
+    if (term.tag === "now" || term.tag === "next") out.term.tag = term.tag;
+    if (
+      typeof term.until === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(term.until)
+    )
+      out.term.until = term.until;
+  }
   if (record.fourYear === true) out.fourYear = true;
   if (record.sidebar === "closed") out.sidebar = "closed";
   if (record.phoneView === "day") out.phoneView = "day";
