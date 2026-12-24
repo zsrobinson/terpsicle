@@ -11,6 +11,7 @@ import type {
   TermId,
 } from "../schema";
 import type { FourYearDoc } from "../schema/four-year";
+import { isAppMadePlan } from "./app-made";
 import {
   conflictCopyName,
   mergeSettings,
@@ -35,30 +36,6 @@ import type { DocSync, PlanSyncState } from "./state";
 // The first sign-in on a device: this device's plans join the account's.
 // Drop nothing (V2 §5.4).
 
-// "Plan A" was the default before schedules were called schedules.
-const DEFAULT_NAME = /^(?:Schedule|Plan) [A-Z]+$/;
-
-/**
- * A plan the app made on its own and nobody touched: a default name ("Schedule A")
- * and no courses. Such a plan isn't uploaded into a term where the account
- * already has plans, or every new device would add an empty tab.
- */
-export function isUntouchedPlan(plan: Plan): boolean {
-  return plan.courses.length === 0 && DEFAULT_NAME.test(plan.name);
-}
-
-/**
- * An untouched plan the app made, so that a term someone opened has one: it's
- * alone in its term as it's made. One beside others is the person's own ("New
- * schedule"), nothing in it yet or not. `plans`: every plan at that moment.
- */
-export function isAppMadePlan(plan: Plan, plans: readonly Plan[]): boolean {
-  return (
-    isUntouchedPlan(plan) &&
-    plans.every((p) => p.id === plan.id || p.termId !== plan.termId)
-  );
-}
-
 const DEFAULT_FOUR_YEAR = new RegExp(`^${DEFAULT_FOUR_YEAR_NAME}(?: \\d+)?$`);
 
 /**
@@ -78,6 +55,14 @@ export function isUntouchedFourYear(doc: FourYearDoc): boolean {
 export interface FirstSignInInput<T extends SyncedTables> {
   /** This device's tables. */
   local: T;
+  /**
+   * After a reset, where `local` has the account's docs in it already: the
+   * plans this device had before, and the ones with edits it never saved.
+   */
+  before?: {
+    plans: readonly Plan[];
+    edited: ReadonlySet<LocalId>;
+  };
   /** A full pull: every doc on the account, tombstones included. */
   server: readonly DeviceSyncDoc[];
   /** The cursor that pull returned. */
@@ -96,7 +81,7 @@ export interface FirstSignInResult<T extends SyncedTables> {
   renamed: { id: LocalId; from: string; to: string }[];
   /** New plans made from this device's version of a plan the account holds differently. */
   copies: { id: LocalId; of: LocalId }[];
-  /** Untouched auto-made plans left out (`isUntouchedPlan`). */
+  /** Untouched auto-made plans left out (`isAppMadePlan`). */
   skipped: LocalId[];
   /** The same for four-year docs; `skipped` holds untouched ones (`isUntouchedFourYear`). */
   fourYear: {
@@ -216,7 +201,11 @@ export function firstSignInUnion<T extends SyncedTables>(
       result.copies.push({ id: copy.id, of: plan.id });
       continue;
     }
-    if (accountTerms.has(plan.termId) && isUntouchedPlan(plan)) {
+    if (
+      accountTerms.has(plan.termId) &&
+      isAppMadePlan(plan, input.before?.plans ?? local.plans) &&
+      !input.before?.edited.has(plan.id)
+    ) {
       result.skipped.push(plan.id);
       continue;
     }

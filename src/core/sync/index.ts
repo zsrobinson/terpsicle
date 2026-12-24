@@ -1,3 +1,4 @@
+export * from "./app-made";
 export * from "./conflict";
 export * from "./docs";
 export * from "./equal";

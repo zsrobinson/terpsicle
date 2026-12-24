@@ -126,7 +126,12 @@ describe("a change from the account", () => {
     applyRemoteChange(useWorkspace, change);
     expect(names()).toEqual(["Schedule A", "Schedule D"]);
     // "New schedule", pressed as the step ran: storage hasn't heard of it.
-    const added = aPlan({ id: "plan_new_03", name: "Schedule C", courses: [] });
+    const added = aPlan({
+      id: "plan_new_03",
+      name: "Schedule C",
+      order: 2,
+      courses: [],
+    });
     useWorkspace.setState({ plans: [planB, added] });
     applyRemoteChange(useWorkspace, change);
     expect(names()).toEqual(["Schedule B", "Schedule C", "Schedule D"]);

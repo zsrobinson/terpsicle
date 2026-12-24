@@ -21,6 +21,7 @@ import {
   type UiPrefs,
   validRows,
 } from "~/core/schema";
+import { appJustMade } from "~/core/sync/app-made";
 import type { DocKey } from "~/core/sync/docs";
 import { sameJson } from "~/core/sync/equal";
 import { userClock } from "~/core/time/clock";
@@ -353,12 +354,9 @@ export function startPersisting(
  */
 function editedKeys(next: WorkspaceState, prev: WorkspaceState): DocKey[] {
   const { put, remove } = diffById(prev.plans, next.plans, (p) => p.id);
-  const before = new Set(prev.plans.map((p) => p.id));
-  const alone = (plan: Plan) =>
-    next.plans.every((p) => p.id === plan.id || p.termId !== plan.termId);
   const keys: DocKey[] = [
     ...put
-      .filter((p) => before.has(p.id) || p.courses.length > 0 || !alone(p))
+      .filter((p) => !appJustMade(p, prev.plans, next.plans))
       .map((p): DocKey => `plan:${p.id}`),
     ...remove.map((id): DocKey => `plan:${id}`),
   ];

@@ -15,6 +15,7 @@ import {
 } from "~/core/schema";
 import { type FourYearDoc, FourYearDocSchema } from "~/core/schema/four-year";
 import {
+  appJustMade,
   changedDocKeys,
   type DeviceSyncDoc,
   type DocKey,
@@ -27,7 +28,6 @@ import {
   fourYearDocKey,
   hasUnsaved,
   isAppMadePlan,
-  isUntouchedPlan,
   mergeSettings,
   parseDocKey,
   planDocKey,
@@ -201,6 +201,15 @@ function deviceDoc(doc: SyncDoc): DeviceSyncDoc | null {
     : null;
 }
 
+/** The plans here with an edit the account doesn't have yet. */
+function unsavedPlans(s: SyncSnapshot): ReadonlySet<LocalId> {
+  return new Set(
+    s.tables.plans
+      .map((p) => p.id)
+      .filter((id) => s.sync.docs[planDocKey(id)]?.dirty === true),
+  );
+}
+
 function withFlagsRemoved(
   s: SyncSnapshot,
   keys: readonly DocKey[],
@@ -292,7 +301,7 @@ export function applyPulled(
       terms.has(p.termId) &&
       !fromAccount.has(key) &&
       !pending.has(key) &&
-      isUntouchedPlan(p) &&
+      isAppMadePlan(p, s.tables.plans) &&
       (flags === undefined ||
         (flags.rev === 0 && !flags.dirty && !flags.inFlight))
     );
@@ -936,6 +945,9 @@ export class SyncEngine {
       if (this.stopped) return s;
       const result = firstSignInUnion({
         local: reset ? withCleanDocsPulled(s, server) : s.tables,
+        ...(reset
+          ? { before: { plans: s.tables.plans, edited: unsavedPlans(s) } }
+          : {}),
         server,
         cursor,
         newId: this.o.newId,
@@ -1009,17 +1021,17 @@ export class SyncEngine {
 
 /**
  * The docs a change the person made touched. A plan the app just made on its
- * own (`isAppMadePlan`) isn't worth a push until it's touched (the first sign-in skips those
- * too, V2 §5.4). A four-year doc is always the person's own doing.
+ * own (`appJustMade`) isn't worth a push until it's touched (the first
+ * sign-in skips those too, V2 §5.4). A four-year doc is always the person's
+ * own doing.
  */
 export function editedDocKeys(
   prev: SyncedTables,
   next: SyncedTables,
 ): DocKey[] {
-  const before = new Set(prev.plans.map((p) => p.id));
   const untouched = new Set(
     next.plans
-      .filter((p) => !before.has(p.id) && isAppMadePlan(p, next.plans))
+      .filter((p) => appJustMade(p, prev.plans, next.plans))
       .map((p) => planDocKey(p.id)),
   );
   return changedDocKeys(prev, next).filter((k) => !untouched.has(k));

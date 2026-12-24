@@ -16,6 +16,7 @@ import {
   SettingsDocSchema,
   SyncDocSchema,
 } from "../schema";
+import { isUntouchedPlan } from "./app-made";
 import {
   conflictCopyName,
   mergeSettings,
@@ -38,7 +39,7 @@ import {
   withSettingsDoc,
 } from "./docs";
 import { sameJson } from "./equal";
-import { firstSignInUnion, isUntouchedPlan } from "./first-sign-in";
+import { firstSignInUnion } from "./first-sign-in";
 import {
   baseRev,
   docsInFlight,
@@ -671,6 +672,29 @@ describe("firstSignInUnion", () => {
       "plan_fixture_a",
     ]);
     expect(result.tables.mainPlans).toEqual({ [FALL]: emptyFall.id });
+  });
+
+  it("keeps an empty schedule the person added after the app's own", () => {
+    const own = aPlan({ id: "plan_auto_01", name: "Schedule A", courses: [] });
+    const added = {
+      ...own,
+      id: "plan_added_01",
+      name: "Schedule B",
+      order: 1,
+      createdAt: "2026-10-02T15:00:00.000Z",
+    };
+    const result = firstSignInUnion({
+      ...base,
+      local: tables({
+        plans: [added, own],
+        mainPlans: { [SPRING]: added.id },
+      }),
+      server: [aPlanSyncDoc()],
+      newId: ids(),
+    });
+    expect(result.skipped).toEqual([own.id]);
+    expect(result.uploaded).toEqual([added.id]);
+    expect(result.tables.mainPlans).toEqual({ [SPRING]: added.id });
   });
 
   it("skips a plan the account already has as it is", () => {
