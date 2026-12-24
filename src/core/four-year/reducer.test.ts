@@ -972,6 +972,26 @@ describe("import", () => {
     }),
   ];
 
+  it("starts the plan at the transcript's first semester when that's earlier", () => {
+    const begins = (firstTermId: string) =>
+      only(
+        run(
+          { docs: [aFourYear({ firstTermId, entries: [planned] })] },
+          {
+            type: "import",
+            docId: doc.id,
+            replace: ["before", "202608"],
+            entries: imported,
+            grades: {},
+            now: LATER,
+          },
+        ),
+      ).firstTermId;
+    expect(begins("202808")).toBe("202608");
+    // A start picked earlier than the transcript's stays.
+    expect(begins("202508")).toBe("202508");
+  });
+
   it("replaces done and in-progress terms, keeps typed courses it doesn't have, and leaves planned terms", () => {
     const start = {
       docs: [

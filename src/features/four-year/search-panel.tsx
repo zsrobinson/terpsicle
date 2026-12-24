@@ -429,6 +429,9 @@ export function SearchView() {
     showAdded(added);
     type("");
     if (!query.trim()) setFilters(NO_FILTERS);
+    // As after a course: what's typed next is the next one.
+    if (!window.matchMedia(COARSE_POINTER).matches)
+      focusToReplace(input.current);
   };
   const pick = useCallback(
     (code: string) => {
@@ -660,6 +663,7 @@ export function SearchView() {
                 shown.query.trim(),
                 resolving,
                 isFiltering(shown.filters),
+                target === "before",
               )}
             />
           </div>
@@ -744,6 +748,8 @@ function nothingFound(
   query: string,
   resolving: FourYearWildcardEntry | null,
   filtering: boolean,
+  /** Adding to Before UMD: AP, transfer and other credit. */
+  credit: boolean,
 ): { title: string; line: ReactNode } {
   if (resolving)
     return {
@@ -751,6 +757,17 @@ function nothingFound(
       line: query
         ? `This looks only at courses that can fill ${entryName(resolving)}.`
         : `Testudo lists no course that can fill ${entryName(resolving)}.`,
+    };
+  if (credit && !filtering)
+    return {
+      title: query ? `No courses match "${query}"` : "Find a course",
+      line: (
+        <>
+          Search for the UMD course your credit counts as, like{" "}
+          <span className="ident">MATH140</span>. Importing your transcript adds
+          all of it.
+        </>
+      ),
     };
   if (query)
     return {

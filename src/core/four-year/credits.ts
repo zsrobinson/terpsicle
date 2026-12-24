@@ -9,6 +9,7 @@ import {
   countsAsCode,
   type FourYearCourses,
   isRepeatable,
+  sameCourseKey,
 } from "./course-lookup";
 import type { StatusOf } from "./status";
 import { entriesInTerm } from "./terms";
@@ -93,7 +94,8 @@ export function supersededAttempts(
     if (code === null) continue;
     const course = lookup.courses.get(code);
     if (course && isRepeatable(course)) continue;
-    const earlier = latest.get(code);
+    const key = sameCourseKey(lookup, code);
+    const earlier = latest.get(key);
     if (
       earlier &&
       statusOf &&
@@ -105,7 +107,7 @@ export function supersededAttempts(
       continue;
     }
     if (earlier !== undefined) out.add(earlier.id);
-    latest.set(code, entry);
+    latest.set(key, entry);
   }
   return out;
 }

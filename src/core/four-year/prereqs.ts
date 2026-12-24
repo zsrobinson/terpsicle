@@ -35,15 +35,33 @@ export function meetsGroup(
 }
 
 /**
- * A course's prerequisite groups, without the course itself: Testudo's
- * "math eligibility of MATH140" is placement, and a course never meets its
- * own prerequisite. A group that was only the course asks for nothing.
+ * Codes that only name a placement: "math eligibility of MATH120 or higher",
+ * "Math placement of STAT100 or higher". The placement exam meets it, or any
+ * later math course, and a plan knows neither.
+ */
+export function placementCodes(sentence: string | null): Set<CourseCode> {
+  const out = new Set<CourseCode>();
+  for (const m of (sentence ?? "").matchAll(
+    /\b(?:eligibility|placement) (?:of|for) ([A-Z]{4})\s?(\d{3}[A-Z]?)\b/gi,
+  ))
+    out.add(`${m[1]}${m[2]}`.toUpperCase());
+  return out;
+}
+
+/**
+ * A course's prerequisite groups, less any a math placement meets: "MATH107;
+ * or must have math eligibility of MATH113 or higher" is met by most people
+ * with neither course, so asking for one of them is wrong more often than
+ * not. Nor is a course ever its own prerequisite.
  */
 function prereqGroups(
   code: CourseCode,
   lookup: FourYearCourses,
 ): CourseCode[][] {
-  return (lookup.courses.get(code)?.prereqs.groups ?? [])
+  const info = lookup.courses.get(code);
+  const placement = placementCodes(info?.prerequisite ?? null);
+  return (info?.prereqs.groups ?? [])
+    .filter((group) => !group.some((c) => placement.has(c)))
     .map((group) => group.filter((c) => c !== code))
     .filter((group) => group.length > 0);
 }
