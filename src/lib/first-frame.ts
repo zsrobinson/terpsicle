@@ -1,7 +1,33 @@
+import type { JSX } from "react";
+
+// A page's first paint, before its code: what a route's head and the router
+// need to know of it. Its own module: heads and the router are in every
+// page's bundle, and the loading states load on first navigation
+// (~/features/site/route-states).
+
+/** The last element of a page's first frame, as the Worker draws it. */
+export const FIRST_FRAME_END = "first-frame-end";
+
 /**
- * The scheduler's loading frame's last element (~/features/site/
- * route-states), which its route's head waits for before the first paint
- * (src/routes/_app/schedule.tsx). Its own module: the route's head is in every
- * page's bundle, and the loading states load on first navigation.
+ * In a route's head, the browser paints nothing of the page until that element
+ * is parsed (`blocking="render"` on an expected element): the server streams
+ * it, and a slow phone would paint the bar with nothing under it, or half a
+ * button, for a frame or two (e2e/phone-first-load.spec.ts). Where the browser
+ * doesn't know `expect`, it's ignored.
  */
-export const SCHEDULE_FIRST_FRAME_END = "schedule-first-frame";
+export const FIRST_FRAME_LINK = {
+  rel: "expect",
+  href: `#${FIRST_FRAME_END}`,
+  blocking: "render",
+} as JSX.IntrinsicElements["link"];
+
+/**
+ * The product whose first visit the Worker draws at an address
+ * (~/features/site/first-visit), if it does: Todo's and Chat's signed-out
+ * pages, and the start of a four-year plan.
+ */
+export function frontDoorAt(pathname: string): "todo" | "chat" | "plan" | null {
+  if (pathname === "/todo") return "todo";
+  if (pathname === "/plan") return "plan";
+  return pathname === "/chat" || pathname.startsWith("/chat/") ? "chat" : null;
+}

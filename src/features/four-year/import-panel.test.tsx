@@ -569,7 +569,7 @@ describe("the first visit's import card", () => {
     useFourYear.setState({ ...INITIAL_FOUR_YEAR_STORE, phase: "ready" });
     const go = vi.fn();
     // The whole page, so its footer's links need a router.
-    renderInRouter(<PlanFirstVisit today={TODAY} nav={nav(go)} />);
+    renderInRouter(<PlanFirstVisit today={TODAY} go={go} />);
     const start = await screen.findByRole("button", {
       name: "Import your transcript",
     });

@@ -16,6 +16,8 @@ import {
   preloadRouteStates,
   routeStates,
 } from "~/features/site/lazy-route-states";
+import { bootSignedOut } from "~/lib/boot-hints";
+import { frontDoorAt } from "~/lib/first-frame";
 import { rememberPlaces } from "~/lib/last-places";
 import { createQueryClient } from "~/lib/query-client";
 import { notePlaceOnLeaving, restoresScroll } from "~/lib/scroll-restoration";
@@ -62,7 +64,8 @@ export function getRouter() {
     scrollRestoration: restoresScroll(
       (pathname): boolean =>
         pathname === openedAt &&
-        router.state.matches.every((match) => match.ssr !== false),
+        (router.state.matches.every((match) => match.ssr !== false) ||
+          (frontDoorAt(pathname) !== null && bootSignedOut())),
     ),
     // A product's tab returns to its last place, scroll and all: the entry
     // it opens carries that place's key (~/core/routing's `scrollKeyOf`).

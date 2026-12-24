@@ -155,6 +155,25 @@ export function bootSignedIn(): boolean {
   );
 }
 
+/** Whether this browser had a four-year plan last time. */
+export function bootFourYear(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.hasAttribute(BOOT_ATTRS.fourYear)
+  );
+}
+
+/**
+ * Whether this browser was signed out last time, or has never been here, and
+ * asked for the page without a session: what it gets is the signed-out page.
+ */
+export function bootSignedOut(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.getAttribute(BOOT_ATTRS.account) === "out"
+  );
+}
+
 // Stringified into the document head with the script below, so it must be
 // self-contained.
 /** A four-year plan's counts as the custom properties its loading cards read. */
