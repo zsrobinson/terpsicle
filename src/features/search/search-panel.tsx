@@ -19,7 +19,14 @@ import {
   NOT_OFFERED_LIMIT,
   type NotOfferedMatch,
 } from "~/core/history/offered";
-import type { Course, CourseColor, DeptCode, TermId } from "~/core/schema";
+import {
+  type Course,
+  type CourseColor,
+  type DeptCode,
+  GEN_ED_LABELS,
+  type GenEdCode,
+  type TermId,
+} from "~/core/schema";
 // Not the ~/core/search barrel: it carries the text index, which loads
 // on its own (~/state/search-engine).
 import {
@@ -27,6 +34,7 @@ import {
   NO_FILTERS,
   type SearchFilters,
 } from "~/core/search/filters";
+import { genEdNamed } from "~/core/search/gen-ed-names";
 import {
   bestInstructorRating,
   openSeatTotal,
@@ -38,6 +46,7 @@ import {
   resultSummary,
   sectionCountWords,
 } from "~/core/search/summary";
+import { withFilterToken } from "~/core/search/tokens";
 import { hasSetTimes } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
 import { FitProblem } from "~/features/course-details/fit-problem";
@@ -470,6 +479,14 @@ export function SearchPanel() {
             filters={shown.filters}
             uncounted={uncounted}
             onClearFilter={(next) => setFilters(termId, next)}
+            onGenEd={(code) => {
+              setQuery(termId, "");
+              changeFilters(
+                withFilterToken(filters, { kind: "gen-ed", code }),
+                "gen-eds",
+                "typed",
+              );
+            }}
           />
         ) : (
           <ResultList
@@ -1127,43 +1144,54 @@ function NoResults({
   filters,
   uncounted,
   onClearFilter,
+  onGenEd,
 }: {
   query: string;
   filters: SearchFilters;
   /** No seat counts yet, so Open seats isn't what hid anything. */
   uncounted: boolean;
   onClearFilter: (next: SearchFilters) => void;
+  /** Its courses, in place of its name in the box. */
+  onGenEd: (code: GenEdCode) => void;
 }) {
   const on = activeFilters(filters).filter(
     (name) => !(uncounted && name === "open-seats"),
   );
   const q = query.trim();
   const only = on.length === 1 ? on[0] : undefined;
+  // A gen-ed's name is a filter's, not a course's.
+  const genEd = genEdNamed(q);
   return (
     <div role="status" className="flex min-h-0 flex-1 flex-col">
       <EmptyState
         headingLevel={3}
         className={SEARCH_EMPTY_PLACE}
         title={q ? `No courses match "${q}"` : "No courses match"}
-        line={noResultsLine(q !== "", on)}
+        line={
+          genEd
+            ? `${GEN_ED_LABELS[genEd]} is a gen-ed, ${genEd}.`
+            : noResultsLine(q !== "", on)
+        }
         secondary={
-          on.length > 0
-            ? {
-                label: only ? "Turn it off" : "Turn filters off",
-                onClick: () =>
-                  onClearFilter(only ? without(filters, only) : NO_FILTERS),
-              }
-            : undefined
+          genEd
+            ? { label: `Show ${genEd} courses`, onClick: () => onGenEd(genEd) }
+            : on.length > 0
+              ? {
+                  label: only ? "Turn it off" : "Turn filters off",
+                  onClick: () =>
+                    onClearFilter(only ? without(filters, only) : NO_FILTERS),
+                }
+              : undefined
         }
       />
     </div>
   );
 }
 
-/** The results' own shape while the term loads: the count's line, then rows. */
 /** The canvas says what failed, with Try again. */
 const NO_CATALOG = "You can search once the catalog loads.";
 
+/** The results' own shape while the term loads: the count's line, then rows. */
 function ResultsSkeleton() {
   return (
     <div className="flex flex-col" data-testid="search-loading">

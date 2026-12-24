@@ -788,6 +788,18 @@ describe("Search tab", () => {
     );
   });
 
+  it("offers a gen-ed's courses when its name matches none", async () => {
+    const { user, box } = await renderSearch();
+    await searchFor(user, box, "natural science lab");
+    const status = await findResultsStatus();
+    expect(status).toHaveTextContent("Natural Sciences Lab is a gen-ed, DSNL.");
+    await user.click(
+      within(status).getByRole("button", { name: "Show DSNL courses" }),
+    );
+    expect(box).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Gen-eds: DSNL" })).toBeVisible();
+  });
+
   it("remembers the query and filters per term", async () => {
     const { user, box } = await renderSearch();
     await searchFor(user, box, "stat");

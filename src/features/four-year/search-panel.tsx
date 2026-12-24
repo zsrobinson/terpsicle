@@ -31,6 +31,7 @@ import {
 import {
   CourseCodeSchema,
   type CourseSearchRow,
+  GEN_ED_LABELS,
   type TermId,
   type Wildcard,
 } from "~/core/schema";
@@ -45,6 +46,7 @@ import {
   NO_FILTERS,
   type SearchFilters,
 } from "~/core/search/filters";
+import { genEdNamed } from "~/core/search/gen-ed-names";
 import { filterParams, filtersFromParams } from "~/core/search/url";
 import { COARSE_POINTER } from "~/hooks/use-media-query";
 import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
@@ -766,6 +768,18 @@ function nothingFound(
           Search for the UMD course your credit counts as, like{" "}
           <span className="ident">MATH140</span>. Importing your transcript adds
           all of it.
+        </>
+      ),
+    };
+  const genEd = genEdNamed(query);
+  if (genEd)
+    return {
+      title: `No courses match "${query}"`,
+      line: (
+        <>
+          {GEN_ED_LABELS[genEd]} is a gen-ed. Type{" "}
+          <span className="ident">{genEd}</span> for its courses, or to hold a
+          spot for one.
         </>
       ),
     };
