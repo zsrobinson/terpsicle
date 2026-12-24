@@ -43,7 +43,7 @@ import {
 } from "~/components/workbench/layout";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { savesData } from "~/lib/saves-data";
-import { ScheduleTabTitle } from "./tab-title";
+import { PaperTitle, ScheduleTabTitle } from "./tab-title";
 import { TABS } from "./tabs";
 import { TermSwitcher } from "./term-switcher";
 import { TopBar } from "./top-bar";
@@ -149,6 +149,7 @@ function Shell({
       canvas={calendar}
       canvasId={CALENDAR_MAIN_ID}
       after={<UndoToasts />}
+      paperTitle={<PaperTitle />}
     />
   );
 }

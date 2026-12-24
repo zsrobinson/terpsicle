@@ -31,3 +31,12 @@ export function ScheduleTabTitle() {
   );
   return null;
 }
+
+/** The schedule and its term, over the week on paper. */
+export function PaperTitle() {
+  const current = useCurrentPlan();
+  const { term } = useActiveTerm();
+  return [current ? planLabel(current) : null, term?.name]
+    .filter(Boolean)
+    .join(" · ");
+}

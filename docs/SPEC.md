@@ -52,6 +52,7 @@ A class scheduler for University of Maryland students. It's fast and clear, and 
 - **URL (v2):** the scheduler's URL says where you are (term, plan, tab, open course, Search's text and filters), so reload, Back/Forward and a copied link land on the same view. Going somewhere adds a history entry; typing doesn't. The table is in `src/features/schedule/README.md`, "URL state".
 - **Calendar:** always visible on desktop, and it **stretches to fill the screen**. Hour height is computed from the available height, so the plan's hours fit without scrolling; it only scrolls when the window is too short for a readable minimum (~36px per hour). Nothing sits below the grid (no tips or footers).
 - **Mobile:** the same shell. The sidebar becomes a **bottom drawer** with snap points (peek / half / full), and the rail becomes the drawer's tab strip. The calendar stays a week grid. There are no bespoke mobile screens, so new features only need to work in the sidebar.
+- **Print:** every page prints as the page alone, in light colors whatever the theme: no bars, rail, sidebar or buttons that only add something. A schedule's week fits one sheet under its name and term, and a four-year plan prints every year.
 
 ---
 
@@ -230,6 +231,7 @@ Registration day's checklist (`/schedule/register`; old `/schedule/export` links
 - **Registered** is part of the plan (it syncs, and ⌘Z undoes a tick, with no toast). A registered section isn't a problem for being full, nearly full or restricted (§3.6), a fix never switches it away, its row says "Registered" instead of its seats, and its calendar block shows a small check (tooltip "Registered"). Removing the course takes its mark too, so adding it again starts unmarked.
 - **Copy all course and section codes**, the panel's one filled button: one course to a line ("CMSC351 0101"), in the list's order. With some registered it's "Copy the rest" and leaves those out; with all of them registered it copies them all again.
 - **Cancelled sections** aren't in the list. One line above it names them and leads to Problems ("GEOL200 0101 was cancelled. See Problems.").
+- **Register on Testudo ↗**, under the list's heading, opens Testudo's Drop/Add. A seat alert's email has the same way there as its one button.
 - **After you register:** **Add to your calendar (.ics)**: weekly events from the first real meeting day, on a section's own dates where Testudo lists them (even outside the term's), the correct time zone, breaks and holidays excluded (from the provost's academic calendar), and stable event IDs.
 - Sharing isn't here: it's the Share button over the calendar (§3.11).
 

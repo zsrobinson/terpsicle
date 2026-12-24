@@ -15,6 +15,7 @@ import {
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
+import { usePrinting } from "~/hooks/use-printing";
 import { toastsAboveStrip } from "~/lib/toasts-above-footer";
 import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
 import { RADIUS } from "~/ui/radius";
@@ -165,6 +166,9 @@ export function fitHourHeight(
   return Math.max(minHourHeight, available / hours);
 }
 
+/** A Letter sheet inside its margins, at 96dpi, less the schedule's name. */
+const PAPER_WEEK_HEIGHT = 880;
+
 /**
  * The scroll area's height when it was last measured: what a new week's
  * hours fit first, so one opened again isn't drawn twice. Measured again
@@ -233,7 +237,15 @@ export function WeekFrame({
     setBottomRoom(bottomBox.current?.offsetHeight ?? 0);
   }, [fitKey, fitStart, fitEnd, viewport]);
   const bottomTaken = Math.max(bottomRoom, bottomHold);
-  const available = Math.max(0, viewport - DAY_HEADER_HEIGHT - bottomTaken);
+  // On paper the week fits the sheet, whatever window it was printed from: a
+  // tall one's ran onto a second sheet, and a short one's was cramped.
+  const printing = usePrinting();
+  const available = Math.max(
+    0,
+    printing
+      ? PAPER_WEEK_HEIGHT - DAY_HEADER_HEIGHT
+      : viewport - DAY_HEADER_HEIGHT - bottomTaken,
+  );
   const hourHeight = fitHourHeight(
     available,
     Math.max(1, (fitEnd - fitStart) / 60),
