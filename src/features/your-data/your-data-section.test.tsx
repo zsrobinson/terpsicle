@@ -140,8 +140,13 @@ describe("Your data", () => {
     });
     expect(await screen.findByText("Added 1 schedule")).toBeVisible();
     expect(screen.queryByText("Adds 1 schedule.")).toBeNull();
+    // An Undo that didn't go through can be tried again.
+    actions.undoApplied.mockRejectedValueOnce(new Error("offline"));
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(actions.undoApplied).toHaveBeenCalledWith(applied);
+    expect(await screen.findByText("We couldn't undo that")).toBeVisible();
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(actions.undoApplied).toHaveBeenCalledTimes(2);
   });
 
   it("still offers Undo when adding tasks stopped partway, and says to add the file again", async () => {

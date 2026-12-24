@@ -168,21 +168,26 @@ function AddRow({ who }: { who: DataWho }) {
       };
       track("data_file_added", counts);
       setState({ kind: "idle" });
-      undoToast({
-        id: "your-data",
-        message: addedMessage(counts, applied.plan.settingsChanged),
-        description: addedDescription(applied, where),
-        tooltip: "Take out what the file added",
-        onUndo: () => {
-          track("data_file_undone", {});
-          void undoApplied(applied).catch(() =>
-            noteToast("We couldn't undo that", {
-              id: "your-data",
-              description: FAILED,
-            }),
-          );
-        },
-      });
+      const offerUndo = (message: string, description: string) =>
+        undoToast({
+          id: "your-data",
+          message,
+          description,
+          tooltip: "Take out what the file added",
+          onUndo: () =>
+            void undoApplied(applied).then(
+              () => track("data_file_undone", {}),
+              () =>
+                offerUndo(
+                  "We couldn't undo that",
+                  "Check your connection and try again.",
+                ),
+            ),
+        });
+      offerUndo(
+        addedMessage(counts, applied.plan.settingsChanged),
+        addedDescription(applied, where),
+      );
     } catch {
       setState({ kind: "error", message: FAILED });
     }

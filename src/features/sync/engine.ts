@@ -632,6 +632,15 @@ export class SyncEngine {
     return this.run("sync");
   }
 
+  /**
+   * Syncs now; whether this device then has what the account has. `sync`
+   * itself never says: a failure is only shown, and tried again.
+   */
+  async catchUp(): Promise<boolean> {
+    await this.sync();
+    return !this.stopped && this.problem === null;
+  }
+
   /** Resolves once every step queued so far has finished. */
   idle(): Promise<void> {
     return this.queue;

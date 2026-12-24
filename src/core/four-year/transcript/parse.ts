@@ -196,8 +196,16 @@ function readUmdLine(tokens: readonly Token[], term: TranscriptTerm): Read {
   let at = 0;
   let sectionCode: SectionCode | null = null;
   const maybeSection = rest[0]?.text ?? "";
+  // A finished course's line prints no section, so a year that runs on into
+  // the title is the title's ("1968 AND ITS LEGACY").
+  const titlesYear =
+    /^(?:1\d|20)\d\d$/.test(maybeSection) &&
+    !rest[1]?.wide &&
+    rest.slice(2).some((t) => t.wide) &&
+    rest.filter((t) => COLUMN_NUMBER.test(t.text)).length >= 2;
   if (
     SECTION.test(maybeSection) &&
+    !titlesYear &&
     rest[1] !== undefined &&
     !DECIMAL.test(rest[1].text)
   ) {
@@ -339,15 +347,17 @@ function tailAt(tokens: readonly Token[], i: number): boolean {
  * Where an AP or transfer line's title ends: at a mark (a grade, NC, W)
  * followed by what can follow one, or, for credit printed without a grade,
  * at an equivalent, an evaluation code or the credits in a column of their
- * own. An "I" one space after the title is its numeral ("GENERAL CHEMISTRY
- * I"), not an Incomplete. -1 when the line isn't shaped like credit.
+ * own. A mark one space after the title is its last word where the columns
+ * after it are set apart ("INTRO PROGRAMMING IN C    CMSC106"), and so is an
+ * "I" anywhere: the title's numeral ("GENERAL CHEMISTRY I"), not an
+ * Incomplete. -1 when the line isn't shaped like credit.
  */
 function transferTitleEnd(tokens: readonly Token[]): number {
   for (let i = 1; i < tokens.length; i++) {
     const t = tokens[i];
     if (!t) break;
     if (isTransferMark(t.text) && tailAt(tokens, i + 1))
-      return t.text === "I" && !t.wide ? i + 1 : i;
+      return !t.wide && (t.text === "I" || tokens[i + 1]?.wide) ? i + 1 : i;
     if (!t.wide) continue;
     const used = equivalentAt(tokens, i);
     if (used > 0 && tokens[i + used] !== undefined && tailAt(tokens, i + used))
@@ -357,9 +367,20 @@ function transferTitleEnd(tokens: readonly Token[]): number {
   return -1;
 }
 
+/**
+ * A transfer line without the number some lead with (a sequence or a year).
+ * It's in a column of its own, where the paste kept them: "1968 AND ITS
+ * LEGACY" is all title.
+ */
+function withoutLeadingNumber(tokens: readonly Token[]): readonly Token[] {
+  if (!/^\d+$/.test(tokens[0]?.text ?? "")) return tokens;
+  const rest = tokens.slice(1);
+  return rest[0]?.wide || !rest.some((t) => t.wide) ? rest : tokens;
+}
+
 /** Whether a line is AP, exam or transfer credit (rather than a heading or furniture). */
 function isTransferCandidate(tokens: readonly Token[]): boolean {
-  const body = /^\d/.test(tokens[0]?.text ?? "") ? tokens.slice(1) : tokens;
+  const body = withoutLeadingNumber(tokens);
   if (FURNITURE.test(words(body))) return false;
   const end = transferTitleEnd(body);
   if (end < 1) return false;
@@ -393,8 +414,7 @@ function readTransferLine(
   tokens: readonly Token[],
   viaHint: TranscriptVia,
 ): Read {
-  // Some lines lead with a number (a sequence or a year); it isn't part of the title.
-  const body = /^\d/.test(tokens[0]?.text ?? "") ? tokens.slice(1) : tokens;
+  const body = withoutLeadingNumber(tokens);
   const end = transferTitleEnd(body);
   if (end < 1) return UNREADABLE;
   const printed = titleOf(body.slice(0, end));

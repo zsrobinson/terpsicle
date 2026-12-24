@@ -1104,6 +1104,17 @@ describe("staying calm", () => {
     error.mockRestore();
   });
 
+  it("says whether it caught up with the account", async () => {
+    const a = track(await syncedDevice("a", server));
+    expect(await a.engine.catchUp()).toBe(true);
+    a.online = false;
+    expect(await a.engine.catchUp()).toBe(false);
+    a.online = true;
+    expect(await a.engine.catchUp()).toBe(true);
+    a.engine.stop();
+    expect(await a.engine.catchUp()).toBe(false);
+  });
+
   it("stops when the session is gone", async () => {
     const a = track(await syncedDevice("a", server));
     a.sessionGone = true;

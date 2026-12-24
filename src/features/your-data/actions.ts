@@ -16,6 +16,7 @@ import {
 } from "~/core/schema/data-export";
 import type { DocKey, SyncedTables } from "~/core/sync";
 import { newYorkDateOf } from "~/core/time/zones";
+import { useAccount } from "~/features/auth/account-store";
 import { prefsDb } from "~/features/prefs/save";
 import { openChannel, type SyncMessage } from "~/features/sync/options";
 import { runningEngine } from "~/features/sync/running";
@@ -62,12 +63,28 @@ export interface Downloaded {
 }
 
 /**
+ * Signed in, brings this browser level with the account, or throws. Without
+ * that a downloaded file could lack schedules that are only on the account,
+ * and adding a file would count those as new, for Undo to delete.
+ */
+async function catchUp(who: DataWho): Promise<void> {
+  if (!who.signedIn) return;
+  const { user } = useAccount.getState();
+  // Pressed before the page had loaded sync: start it now.
+  if (!runningEngine() && user)
+    (await import("~/features/prefs/account-sync")).syncPrefs(user.id);
+  if (!(await runningEngine()?.catchUp()))
+    throw new Error("the account's schedules couldn't be read");
+}
+
+/**
  * Downloads the data file. Signed in, sync runs first, so the file has
- * everything on the account and anything this browser hadn't saved yet.
- * Returns the file's name, and whether it has grades.
+ * everything on the account and anything this browser hadn't saved yet;
+ * where it can't, there's no file. Returns the file's name, and whether it
+ * has grades.
  */
 export async function downloadData(who: DataWho): Promise<Downloaded> {
-  if (who.signedIn) await runningEngine()?.sync();
+  await catchUp(who);
   const [{ tables }, account] = await Promise.all([
     storage().read(),
     who.signedIn ? dataExportApi.account() : null,
@@ -118,6 +135,7 @@ export async function prepareImport(
       status: "error",
       message: DATA_FILE_WORDS[read.status](file.name),
     };
+  await catchUp(who);
   const [{ tables }, uids] = await Promise.all([
     storage().read(),
     taskUids(who),
@@ -247,8 +265,12 @@ export async function applyImport(
   };
 }
 
-/** Undo: takes out what the file added, and your settings come back. */
+/**
+ * Undo: takes out what the file added, and your settings come back. The tasks
+ * go first: they're what can fail, and then the rest is still here to undo
+ * again (deleting a task twice does nothing).
+ */
 export async function undoApplied(applied: AppliedImport): Promise<void> {
-  await writeTables((tables) => undoImport(tables, applied.plan));
   for (const uid of applied.taskUids) await todoApi.deleteTask({ uid });
+  await writeTables((tables) => undoImport(tables, applied.plan));
 }
