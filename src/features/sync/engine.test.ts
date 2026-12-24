@@ -1104,6 +1104,21 @@ describe("staying calm", () => {
     error.mockRestore();
   });
 
+  it("says whether it caught up with the account", async () => {
+    const a = track(await syncedDevice("a", server));
+    expect(await a.engine.catchUp()).toBe(true);
+    a.online = false;
+    expect(await a.engine.catchUp()).toBe(false);
+    a.online = true;
+    // It has the account's schedules though its own couldn't be saved there.
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    a.lose = ["request"];
+    expect(await a.engine.catchUp()).toBe(true);
+    expect(a.status()).toBe("offline");
+    a.engine.stop();
+    expect(await a.engine.catchUp()).toBe(false);
+  });
+
   it("stops when the session is gone", async () => {
     const a = track(await syncedDevice("a", server));
     a.sessionGone = true;
