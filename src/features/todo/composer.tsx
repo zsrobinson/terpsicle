@@ -367,7 +367,8 @@ export function TaskForm({
   ) => {
     onTyped({
       text: withoutWords(text, parse, [kind]),
-      picked: { ...base, ...next },
+      // Only what was picked: the rest follows the task as it changes.
+      picked: { ...picked, ...next },
       settled: new Set([...settled, kind]),
       dayFromTime: fromTime,
     });
@@ -376,7 +377,8 @@ export function TaskForm({
   const clear = (next: Partial<QuickAddBase>, ...kinds: QuickAddKind[]) => {
     onTyped({
       text,
-      picked: { ...base, ...next },
+      // Only what was picked: the rest follows the task as it changes.
+      picked: { ...picked, ...next },
       settled: new Set([...settled, ...kinds]),
       dayFromTime: dayFromTime && !kinds.includes("date"),
     });

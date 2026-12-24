@@ -169,3 +169,19 @@ describe("takeFilterToken", () => {
       expect(takeFilterToken(text, info)).toBeNull();
   });
 });
+
+describe("words that end in x", () => {
+  it("are words unless a department comes before the x", () => {
+    expect(parseCourseQuery("linux", info)).toEqual({
+      text: "linux",
+      patterns: [],
+      tokens: [],
+    });
+    expect(parseCourseQuery("hacking of linux", info).text).toBe(
+      "hacking of linux",
+    );
+    expect(parseCourseQuery("cmscx", info).patterns).toEqual(["CMSCXXX"]);
+    // Typed as a pattern, a department with nothing this term still is one.
+    expect(parseCourseQuery("arhu4xx", info).patterns).toEqual(["ARHU4XX"]);
+  });
+});

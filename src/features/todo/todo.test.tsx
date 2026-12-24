@@ -2820,6 +2820,33 @@ describe("your own tasks", () => {
     ).toBeVisible();
   });
 
+  it("saves only what was picked: a task moved meanwhile stays where it went", async () => {
+    const client = fakeClient({ items: [office] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Office hours" }),
+    );
+    const form = await screen.findByRole("dialog", { name: "Office hours" });
+    await user.click(within(form).getByRole("combobox", { name: "Course" }));
+    await user.click(await screen.findByRole("option", { name: "No course" }));
+    await user.click(
+      within(form).getByRole("button", { name: "Office hours options" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Move a day later" }),
+    );
+    if (!screen.queryByRole("textbox", { name: "Title" }))
+      await user.click(
+        await screen.findByRole("button", { name: "Office hours" }),
+      );
+    await user.click(await screen.findByRole("button", { name: "Save task" }));
+    expect(client.saveTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ courseCode: null, dueDate: "2026-09-30" }),
+    );
+  });
+
   it("keeps changes a press outside left unsaved, for that task alone, until Escape", async () => {
     const client = fakeClient({ items: [office, anOwnTask()] });
     signedIn();

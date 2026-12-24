@@ -424,7 +424,9 @@ export function solve(problem: SolveProblem): SolveOutcome {
   );
 
   const top = new TopK(Math.max(1, problem.maxResults));
-  const tally = new ScoreTally();
+  const tally = new ScoreTally(
+    all.some((g) => g.items.some((item) => item.dates !== null)),
+  );
   const weights = rankWeights(problem.rankBy);
   const factors = new Float64Array(RANK_FACTORS.length);
   const choices: (SectionGroup | null)[] = new Array(n).fill(null);

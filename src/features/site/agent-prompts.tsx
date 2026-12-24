@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Link2 } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { OfferingStrip, stripSpan } from "~/components/offering-strip";
+import { formatGpa } from "~/core/grades/grades";
 import {
   BUILT,
   DUE,
@@ -209,7 +210,7 @@ function ComparedInstructors() {
             secondary={
               <Facts
                 phrases={[
-                  `Average GPA ${i.averageGpa.toFixed(2)}`,
+                  `Average GPA ${formatGpa(i.averageGpa)}`,
                   `${i.percentAOrB}% got an A or B`,
                 ]}
               />

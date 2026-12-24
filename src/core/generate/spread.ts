@@ -102,10 +102,14 @@ const STARTS: Scale = {
     };
   }),
   binOf: (p) =>
-    clampIndex(
-      Math.round((p.breakdown["later-starts"] * (LATE - EARLY)) / START_STEP),
-      START_BINS,
-    ),
+    p.stats.firstClass === null
+      ? null
+      : clampIndex(
+          Math.round(
+            (p.breakdown["later-starts"] * (LATE - EARLY)) / START_STEP,
+          ),
+          START_BINS,
+        ),
   better: "high",
 };
 

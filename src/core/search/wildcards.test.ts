@@ -22,6 +22,14 @@ describe("suggestWildcards", () => {
     });
   });
 
+  it("reads a word that ends in x as a word, not a department's pattern", () => {
+    expect(suggestWildcards("linux", info).exact).toBeNull();
+    expect(suggestWildcards("cmscx", info).exact).toEqual({
+      kind: "pattern",
+      pattern: "CMSCXXX",
+    });
+  });
+
   it("offers a department's pattern when a department is typed", () => {
     expect(suggestWildcards("CMSC", info).related).toEqual({
       kind: "pattern",

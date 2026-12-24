@@ -1,3 +1,4 @@
+import { formatGpa } from "../grades/grades";
 import {
   DEFAULT_RANK_BY,
   type PlanStats,
@@ -69,11 +70,14 @@ function markWords(factor: RankFactor, score: number, s: PlanStats): string {
   switch (factor) {
     case "compact": {
       const gaps = roundTo5((1 - score) * WORST_GAP_MINUTES);
-      return gaps === 0 ? "No gaps" : `${formatDuration(gaps)} gaps`;
+      if (gaps === 0) return "No gaps";
+      // The scale stops at 20 hours: anything more scores the same.
+      return `${formatDuration(gaps)}${score <= 0 ? "+" : ""} gaps`;
     }
     case "fewer-days":
       return `${s.daysOnCampus} ${s.daysOnCampus === 1 ? "day" : "days"}`;
     case "later-starts":
+      if (s.firstClass === null) return "No set times";
       // The scale stops at noon: anything later scores the same, "12pm+".
       return score >= 1
         ? `${formatTime(LATE)}+ avg start`
@@ -83,12 +87,12 @@ function markWords(factor: RankFactor, score: number, s: PlanStats): string {
         ? "No ratings"
         : `★ ${s.avgRating.toFixed(1)}`;
     case "higher-gpa":
-      return s.avgGpa === null ? "No grades" : `${s.avgGpa.toFixed(2)} GPA`;
+      return s.avgGpa === null ? "No grades" : `${formatGpa(s.avgGpa)} GPA`;
     case "safest-seats":
       return s.fewestOpenSeats === null
         ? "Seats unknown"
         : s.fewestOpenSeats === 0
           ? "A section is full"
-          : `${s.fewestOpenSeats} seats left`;
+          : `${s.fewestOpenSeats} ${s.fewestOpenSeats === 1 ? "seat" : "seats"} left`;
   }
 }

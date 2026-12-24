@@ -68,6 +68,14 @@ describe("spanWords", () => {
   });
 });
 
+describe("the day clocks go back", () => {
+  it("has a 25th hour, which is still today", () => {
+    expect(relativeWords("2026-11-01T04:05:00Z", "2026-11-02T04:30:00Z")).toBe(
+      "24 hours ago",
+    );
+  });
+});
+
 describe("campusTimeWords", () => {
   const now = "2026-12-05T20:00:00Z"; // 3:00 PM in College Park
   it("gives College Park's clock, with the day when it isn't today", () => {

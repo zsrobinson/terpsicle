@@ -48,6 +48,9 @@ interface Section {
   emoji: readonly EmojiEntry[];
 }
 
+/** The first option of whatever's listed. */
+const FIRST = { section: "", index: 0 };
+
 export function EmojiPicker({
   reactions,
   you,
@@ -81,7 +84,7 @@ export function EmojiPicker({
     ];
   }, [query]);
   // Roving focus: one option is in the tab order, the active one.
-  const [active, setActive] = useState({ section: "", index: 0 });
+  const [active, setActive] = useState(FIRST);
   const first = sections[0];
   const activeSection = sections.some((s) => s.id === active.section)
     ? active
@@ -92,6 +95,13 @@ export function EmojiPicker({
       activeSection.index
     ] ??
     null;
+
+  /** New results start at their first: a shorter list may not have the last one's place. */
+  const search = (words: string) => {
+    setQuery(words);
+    setHovered(null);
+    setActive(FIRST);
+  };
 
   const yours = (emoji: string) =>
     you !== null && (reactions[emoji] ?? []).includes(you);
@@ -156,11 +166,8 @@ export function EmojiPicker({
       {full ? null : (
         <SearchField
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setHovered(null);
-          }}
-          onClear={() => setQuery("")}
+          onChange={(e) => search(e.target.value)}
+          onClear={() => search("")}
           placeholder="Search emoji"
           aria-label="Search emoji"
           aria-controls={listId}

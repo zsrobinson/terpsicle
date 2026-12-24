@@ -55,12 +55,27 @@ export type WildcardSuggestions = {
   readonly hint: string | null;
 };
 
+/**
+ * Whether a word that reads as a pattern is only a word: "linux" is four
+ * letters and an X, as "cmscx" is, but LINU isn't a department. All three
+ * Xs ("ARTTXXX") are a pattern, whatever the term has.
+ */
+export function isPlainWord(
+  word: string,
+  depts: ReadonlySet<DeptCode>,
+): boolean {
+  const dept = /^([A-Z]{4})XX?$/.exec(word.trim().toUpperCase())?.[1];
+  return dept !== undefined && !depts.has(dept);
+}
+
 const DEPT_AND_DIGIT = /^([A-Z]{4})(\d?)$/;
 
 export function suggestWildcards(
   query: string,
   info: WildcardSearchInfo,
 ): WildcardSuggestions {
+  if (isPlainWord(query, info.depts))
+    return { exact: null, related: null, hint: null };
   const parsed = parseWildcard(query, info.genEds);
   if (parsed.kind === "wildcard")
     return { exact: parsed.wildcard, related: null, hint: null };

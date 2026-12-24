@@ -33,6 +33,32 @@ const stats = (over: Partial<PlanStats> = {}): PlanStats => ({
   ...over,
 });
 
+describe("a result's words", () => {
+  const says = (
+    factor: Parameters<typeof preferenceMark>[0],
+    score: number,
+    over: Partial<PlanStats> = {},
+  ) =>
+    preferenceMark(factor, breakdown({ [factor]: score }), stats(over)).words;
+
+  it("counts one seat as one", () => {
+    expect(says("safest-seats", 0, { fewestOpenSeats: 1 })).toBe("1 seat left");
+    expect(says("safest-seats", 0, { fewestOpenSeats: 2 })).toBe(
+      "2 seats left",
+    );
+  });
+
+  it("gives no average start to a schedule with no set times", () => {
+    expect(says("later-starts", 1, { firstClass: null })).toBe("No set times");
+    expect(says("later-starts", 1)).toBe("12pm+ avg start");
+  });
+
+  it("says when the gaps go past the scale's end", () => {
+    expect(says("compact", 0)).toBe("20 hr+ gaps");
+    expect(says("compact", 0.9)).toBe("2 hr gaps");
+  });
+});
+
 describe("the one preference", () => {
   const weights = (over: Partial<Record<string, number>>): RankBy => ({
     preset: "custom",

@@ -8,7 +8,7 @@ import type {
   TimedMeeting,
 } from "../schema";
 import { type SeatsMap, seatCounts } from "../seats/seats";
-import { days, joinParts, text, time } from "./messages";
+import { datesText, days, joinParts, text, time } from "./messages";
 
 // What a one-click switch does to the week, in a line under its button:
 // "TuTh 3:30pm, F 10am · Open 12". Only what moves: the rest of the week is
@@ -102,8 +102,12 @@ export function switchChange(
   key: SectionKey,
 ): Message {
   const counts = seatCounts(seats, key);
+  // The other half of the term, whatever the hours: said last, "Same times,
+  // Mar 22–May 7".
+  const dates = datesText(after.dates);
   return [
     ...timesChange(before, after),
+    ...(dates === datesText(before.dates) ? [] : [text(`, ${dates}`)]),
     ...(counts ? [text(`${OPEN}${counts.open}`)] : []),
   ];
 }
