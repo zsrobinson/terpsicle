@@ -948,6 +948,8 @@
   :disabled,
   [aria-disabled="true"],
   [data-disabled],
+  /* A field's label, in a fieldset that's off. */
+  :disabled label[for],
   /* Not `… *` too: the cursor inherits, and a rule on everything inside a
      `:has()` restyles the whole page (above, `row-focus-visible`). */
   [data-slot$="trigger"]:has(> :disabled, > [aria-disabled="true"]) {

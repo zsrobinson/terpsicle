@@ -142,14 +142,14 @@ test("a tap goes there; the tab you're on goes back to the top", {
 test("the tab you're on scrolls a workbench's own scroller back to the top", {
   tag: "@phone",
 }, async ({ page }) => {
-  // Todo is a workbench: the page doesn't scroll, its week does, inside
-  // <main>. Signed out, the week is the sample one, longer than this screen.
+  // Plan is a workbench: the page doesn't scroll, its semesters do, inside
+  // <main>. The sample plan's run longer than this screen.
   await page.setViewportSize({ width: 390, height: 480 });
-  await page.goto("/todo");
+  await page.goto("/plan?demo=1");
   await hydrated(page);
   // Whatever scrolls inside <main>, as the tab finds it: waited for until
-  // the week has rendered and runs 200px past it.
-  const week = (
+  // the semesters have rendered and run 200px past it.
+  const semesters = (
     await page.waitForFunction(() =>
       [...document.querySelectorAll("main, main *")].find((el) => {
         const { overflowY } = getComputedStyle(el);
@@ -160,13 +160,13 @@ test("the tab you're on scrolls a workbench's own scroller back to the top", {
       }),
     )
   ).asElement();
-  if (!week) throw new Error("nothing scrolls inside <main>");
-  await week.evaluate((el) => {
+  if (!semesters) throw new Error("nothing scrolls inside <main>");
+  await semesters.evaluate((el) => {
     el.scrollTop = 200;
   });
-  await expect.poll(() => week.evaluate((el) => el.scrollTop)).toBe(200);
-  await tabBar(page).getByRole("link", { name: "Todo" }).tap();
-  await expect.poll(() => week.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect.poll(() => semesters.evaluate((el) => el.scrollTop)).toBe(200);
+  await tabBar(page).getByRole("link", { name: "Plan" }).tap();
+  await expect.poll(() => semesters.evaluate((el) => el.scrollTop)).toBe(0);
   // The page itself never moved.
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
