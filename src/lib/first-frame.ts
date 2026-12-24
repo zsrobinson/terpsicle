@@ -24,9 +24,14 @@ export const FIRST_FRAME_LINK = {
 /**
  * The product whose first visit the Worker draws at an address
  * (~/features/site/first-visit), if it does: Todo's and Chat's signed-out
- * pages, and the start of a four-year plan.
+ * pages, the start of a four-year plan, and an empty schedule.
  */
-export function frontDoorAt(pathname: string): "todo" | "chat" | "plan" | null {
+export function frontDoorAt(
+  pathname: string,
+): "todo" | "chat" | "plan" | "schedule" | null {
+  // Its other views' own panels cover a phone's card, or what they show does.
+  if (pathname === "/schedule" || pathname === "/schedule/courses")
+    return "schedule";
   if (pathname === "/todo") return "todo";
   if (pathname === "/plan") return "plan";
   return pathname === "/chat" || pathname.startsWith("/chat/") ? "chat" : null;

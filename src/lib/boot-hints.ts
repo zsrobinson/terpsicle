@@ -75,6 +75,8 @@ export type FrameSnapshot = {
   hours?: { start: number; end: number; untimed?: true };
   /** A phone's calendar last opened on a day, not the week (~/features/calendar/phone-view). */
   phoneView?: "day";
+  /** The open schedule's id, where it was as the app makes it: "Schedule A", nothing in it. */
+  empty?: string;
 };
 
 /** How many rows each of a four-year plan's lists holds. */
@@ -124,6 +126,8 @@ export const BOOT_ATTRS = {
   sidebar: "data-boot-sidebar",
   phoneView: "data-boot-phone-view",
   fourYear: "data-boot-four-year",
+  /** Schedule opens empty: as it was left, or this browser's first visit. */
+  empty: "data-boot-empty",
   /** The term picker's first width. */
   termWidth: "data-boot-term-w",
   termWidthVar: "--boot-w-term",
@@ -171,6 +175,21 @@ export function bootSignedOut(): boolean {
   return (
     typeof document !== "undefined" &&
     document.documentElement.getAttribute(BOOT_ATTRS.account) === "out"
+  );
+}
+
+/**
+ * Whether Schedule opened on the empty schedule the Worker drew
+ * (~/features/site/first-visit): signed out, with none left here and no
+ * four-year plan. Its CSS asks the same. A four-year plan made since then is
+ * in the snapshot, not in the marks.
+ */
+export function bootEmpty(): boolean {
+  return (
+    bootSignedOut() &&
+    !bootFourYear() &&
+    readFrame().fourYear !== true &&
+    document.documentElement.hasAttribute(BOOT_ATTRS.empty)
   );
 }
 
@@ -252,6 +271,9 @@ function applyBootHints(
     const quoted = (value: unknown) =>
       typeof value === "string" && safe.test(value) ? `"${value}"` : null;
     const frame = JSON.parse(window.localStorage.getItem(frameKey) ?? "null");
+    // Nothing kept at all: there's no schedule here yet either.
+    if (flags === null && signedIn === null && frame === null)
+      root.setAttribute(attrs.empty, "");
     if (frame === null || typeof frame !== "object") return;
     const initials = quoted(frame.initials);
     if (signedIn === "1" && initials !== null && frame.initials.length <= 3)
@@ -277,6 +299,15 @@ function applyBootHints(
     semesters(root, frame.semesters, attrs);
     if (frame.sidebar === "closed") root.setAttribute(attrs.sidebar, "closed");
     if (frame.phoneView === "day") root.setAttribute(attrs.phoneView, "day");
+    // Not past its term: the next one can have a schedule with classes.
+    // Nor for a link to another schedule, or to another term.
+    const asked = params.get("planId");
+    if (
+      typeof frame.empty === "string" &&
+      !over &&
+      (asked === null ? !params.has("term") : asked === frame.empty)
+    )
+      root.setAttribute(attrs.empty, "");
     // The slots' widths as they last settled.
     const widths = frame.widths ?? {};
     const px = (key: string) => {
@@ -360,6 +391,8 @@ export function frameSnapshotOf(raw: unknown): FrameSnapshot {
   if (record.fourYear === true) out.fourYear = true;
   if (record.sidebar === "closed") out.sidebar = "closed";
   if (record.phoneView === "day") out.phoneView = "day";
+  if (typeof record.empty === "string" && /^[\w-]{1,64}$/.test(record.empty))
+    out.empty = record.empty;
   const number = (n: unknown): n is number =>
     typeof n === "number" && Number.isFinite(n);
   const widths = record.widths as Record<string, unknown> | undefined;
