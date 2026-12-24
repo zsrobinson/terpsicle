@@ -150,6 +150,29 @@ describe("classesOn", () => {
     expect(day.kind).toBe("classes");
   });
 
+  it("has a section on its own dates, before the term's classes and after them", () => {
+    const own = aPlan({
+      courses: [
+        placed("BUSI650", [aTimedMeeting({ days: ["M"] })], {
+          dates: { start: "2027-01-25", end: "2027-05-20" },
+        }),
+        placed("CMSC351", [aTimedMeeting({ days: ["M"] })]),
+      ],
+    });
+    const codes = (date: string) => {
+      const day = classesOn(own, date, aPublishedCalendar(), travel, campus);
+      return day.kind === "classes"
+        ? day.classes.map((c) => c.courseCode)
+        : day.kind;
+    };
+    expect(codes("2027-01-18")).toBe("none");
+    expect(codes("2027-01-25")).toEqual(["BUSI650"]);
+    expect(codes("2027-02-01")).toEqual(["BUSI650", "CMSC351"]);
+    expect(codes("2027-03-15")).toBe("break");
+    expect(codes("2027-05-17")).toEqual(["BUSI650"]);
+    expect(codes("2027-05-24")).toBe("none");
+  });
+
   it("leaves out a section outside its own dates", () => {
     const half = aPlan({
       courses: [

@@ -272,7 +272,16 @@ describe("todayTerm", () => {
     today: string,
     planned: (termId: TermId) => boolean = none,
     list: readonly TermId[] | null = listed,
-  ) => todayTerm(today, termTags(today, calendars), calendars, list, planned);
+    meeting: (termId: TermId) => boolean = none,
+  ) =>
+    todayTerm(
+      today,
+      termTags(today, calendars),
+      calendars,
+      list,
+      planned,
+      meeting,
+    );
 
   it("is the term in session until its finals are over", () => {
     // Fall 2026's last day of classes is 12-11; its chat rooms, like
@@ -300,8 +309,22 @@ describe("todayTerm", () => {
         calendars,
         [SPRING_2027, FALL_2027],
         none,
+        none,
       ),
     ).toBe(FALL_2027);
+  });
+
+  it("is a term whose plan has classes on already, once the one in session has none", () => {
+    const winter = (id: TermId) => id === WINTER_2027;
+    // A Winter course from November waits for Fall's classes, not its finals.
+    expect(on("2026-12-11", winter, listed, winter)).toBe(FALL_2026);
+    expect(on("2026-12-14", winter, listed, winter)).toBe(WINTER_2027);
+    // Fall's own can run past its last day too.
+    expect(on("2026-12-14", winter, listed, () => true)).toBe(FALL_2026);
+    // Spring's from Monday the 25th, with Winter's rooms still open.
+    const spring = (id: TermId) => id === SPRING_2027;
+    expect(on("2027-01-25", spring)).toBe(WINTER_2027);
+    expect(on("2027-01-25", spring, listed, spring)).toBe(SPRING_2027);
   });
 
   it("is never a term Testudo doesn't list, so the link always opens", () => {
@@ -313,10 +336,10 @@ describe("todayTerm", () => {
 
   it("without a calendar, holds the term in session to its season's months", () => {
     expect(
-      todayTerm("2026-12-28", termTags("2026-12-28", []), [], null, none),
+      todayTerm("2026-12-28", termTags("2026-12-28", []), [], null, none, none),
     ).toBe(FALL_2026);
     expect(
-      todayTerm("2027-01-02", termTags("2027-01-02", []), [], null, none),
+      todayTerm("2027-01-02", termTags("2027-01-02", []), [], null, none, none),
     ).toBe(WINTER_2027);
   });
 

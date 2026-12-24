@@ -16,7 +16,7 @@ import {
 } from "../schema";
 import { EMPTY_CAMPUS } from "../travel";
 import { homeStatusLine } from "./header";
-import { homeDay } from "./lead";
+import { homeDay, planMeeting } from "./lead";
 
 // What Home leads with, through a year: today, the next day with classes, the
 // term to come, or the way to start one; and that the line under the date
@@ -73,6 +73,11 @@ function on(
     calendars,
     ["202605", "202608", "202701", "202705", "202708"],
     (t) => plans.has(t),
+    (t) => {
+      const own = plans.get(t);
+      const calendar = calendars.find((c) => c.termId === t) ?? null;
+      return own ? planMeeting(own, today, calendar) : false;
+    },
   );
   const day = homeDay({
     today,
@@ -86,7 +91,12 @@ function on(
   });
   return {
     ...day,
-    status: homeStatusLine(today, day.statusTerm, calendars),
+    status: homeStatusLine(
+      today,
+      day.statusTerm,
+      calendars,
+      day.phase === "classes",
+    ),
   };
 }
 
@@ -191,6 +201,46 @@ describe("homeDay, in session", () => {
     expect(on("2026-11-02", ["202701"]).lead).toMatchObject({
       kind: "term",
       plan: { termId: "202701" },
+    });
+  });
+});
+
+describe("homeDay, with a section on its own dates", () => {
+  /** Mondays and Wednesdays, from two days before Spring's classes to nine after. */
+  const plan = aPlan({
+    termId: "202701",
+    courses: [
+      aPlanCourse({
+        courseCode: "BUSI650",
+        sectionCode: "0501",
+        snapshot: aSectionSnapshot({
+          meetings: [aTimedMeeting({ days: ["M", "W"], start: 600, end: 650 })],
+          dates: { start: "2027-01-25", end: "2027-05-20" },
+        }),
+      }),
+    ],
+  });
+
+  it("names its first day before the term's", () => {
+    expect(on("2027-01-10", ["202701"], { plan })).toMatchObject({
+      lead: { kind: "term", first: { date: "2027-01-25" } },
+      phase: "ahead",
+    });
+  });
+
+  it("has its classes on, before the term's first day and after its last", () => {
+    for (const today of ["2027-01-25", "2027-05-12"])
+      expect(on(today, ["202701"], { plan }), today).toMatchObject({
+        lead: { kind: "today" },
+        phase: "classes",
+        status: "Spring 2027",
+      });
+    expect(on("2027-05-13", ["202701"], { plan })).toMatchObject({
+      lead: { kind: "later", date: "2027-05-17" },
+      phase: "classes",
+    });
+    expect(on("2027-05-20", ["202701"], { plan })).toMatchObject({
+      phase: "finals",
     });
   });
 });

@@ -1,4 +1,5 @@
 import { breakOn } from "../catalog/term-tag";
+import { meetingSpan } from "../catalog/terms";
 import { addDays, weekdayOf } from "../ics/dates";
 import {
   type AcademicCalendar,
@@ -61,9 +62,9 @@ export type ClassDay =
   | { readonly kind: "none" };
 
 /**
- * What the plan has on `date`. A published calendar decides whether classes
- * meet at all (first to last day of classes, and not in a break); a
- * section's own dates (a half-semester course) decide whether it does.
+ * What the plan has on `date`. A section meets in its own dates, or the
+ * published calendar's first to last day of classes (`meetingSpan`), and
+ * never in a break.
  */
 export function classesOn(
   plan: Pick<Plan, "courses">,
@@ -72,12 +73,8 @@ export function classesOn(
   travel: TravelSettings,
   campus: CampusMap,
 ): ClassDay {
-  if (calendar?.status === "published") {
-    if (date < calendar.classesStart || date > calendar.classesEnd)
-      return { kind: "none" };
-    const name = breakOn(date, calendar);
-    if (name) return { kind: "break", name };
-  }
+  const name = breakOn(date, calendar);
+  if (name) return { kind: "break", name };
   const day = weekdayOf(date);
   const items: {
     item: MeetingItem;
@@ -89,7 +86,8 @@ export function classesOn(
     const { sectionCode, snapshot } = course;
     if (sectionCode === null || snapshot === null) continue;
     const dates = snapshot.dates ?? null;
-    if (!dateSpansIntersect(dates, { start: date, end: date })) continue;
+    const span = meetingSpan(dates, calendar);
+    if (!dateSpansIntersect(span, { start: date, end: date })) continue;
     snapshot.meetings.forEach((m, meetingIndex) => {
       if (!m.timed || !m.days.includes(day)) return;
       items.push({

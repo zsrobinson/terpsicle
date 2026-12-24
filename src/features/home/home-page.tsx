@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useMemo } from "react";
 import { todayTerm } from "~/core/catalog/term-tag";
-import { homeDay, homeShape, homeStatusLine, homeTitle } from "~/core/home";
+import {
+  homeDay,
+  homeShape,
+  homeStatusLine,
+  homeTitle,
+  planMeeting,
+} from "~/core/home";
 import { mainPlanFor } from "~/core/plans/main-plan";
 import type { CourseCode, TermId } from "~/core/schema";
 import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
@@ -83,6 +89,11 @@ export function HomePage() {
     (termId) =>
       local?.plans.some((p) => p.termId === termId && p.courses.length > 0) ??
       false,
+    (termId) => {
+      const plan = local && mainPlanFor(termId, local.plans, local.mainPlans);
+      const calendar = calendars.find((c) => c.termId === termId) ?? null;
+      return plan ? planMeeting(plan, clock.today, calendar) : false;
+    },
   );
   const campus = useHomeCampus(
     local?.plans.some(
@@ -211,7 +222,7 @@ export function HomePage() {
           : null,
       nextTerm: tags.next ? { termId: tags.next, planned: nextPlanned } : null,
       // Outside its classes there's nobody to talk homework with.
-      now: day?.phase === "classes" ? tags.now : null,
+      now: day?.phase === "classes" && todayId === tags.now ? tags.now : null,
     },
     account: { signedIn, signInOn: flags.signIn },
     dismissed,
@@ -293,7 +304,12 @@ export function HomePage() {
               phrases={[
                 // Wraps on a phone with large text, not off its side.
                 <WrappingPhrase key="status">
-                  {homeStatusLine(clock.today, day.statusTerm, calendars)}
+                  {homeStatusLine(
+                    clock.today,
+                    day.statusTerm,
+                    calendars,
+                    day.phase === "classes",
+                  )}
                 </WrappingPhrase>,
                 ...(day.note ? [day.note] : []),
               ]}
