@@ -34,7 +34,7 @@ const NOT_A_REQUIREMENT =
 const NOT_ASKED_FOR = [
   // "(not to include MATH461, 478, and 480's)"
   /\((?:not (?:to include|including)|excluding)\b[^)]*\)/gi,
-  /\b(?:not (?:to include|including)|excluding)\b[^();.]*/gi,
+  /\b(?:not (?:to include|including)|excluding)\b.*?(?=[();.]|, (?:and|or)\b|$)/gi,
   // "Recommended prerequisite: GVPT200", to the end of its sentence.
   /\brecommended(?: prerequisites?)?:.*?(?=\.(?:\s|$)|$)/gi,
 ];
@@ -161,7 +161,8 @@ function parseClauses(
 ): Expr | null {
   let expr: Expr | null = null;
   do {
-    const joiner = choice ? "or" : opens(tokens[0]);
+    const joiner =
+      choice && !/^and$/i.test(tokens[0] ?? "") ? "or" : opens(tokens[0]);
     if (/^(?:or|and|and\/or)$/i.test(tokens[0] ?? "")) tokens.shift();
     // "must not have completed DATA200" asks for nothing.
     if (/^(?:must|may) not\b/i.test(tokens.slice(0, 2).join(" "))) {
@@ -204,7 +205,7 @@ function takeChoice(tokens: string[]): string[] {
         break;
       // "either A or both B and C" ends after C.
       if (/^both$/i.test(token)) {
-        both = true;
+        both = last;
         last = false;
       } else if (opOf(token) === "or" || (both && opOf(token) === "and"))
         last = true;

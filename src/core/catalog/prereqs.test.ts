@@ -146,6 +146,13 @@ describe("parsePrerequisite", () => {
     expect(
       groups("BIOE120 and either (BSCI330 and BSCI331) or BSCI222."),
     ).toEqual([["BIOE120"], ["BSCI330", "BSCI222"], ["BSCI331", "BSCI222"]]);
+    expect(
+      groups("BIOE120 and either both BSCI330 and BSCI331, or BSCI222."),
+    ).toEqual([["BIOE120"], ["BSCI330", "BSCI222"], ["BSCI331", "BSCI222"]]);
+    expect(groups("either CHEM237 or (CHEM231; and CHEM232).")).toEqual([
+      ["CHEM237", "CHEM231"],
+      ["CHEM237", "CHEM232"],
+    ]);
     expect(groups("MATH140 and one of CHEM131, CHEM135, or CHEM146.")).toEqual([
       ["MATH140"],
       ["CHEM131", "CHEM135", "CHEM146"],
@@ -217,6 +224,9 @@ describe("parsePrerequisite", () => {
     ]);
     expect(groups("CMSC131; and one MATH course excluding MATH461.")).toEqual([
       ["CMSC131"],
+    ]);
+    expect(groups("One MATH course excluding MATH461, and CMSC216.")).toEqual([
+      ["CMSC216"],
     ]);
     expect(read("GVPT201 Recommended prerequisite: GVPT200")).toEqual({
       groups: [["GVPT201"]],

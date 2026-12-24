@@ -94,6 +94,21 @@ describe("Academic Writing", () => {
     expect(writing("D+").picks.get("entry_engl")?.[0]?.counts).toBe(false);
     expect(row(writing("C-").progress, "FSAW").short).toBe(0);
   });
+  it("isn't met by a D in a course Testudo no longer lists", () => {
+    const { progress } = allocateGenEds(
+      aFourYear({
+        entries: [
+          course("engl", "ENGL101Q", "202601", {
+            details: { title: null, genEds: ["FSAW"] },
+          }),
+        ],
+        grades: { entry_engl: "D" },
+      }),
+      lookup,
+      statusOf,
+    );
+    expect(row(progress, "FSAW").short).toBe(1);
+  });
   it("is met by the attempt that will do, whichever came first", () => {
     const twice = (first: "D" | "C-", again?: "D") => {
       const doc = aFourYear({

@@ -7,6 +7,7 @@ import type {
 } from "../schema/four-year";
 import {
   countsAsCode,
+  courseDetails,
   type FourYearCourses,
   isRepeatable,
   sameCourseKey,
@@ -128,15 +129,16 @@ export function tooLowForWriting(
   statusOf: StatusOf,
 ): boolean {
   const grade = doc.grades[entry.id];
-  const code = countsAsCode(lookup, entry);
   return (
     grade !== undefined &&
     D_GRADES.has(grade) &&
     statusOf(entry.term) !== "planned" &&
-    code !== null &&
-    (lookup.courses.get(code)?.genEds ?? []).some((group) =>
-      group.some((o) => o.code === "FSAW"),
-    )
+    entry.kind === "course" &&
+    (lookup.courses
+      .get(entry.code)
+      ?.genEds.some((group) => group.some((o) => o.code === "FSAW")) ??
+      courseDetails(lookup, entry)?.genEds.includes("FSAW") ??
+      false)
   );
 }
 
