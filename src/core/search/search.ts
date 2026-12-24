@@ -50,11 +50,28 @@ const WORD = /[\p{L}\p{N}]+/gu;
 /** Splits "cmsc351" into "cmsc" and "351", but keeps "351h" whole. */
 const LETTERS_THEN_DIGITS = /^(\p{L}+)(\p{N}.*)$/u;
 
+/** The apostrophe inside a word ("O'Brien", "Women’s"). */
+const APOSTROPHE = /(?<=[\p{L}\p{N}])['’‘`](?=[\p{L}\p{N}])/gu;
+
+const WITH_APOSTROPHE = /[\p{L}\p{N}]+(?:['’‘`][\p{L}\p{N}]+)+/gu;
+
+/** A text's words as typed without their apostrophes: "O'Brien" is "obrien". */
 function words(text: string): string[] {
-  return (
-    text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().match(WORD) ??
-    []
+  return plain(text).replace(APOSTROPHE, "").match(WORD) ?? [];
+}
+
+const plain = (text: string): string =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Index-side: a name or title's words, and the parts of one with an
+ * apostrophe, so "obrien", "o brien" and "brien" all find O'Brien.
+ */
+function textTokens(text: string): string[] {
+  const parts = (plain(text).match(WITH_APOSTROPHE) ?? []).flatMap(
+    (w) => w.match(WORD) ?? [],
   );
+  return [...words(text), ...parts];
 }
 
 /** Index-side: a course code yields itself, its department, its number and the number's digits. */
@@ -87,7 +104,7 @@ const NUMERALS: ReadonlyMap<string, string> = new Map(
 );
 
 function titleTokens(title: string): string[] {
-  return words(title).flatMap((w) => {
+  return textTokens(title).flatMap((w) => {
     const numeral = NUMERALS.get(w);
     return numeral ? [w, numeral] : [w];
   });
@@ -171,7 +188,7 @@ export const MINISEARCH_OPTIONS: Options<CourseSearchDoc> = {
       ? codeTokens(text)
       : field === "title"
         ? titleTokens(text)
-        : words(text),
+        : textTokens(text),
   processTerm: (term) => term.toLowerCase(),
   searchOptions: SEARCH_OPTIONS,
 };
