@@ -170,6 +170,43 @@ describe("buildIcs", () => {
     expect(all).toContain("EXDATE;TZID=America/New_York:20270316T090000");
   });
 
+  it("keeps a section's own dates, before the term's classes and after them", () => {
+    // Business courses start Monday, two days before the term's classes, and
+    // some run past its last day.
+    const own = (code: string, start: string, end: string) =>
+      ref(
+        aCourse({
+          code,
+          sections: [
+            aSection({
+              dates: { start, end },
+              meetings: [aMeeting({ days: ["M"], start: 600, end: 675 })],
+            }),
+          ],
+        }),
+      );
+    const all = lines(
+      ok(
+        buildIcs(
+          input({
+            sections: [
+              own("BUDT723", "2027-01-25", "2027-05-07"),
+              own("BUSI650", "2027-03-01", "2027-05-20"),
+            ],
+          }),
+        ),
+      ).ics,
+    );
+    expect(all.filter((l) => l.startsWith("DTSTART;"))).toEqual([
+      "DTSTART;TZID=America/New_York:20270125T100000",
+      "DTSTART;TZID=America/New_York:20270301T100000",
+    ]);
+    expect(all.filter((l) => l.startsWith("RRULE:FREQ=WEEKLY"))).toEqual([
+      "RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20270508T035959Z",
+      "RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20270521T035959Z",
+    ]);
+  });
+
   it("moves the first event past a holiday on the first day", () => {
     const cal = aPublishedCalendar({
       noClasses: [{ name: "Snow day", start: "2027-01-27", end: "2027-01-27" }],
@@ -210,11 +247,12 @@ describe("buildIcs", () => {
   });
 
   it("has nothing to add when nothing meets at set times", () => {
+    // Two days, a Saturday and a Sunday, for a weekday class.
     const outside = aCourse({
       code: "MATH240",
       sections: [
         aSection({
-          dates: { start: "2027-06-01", end: "2027-07-01" },
+          dates: { start: "2027-05-15", end: "2027-05-16" },
         } as never),
       ],
     });
@@ -223,7 +261,7 @@ describe("buildIcs", () => {
         kind: "nothing-to-add",
         skipped: [
           { sectionKey: "ENGL393-0401", reason: "no-set-times" },
-          { sectionKey: "MATH240-0101", reason: "no-meetings-in-term" },
+          { sectionKey: "MATH240-0101", reason: "no-class-days" },
         ],
       },
     );

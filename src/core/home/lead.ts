@@ -1,8 +1,9 @@
 import { type TermTags, upcomingTerms } from "../catalog/term-tag";
-import { seasonSpan } from "../catalog/terms";
+import { meetingSpan, seasonSpan } from "../catalog/terms";
 import { addDays } from "../ics/dates";
 import type {
   AcademicCalendar,
+  DateSpan,
   IsoDate,
   Minutes,
   Plan,
@@ -37,6 +38,8 @@ export type HomeLead =
       readonly kind: "term";
       readonly plan: Plan;
       readonly first: DayOfClasses | null;
+      /** It has had classes already, on a section's own dates: `first` is the next. */
+      readonly begun: boolean;
     }
   /** No schedule to lead with: the term to start one for. */
   | { readonly kind: "start"; readonly termId: TermId | null };
@@ -45,6 +48,8 @@ export type HomeDay = {
   readonly lead: HomeLead;
   /** The term the line under the date is about, so the page names one now. */
   readonly statusTerm: TermId | null;
+  /** Your classes in `statusTerm` are on, even on a day the term's own aren't. */
+  readonly meeting: boolean;
   /** How today stands, where no class of today's is listed. */
   readonly note: string | null;
   /**
@@ -57,15 +62,51 @@ export type HomeDay = {
 const published = (calendar: AcademicCalendar | null) =>
   calendar?.status === "published" ? calendar : null;
 
-/** Whether a term's first day of classes is still ahead. */
-export function startsLater(
-  termId: TermId,
+/**
+ * The first to last day a plan's timed classes can meet (`meetingSpan`);
+ * null without any.
+ */
+function planSpan(
+  plan: Pick<Plan, "termId" | "courses">,
   calendar: AcademicCalendar | null,
-  today: IsoDate,
-): boolean {
-  return (
-    today < (published(calendar)?.classesStart ?? seasonSpan(termId).start)
+): DateSpan | null {
+  const spans = plan.courses.flatMap(({ snapshot }) =>
+    snapshot?.meetings.some((m) => m.timed)
+      ? [meetingSpan(snapshot.dates, plan.termId, calendar)]
+      : [],
   );
+  const start = spans.map((s) => s.start).sort()[0];
+  const end = spans
+    .map((s) => s.end)
+    .sort()
+    .at(-1);
+  return start && end ? { start, end } : null;
+}
+
+/** Whether a plan's classes are on: `today` is in its span. */
+export function planMeeting(
+  plan: Pick<Plan, "termId" | "courses">,
+  today: IsoDate,
+  calendar: AcademicCalendar | null,
+): boolean {
+  const span = planSpan(plan, calendar);
+  return span !== null && today >= span.start && today <= span.end;
+}
+
+/** A term's days of classes, and any its plan has before or after them. */
+function classSpan(
+  termId: TermId,
+  plan: Plan | null,
+  calendar: AcademicCalendar | null,
+): { start: IsoDate; end: IsoDate | null } {
+  const own = plan && planSpan(plan, calendar);
+  const term = published(calendar);
+  const start = term?.classesStart ?? seasonSpan(termId).start;
+  const end = term?.classesEnd ?? null;
+  return {
+    start: own && own.start < start ? own.start : start,
+    end: own && end && own.end > end ? own.end : end,
+  };
 }
 
 const isFallOrSpring = (termId: TermId) => /0[18]$/.test(termId);
@@ -99,10 +140,11 @@ export function homeDay({
     return plan && plan.courses.length > 0 ? plan : null;
   };
   const calendar = termId === null ? null : calendarOf(termId);
-  const waiting = termId === null || startsLater(termId, calendar, today);
-  const over = !waiting && today > (published(calendar)?.classesEnd ?? today);
-  const phase = waiting ? "ahead" : over ? "finals" : "classes";
   const plan = planned(termId);
+  const span = termId === null ? null : classSpan(termId, plan, calendar);
+  const waiting = span === null || today < span.start;
+  const over = !waiting && today > (span.end ?? today);
+  const phase = waiting ? "ahead" : over ? "finals" : "classes";
 
   // The first term to come with a schedule, no later than Next: a winter or
   // summer you're taking starts before the fall or spring after it.
@@ -118,7 +160,14 @@ export function homeDay({
   const leadTo = (ahead: Plan): HomeLead => ({
     kind: "term",
     plan: ahead,
-    first: firstClassDay(ahead, calendarOf(ahead.termId), travel, campus),
+    begun: planMeeting(ahead, today, calendarOf(ahead.termId)),
+    first: firstClassDay(
+      ahead,
+      calendarOf(ahead.termId),
+      travel,
+      campus,
+      today,
+    ),
   });
 
   if (plan && phase === "classes") {
@@ -127,6 +176,7 @@ export function homeDay({
       return {
         lead: { kind: "today", classes: day.classes },
         statusTerm: termId,
+        meeting: true,
         note: null,
         phase,
       };
@@ -146,6 +196,7 @@ export function homeDay({
           ? leadTo(next)
           : { kind: "start", termId: tags.next ?? termId },
         statusTerm: termId,
+        meeting: false,
         note,
         phase: "finals",
       };
@@ -153,6 +204,7 @@ export function homeDay({
     return {
       lead: later ? { kind: "later", ...later } : { kind: "none" },
       statusTerm: termId,
+      meeting: true,
       note,
       phase,
     };
@@ -168,6 +220,7 @@ export function homeDay({
     return {
       lead: leadTo(ahead),
       statusTerm,
+      meeting: false,
       note: null,
       phase,
     };
@@ -178,6 +231,7 @@ export function homeDay({
   return {
     lead: { kind: "start", termId: forNext ? next : termId },
     statusTerm,
+    meeting: false,
     note: null,
     phase,
   };
@@ -205,29 +259,32 @@ function lastClassOver(
       (snapshot.dates?.end ?? dates.classesEnd) > today,
   );
   if (untimed && last < dates.classesEnd) return false;
+  const span = planSpan(plan, dates);
   return (
-    nextClassDay(plan, today, dates, travel, campus, dates.classesEnd) ===
-      null && firstClassDay(plan, dates, travel, campus) !== null
+    span !== null &&
+    nextClassDay(plan, today, dates, travel, campus, span.end) === null &&
+    firstClassDay(plan, dates, travel, campus, span.start) !== null
   );
 }
 
-/** The first day of a term the plan has classes; null without published dates. */
+/** The first day from `from` on that the plan has classes; null without published dates. */
 function firstClassDay(
   plan: Plan,
   calendar: AcademicCalendar | null,
   travel: TravelSettings,
   campus: CampusMap,
+  from: IsoDate,
 ): DayOfClasses | null {
   const dates = published(calendar);
-  return (
-    dates &&
-    nextClassDay(
-      plan,
-      addDays(dates.classesStart, -1),
-      dates,
-      travel,
-      campus,
-      dates.classesEnd,
-    )
+  const span = dates && planSpan(plan, dates);
+  if (!span) return null;
+  const start = from > span.start ? from : span.start;
+  return nextClassDay(
+    plan,
+    addDays(start, -1),
+    dates,
+    travel,
+    campus,
+    span.end,
   );
 }

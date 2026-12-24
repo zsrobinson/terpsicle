@@ -189,7 +189,10 @@ export function upcomingTerms(
  * turn read-only (`chatReadOnlyDay`, which covers the exams), and while Testudo
  * lists it, since Schedule opens only a listed term. After that, the next term
  * to start, as Chat's is: the first, any season, with a plan on this device
- * (`planned`), else the next fall or spring. `listed` is null until Testudo's
+ * (`planned`), else the next fall or spring. A section's own dates can fall
+ * outside its term's (`meeting`: the term's plan has classes on): the term in
+ * session stays while it has any, and once its classes are over, one still to
+ * start whose plan has begun takes its place. `listed` is null until Testudo's
  * list is read.
  */
 export function todayTerm(
@@ -198,15 +201,22 @@ export function todayTerm(
   calendars: readonly AcademicCalendar[],
   listed: readonly TermId[] | null,
   planned: (termId: TermId) => boolean,
+  meeting: (termId: TermId) => boolean,
 ): TermId | null {
   const opens = (termId: TermId) => listed === null || listed.includes(termId);
+  const upcoming = upcomingTerms(today, calendars).filter(opens);
+  const begun = upcoming.find(meeting);
   if (tags.now !== null && opens(tags.now)) {
     const calendar = calendars.find((c) => c.termId === tags.now) ?? null;
+    if (meeting(tags.now)) return tags.now;
+    const over =
+      calendar?.status === "published" && today > calendar.classesEnd;
     const readOnly = chatReadOnlyDay(calendar);
-    if (readOnly === null || today < readOnly) return tags.now;
+    if (!(over && begun) && (readOnly === null || today < readOnly))
+      return tags.now;
   }
-  const upcoming = upcomingTerms(today, calendars).filter(opens);
   return (
+    begun ??
     upcoming.find(planned) ??
     upcoming.find(isFallOrSpring) ??
     upcoming[0] ??

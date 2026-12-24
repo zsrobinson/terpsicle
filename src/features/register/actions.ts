@@ -113,13 +113,16 @@ export function downloadIcs({
   // After the click has handed the file off.
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 
-  const left = (reason: "no-set-times" | "no-meetings-in-term") =>
+  const left = (reason: "no-set-times" | "no-class-days") =>
     result.skipped
       .filter((s) => s.reason === reason)
       .map((s) => s.sectionKey.replace("-", " "));
   const notes = [
     listNote(left("no-set-times"), "no set times"),
-    listNote(left("no-meetings-in-term"), "no meetings in the term's dates"),
+    listNote(
+      left("no-class-days"),
+      `no class days in ${left("no-class-days").length === 1 ? "its" : "their"} dates`,
+    ),
   ].filter(Boolean);
   noteToast(`Downloaded ${fileName}`, {
     id: "register",

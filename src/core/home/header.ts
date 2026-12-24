@@ -34,18 +34,20 @@ export function homeTitle(today: IsoDate): string {
  * names one term: "Week 15 of Fall 2026" while its classes meet (from its
  * published calendar), "Spring 2027 starts Wednesday, January 27" before
  * they do, "Fall 2026 classes are over" through finals, the term's name
- * without a calendar, and "Between semesters" with no term to name.
+ * without a calendar or on days only your own classes meet (`meeting`: a
+ * section with dates outside the term's), and "Between semesters" with no term to name.
  */
 export function homeStatusLine(
   today: IsoDate,
   termId: TermId | null,
   calendars: readonly AcademicCalendar[],
+  meeting: boolean,
 ): string {
   if (termId === null) return "Between semesters";
   const week = termWeek(today, termId, calendars);
   if (week !== null) return `Week ${week} of ${termLabel(termId)}`;
   const calendar = calendars.find((c) => c.termId === termId);
-  if (calendar?.status !== "published") return termLabel(termId);
+  if (meeting || calendar?.status !== "published") return termLabel(termId);
   return today < calendar.classesStart
     ? `${termLabel(termId)} starts ${homeTitle(calendar.classesStart)}`
     : `${termLabel(termId)} classes are over`;
