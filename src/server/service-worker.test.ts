@@ -312,6 +312,31 @@ describe("service worker: pages and files", () => {
     );
   });
 
+  it("keeps the start page as it installs, so a first visit opens offline", async () => {
+    const sw = setUp();
+    sw.fetchWith(async (r) =>
+      html(`<html data-boot-account="in">${new URL(r.url).pathname}</html>`),
+    );
+    await sw.install();
+    sw.fetchWith(offline);
+    // The page a first visit is on was never the worker's to keep.
+    expect(
+      await (await sw.request("/reviews", { navigate: true }))?.text(),
+    ).toBe("<html>/schedule</html>");
+  });
+
+  it("installs offline, and asks for no page where one is kept", async () => {
+    const sw = setUp();
+    sw.fetchWith(offline);
+    await sw.install();
+    sw.fetchWith(async () => html("kept"));
+    await sw.request("/reviews", { navigate: true });
+    const network = vi.fn(async () => html("asked"));
+    sw.fetchWith(network);
+    await sw.install();
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it("fails like the network when nothing was ever kept", async () => {
     const sw = setUp();
     sw.fetchWith(offline);
@@ -387,6 +412,8 @@ describe("service worker: pages and files", () => {
     expect(fetched).toEqual([
       `${ORIGIN}/assets/index-a.js`,
       `${ORIGIN}/assets/styles-b.css`,
+      // And the page to open it with.
+      `${ORIGIN}/schedule`,
     ]);
     sw.fetchWith(offline);
     expect(await (await sw.request("/assets/styles-b.css"))?.text()).toBe(

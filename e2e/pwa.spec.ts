@@ -427,3 +427,32 @@ test("offline, a page reached by a tap opens as its own, not as the page it was 
   // here, and nothing else is.
   errors = errors.filter((e) => !/hydrat|React error #418/i.test(e));
 });
+
+test("a first visit opens offline, whichever page it's on", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/reviews");
+  // As a deploy registers it; a local server doesn't on its own
+  // (src/features/pwa/service-worker-registration.ts).
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((done) =>
+        navigator.serviceWorker.addEventListener("controllerchange", done, {
+          once: true,
+        }),
+      );
+  });
+  await context.setOffline(true);
+  // This page loaded before there was a worker to keep it.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-product", "reviews");
+  await expect(
+    page.getByRole("heading", { name: "Reviews" }).first(),
+  ).toBeAttached();
+  // Its data isn't here, and the page's HTML was the start page's: both are
+  // expected, and logged.
+  errors = [];
+});

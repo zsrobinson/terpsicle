@@ -88,6 +88,12 @@ export const planetTerpUrl = (slug: InstructorSlug): string =>
 export const testudoCourseUrl = (termId: string, code: string): string =>
   `https://app.testudo.umd.edu/soc/${encodeURIComponent(termId)}/${encodeURIComponent(code.slice(0, 4).toUpperCase())}/${encodeURIComponent(code.toUpperCase())}`;
 
+/**
+ * Testudo's Drop/Add, where registering happens, as its own front page links
+ * it. It asks for a UMD sign-in, then comes back here.
+ */
+export const TESTUDO_DROP_ADD_URL = "https://app.testudo.umd.edu/main/dropAdd";
+
 /** A course's page on PlanetTerp, which spells codes in capitals. */
 export const planetTerpCourseUrl = (code: string): string =>
   `${PLANETTERP_HOME}/course/${encodeURIComponent(code.toUpperCase())}`;
