@@ -1,8 +1,14 @@
 // UI test project setup (vitest.config.ts): DOM matchers, a clean DOM
 // between tests, and a query client around everything rendered.
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, vi } from "vitest";
+
+// How long `findBy…` and `waitFor` wait for what they're after: like
+// `testTimeout` (vitest.config.ts), a ceiling for a busy runner, not a budget.
+// They go on as soon as it's there. At the default second, a whole page that
+// took 1.1 s to draw on CI failed a test and stopped a deploy.
+configure({ asyncUtilTimeout: 5_000 });
 
 afterEach(() => {
   cleanup();

@@ -99,17 +99,27 @@ export async function planetTerpReviews(
     (rating !== null || sort === "latest" || sort === "oldest");
   const { order, after } = ORDERS[sort];
   const band = query.rating ? BAND_RANGE[query.rating] : null;
+  // Only what's asked for: an "or it's null" on a column keeps SQLite off
+  // its index, and it reads every review PlanetTerp has to find a few. With
+  // both, `+` leaves the course's index out: a person has fewer reviews than
+  // a big course. All eight values are always bound, so the limit keeps the
+  // highest number and the count holds whatever's left out.
+  const where = [
+    query.instructorId === null ? null : "instructor_id = ?1",
+    query.course === null
+      ? null
+      : `${query.instructorId === null ? "" : "+"}course = ?2`,
+    from ? after : null,
+    band ? "rating >= ?6 AND rating < ?7" : null,
+  ].filter((condition) => condition !== null);
   // One extra row says whether there's another page.
   const { results } = await db
     .prepare(
       `SELECT id, instructor_id, course, rating, expected_grade, body, created_at
        FROM planetterp_reviews
-       WHERE (?1 IS NULL OR instructor_id = ?1)
-         AND (?2 IS NULL OR course = ?2)
-         AND (?6 = 0 OR ${after})
-         AND (?8 IS NULL OR (rating >= ?8 AND rating < ?9))
+       ${where.length > 0 ? `WHERE ${where.join(" AND ")}` : ""}
        ORDER BY ${order}
-       LIMIT ?7`,
+       LIMIT ?8`,
     )
     .bind(
       query.instructorId,
@@ -117,10 +127,9 @@ export async function planetTerpReviews(
       rating,
       created,
       id,
-      from ? 1 : 0,
-      query.limit + 1,
       band?.from ?? null,
       band?.below ?? null,
+      query.limit + 1,
     )
     .all();
   const rows = results.map((r) => PlanetTerpReviewRowSchema.parse(r));
