@@ -26,12 +26,16 @@ describe("the seat-open email", () => {
     expect(email.subject).toBe("A seat opened in CMSC351 0101");
     expect(email.text).toContain("Seats: 1 of 120 open");
     expect(email.text).toContain("Waitlist: 4");
-    expect(email.text).toContain("As of: Sep 24, 10:30 PM ET");
+    expect(email.text).toContain("As of: Sep 24, 10:30pm ET");
     expect(email.text).toContain(
       `${origin}/schedule/course/CMSC351?term=202701`,
     );
     expect(email.text).toContain(
-      "https://app.testudo.umd.edu/soc/202701/CMSC/CMSC351",
+      "Register on Testudo: https://app.testudo.umd.edu/main/dropAdd",
+    );
+    // The email's one button: the seat goes to whoever registers first.
+    expect(email.html).toMatch(
+      /href="https:\/\/app\.testudo\.umd\.edu\/main\/dropAdd"[^>]*>Register on Testudo</,
     );
     expect(email.text).toContain(`${origin}/settings/seat-alerts`);
     expect(email.headers["List-Unsubscribe"]).toBe(`<${stop}>`);
@@ -92,8 +96,9 @@ describe("the seats-run email (V2.md §6.7)", () => {
       `${origin}/schedule/course/MATH240?term=202701`,
     );
     expect(email.text).toContain(
-      "https://app.testudo.umd.edu/soc/202701/MATH/MATH240",
+      "Register on Testudo: https://app.testudo.umd.edu/main/dropAdd",
     );
+    expect(email.html.match(/Register on Testudo</g)).toHaveLength(1);
     expect(email.html).toContain(
       `href="${origin}/schedule/course/CMSC351?term=202701"`,
     );

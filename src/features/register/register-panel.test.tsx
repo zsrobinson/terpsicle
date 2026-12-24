@@ -202,6 +202,18 @@ describe("Register tab", () => {
     expect(writeText.mock.lastCall?.[0].split("\n")).toHaveLength(5);
   });
 
+  it("opens Testudo's Drop/Add, where the codes go", async () => {
+    await renderPlanTab([panels], "register");
+    const link = await screen.findByRole("link", {
+      name: "Register on Testudo",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://app.testudo.umd.edu/main/dropAdd",
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("names a cancelled section the list can't have, and leads to Problems", async () => {
     const { user } = await renderPlanTab([panels], "register");
     expect(screen.queryByTestId("cancelled-line")).toBeNull();
