@@ -582,7 +582,7 @@ function ImportSteps() {
         ([, code]) => known === null || known.has(code),
       ),
     );
-    const { entries, grades } = buildTranscriptImport(
+    const { entries, grades, notTaken } = buildTranscriptImport(
       rows,
       { ...checks, mappings },
       { lookup, newId: newLocalId },
@@ -593,6 +593,7 @@ function ImportSteps() {
         replace: importReplaceTerms(columns, statusOf),
         entries,
         grades,
+        notTaken,
       },
       (after) => afterImportNote(after, lookup, statusOf),
     );

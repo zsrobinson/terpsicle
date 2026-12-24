@@ -214,20 +214,38 @@ function transcriptDetails(
   return genEds.length === 0 ? {} : { details: { title: null, genEds } };
 }
 
+/** Reasons that say you didn't get a course's credit that semester. */
+const LEFT_UNFINISHED: ReadonlySet<TranscriptSkipReason> = new Set([
+  "withdrawn",
+  "dropped",
+  "no-credit",
+] as const);
+
 /**
  * The entries and grades to import, in the order the rows came. Grades go
  * only on course entries, only when kept, and only for lines that have one
- * (in-progress, withdrawn and dropped lines don't).
+ * (in-progress, withdrawn and dropped lines don't). `notTaken` is the courses
+ * the transcript says you withdrew from, dropped or got no credit for, so a
+ * copy you'd typed in doesn't stay.
  */
 export function buildTranscriptImport(
   rows: readonly TranscriptRow[],
   checks: TranscriptChecks,
   options: { readonly lookup: FourYearCourses; readonly newId: () => LocalId },
-): { entries: FourYearEntry[]; grades: Record<LocalId, Grade> } {
+): {
+  entries: FourYearEntry[];
+  grades: Record<LocalId, Grade>;
+  notTaken: { term: FourYearTerm; code: CourseCode }[];
+} {
   const entries: FourYearEntry[] = [];
   const grades: Record<LocalId, Grade> = {};
+  const notTaken: { term: FourYearTerm; code: CourseCode }[] = [];
   for (const row of rows) {
-    if (!rowIncluded(row, checks)) continue;
+    if (!rowIncluded(row, checks)) {
+      if (row.line.code && row.skipped && LEFT_UNFINISHED.has(row.skipped))
+        notTaken.push({ term: row.line.term, code: row.line.code });
+      continue;
+    }
     const { line } = row;
     const code = line.code;
     const id = options.newId();
@@ -265,7 +283,7 @@ export function buildTranscriptImport(
     }
     // A UMD term's line always has a code; nothing else can reach here.
   }
-  return { entries, grades };
+  return { entries, grades, notTaken };
 }
 
 /** The columns an import replaces: the doc's done and in-progress ones (V3 §2.10). */

@@ -112,6 +112,22 @@ export function supersededAttempts(
   return out;
 }
 
+const D_GRADES: ReadonlySet<Grade> = new Set<Grade>(["D+", "D", "D-"]);
+
+/**
+ * Whether a finished course's grade is too low for Academic Writing: a D
+ * earns credit, but Testudo lists the category as needing a C-, the only one
+ * that does. A planned course's grade is only a guess.
+ */
+export function tooLowForWriting(
+  doc: Pick<FourYearDoc, "grades">,
+  entry: FourYearEntry,
+  status: FourYearTermStatus,
+): boolean {
+  const grade = doc.grades[entry.id];
+  return status !== "planned" && grade !== undefined && D_GRADES.has(grade);
+}
+
 /** Whether an entry's grade earned nothing. */
 export function earnedNothing(
   doc: Pick<FourYearDoc, "grades">,

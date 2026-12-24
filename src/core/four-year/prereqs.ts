@@ -4,7 +4,7 @@ import type {
   FourYearDoc,
   FourYearEntry,
 } from "../schema/four-year";
-import { countsAsCode, type FourYearCourses } from "./course-lookup";
+import { countsAsCode, type FourYearCourses, versionOf } from "./course-lookup";
 import { earnedNothing } from "./credits";
 import {
   compareFourYearTerms,
@@ -20,24 +20,62 @@ import {
 // concurrently enrolled in GEOL100"). Placeholders satisfy nothing, and
 // credit entries only what they're said to count as.
 
-/** Whether a course in the plan meets a group: one of its codes, or cross-listed with one. */
+/**
+ * Whether a course in the plan meets a group: one of its codes, another
+ * version of one (CMSC250H for CMSC250), or cross-listed with one. `orHigher`
+ * is the codes a later course of the department stands in for.
+ */
 export function meetsGroup(
   code: CourseCode,
   group: readonly CourseCode[],
   lookup: FourYearCourses,
+  orHigher: ReadonlySet<CourseCode> = new Set(),
 ): boolean {
-  if (group.includes(code)) return true;
-  const own = lookup.courses.get(code)?.crossListings ?? [];
-  if (own.some((c) => group.includes(c))) return true;
-  return group.some((g) =>
-    (lookup.courses.get(g)?.crossListings ?? []).includes(code),
+  const base = versionOf(lookup, code);
+  const names = new Set(
+    [code, base].flatMap((c) => [
+      c,
+      ...(lookup.courses.get(c)?.crossListings ?? []),
+    ]),
   );
+  return group.some(
+    (g) =>
+      names.has(g) ||
+      (lookup.courses.get(g)?.crossListings ?? []).some((c) => names.has(c)) ||
+      (orHigher.has(g) &&
+        g.slice(0, 4) === code.slice(0, 4) &&
+        code.slice(4, 7) >= g.slice(4, 7)),
+  );
+}
+
+const codesIn = (text: string): CourseCode[] =>
+  [...text.matchAll(/\b([A-Z]{4})\s?(\d{3}[A-Z]?)\b/g)].map(
+    (m) => `${m[1]}${m[2]}`,
+  );
+
+/**
+ * Codes a later course of the same department meets too: "MATH115 or
+ * higher", "MATH115 (or higher)", and MATH107 and MATH110 beside "a higher
+ * level math course".
+ */
+export function orHigherCodes(sentence: string | null): Set<CourseCode> {
+  const named = (sentence ?? "").match(
+    /\b[A-Z]{4}\s?\d{3}[A-Z]?,? \(?or higher\b/g,
+  );
+  return new Set([
+    ...codesIn((named ?? []).join(" ")),
+    ...(/\bhigher[- ]level math\b/i.test(sentence ?? "")
+      ? codesIn(sentence ?? "").filter((c) => c.startsWith("MATH"))
+      : []),
+  ]);
 }
 
 /**
  * Codes that only name a placement: "math eligibility of MATH120 or higher",
- * "Math placement of STAT100 or higher". The placement exam meets it, or any
- * later math course, and a plan knows neither.
+ * "Math placement of STAT100 or higher", and what the placement rests on, "math
+ * eligibility is based on the Math Placement Exam or successful completion of
+ * MATH003". The placement exam meets it, or any later math course, and a plan
+ * knows neither.
  */
 export function placementCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
@@ -45,6 +83,10 @@ export function placementCodes(sentence: string | null): Set<CourseCode> {
     /\b(?:eligibility|placement) (?:of|for) ([A-Z]{4})\s?(\d{3}[A-Z]?)\b/gi,
   ))
     out.add(`${m[1]}${m[2]}`.toUpperCase());
+  for (const [basis] of (sentence ?? "").matchAll(
+    /\beligibility is based on\b[^;.]*/gi,
+  ))
+    for (const code of codesIn(basis)) out.add(code);
   return out;
 }
 
@@ -72,18 +114,18 @@ function prereqGroups(
  * have completed or be concurrently enrolled in GEOL120 or GEOL100". Only
  * those: "Minimum grade of C- in MATH140; and … concurrently enrolled in
  * PHYS161" and "Must have completed CMSC132 and be concurrently enrolled in
- * CMSC216" still want MATH140 and CMSC132 first.
+ * CMSC216" still want MATH140 and CMSC132 first. "BCHM461 must be completed or
+ * in progress" says it the other way round.
  */
 export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
   if (!sentence) return out;
   for (const clause of sentence.split(/;|\.(?=\s)/)) {
-    const at = clause.search(/concurrent/i);
+    const at = /\bcompleted or in progress\b/i.test(clause)
+      ? 0
+      : clause.search(/concurrent/i);
     if (at < 0) continue;
-    for (const m of clause
-      .slice(at)
-      .matchAll(/\b([A-Z]{4})\s?(\d{3}[A-Z]?)\b/g))
-      out.add(`${m[1]}${m[2]}`);
+    for (const code of codesIn(clause.slice(at))) out.add(code);
   }
   return out;
 }
@@ -96,14 +138,29 @@ export function concurrentCodes(sentence: string | null): Set<CourseCode> {
 function meetsTogether(
   code: CourseCode,
   group: readonly CourseCode[],
-  together: ReadonlySet<CourseCode>,
+  { together, orHigher }: Sentence,
   lookup: FourYearCourses,
 ): boolean {
   return meetsGroup(
     code,
     group.filter((c) => together.has(c)),
     lookup,
+    orHigher,
   );
+}
+
+/** What a course's prerequisite sentence says about the codes it names. */
+type Sentence = {
+  readonly together: ReadonlySet<CourseCode>;
+  readonly orHigher: ReadonlySet<CourseCode>;
+};
+
+function sentenceOf(code: CourseCode, lookup: FourYearCourses): Sentence {
+  const sentence = lookup.courses.get(code)?.prerequisite ?? null;
+  return {
+    together: concurrentCodes(sentence),
+    orHigher: orHigherCodes(sentence),
+  };
 }
 
 type Satisfier = { readonly entry: FourYearEntry; readonly code: CourseCode };
@@ -130,17 +187,15 @@ export function unmetPrereqGroups(
 ): CourseCode[][] {
   const groups = prereqGroups(entry.code, lookup);
   if (groups.length === 0) return [];
-  const together = concurrentCodes(
-    lookup.courses.get(entry.code)?.prerequisite ?? null,
-  );
+  const sentence = sentenceOf(entry.code, lookup);
   const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
   return groups.filter(
     (group) =>
       !others.some((s) => {
         const order = compareFourYearTerms(s.entry.term, entry.term);
         return order === 0
-          ? meetsTogether(s.code, group, together, lookup)
-          : order < 0 && meetsGroup(s.code, group, lookup);
+          ? meetsTogether(s.code, group, sentence, lookup)
+          : order < 0 && meetsGroup(s.code, group, lookup, sentence.orHigher);
       }),
   );
 }
@@ -157,9 +212,7 @@ export function firstSemesterMeetingPrereqs(
   lookup: FourYearCourses,
 ): TermId | null {
   const groups = prereqGroups(entry.code, lookup);
-  const together = concurrentCodes(
-    lookup.courses.get(entry.code)?.prerequisite ?? null,
-  );
+  const sentence = sentenceOf(entry.code, lookup);
   const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
   const first = semesterIds(doc.firstTermId, 1)[0] ?? null;
   if (first === null) return null;
@@ -167,11 +220,11 @@ export function firstSemesterMeetingPrereqs(
   for (const group of groups) {
     let need: TermId | null = null;
     for (const { entry: e, code } of others) {
-      if (!meetsGroup(code, group, lookup)) continue;
+      if (!meetsGroup(code, group, lookup, sentence.orHigher)) continue;
       const from: TermId =
         e.term === "before"
           ? first
-          : isSemester(e.term) && meetsTogether(code, group, together, lookup)
+          : isSemester(e.term) && meetsTogether(code, group, sentence, lookup)
             ? e.term
             : nextSemester(e.term);
       if (need === null || compareFourYearTerms(from, need) < 0) need = from;

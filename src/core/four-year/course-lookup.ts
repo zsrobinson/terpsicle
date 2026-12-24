@@ -88,6 +88,31 @@ export function honorsBase(
   return base === undefined ? null : (lookup.courses.get(base) ?? null);
 }
 
+const LETTERED_CODE = /^([A-Z]{4}\d{3})[A-Z]$/;
+
+/**
+ * The course a lettered code is another version of, while Testudo lists
+ * both: CMSC250H → CMSC250, ENGL101A → ENGL101. A version has its course's
+ * title and set credits; CMSC398H ("Special Topics in Computer Science;
+ * Honors Seminar") and research for 1 to 3 credits don't. Any other code is
+ * its own.
+ */
+export function versionOf(
+  lookup: FourYearCourses,
+  code: CourseCode,
+): CourseCode {
+  const base = lookup.courses.get(LETTERED_CODE.exec(code)?.[1] ?? "");
+  const own = lookup.courses.get(code);
+  return base &&
+    own &&
+    own.title === base.title &&
+    base.credits.min === base.credits.max &&
+    own.credits.min === base.credits.min &&
+    own.credits.max === base.credits.max
+    ? base.code
+    : code;
+}
+
 /** A course's one-option GenEds: where Testudo says "or", the person picks. */
 export function fixedGenEds(course: CourseIndexEntry): GenEdCode[] {
   const genEds = course.genEds.flatMap((group) =>
@@ -129,13 +154,15 @@ export function isRepeatable(
 }
 
 /**
- * One name for a course and its cross-listings (AMSC460 and CMSC460 are one
- * course under two codes), so taking it twice shows whichever code each has.
+ * One name for a course, its versions (CMSC250H is CMSC250) and its
+ * cross-listings (AMSC460 and CMSC460 are one course under two codes), so
+ * taking it twice shows whichever code each has.
  */
 export function sameCourseKey(
   lookup: FourYearCourses,
   code: CourseCode,
 ): CourseCode {
-  const all = [code, ...(lookup.courses.get(code)?.crossListings ?? [])];
+  const base = versionOf(lookup, code);
+  const all = [base, ...(lookup.courses.get(base)?.crossListings ?? [])];
   return all.reduce((a, b) => (b < a ? b : a));
 }

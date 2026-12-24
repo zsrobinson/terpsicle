@@ -188,7 +188,8 @@ export type FourYearAction =
   /**
    * A transcript import: replaces the `replace` terms (the done and
    * in-progress ones) and every term the transcript has with its entries.
-   * Typed entries there stay unless the transcript has the same course;
+   * Typed entries there stay unless the transcript has the same course, or
+   * says that term's wasn't finished;
    * planned terms are left alone. An empty doc starts at the transcript's
    * first fall or spring. `grades` only for kept grades.
    */
@@ -198,6 +199,8 @@ export type FourYearAction =
       replace: readonly FourYearTerm[];
       entries: readonly FourYearEntry[];
       grades: Readonly<Record<LocalId, Grade>>;
+      /** Courses the transcript says you didn't finish: a typed copy goes too. */
+      notTaken?: readonly { term: FourYearTerm; code: CourseCode }[];
       now: IsoDateTime;
     }
   /** Every grade in the plan, or with `term` only that semester's. */
@@ -471,10 +474,15 @@ function importTranscript(
   const imported = new Set(
     action.entries.flatMap((e) => (e.kind === "course" ? [e.code] : [])),
   );
+  const notTaken = (e: FourYearEntry) =>
+    e.kind === "course" &&
+    action.notTaken?.some((n) => n.term === e.term && n.code === e.code);
   const kept = doc.entries.filter(
     (e) =>
       !replaced.has(e.term) ||
-      (e.source === "typed" && !(e.kind === "course" && imported.has(e.code))),
+      (e.source === "typed" &&
+        !(e.kind === "course" && imported.has(e.code)) &&
+        !notTaken(e)),
   );
   const keptIds = new Set(kept.map((e) => e.id));
   // Details someone gave a code outlive a fresh import of it, and so does

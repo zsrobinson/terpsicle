@@ -680,6 +680,36 @@ describe("set-details", () => {
   });
 });
 
+describe("a typed course the transcript says wasn't finished", () => {
+  it("goes with the import, in that term only", () => {
+    const typed = (id: string, code: string, term: string) =>
+      aFourYearEntry({ id: `entry_${id}`, code, term, source: "typed" });
+    const doc = aFourYear({
+      entries: [
+        typed("w", "CHEM231", "202308"),
+        typed("kept", "CMSC131", "202308"),
+        typed("again", "CHEM231", "202401"),
+      ],
+    });
+    const after = run(
+      { docs: [doc] },
+      {
+        type: "import",
+        docId: doc.id,
+        replace: ["202308", "202401"],
+        entries: [],
+        grades: {},
+        notTaken: [{ term: "202308", code: "CHEM231" }],
+        now: LATER,
+      },
+    );
+    expect(only(after).entries.map((e) => e.id)).toEqual([
+      "entry_kept",
+      "entry_again",
+    ]);
+  });
+});
+
 describe("counts as", () => {
   const chem = aFourYearCreditEntry({
     id: "entry_chem",

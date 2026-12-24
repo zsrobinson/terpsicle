@@ -75,6 +75,39 @@ describe("GEN_ED_REQUIREMENTS", () => {
   });
 });
 
+describe("Academic Writing", () => {
+  // Testudo on ENGL101: "Students must complete this course with a minimum
+  // grade of C- in order to fulfill the … Academic Writing requirement."
+  const writing = (grade: "D+" | "C-", term = "202601") =>
+    allocateGenEds(
+      aFourYear({
+        entries: [course("engl", "ENGL101", term)],
+        grades: { entry_engl: grade },
+      }),
+      lookup,
+      statusOf,
+    );
+  it("isn't met by a D, which still earns credit", () => {
+    expect(row(writing("D+").progress, "FSAW").short).toBe(1);
+    expect(writing("D+").picks.get("entry_engl")?.[0]?.counts).toBe(false);
+    expect(row(writing("C-").progress, "FSAW").short).toBe(0);
+  });
+  it("takes a planned course's grade as a guess", () => {
+    expect(row(writing("D+", "202701").progress, "FSAW").short).toBe(0);
+  });
+  it("is the only category that asks for it", () => {
+    const { progress } = allocateGenEds(
+      aFourYear({
+        entries: [course("geol", "GEOL110", "202601")],
+        grades: { entry_geol: "D" },
+      }),
+      lookup,
+      statusOf,
+    );
+    expect(row(progress, "DSN").done).toBe(1);
+  });
+});
+
 describe("conditionMet", () => {
   const doc = aFourYear({
     entries: [
