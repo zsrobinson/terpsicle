@@ -163,7 +163,10 @@ export interface SwScope {
   };
 }
 export interface SwCache {
-  match(request: Request | string): Promise<Response | undefined>;
+  match(
+    request: Request | string,
+    options?: { ignoreVary?: boolean },
+  ): Promise<Response | undefined>;
   put(request: Request | string, response: Response): Promise<void>;
   keys(): Promise<readonly Request[]>;
   delete(request: Request | string): Promise<boolean>;
@@ -290,6 +293,14 @@ export function installServiceWorker(
             if (response.ok) await shell.put(url, response);
           }),
         );
+        // A first visit's page loaded before there was a worker to keep it,
+        // so everything was here but a page to open it with, and the browser
+        // showed its own error offline until a second one loaded. Any page
+        // opens as whichever was asked for, so the start page is enough.
+        const pages = await cacheStorage.open(PAGES);
+        if ((await pages.keys()).length > 0) return;
+        const start = `${origin}${config.startUrl}`;
+        await page(new Request(start), start).catch(() => {});
       })(),
     );
   });
@@ -299,13 +310,17 @@ export function installServiceWorker(
     if (data && data.type === config.skipWaitingMessage) void sw.skipWaiting();
   });
 
-  /** A build file from the first of these caches that has it. */
+  /**
+   * A build file from the first of these caches that has it. Whatever its
+   * server varies on: a file named for its contents is one thing to everyone.
+   */
   const keptFile = async (
     file: Request | string,
     names: readonly string[],
   ): Promise<Response | undefined> => {
     for (const name of names) {
-      const kept = await (await cacheStorage.open(name)).match(file);
+      const cache = await cacheStorage.open(name);
+      const kept = await cache.match(file, { ignoreVary: true });
       if (kept) return kept;
     }
     return undefined;
