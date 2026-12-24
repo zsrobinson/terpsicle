@@ -476,6 +476,44 @@ describe("parseTranscript: layout details", () => {
     ]);
   });
 
+  it("still reads a mark one space after a title that fills its column", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  PRINCIPLES OF MICROECONOMICS W    ECON200  3.00",
+        "  BIOLOGY NC                        BSCI105  3.00",
+        "  ENVIRONMENTAL HEALTH B+           ENST233  3.00",
+        "  INTRODUCTION TO ENVIRONMENTAL SCIENCE",
+        "  A   ENST1XX   4.00",
+      ),
+    );
+    expect(parse.skipped.map((s) => s.reason)).toEqual([
+      "withdrawn",
+      "no-credit",
+    ]);
+    expect(parse.lines.map((l) => [l.title, l.grade])).toEqual([
+      ["ENVIRONMENTAL HEALTH", "B+"],
+      ["INTRODUCTION TO ENVIRONMENTAL SCIENCE", "A"],
+    ]);
+  });
+
+  it("reads no course from a row of numbers, and no title from a sequence number", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  6.00    6.00",
+        "  08/15/2023   3.00",
+        "  1 AP BIOLOGY   P   BSCI105   4.00",
+        "Fall 2024",
+        "  BMGT110 1001 INTRO TO BUSINESS   D   3.00   0.00",
+      ),
+    );
+    expect(parse.lines.map((l) => [l.title, l.via])).toEqual([
+      ["AP BIOLOGY", "ap"],
+    ]);
+    expect(parse.skipped.map((s) => s.reason)).toEqual(["dropped"]);
+  });
+
   it("keeps the number a title starts with", () => {
     const parse = parseTranscript(
       paste(

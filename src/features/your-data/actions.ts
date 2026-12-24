@@ -70,7 +70,7 @@ export interface Downloaded {
 async function catchUp(who: DataWho): Promise<void> {
   if (!who.signedIn) return;
   const { user } = useAccount.getState();
-  // Pressed before the page had loaded sync: start it now.
+  // Settings may not have started sync yet, so start it now.
   if (!runningEngine() && user)
     (await import("~/features/prefs/account-sync")).syncPrefs(user.id);
   if (!(await runningEngine()?.catchUp()))
@@ -200,7 +200,8 @@ export interface AppliedImport {
 
 /**
  * Adds the file, worked out again against what's here now (a tab may have
- * changed something since the preview). Plans, four-year plans and
+ * changed something since the preview, and so may another device, so sync
+ * runs again). Plans, four-year plans and
  * settings land in IndexedDB at once; own tasks go to the account one by
  * one.
  */
@@ -208,6 +209,7 @@ export async function applyImport(
   file: DataExport,
   who: DataWho,
 ): Promise<AppliedImport> {
+  await catchUp(who);
   const uids = await taskUids(who);
   let plan: ImportPlan | null = null;
   await writeTables((tables) => {
@@ -266,11 +268,23 @@ export async function applyImport(
 }
 
 /**
- * Undo: takes out what the file added, and your settings come back. The tasks
- * go first: they're what can fail, and then the rest is still here to undo
- * again (deleting a task twice does nothing).
+ * Undo: takes out what the file added, and your settings come back. Returns
+ * the tasks it couldn't take out (no connection, or the hour's limit), for
+ * `undoTasks` to try again.
  */
-export async function undoApplied(applied: AppliedImport): Promise<void> {
-  for (const uid of applied.taskUids) await todoApi.deleteTask({ uid });
+export async function undoApplied(applied: AppliedImport): Promise<string[]> {
   await writeTables((tables) => undoImport(tables, applied.plan));
+  return undoTasks(applied.taskUids);
+}
+
+/** Deletes tasks a file added; the ones left when one couldn't be. */
+export async function undoTasks(uids: readonly string[]): Promise<string[]> {
+  for (const [i, uid] of uids.entries()) {
+    try {
+      await todoApi.deleteTask({ uid });
+    } catch {
+      return uids.slice(i);
+    }
+  }
+  return [];
 }

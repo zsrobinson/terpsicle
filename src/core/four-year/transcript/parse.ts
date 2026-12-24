@@ -196,13 +196,14 @@ function readUmdLine(tokens: readonly Token[], term: TranscriptTerm): Read {
   let at = 0;
   let sectionCode: SectionCode | null = null;
   const maybeSection = rest[0]?.text ?? "";
-  // A finished course's line prints no section, so a year that runs on into
-  // the title is the title's ("1968 AND ITS LEGACY").
+  // The line of a course that earned credits prints no section, so a year
+  // that runs on into the title is the title's ("1968 AND ITS LEGACY").
+  const earnedColumn = rest.filter((t) => COLUMN_NUMBER.test(t.text))[1];
   const titlesYear =
-    /^(?:1\d|20)\d\d$/.test(maybeSection) &&
+    /^(?:1[789]|20)\d\d$/.test(maybeSection) &&
     !rest[1]?.wide &&
     rest.slice(2).some((t) => t.wide) &&
-    rest.filter((t) => COLUMN_NUMBER.test(t.text)).length >= 2;
+    Number(earnedColumn?.text ?? 0) > 0;
   if (
     SECTION.test(maybeSection) &&
     !titlesYear &&
@@ -347,9 +348,9 @@ function tailAt(tokens: readonly Token[], i: number): boolean {
  * Where an AP or transfer line's title ends: at a mark (a grade, NC, W)
  * followed by what can follow one, or, for credit printed without a grade,
  * at an equivalent, an evaluation code or the credits in a column of their
- * own. A mark one space after the title is its last word where the columns
- * after it are set apart ("INTRO PROGRAMMING IN C    CMSC106"), and so is an
- * "I" anywhere: the title's numeral ("GENERAL CHEMISTRY I"), not an
+ * own. An A, B or C one space after the title is its last word where the
+ * columns after it are set apart ("INTRO PROGRAMMING IN C    CMSC106"), and so
+ * is an "I" anywhere: the title's numeral ("GENERAL CHEMISTRY I"), not an
  * Incomplete. -1 when the line isn't shaped like credit.
  */
 function transferTitleEnd(tokens: readonly Token[]): number {
@@ -357,7 +358,10 @@ function transferTitleEnd(tokens: readonly Token[]): number {
     const t = tokens[i];
     if (!t) break;
     if (isTransferMark(t.text) && tailAt(tokens, i + 1))
-      return !t.wide && (t.text === "I" || tokens[i + 1]?.wide) ? i + 1 : i;
+      return !t.wide &&
+        (t.text === "I" || (/^[ABC]$/.test(t.text) && tokens[i + 1]?.wide))
+        ? i + 1
+        : i;
     if (!t.wide) continue;
     const used = equivalentAt(tokens, i);
     if (used > 0 && tokens[i + used] !== undefined && tailAt(tokens, i + used))
@@ -368,14 +372,17 @@ function transferTitleEnd(tokens: readonly Token[]): number {
 }
 
 /**
- * A transfer line without the number some lead with (a sequence or a year).
- * It's in a column of its own, where the paste kept them: "1968 AND ITS
- * LEGACY" is all title.
+ * A transfer line without the number some lead with (a sequence, a date or a
+ * year). A year is in a column of its own, where the paste kept them: "1968
+ * AND ITS LEGACY" is all title, and so is "20TH CENTURY ART".
  */
 function withoutLeadingNumber(tokens: readonly Token[]): readonly Token[] {
-  if (!/^\d+$/.test(tokens[0]?.text ?? "")) return tokens;
+  const first = tokens[0]?.text ?? "";
+  if (!/^\d[^A-Za-z]*$/.test(first)) return tokens;
   const rest = tokens.slice(1);
-  return rest[0]?.wide || !rest.some((t) => t.wide) ? rest : tokens;
+  const titles =
+    /^\d{3,4}$/.test(first) && !rest[0]?.wide && rest.some((t) => t.wide);
+  return titles ? tokens : rest;
 }
 
 /** Whether a line is AP, exam or transfer credit (rather than a heading or furniture). */
@@ -383,7 +390,7 @@ function isTransferCandidate(tokens: readonly Token[]): boolean {
   const body = withoutLeadingNumber(tokens);
   if (FURNITURE.test(words(body))) return false;
   const end = transferTitleEnd(body);
-  if (end < 1) return false;
+  if (end < 1 || !/[A-Za-z]/.test(words(body.slice(0, end)))) return false;
   const tail = body.slice(end);
   return (
     tail[0]?.text === "NC" ||
@@ -541,6 +548,12 @@ function genEdJoiner(line: string): string {
   return "  ";
 }
 
+/** A transfer title's row and the next: a grade that starts it is a column, not a word. */
+function joinedTitle(line: string, following: string): string {
+  const mark = isTransferMark(tokenize(following)[0]?.text ?? "");
+  return `${line}${mark ? "  " : " "}${following}`;
+}
+
 /**
  * The row at `i` with the rows it wrapped onto joined back on, and the index
  * after the last row it used. Three wraps: a transfer title that ran onto
@@ -557,9 +570,9 @@ function joinWrapped(
     if (
       isTitleFragment(line) &&
       !isTransferCandidate(tokenize(line)) &&
-      isTransferCandidate(tokenize(`${line} ${following}`))
+      isTransferCandidate(tokenize(joinedTitle(line, following)))
     ) {
-      line = `${line} ${following}`;
+      line = joinedTitle(line, following);
       at++;
     } else if (
       leadingCode(tokenize(line)) &&

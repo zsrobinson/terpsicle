@@ -1110,7 +1110,11 @@ describe("staying calm", () => {
     a.online = false;
     expect(await a.engine.catchUp()).toBe(false);
     a.online = true;
+    // It has the account's schedules though its own couldn't be saved there.
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    a.lose = ["request"];
     expect(await a.engine.catchUp()).toBe(true);
+    expect(a.status()).toBe("offline");
     a.engine.stop();
     expect(await a.engine.catchUp()).toBe(false);
   });

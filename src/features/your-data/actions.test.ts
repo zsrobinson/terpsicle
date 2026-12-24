@@ -9,6 +9,7 @@ import {
   downloadData,
   prepareImport,
   undoApplied,
+  undoTasks,
 } from "./actions";
 
 // Adding a data file's own tasks to the account (docs/DATA.md §5.6). What
@@ -143,9 +144,12 @@ describe("bringing this browser level with the account first", () => {
     expect(saved).not.toHaveBeenCalled();
   });
 
-  it("previews nothing then either: what's on the account would count as new", async () => {
+  it("previews and adds nothing then either: what's on the account would count as new", async () => {
     sync.catchUp.mockResolvedValue(false);
     await expect(prepareImport(dataFile, WHO)).rejects.toThrow();
+    // Another device may have added the same file since the preview.
+    await expect(applyImport(file, WHO)).rejects.toThrow();
+    expect(await prefsDb().plans.count()).toBe(0);
   });
 
   it("starts sync itself when it's pressed before the page has", async () => {
@@ -169,19 +173,21 @@ describe("bringing this browser level with the account first", () => {
 });
 
 describe("Undo", () => {
-  it("leaves the schedules in when a task can't be taken out, to try again", async () => {
+  it("takes the schedules out, and hands back the tasks it couldn't", async () => {
     const applied = await applyImport(file, WHO);
-    const added = await prefsDb().plans.count();
-    expect(added).toBeGreaterThan(0);
-    api.deleteTask.mockRejectedValueOnce(new Error("offline"));
-    await expect(undoApplied(applied)).rejects.toThrow("offline");
-    expect(await prefsDb().plans.count()).toBe(added);
-
-    api.deleteTask.mockResolvedValue({ status: "ok" });
-    await undoApplied(applied);
+    expect(await prefsDb().plans.count()).toBeGreaterThan(0);
+    const [first, ...rest] = applied.taskUids;
+    api.deleteTask
+      .mockResolvedValueOnce({ status: "ok" })
+      .mockRejectedValueOnce(new Error("offline"));
+    expect(rest.length).toBeGreaterThan(0);
+    expect(await undoApplied(applied)).toEqual(rest);
     expect(await prefsDb().plans.count()).toBe(0);
-    expect(new Set(api.deleteTask.mock.calls.map(([c]) => c.uid))).toEqual(
-      new Set(applied.taskUids),
-    );
+    expect(api.deleteTask.mock.calls[0]).toEqual([{ uid: first }]);
+
+    // Again, for those alone.
+    api.deleteTask.mockReset().mockResolvedValue({ status: "ok" });
+    expect(await undoTasks(rest)).toEqual([]);
+    expect(api.deleteTask.mock.calls).toEqual(rest.map((uid) => [{ uid }]));
   });
 });

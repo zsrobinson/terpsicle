@@ -122,14 +122,21 @@ async function expectOneColumn(page: Page, menu: string) {
   await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
-test("every menu in the scheduler is one column of labels", {
-  tag: ["@critical", "@phone"],
-}, async ({ page, isMobile }) => {
+/** The scheduler on the demo's courses, the drawer up on a phone. */
+async function openDemo(page: Page, isMobile: boolean) {
   await page.goto("/schedule?demo=1");
   if (isMobile) await raiseDrawer(page);
   await expect(page.getByTestId("course-row-CMSC351")).toBeVisible({
     timeout: 20_000,
   });
+}
+
+// One test per place, not one for all ten menus: that one ran out of its
+// time whenever the machine was slow.
+test("every menu of the bar and a course is one column of labels", {
+  tag: ["@critical", "@phone"],
+}, async ({ page, isMobile }) => {
+  await openDemo(page, isMobile);
   const bar = page.locator('[data-slot="app-bar"]');
   await bar.getByRole("button", { name: "More" }).click();
   await expectOneColumn(page, "More");
@@ -163,8 +170,12 @@ test("every menu in the scheduler is one column of labels", {
     await page.getByRole("button", { name: "Actions for CMSC351" }).click();
   }
   await expectOneColumn(page, "a course's actions");
+});
 
-  // Search's filter chips and its sort.
+test("every menu of Search is one column of labels", {
+  tag: ["@critical", "@phone"],
+}, async ({ page, isMobile }) => {
+  await openDemo(page, isMobile);
   await openScheduleTool(page, isMobile, "Search");
   await page.getByRole("combobox", { name: "Search courses" }).fill("cmsc");
   const filters = page.getByTestId("search-filters");
@@ -187,8 +198,12 @@ test("every menu in the scheduler is one column of labels", {
   }
   await page.getByRole("button", { name: /^Sort: / }).click();
   await expectOneColumn(page, "Sort by");
+});
 
-  // Generate's.
+test("every menu of Generate is one column of labels", {
+  tag: ["@critical", "@phone"],
+}, async ({ page, isMobile }) => {
+  await openDemo(page, isMobile);
   await openScheduleTool(page, isMobile, "Generate");
   await page.getByRole("button", { name: "Add from…" }).click();
   await expectOneColumn(page, "Add courses from");

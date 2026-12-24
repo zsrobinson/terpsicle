@@ -633,12 +633,16 @@ export class SyncEngine {
   }
 
   /**
-   * Syncs now; whether this device then has what the account has. `sync`
-   * itself never says: a failure is only shown, and tried again.
+   * Syncs now; whether this device then has what the account has, even if it
+   * couldn't save its own changes there. `sync` itself never says: a failure
+   * is only shown, and tried again.
    */
   async catchUp(): Promise<boolean> {
-    await this.sync();
-    return !this.stopped && this.problem === null;
+    let read = false;
+    await this.run("sync", () => {
+      read = true;
+    });
+    return read;
   }
 
   /** Resolves once every step queued so far has finished. */
@@ -705,7 +709,7 @@ export class SyncEngine {
   }
 
   /** One step at a time in this tab, and under the lock across tabs. */
-  private run(step: Step): Promise<void> {
+  private run(step: Step, onRead?: () => void): Promise<void> {
     const task = this.queue.then(async () => {
       if (this.stopped) return;
       if (this.o.isOnline && !this.o.isOnline()) {
@@ -714,7 +718,7 @@ export class SyncEngine {
         return;
       }
       try {
-        await this.o.lock(() => this.step(step));
+        await this.o.lock(() => this.step(step, onRead));
         this.failures = 0;
         this.problem = null;
         clearTimeout(this.retryTimer);
@@ -737,7 +741,7 @@ export class SyncEngine {
     return s.userId === this.o.userId;
   }
 
-  private async step(step: Step): Promise<void> {
+  private async step(step: Step, onRead?: () => void): Promise<void> {
     const { after } = await this.o.storage.update((s) =>
       this.syncs(s)
         ? withUnflaggedFourYear(recoverInFlight(s))
@@ -745,6 +749,8 @@ export class SyncEngine {
     );
     if (!this.syncs(after)) await this.joinAccount(false);
     else if (step === "sync") await this.pull(after.sync.cursor);
+    // Stopped on the way (signed out), nothing it read was written here.
+    if (!this.stopped) onRead?.();
     await this.push();
   }
 

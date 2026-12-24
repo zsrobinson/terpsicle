@@ -19,6 +19,7 @@ const actions = vi.hoisted(() => ({
   prepareImport: vi.fn(),
   applyImport: vi.fn(),
   undoApplied: vi.fn(),
+  undoTasks: vi.fn(),
 }));
 vi.mock("./actions", () => actions);
 
@@ -120,7 +121,6 @@ describe("Your data", () => {
       notMarkedDone: null,
     };
     actions.applyImport.mockResolvedValue(applied);
-    actions.undoApplied.mockResolvedValue(undefined);
     show(true);
     await userEvent.upload(
       screen.getByTitle("Choose a Terpsicle data file (.json)"),
@@ -140,13 +140,16 @@ describe("Your data", () => {
     });
     expect(await screen.findByText("Added 1 schedule")).toBeVisible();
     expect(screen.queryByText("Adds 1 schedule.")).toBeNull();
-    // An Undo that didn't go through can be tried again.
-    actions.undoApplied.mockRejectedValueOnce(new Error("offline"));
+    // What an Undo left can be tried again.
+    actions.undoApplied.mockResolvedValue(["own-a", "own-b"]);
+    actions.undoTasks.mockResolvedValue([]);
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(actions.undoApplied).toHaveBeenCalledWith(applied);
-    expect(await screen.findByText("We couldn't undo that")).toBeVisible();
-    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    expect(actions.undoApplied).toHaveBeenCalledTimes(2);
+    expect(
+      await screen.findByText("2 tasks from the file are still in Todo"),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(actions.undoTasks).toHaveBeenCalledWith(["own-a", "own-b"]);
   });
 
   it("still offers Undo when adding tasks stopped partway, and says to add the file again", async () => {
