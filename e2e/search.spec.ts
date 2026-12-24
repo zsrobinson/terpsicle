@@ -608,7 +608,7 @@ test.describe("desktop", () => {
     await page.getByRole("button", { name: "Grades ↓" }).click();
     const grades = page.getByTestId("grades");
     await expect(grades.getByTestId("grade-bars")).toBeInViewport();
-    await expect(grades).toContainText("got an A or B");
+    await expect(grades).toContainText("of letter grades were A or B");
     await grades.locator("[data-grade]").first().hover();
     await expect(page.getByRole("tooltip")).toContainText(/students · \d+%/);
   });

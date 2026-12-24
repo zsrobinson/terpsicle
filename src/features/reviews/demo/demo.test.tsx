@@ -195,6 +195,27 @@ describe("the demo's pages", () => {
     await waitFor(() => expect(fetched).toHaveBeenCalled());
   });
 
+  it("keep a course's opened and sorted instructors in the address, for Back", async () => {
+    const user = userEvent.setup();
+    await open("math140");
+    const before = await screen.findByRole("list", {
+      name: "Taught it before",
+    });
+    const listed = within(before).getAllByRole("listitem").length;
+    await user.click(screen.getByRole("button", { name: /^Show \d+ more$/ }));
+    const rows = await within(before).findAllByRole("listitem");
+    await waitFor(() => expect(rows.length).toBeGreaterThan(listed));
+    expect(
+      screen.queryByRole("button", { name: /^Show \d+ more$/ }),
+    ).toBeNull();
+    // The button's gone: focus is on the first row it brought, not the page.
+    expect(
+      within(
+        within(before).getAllByRole("listitem")[listed] as HTMLElement,
+      ).getByRole("link"),
+    ).toHaveFocus();
+  });
+
   it("open for an instructor, and for them in one course", async () => {
     await open("kruskal", { course: "CMSC351" });
     expect(

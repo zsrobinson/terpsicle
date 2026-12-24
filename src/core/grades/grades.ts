@@ -56,10 +56,14 @@ export function formatShare(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
 
-/** "64% got an A or B · average GPA 2.93"; null when there are no letter grades. */
+/**
+ * "64% of letter grades were A or B · GPA 2.93"; null when there
+ * are none. Of letter grades: the bars' shares count W and Other too, so
+ * "64% got" over an A and a B bar that add up to 58% read as a mistake.
+ */
 export function gradeSentence(summary: GradeSummary): string | null {
   if (summary.averageGpa === null || summary.aOrBShare === null) return null;
-  return `${formatShare(summary.aOrBShare)} got an A or B · average GPA ${formatGpa(summary.averageGpa)}`;
+  return `${formatShare(summary.aOrBShare)} of letter grades were A or B · GPA ${formatGpa(summary.averageGpa)}`;
 }
 
 export type GradeBarLetter = "A" | "B" | "C" | "D" | "F" | "W" | "Other";

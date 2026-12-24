@@ -3,6 +3,7 @@ import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { termLabel } from "~/core/catalog/terms";
 import {
   type GradeBar,
   type GradeSegment,
@@ -30,7 +31,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { courseInstructors, instructorFor } from "./planetterp";
 
 // Grades (SPEC §3.4), the last section of course details: the sentence
-// first ("64% got an A or B · average GPA 2.93"), then PlanetTerp-style
+// first ("64% of letter grades were A or B · GPA 2.93"), then PlanetTerp-style
 // bars: A, B, C, D, F, W and Other, each letter split into +, plain and −.
 // Words before charts (DESIGN §5).
 
@@ -191,14 +192,22 @@ export function Grades({
       {sentence ? (
         <p className="tnum text-sm">
           <span className="font-semibold">{sentence.split(" · ")[0]}</span>
-          <span className="text-muted"> · {sentence.split(" · ")[1]}</span>
+          <span className="text-muted">
+            {" · "}
+            <span className="whitespace-nowrap">
+              {sentence.split(" · ")[1]}
+            </span>
+          </span>
         </p>
       ) : null}
       <Bars bars={gradeBars(record.counts)} />
       <p className="mt-2 text-xs text-faint">
         {shown ? `${shown}: ` : ""}
         {summary.students.toLocaleString("en-US")} students over{" "}
-        {record.semesters} semester{record.semesters === 1 ? "" : "s"}.
+        {record.semesters} semester{record.semesters === 1 ? "" : "s"}
+        {/* The section's title says how far the whole course's go; one
+            person's can end years before. */}
+        {who !== "all" ? `, last in ${termLabel(record.latestTermId)}` : ""}.
       </p>
     </div>
   );

@@ -2,6 +2,18 @@
 // from every product's course search (~/core/search/search).
 import type { InstructorSlug, PlanetTerpIndex } from "~/core/schema";
 
+/**
+ * A name's words, or a query's, as anyone would type them: no accents or
+ * apostrophes ("obrien", "o'brien"), split at a hyphen as at a space.
+ */
+const nameWords = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\p{M}'’‘`]/gu, "")
+    .split(/[\s,-]+/)
+    .filter(Boolean);
+
 /** An instructor the search found: [slug, name]. */
 export type InstructorMatch = [InstructorSlug, string];
 
@@ -17,22 +29,13 @@ export function matchInstructors(
   query: string,
   reviewCounts: ReadonlyMap<InstructorSlug, number> = new Map(),
 ): InstructorMatch[] {
-  const words = query
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .split(/[\s,]+/)
-    .filter(Boolean);
+  const words = nameWords(query);
   if (words.length === 0 || /\d/.test(query)) return [];
   const found: { match: InstructorMatch; starts: boolean; reviews: number }[] =
     [];
   for (const [slug, entry] of Object.entries(instructors)) {
     const [name] = entry;
-    const parts = name
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .split(/[\s-]+/);
+    const parts = nameWords(name);
     if (!words.every((w) => parts.some((p) => p.includes(w)))) continue;
     found.push({
       match: [slug, name],

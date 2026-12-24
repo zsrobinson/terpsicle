@@ -347,6 +347,8 @@ export function searchResults(
   findCourses: FindRows,
   index: PlanetTerpIndex | null,
   q: string,
+  /** How many of each: `Infinity` where nothing else lists the rest. */
+  limit = SEARCH_RESULTS,
 ): SearchResults {
   const found = findCourses(q);
   // Four letters that start some course's code are a department: browse all
@@ -363,8 +365,8 @@ export function searchResults(
       q,
       // An index from before it carried every count still has these.
       new Map(index?.mostReviewed.map(([slug, , n]) => [slug, n])),
-    ).slice(0, SEARCH_RESULTS),
-    courses: found.slice(0, SEARCH_RESULTS),
+    ).slice(0, limit),
+    courses: found.slice(0, limit),
     dept: null,
   };
 }

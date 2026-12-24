@@ -199,7 +199,8 @@ export function ReviewsPreview({
       ) : null}
       {grades?.aOrBShare != null ? (
         <p className="tnum text-muted">
-          In {course.code}, {formatShare(grades.aOrBShare)} got an A or B
+          In {course.code}, {formatShare(grades.aOrBShare)} of letter grades
+          were A or B
           {grades.averageGpa !== null
             ? ` · GPA ${formatGpa(grades.averageGpa)}`
             : ""}

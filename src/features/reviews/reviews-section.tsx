@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   type ReactNode,
@@ -43,6 +43,7 @@ import { type ReviewsLevel, useReviewsLevel, useSignedIn } from "./level";
 import { PlanetTerpReviewCard } from "./planetterp-review";
 import { OwnReviewCard, ReviewCard, ReviewRows } from "./review-card";
 import { reviewsClient, useReviews } from "./reviews-store";
+import { useSearchParam } from "./search-param";
 
 // A page's reviews: ours and PlanetTerp's as one list, each of PlanetTerp's
 // marked as theirs (V2 §7.6), in the order `?sort=` asks (owner, 2026-09-29:
@@ -357,22 +358,11 @@ const SORT_WORDS: Record<ReviewSort, string> = {
 
 /**
  * The filters' one line, the order at its right end. On a phone, two lines:
- * the page's own filter across, then the rating and the order side by side.
+ * the page's own filter across, then the rating and the order side by side,
+ * or each on its own line where large text wouldn't fit them.
  */
 const FILTER_ROW =
-  "flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:*:min-w-0 max-sm:*:first:col-span-2 sm:*:last:ml-auto";
-
-/** What each filter changes in the address: the same page, read another way. */
-function useSearchParam(key: "sort" | "rating" | "term") {
-  const navigate = useNavigate();
-  return (value: string | undefined) =>
-    void navigate({
-      to: ".",
-      search: (s: Record<string, unknown>) => ({ ...s, [key]: value }),
-      replace: true,
-      resetScroll: false,
-    });
-}
+  "flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] max-sm:*:min-w-0 max-sm:*:first:col-span-full sm:*:last:ml-auto";
 
 /**
  * The reviews' order. Each order is its own address (`?sort=`, absent for

@@ -48,7 +48,7 @@ describe("grade summary", () => {
 
   it("reads as a sentence", () => {
     expect(gradeSentence(gradeSummary(counts))).toBe(
-      "64% got an A or B · average GPA 2.71",
+      "64% of letter grades were A or B · GPA 2.71",
     );
     expect(formatGpa(3)).toBe("3.00");
     expect(formatShare(0.645)).toBe("65%");

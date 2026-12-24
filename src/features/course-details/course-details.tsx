@@ -88,6 +88,7 @@ export function CourseDetails({
   action,
   aside,
   seatsFoot,
+  seatsTerm,
   testudoUrl,
   strip = false,
   jumpTo = null,
@@ -110,6 +111,8 @@ export function CourseDetails({
   aside?: ReactNode;
   /** The line under the facts: when Testudo's are from, and its page. */
   seatsFoot?: ReactNode;
+  /** The term the seats are for, where the page has no term of its own (Plan). */
+  seatsTerm?: string | undefined;
   /** The course on Testudo, in the term these details are from. */
   testudoUrl?: string;
   /** The offering strip whenever there's history (Plan). */
@@ -190,6 +193,7 @@ export function CourseDetails({
             ptLoading={ptLoading}
             ptFailed={planetTerp.state === "error" && !planetTerp.data}
             seats={seats}
+            seatsTerm={seatsTerm}
             foot={seatsFoot}
             strip={strip}
             onSections={rows > 0 ? jumpToSections : undefined}

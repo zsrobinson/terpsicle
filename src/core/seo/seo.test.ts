@@ -221,7 +221,7 @@ describe("courseHead", () => {
     );
     const description = content(meta(head, "description")) ?? "";
     expect(description).toMatch(
-      /^CMSC351 Algorithms at UMD: \d+% of [\d,]+ students got an A or B, average GPA \d\.\d\d\./,
+      /^CMSC351 Algorithms at UMD: \d+% of [\d,]+ letter grades were A or B, average GPA \d\.\d\d\./,
     );
     expect(description).toContain("2 instructors, rated 3.4 to 4.2 out of 5.");
     expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX);

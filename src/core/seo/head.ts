@@ -48,7 +48,7 @@ export function courseDescription(data: CoursePageData): string {
   const summary = data.grades ? gradeSummary(data.grades.counts) : null;
   const grades =
     summary?.averageGpa != null && summary.aOrBShare !== null
-      ? `${name} at UMD: ${formatShare(summary.aOrBShare)} of ${summary.students.toLocaleString("en-US")} students got an A or B, average GPA ${formatGpa(summary.averageGpa)}.`
+      ? `${name} at UMD: ${formatShare(summary.aOrBShare)} of ${summary.graded.toLocaleString("en-US")} letter grades were A or B, average GPA ${formatGpa(summary.averageGpa)}.`
       : `${name} at UMD: grades, instructors and student reviews.`;
   const rated = data.instructors.flatMap((r) =>
     r.planetTerp?.rating != null && r.planetTerp.reviewCount > 0

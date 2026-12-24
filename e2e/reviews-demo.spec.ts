@@ -141,6 +141,31 @@ test("a filter changes what's shown where it stands", {
   await expect(page.getByText("No reviews rated under 3 stars.")).toBeVisible();
 });
 
+test("Back from someone far down a course's instructors lands on them again", {
+  tag: "@phone",
+}, async ({ page }) => {
+  await page.goto("/reviews/demo/math140");
+  await pageHydrated(page);
+  await page.getByRole("combobox", { name: "Sort instructors" }).click();
+  await page.getByRole("option", { name: "Highest GPA" }).click();
+  await page.getByRole("button", { name: /^Show \d+ more$/ }).click();
+  await expect(page).toHaveURL(/by=gpa/);
+  await expect(page).toHaveURL(/all=1/);
+  const last = page
+    .getByRole("list", { name: "Taught it before" })
+    .getByRole("link")
+    .last();
+  await last.scrollIntoViewIfNeeded();
+  const name = await last.innerText();
+  await last.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await page.goBack();
+  await expect(page.getByRole("link", { name, exact: true })).toBeInViewport();
+  await expect(
+    page.getByRole("combobox", { name: "Sort instructors" }),
+  ).toHaveText("Highest GPA");
+});
+
 test("the rating's math opens to a tap as to a hover", {
   tag: "@phone",
 }, async ({ page, isMobile }) => {

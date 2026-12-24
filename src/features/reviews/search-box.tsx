@@ -1,7 +1,7 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { courseSlug, instructorSlug } from "~/core/reviews";
 import type { CourseCode, InstructorId } from "~/core/schema";
@@ -50,10 +50,22 @@ import { useDemo, useReviewsRoutes } from "./site";
 /** Rows of each kind the box shows; every result is a row away. */
 const SHOWN = { instructors: 5, courses: 6 } as const;
 
+/** The kinds a box with no results page has opened up, for one query. */
+interface Unfolded {
+  query: string;
+  kinds: readonly (keyof typeof SHOWN)[];
+}
+const FOLDED: Unfolded = { query: "", kinds: [] };
+
 type Hit =
   | { kind: "instructor"; id: InstructorId; name: string; depts: string[] }
   | { kind: "course"; code: CourseCode; title: string }
-  | { kind: "all"; q: string; label: string };
+  | { kind: "all"; q: string; label: string }
+  /** The rest of a group, in place: the thin page has no results page. */
+  | { kind: "more"; of: keyof typeof SHOWN; label: string };
+
+/** A hit that goes somewhere. */
+type Way = Exclude<Hit, { kind: "more" }>;
 
 interface HitGroup {
   value: string;
@@ -65,14 +77,18 @@ const hitLabel = (hit: Hit) =>
     ? hit.name
     : hit.kind === "course"
       ? hit.code
-      : hit.q;
+      : hit.kind === "all"
+        ? hit.q
+        : hit.label;
 
 const hitKey = (hit: Hit) =>
   hit.kind === "instructor"
     ? `i:${hit.id}`
     : hit.kind === "course"
       ? `c:${hit.code}`
-      : `all:${hit.q}`;
+      : hit.kind === "all"
+        ? `all:${hit.q}`
+        : `more:${hit.of}`;
 
 /** The course list and PlanetTerp's index, read once the search is used. */
 function useSearchData(wanted: boolean) {
@@ -87,17 +103,46 @@ function useSearchData(wanted: boolean) {
   });
 }
 
-/** What the box lists for `query`, in groups; empty until the lists load. */
-function useHits(query: string, wanted: boolean) {
+/**
+ * What the box lists for `query`, in groups; empty until the lists load.
+ * `outside` has no page of every result, so a long group says how many more
+ * there are, and `unfolded` ones list them all.
+ */
+function useHits(
+  query: string,
+  wanted: boolean,
+  outside: boolean,
+  unfolded: Unfolded,
+) {
   const lists = useSearchData(wanted);
   const typed = query.trim();
   const groups = useMemo((): HitGroup[] => {
     if (typed === "" || lists.status !== "ready") return [];
     const { findCourses, index } = lists.data;
-    const found = searchResults(findCourses, index, typed);
+    const found = searchResults(
+      findCourses,
+      index,
+      typed,
+      outside ? Number.POSITIVE_INFINITY : undefined,
+    );
+    const open = unfolded.query === typed ? unfolded.kinds : [];
+    const shown = (kind: keyof typeof SHOWN) =>
+      open.includes(kind) ? undefined : SHOWN[kind];
+    const rest = (kind: keyof typeof SHOWN, one: string): Hit[] => {
+      const n = found[kind].length - SHOWN[kind];
+      return outside && n > 0 && !open.includes(kind)
+        ? [
+            {
+              kind: "more",
+              of: kind,
+              label: `${n} more ${one}${n === 1 ? "" : "s"}`,
+            },
+          ]
+        : [];
+    };
     const dept = found.courses.length > 1 ? found.dept : null;
     const instructors: Hit[] = found.instructors
-      .slice(0, SHOWN.instructors)
+      .slice(0, shown("instructors"))
       .map(([id, name]) => ({
         kind: "instructor",
         id,
@@ -105,7 +150,7 @@ function useHits(query: string, wanted: boolean) {
         depts: index?.instructors[id]?.[1] ?? [],
       }));
     const courses: Hit[] = found.courses
-      .slice(0, SHOWN.courses)
+      .slice(0, shown("courses"))
       .map(([code, title]) => ({ kind: "course", code, title }));
     const more =
       found.instructors.length > SHOWN.instructors ||
@@ -119,19 +164,31 @@ function useHits(query: string, wanted: boolean) {
     };
     return [
       // A department's code is a browse: its whole list leads.
-      ...(dept ? [{ value: "Department", items: [all] }] : []),
+      ...(dept && !outside ? [{ value: "Department", items: [all] }] : []),
       ...(instructors.length > 0
-        ? [{ value: "Instructors", items: instructors }]
+        ? [
+            {
+              value: "Instructors",
+              items: [...instructors, ...rest("instructors", "instructor")],
+            },
+          ]
         : []),
-      ...(courses.length > 0 ? [{ value: "Courses", items: courses }] : []),
-      ...(!dept && more ? [{ value: "More", items: [all] }] : []),
+      ...(courses.length > 0
+        ? [
+            {
+              value: "Courses",
+              items: [...courses, ...rest("courses", "course")],
+            },
+          ]
+        : []),
+      ...(!dept && more && !outside ? [{ value: "More", items: [all] }] : []),
     ];
-  }, [typed, lists]);
+  }, [typed, lists, outside, unfolded]);
   return { groups, status: typed === "" ? "ready" : lists.status, lists };
 }
 
 /** A result's page on PlanetTerp, for the thin `/reviews` (`outside`). */
-function hitOutside(hit: Hit): string {
+function hitOutside(hit: Way): string {
   return hit.kind === "instructor"
     ? planetTerpUrl(hit.id)
     : hit.kind === "course"
@@ -140,7 +197,7 @@ function hitOutside(hit: Hit): string {
 }
 
 /** Where a hit goes, as the router's link props. */
-function hitLink(hit: Hit, routes: ReturnType<typeof useReviewsRoutes>) {
+function hitLink(hit: Way, routes: ReturnType<typeof useReviewsRoutes>) {
   return hit.kind === "instructor"
     ? { to: routes.page, params: { slug: instructorSlug(hit.id) } }
     : hit.kind === "course"
@@ -164,14 +221,8 @@ export function SearchBox({
   const phone = useIsMobile();
   const navigate = useNavigate();
   const routes = useReviewsRoutes();
-  const hits = useHits(query, wanted);
-  const { status, lists } = hits;
-  // Outside, every result is a way out: no row for our own results page.
-  const groups = outside
-    ? hits.groups
-        .map((g) => ({ ...g, items: g.items.filter((h) => h.kind !== "all") }))
-        .filter((g) => g.items.length > 0)
-    : hits.groups;
+  const [unfolded, setUnfolded] = useState(FOLDED);
+  const { status, lists, groups } = useHits(query, wanted, outside, unfolded);
   const typed = query.trim();
   const inline = variant === "sheet";
   const anchor = useRef<HTMLDivElement>(null);
@@ -186,7 +237,7 @@ export function SearchBox({
   // Enter goes to the highlighted result. Typed faster than the lists
   // loaded, nothing is highlighted yet: then it's the first one.
   const highlighted = useRef<Hit | null>(null);
-  const go = (hit: Hit) => {
+  const go = (hit: Way) => {
     setOpen(false);
     onPicked?.();
     if (outside) window.open(hitOutside(hit), "_blank", "noopener,noreferrer");
@@ -194,6 +245,13 @@ export function SearchBox({
   };
   /** A pick: the router's move, unless a modifier asks the browser for a tab. */
   const pick = (hit: Hit) => (event: MouseEvent<HTMLElement>) => {
+    if (hit.kind === "more") {
+      setUnfolded((was) => ({
+        query: typed,
+        kinds: [...(was.query === typed ? was.kinds : []), hit.of],
+      }));
+      return;
+    }
     // A way out is the link's own: the browser opens its tab.
     if (outside) {
       setOpen(false);
@@ -246,7 +304,9 @@ export function SearchBox({
                   value={hit}
                   onClick={pick(hit)}
                   render={
-                    outside ? (
+                    hit.kind === "more" ? (
+                      <div />
+                    ) : outside ? (
                       <a href={hitOutside(hit)} {...OUTSIDE_TAB} />
                     ) : (
                       <Link {...hitLink(hit, routes)} />
@@ -261,7 +321,7 @@ export function SearchBox({
                   )}
                 >
                   <HitRow hit={hit} />
-                  {outside ? (
+                  {outside && hit.kind !== "more" ? (
                     <OutsideArrow className="ml-auto size-3 shrink-0 text-muted" />
                   ) : null}
                 </Autocomplete.Item>
@@ -289,7 +349,8 @@ export function SearchBox({
           event.key === "Enter" &&
           !event.nativeEvent.isComposing &&
           highlighted.current === null &&
-          first
+          first &&
+          first.kind !== "more"
         ) {
           event.preventDefault();
           go(first);
@@ -322,7 +383,11 @@ export function SearchBox({
         setQuery(next);
       }}
       open={inline ? true : open && typed !== ""}
-      onOpenChange={setOpen}
+      onOpenChange={(next, details) => {
+        // Outside, `pick` says what a press does: "54 more" stays open.
+        if (outside && details.reason === "item-press") return;
+        setOpen(next);
+      }}
       inline={inline}
       autoHighlight
       onItemHighlighted={(hit) => {
@@ -409,6 +474,13 @@ function HitRow({ hit }: { hit: Hit }) {
         <span className="ident shrink-0 font-medium">{hit.code}</span>
         <span className="truncate text-sm text-muted">{hit.title}</span>
       </span>
+    );
+  if (hit.kind === "more")
+    return (
+      <>
+        <span className="min-w-0 flex-1 truncate text-muted">{hit.label}</span>
+        <ChevronDown size={14} aria-hidden="true" className="text-muted" />
+      </>
     );
   return (
     <>

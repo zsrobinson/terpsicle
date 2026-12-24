@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { useState } from "react";
 import { addGradeCounts, formatGpa, gradeSummary } from "~/core/grades";
 import {
   combineRatings,
@@ -30,6 +29,7 @@ import { GradeStrip, GradeStripEnds } from "./instructor-compare";
 import { NoReviews } from "./no-reviews";
 import { RatingAndWrite } from "./rating";
 import { ReviewFilter, ReviewsSection, useMine } from "./reviews-section";
+import { useShowAll } from "./search-param";
 import { useDemo, useReviewsRoutes } from "./site";
 import { TaughtCourses } from "./taught-courses";
 import { useWriting, useYourTake, WriteReview } from "./write-review";
@@ -331,7 +331,7 @@ function CourseGrades({
   courses: readonly InstructorCourse[];
 }) {
   const routes = useReviewsRoutes();
-  const [all, setAll] = useState(false);
+  const { all, showAll, ref } = useShowAll<HTMLDivElement>();
   const shown =
     all || courses.length <= COURSES_SHOWN + 1
       ? courses
@@ -348,7 +348,7 @@ function CourseGrades({
         </span>
       }
     >
-      <RowList as="ul" edge="column">
+      <RowList ref={ref} as="ul" edge="column">
         {shown.map(({ code, grades }) => {
           const gpa = gradeSummary(grades.counts).averageGpa;
           return (
@@ -386,7 +386,7 @@ function CourseGrades({
         <Button
           variant="outline"
           className="w-fit"
-          onClick={() => setAll(true)}
+          onClick={() => showAll(shown.length)}
         >
           Show {courses.length - shown.length} more
         </Button>

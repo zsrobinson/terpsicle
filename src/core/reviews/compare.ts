@@ -1,11 +1,11 @@
+import { type CompareOrder, CompareOrderSchema } from "../schema";
 import { type CombinedRating, combineRatings } from "./combine";
 import type { CourseInstructorRow } from "./pages";
 
 // "Who should I take this with?": a course's instructors, the ones you can
 // register for apart from the rest, in the order you ask for.
 
-export const COMPARE_ORDERS = ["reviewed", "rating", "gpa"] as const;
-export type CompareOrder = (typeof COMPARE_ORDERS)[number];
+export const COMPARE_ORDERS = CompareOrderSchema.options;
 
 /** Fewer reviews than this don't lead by rating: one 5 isn't the best teacher. */
 const ENOUGH_REVIEWS = 5;
