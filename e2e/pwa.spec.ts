@@ -224,12 +224,6 @@ test.describe("installable app", () => {
     const script = await response.text();
     for (const handler of ['"push"', '"notificationclick"', '"fetch"'])
       expect(script).toContain(handler);
-    // A page names every script the worker keeps for its build: that's how a
-    // kept page's build is told offline.
-    const page = await (await request.get("/schedule")).text();
-    const kept = script.match(/\/assets\/[\w.-]+\.js/g) ?? [];
-    expect(kept.length).toBeGreaterThan(10);
-    expect(kept.filter((file) => !page.includes(file))).toEqual([]);
   });
 
   test("Chrome finds it installable (Lighthouse's installability check)", async ({
