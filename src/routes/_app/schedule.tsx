@@ -75,16 +75,13 @@ export const Route = createFileRoute("/_app/schedule")({
   // draws (~/features/schedule/ahead). Coming from another product, the page
   // reads its own: the move shouldn't wait, and what a hover read could be out
   // of date by the click.
-  loader: async ({ context }) => {
+  loader: async ({ context, abortController }) => {
     if (!openedHere) return;
     openedHere = false;
     const { readAhead } = await import("~/features/schedule/ahead");
-    await readAhead(context.queryClient);
+    await readAhead(context.queryClient, abortController.signal);
   },
   staleTime: Number.POSITIVE_INFINITY,
-  onLeave: () => {
-    void import("~/features/schedule/ahead").then((m) => m.dropSavedRead());
-  },
   component: SchedulePage,
 });
 

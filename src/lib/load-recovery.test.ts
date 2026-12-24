@@ -165,6 +165,64 @@ describe("load recovery", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  describe("a chunk that's there, but failed", () => {
+    const pageWith = (map: string) =>
+      `<!doctype html><script type="importmap" nonce="n">${map}</script>`;
+    /** This page's import map, and the site's page now. */
+    function site(html: string, status = 200) {
+      const map = document.createElement("script");
+      map.type = "importmap";
+      map.textContent = '{"imports":{"/assets/send.js":"/assets/send-OLD.js"}}';
+      document.head.append(map);
+      return vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (_url, init) =>
+          init?.method === "HEAD"
+            ? new Response(null)
+            : new Response(html, { status }),
+        );
+    }
+    afterEach(() =>
+      document.querySelector('script[type="importmap"]')?.remove(),
+    );
+    const newer = pageWith(
+      '{"imports":{"/assets/send.js":"/assets/send-NEW.js"}}',
+    );
+
+    it("reloads once a new version is out: what it imports has gone", async () => {
+      site(newer);
+      install();
+      chunkFails("/assets/sheet.js");
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    });
+
+    it("does in Safari too, which names no file", async () => {
+      site(newer);
+      install();
+      chunkFailsInSafari();
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    });
+
+    it.each([
+      [
+        "the same version",
+        pageWith('{"imports":{"/assets/send.js":"/assets/send-OLD.js"}}'),
+        200,
+      ],
+      ["an error page", newer, 503],
+      ["another site's page", "<h1>Sign in to eduroam</h1>", 200],
+    ])("leaves it to the app on %s", async (_name, html, status) => {
+      const asked = site(html, status);
+      install();
+      chunkFails("/assets/sheet.js");
+      await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+      markBooted();
+      expect(note()).toBeNull();
+    });
+  });
+
   it("leaves a chunk that only the network lost to the app, which retries it", async () => {
     fileIs("unreachable");
     install();

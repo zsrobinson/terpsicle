@@ -1,4 +1,4 @@
-import type { TermTags } from "../catalog/term-tag";
+import { type TermTags, upcomingTerms } from "../catalog/term-tag";
 import { seasonSpan } from "../catalog/terms";
 import { addDays } from "../ics/dates";
 import type {
@@ -14,7 +14,6 @@ import { inRegistrationSeason } from "./callouts";
 import {
   classesOn,
   type DayOfClasses,
-  NEXT_CLASS_DAY_MAX,
   nextClassDay,
   type TodayClass,
 } from "./today";
@@ -104,6 +103,17 @@ export function homeDay({
   const phase = waiting ? "ahead" : over ? "finals" : "classes";
   const plan = planned(termId);
 
+  // The first term to come with a schedule, no later than Next: a winter or
+  // summer you're taking starts before the fall or spring after it.
+  const soon = upcomingTerms(today, calendars);
+  const nextPlan = (): Plan | null => {
+    for (const id of soon.slice(0, soon.indexOf(tags.next ?? "") + 1)) {
+      const ahead = id === termId ? null : planned(id);
+      if (ahead) return ahead;
+    }
+    return null;
+  };
+
   const leadTo = (ahead: Plan): HomeLead => ({
     kind: "term",
     plan: ahead,
@@ -126,10 +136,10 @@ export function homeDay({
         : day.kind === "break"
           ? day.name
           : "No classes today";
-    // Its last class is over, if the term's not quite: finals are what's left,
-    // as the page says from the day after.
+    // Its last class is over, if the term's not quite (a section can end weeks
+    // before it): finals are what's left, as the page says once the term's are.
     if (!later && lastClassOver(plan, today, calendar, travel, campus)) {
-      const next = planned(tags.next);
+      const next = nextPlan();
       return {
         lead: next
           ? leadTo(next)
@@ -152,7 +162,7 @@ export function homeDay({
   const passing =
     termId !== null && !waiting && !plan && !isFallOrSpring(termId);
   const statusTerm = passing ? (tags.next ?? termId) : termId;
-  const ahead = (waiting ? plan : null) ?? planned(tags.next);
+  const ahead = (waiting ? plan : null) ?? nextPlan();
   if (ahead)
     return {
       lead: leadTo(ahead),
@@ -172,10 +182,7 @@ export function homeDay({
   };
 }
 
-/**
- * Whether a plan with no class ahead (`nextClassDay`) has had its last one:
- * the term's own last day is as near as that looks, and the plan does meet.
- */
+/** Whether a plan that does meet has no class left in its term. */
 function lastClassOver(
   plan: Plan,
   today: IsoDate,
@@ -186,7 +193,8 @@ function lastClassOver(
   const dates = published(calendar);
   return (
     dates !== null &&
-    addDays(today, NEXT_CLASS_DAY_MAX) >= dates.classesEnd &&
+    nextClassDay(plan, today, dates, travel, campus, dates.classesEnd) ===
+      null &&
     firstClassDay(plan, dates, travel, campus) !== null
   );
 }
@@ -201,6 +209,13 @@ function firstClassDay(
   const dates = published(calendar);
   return (
     dates &&
-    nextClassDay(plan, addDays(dates.classesStart, -1), dates, travel, campus)
+    nextClassDay(
+      plan,
+      addDays(dates.classesStart, -1),
+      dates,
+      travel,
+      campus,
+      dates.classesEnd,
+    )
   );
 }

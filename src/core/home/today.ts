@@ -200,9 +200,9 @@ export type DayOfClasses = {
 };
 
 /**
- * The next day after `today` that the plan has classes, within two weeks:
- * what Home leads with once today's are over. Null when there's none that
- * soon. The calendar decides breaks, as for today.
+ * The next day after `today` that the plan has classes, no later than
+ * `last` (two weeks on): what Home leads with once today's are over. Null
+ * when there's none that soon. The calendar decides breaks, as for today.
  */
 export function nextClassDay(
   plan: Pick<Plan, "courses">,
@@ -210,9 +210,9 @@ export function nextClassDay(
   calendar: AcademicCalendar | null,
   travel: TravelSettings,
   campus: CampusMap,
+  last: IsoDate = addDays(today, NEXT_CLASS_DAY_MAX),
 ): DayOfClasses | null {
-  for (let i = 1; i <= NEXT_CLASS_DAY_MAX; i += 1) {
-    const date = addDays(today, i);
+  for (let date = addDays(today, 1); date <= last; date = addDays(date, 1)) {
     const day = classesOn(plan, date, calendar, travel, campus);
     if (day.kind === "classes") return { date, classes: day.classes };
   }

@@ -113,7 +113,8 @@ export function DayAgenda({
   const weekday = useWeekday();
   const first = defaultAgendaDay(model.days, weekday);
   // A day picked yesterday was a look ahead: today opens on today.
-  const picked = chosen?.on === weekday ? chosen.day : null;
+  const date = useToday();
+  const picked = chosen?.on === date ? chosen.day : null;
   const day = picked && model.days.includes(picked) ? picked : first;
   const column = model.columns.find((c) => c.day === day);
   // The walks come with the campus map. The list draws once they're in,
@@ -149,7 +150,7 @@ export function DayAgenda({
         <SegmentedControl
           label="Day"
           value={day}
-          onValueChange={(d) => setDay(d, weekday)}
+          onValueChange={(d) => setDay(d, date)}
           // The row's whole width, five equal days: Day and Week are in the
           // drawer. Never a sideways scroll, down to 320
           // (e2e/phone-day.spec.ts).

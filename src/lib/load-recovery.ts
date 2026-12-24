@@ -5,7 +5,9 @@
 //
 // Only a file that's gone calls for that, so this asks for the file again and
 // acts only on a 404: a chunk the network dropped is the app's to retry
-// (~/lib/lazy-component). That goes for the app's own entry <script> too:
+// (~/lib/lazy-component). A chunk keeps its name when only what it imports has
+// changed, so one that's still there may have failed for a file that isn't:
+// then the site's import map says whether a new version is out. That goes for the app's own entry <script> too:
 // without it no app code runs, which is why this is an inline script in the
 // head, but Safari also says it failed when someone follows a link before it's
 // here, and a reload then would take them back to the page they were leaving.
@@ -132,12 +134,30 @@ function recoverFromMissingAssets(
     if (noteWanted) showNote(false);
   });
 
+  // Whether the site's files are still this page's: its import map names them
+  // all (scripts/import-map.ts). A page with no map (an error, a sign-in wall)
+  // says nothing either way.
+  const checkVersion = (fatal: boolean) => {
+    const map = document.querySelector('script[type="importmap"]')?.textContent;
+    if (!map) return;
+    fetch(window.location.pathname, { cache: "no-store" })
+      .then((response) => (response.ok ? response.text() : ""))
+      .then(
+        (html) => {
+          if (html.includes('type="importmap"') && !html.includes(map))
+            recover(fatal);
+        },
+        () => {},
+      );
+  };
+
   // A file that didn't arrive: gone (a deploy), or only the network?
   const probe = (url: string, fatal: boolean) => {
     watchBoot();
     fetch(url, { method: "HEAD", cache: "no-store" }).then(
       (response) => {
         if (response.status === 404 || response.status === 410) recover(fatal);
+        else if (response.ok) checkVersion(fatal);
       },
       // Offline, flaky or leaving: the app asks for it again itself.
       () => {},
@@ -182,7 +202,10 @@ function recoverFromMissingAssets(
       payload.message = url ? `${missingWords} (${url})` : missingWords;
     else event.preventDefault();
     if (url) probe(url, false);
-    else watchBoot();
+    else {
+      watchBoot();
+      checkVersion(false);
+    }
   });
   // A dynamic import() that failed outside Vite's loader.
   window.addEventListener("unhandledrejection", (event) => {
@@ -200,7 +223,10 @@ function recoverFromMissingAssets(
     ) {
       const url = assetIn(message);
       if (url) probe(url, false);
-      else watchBoot();
+      else {
+        watchBoot();
+        checkVersion(false);
+      }
     }
   });
 }

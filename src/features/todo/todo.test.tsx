@@ -23,7 +23,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import {
   afterEach,
@@ -1240,8 +1240,8 @@ describe("the week", () => {
 
 describe("Home and Todo", () => {
   /** What Home's This week reads: done, of this week's items. */
-  function HomeWeek() {
-    const todo = useHomeTodo("2026-09-28", true);
+  function HomeWeek({ today = "2026-09-28" }: { today?: string }) {
+    const todo = useHomeTodo(today, true);
     return (
       <output data-testid="home-week">
         {todo.phase === "ready"
@@ -1253,6 +1253,29 @@ describe("Home and Todo", () => {
       </output>
     );
   }
+
+  it("keep this week's rows as Saturday starts, offline too", async () => {
+    fakeClient({ items: [aTodoItem()] });
+    signedIn();
+    let turn: (day: string) => void = () => {};
+    function Days() {
+      const [today, setToday] = useState("2026-10-02");
+      turn = setToday;
+      return <HomeWeek today={today} />;
+    }
+    wrap(<Days />);
+    const home = await screen.findByTestId("home-week");
+    await waitFor(() => expect(home).toHaveTextContent("nothing done"));
+    onlineManager.setOnline(false);
+    try {
+      act(() => turn("2026-10-03"));
+      expect(home).toHaveTextContent("nothing done");
+      await act(async () => {});
+      expect(home).toHaveTextContent("nothing done");
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
 
   it("read one copy of the week: asked for once, and a check on either shows on both at once", async () => {
     const client = fakeClient({ items: [aTodoItem()] });

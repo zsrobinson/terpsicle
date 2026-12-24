@@ -65,9 +65,18 @@ export function readSaved(): SavedRead {
   };
 }
 
-/** Starts reading, and waits a moment for it. */
-export async function readAhead(client: QueryClient): Promise<void> {
+/**
+ * Starts reading, and waits a moment for it. Leaving before the page draws
+ * cancels its load (`signal`), and what was read goes with it: by the time
+ * anyone's back it could be out of date, or someone else's.
+ */
+export async function readAhead(
+  client: QueryClient,
+  signal: AbortSignal,
+): Promise<void> {
+  if (signal.aborted) return;
   saved = readSaved();
+  signal.addEventListener("abort", dropSavedRead, { once: true });
   // The first visit's card looks here for the term's courses.
   fourYearLinkDb()
     .open()
@@ -88,11 +97,8 @@ export function takeSavedRead(): SavedRead | null {
   return taken;
 }
 
-/**
- * The page was left before it drew. What was read would be out of date by the
- * time anyone's back, so that visit reads its own.
- */
-export function dropSavedRead(): void {
+/** Forgets what's been read, unless a page has taken it: the next reads its own. */
+function dropSavedRead(): void {
   const left = takeSavedRead();
   left?.drop();
   left?.db.close();

@@ -176,14 +176,26 @@ describe("persistence", () => {
     try {
       vi.setSystemTime(new Date(2026, 11, 20, 12));
       useUi.getState().setLastTermId("202608");
+      const open = {
+        kind: "course",
+        courseCode: "HIST201",
+      } as const;
+      useUi.setState({ lastDrill: open });
       await reload();
-      expect(useUi.getState().lastTermId).toBe("202608");
+      expect(useUi.getState()).toMatchObject({
+        lastTermId: "202608",
+        lastDrill: open,
+      });
       vi.setSystemTime(new Date(2027, 0, 27, 12));
       // Picked in this page, it stays when Schedule opens again.
       await hydrate(db);
       expect(useUi.getState().lastTermId).toBe("202608");
       await reload();
-      expect(useUi.getState().lastTermId).toBeNull();
+      // The course open over it closes too: Spring may not offer it.
+      expect(useUi.getState()).toMatchObject({
+        lastTermId: null,
+        lastDrill: null,
+      });
     } finally {
       vi.useRealTimers();
     }

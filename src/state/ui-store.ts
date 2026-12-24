@@ -7,6 +7,7 @@ import {
   DEFAULT_UI_PREFS,
   type DrawerSnap,
   type DrillTarget,
+  type IsoDate,
   type Plan,
   type RailTab,
   type SectionKey,
@@ -63,11 +64,11 @@ export interface UiState {
    */
   calendarView: PhoneView | null;
   /**
-   * The day someone picked for the agenda, and the weekday they picked it
+   * The day someone picked for the agenda, and the date they picked it
    * `on`: it's theirs until tomorrow, when the agenda is back on today (or
    * Monday on a weekend), as with null. Not persisted.
    */
-  agendaDay: { day: Day; on: Day } | null;
+  agendaDay: { day: Day; on: IsoDate } | null;
   /**
    * Whether a phone's Day and Week switch is offered: set by the calendar,
    * shown by the drawer (./mobile-drawer); null until the calendar knows.
@@ -117,7 +118,7 @@ export interface UiState {
   setDrawerSnap: (snap: DrawerSnap) => void;
   setCalendarView: (view: PhoneView) => void;
   setCalendarSwitchable: (switchable: boolean | null) => void;
-  setAgendaDay: (day: Day, on: Day) => void;
+  setAgendaDay: (day: Day, on: IsoDate) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setSearchHoverable: (hoverable: boolean) => void;
   setPreviewSection: (key: SectionKey | null, byPointer?: boolean) => void;

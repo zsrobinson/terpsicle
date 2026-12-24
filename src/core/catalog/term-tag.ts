@@ -154,6 +154,18 @@ export function chatTerm(
   return inSession?.termId ?? upcoming?.termId ?? newest;
 }
 
+/** The terms still to start on `today`, the first to start first. */
+export function upcomingTerms(
+  today: IsoDate,
+  calendars: readonly AcademicCalendar[],
+): TermId[] {
+  const startOf = (termId: TermId) => termSpan(termId, calendars).start;
+  // This year's winter too: Now and Next never need it, being neither.
+  return [...termTagCandidates(today), `${today.slice(0, 4)}12`]
+    .filter((termId) => startOf(termId) > today)
+    .sort((a, b) => startOf(a).localeCompare(startOf(b)));
+}
+
 /**
  * The term Home's Today is about: the one its words name and its link opens,
  * from this one rule so the two can't part. The term in session (`tags.now`)
@@ -177,14 +189,7 @@ export function todayTerm(
     const readOnly = chatReadOnlyDay(calendar);
     if (readOnly === null || today < readOnly) return tags.now;
   }
-  const year = Number(today.slice(0, 4));
-  const upcoming = [...new Set([...termTagCandidates(today), `${year}12`])]
-    .filter(
-      (termId) => opens(termId) && termSpan(termId, calendars).start > today,
-    )
-    .sort((a, b) =>
-      termSpan(a, calendars).start.localeCompare(termSpan(b, calendars).start),
-    );
+  const upcoming = upcomingTerms(today, calendars).filter(opens);
   return (
     upcoming.find(planned) ??
     upcoming.find(isFallOrSpring) ??
