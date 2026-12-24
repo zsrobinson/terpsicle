@@ -22,7 +22,7 @@ import {
   closeDecidedRow,
   countOpen,
   getQueueRow,
-  hasWaitingRow,
+  hasLaterRow,
   insertAuthorStop,
   insertDecision,
   listQueueRows,
@@ -185,15 +185,19 @@ export async function undoQueueItem(
 ): Promise<ResolveResult> {
   const row = await getQueueRow(db, input.id);
   if (!row || row.status === "retry") return { status: "not-found" };
-  // Still open, or the item was held again since (an edit): nothing to put back.
-  if (row.status !== "closed" || (await hasWaitingRow(db, row)))
+  // Still open, or the item was held again since (an edit), decided or not:
+  // nothing to put back.
+  if (row.status !== "closed" || (await hasLaterRow(db, row)))
     return { status: "nothing-to-undo" };
   const undo = { code: "undo", source: "admin", action: "hold" } as const;
-  await deps.handlers[row.surface]?.(row.ref, "hold", {
+  const changed = await deps.handlers[row.surface]?.(row.ref, "hold", {
     db,
     now: deps.now,
     reasons: [undo],
+    ...(row.snapshot ? { decided: row.snapshot.text } : {}),
   });
+  // Up with other words now, which this decision wasn't about.
+  if (changed) return { status: "nothing-to-undo" };
   // The author's stop goes with the decision it came with; any other stop
   // on the same person stays.
   const stop = await activeAuthorStop(db, row.id);

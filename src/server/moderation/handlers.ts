@@ -24,6 +24,12 @@ export interface HandlerContext {
    */
   text?: string;
   /**
+   * An undo's: the words the owner had decided about. Reviews leaves up a
+   * review that says something else by now. Chat takes back a removal
+   * whatever the message says, since the owner chose it by its link.
+   */
+  decided?: string;
+  /**
    * A retry's answer, not the owner's. Chat applies it only to a message
    * that's up or still being checked: a retry never lifts what the spam
    * guard or reports kept out.

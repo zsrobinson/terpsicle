@@ -15,6 +15,7 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { track } from "~/lib/analytics";
 import type { MarkId } from "~/lib/brand/marks";
 import { Button } from "~/ui/button";
@@ -131,6 +132,7 @@ export function SetupGroup({
   chat: TermId | null;
 }) {
   const labelId = useId();
+  useKeptFocus({ row: "data-home-callout", target: "button" });
   if (ids.length === 0) return null;
   return (
     <PageSection

@@ -199,6 +199,28 @@ describe("feedback/send", () => {
     await object?.arrayBuffer();
   });
 
+  it("takes the words when the screenshot won't store, so nobody sends twice", async () => {
+    const bucket = apiEnv.USER_CONTENT;
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    apiEnv.USER_CONTENT = {
+      put: async () => {
+        throw new Error("R2 internal error");
+      },
+    } as unknown as R2Bucket;
+    try {
+      const sent = await call("feedback/send", bug);
+      expect(sent.status).toBe(200);
+      expect(await sent.json()).toMatchObject({
+        id: expect.any(String),
+        undoToken: expect.any(String),
+      });
+      expect(logged).toHaveBeenCalledOnce();
+    } finally {
+      apiEnv.USER_CONTENT = bucket;
+      logged.mockRestore();
+    }
+  });
+
   it("keeps the sender only when they're signed in and ask for a reply", async () => {
     const replied = await send({ ...bug, reply: true }, "student");
     expect((await row(replied.id))?.user_id).toBe("tstudent");

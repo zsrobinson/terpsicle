@@ -98,7 +98,7 @@ export function QueuePage({
       if (result.status === "ok") noteToast("Back in the queue");
       else if (result.status === "nothing-to-undo")
         noteToast("Nothing to undo", {
-          description: "It was edited and held again since, so it's waiting.",
+          description: "It's been edited or decided again since.",
         });
       else noteToast("That post is gone, so there's nothing to undo.");
     } catch (error) {

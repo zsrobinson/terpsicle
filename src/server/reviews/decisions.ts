@@ -23,7 +23,7 @@ import {
 export async function applyReviewDecision(
   reviewId: string,
   decision: "publish" | "hold" | "remove",
-  { db, now, reasons, text }: HandlerContext,
+  { db, now, reasons, text, decided }: HandlerContext,
 ): Promise<ItemChanged | undefined> {
   const review = await getReview(db, reviewId);
   // Deleted by its author since: there's nothing left to decide.
@@ -67,7 +67,11 @@ export async function applyReviewDecision(
 
     case "hold":
       // Undo: back to waiting for a person, as before the decision.
-      if (review.status === "published" && edit?.state === "rejected") {
+      if (
+        review.status === "published" &&
+        edit?.state === "rejected" &&
+        (decided === undefined || edit.body === decided)
+      ) {
         await setPendingEdit(
           db,
           reviewId,
@@ -77,6 +81,13 @@ export async function applyReviewDecision(
         return;
       }
       if (review.status === "held" || review.status === "hidden") return;
+      // Edited since, and up on those words' own check.
+      if (
+        review.status === "published" &&
+        decided !== undefined &&
+        review.body !== decided
+      )
+        return { changedTo: review.body };
       // A reported review goes back to hidden; one that never reached
       // readers, or was only held by the checks, to held.
       await setWaiting(

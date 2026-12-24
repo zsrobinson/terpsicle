@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Bell } from "lucide-react";
 import type { SeatWatch, TermId } from "~/core/schema";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { useSeatWatchList } from "~/state/query/seat-watches";
 import { Button } from "~/ui/button";
 import { ListRow } from "~/ui/list-row";
@@ -39,6 +40,7 @@ export function WatchingList({
   className?: string;
 }) {
   const watches = useSeatWatchList();
+  useKeptFocus({ row: "data-seat-watch", target: "button" });
   if (watches === null) return null;
   if (watches.length === 0)
     return (
@@ -73,6 +75,7 @@ function WatchRow({
     <ListRow
       as="li"
       className="mx-0 px-0"
+      data-seat-watch={`${watch.termId}|${watch.sectionKey}`}
       data-testid={`seat-watch-${watch.sectionKey}`}
       lead={
         <Bell

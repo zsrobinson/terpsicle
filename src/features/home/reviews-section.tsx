@@ -25,6 +25,7 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER } from "~/ui/list-row";
 import { OUTSIDE_TAB, OutsideArrow } from "~/ui/outside-link";
@@ -119,6 +120,7 @@ export function ReviewsSection({
   outside: boolean;
   snapshot: HomeSnapshot;
 }) {
+  useKeptFocus({ row: "data-to-review", target: "button" });
   // Where each row goes on PlanetTerp: read once there are rows.
   const people = useMemo(
     () =>
@@ -254,6 +256,7 @@ function OutsideRow({
   return (
     <ListRow
       as="li"
+      data-to-review={key}
       align="start"
       className={`${HOME_ROW} relative`}
       {...HOME_ROW_TARGET}
