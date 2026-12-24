@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { seasonSpan } from "~/core/catalog/terms";
 import {
   historyCoursesFromChunk,
   historySourceCounts,
@@ -35,6 +36,7 @@ import {
   type HistoryTerm,
   HistoryTermSchema,
 } from "~/core/schema/history";
+import { newYorkDateOf } from "~/core/time/zones";
 import type { BlobStore } from "./blob-store";
 import { MAX_CONCURRENCY, mapLimit } from "./http";
 import {
@@ -58,6 +60,8 @@ import {
 export interface HistoryUpdate {
   termId: TermId;
   courses: readonly HistoryCourse[];
+  /** Set when `courses` is all this department lists, in a term that hasn't begun. */
+  whole?: DeptCode;
 }
 
 export interface PublishHistoryResult {
@@ -135,7 +139,13 @@ export async function publishHistory(options: {
 
   // Updates for one term join, in order, before its file is read.
   const incoming = new Map<TermId, HistoryCourse[]>();
+  const whole = new Map<TermId, Set<DeptCode>>();
   for (const update of options.updates) {
+    if (update.whole)
+      whole.set(
+        update.termId,
+        new Set(whole.get(update.termId)).add(update.whole),
+      );
     const list = incoming.get(update.termId) ?? [];
     list.push(...update.courses);
     incoming.set(update.termId, list);
@@ -160,7 +170,12 @@ export async function publishHistory(options: {
         if (!existing)
           throw new Error(`${historyTermKey(termId, prior)} is missing`);
       }
-      const term = mergeHistoryTerm(existing, termId, courses);
+      const term = mergeHistoryTerm(
+        existing,
+        termId,
+        courses,
+        whole.get(termId),
+      );
       const { hash, written } = await writeHashed(
         store,
         HistoryTermSchema,
@@ -287,7 +302,12 @@ const HistoryStateSchema = z.object({
     TermIdSchema,
     z.record(
       DeptCodeSchema,
-      z.object({ hash: z.string(), sections: z.number().int().min(0) }),
+      z.object({
+        hash: z.string(),
+        sections: z.number().int().min(0),
+        /** Copied before its term began, so what Testudo had withdrawn went too. */
+        whole: z.boolean().default(false),
+      }),
     ),
   ),
   /**
@@ -398,6 +418,7 @@ export async function snapshotHistory(options: {
     termsFile.terms.filter((t) => t.status === "active").map((t) => t.id),
   );
   const held: HistoryState["held"] = {};
+  const today = newYorkDateOf(now.getTime());
 
   const order = [
     ...termsFile.terms.filter((t) => t.status === "active"),
@@ -408,6 +429,7 @@ export async function snapshotHistory(options: {
     dept: DeptCode;
     hash: ContentHash;
     sections: number;
+    whole: boolean;
   }[] = [];
   for (const termId of order) {
     let manifest: Manifest | null;
@@ -423,9 +445,10 @@ export async function snapshotHistory(options: {
     }
     if (!manifest) continue;
     result.terms++;
+    const whole = active.has(termId) && today < seasonSpan(termId).start;
     for (const d of manifest.departments) {
       const last = state.copied[termId]?.[d.code];
-      if (last?.hash === d.hash) continue;
+      if (last?.hash === d.hash && (last.whole || !whole)) continue;
       if (
         last &&
         !options.force &&
@@ -447,6 +470,7 @@ export async function snapshotHistory(options: {
             dept: d.code,
             hash: d.hash,
             sections: d.sectionCount,
+            whole,
           });
           continue;
         }
@@ -461,6 +485,7 @@ export async function snapshotHistory(options: {
         dept: d.code,
         hash: d.hash,
         sections: d.sectionCount,
+        whole,
       });
     }
   }
@@ -491,7 +516,11 @@ export async function snapshotHistory(options: {
     store,
     now,
     log,
-    updates: copied.map((r) => ({ termId: r.termId, courses: r.courses })),
+    updates: copied.map((r) => ({
+      termId: r.termId,
+      courses: r.courses,
+      ...(r.whole ? { whole: r.dept } : {}),
+    })),
   });
   result.written = published.written;
   result.deleted = published.deleted;
@@ -509,7 +538,7 @@ export async function snapshotHistory(options: {
     if (failedTerms.has(r.termId) || failedDepts.has(r.dept)) continue;
     next.copied[r.termId] = {
       ...next.copied[r.termId],
-      [r.dept]: { hash: r.hash, sections: r.sections },
+      [r.dept]: { hash: r.hash, sections: r.sections, whole: r.whole },
     };
     delete held[r.termId]?.[r.dept];
   }

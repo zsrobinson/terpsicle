@@ -208,6 +208,19 @@ export function offeringSummary(input: {
 
   const inWindow = ran.filter((t) => t >= windowStart);
   const semestersRan = inWindow.filter(isSemester);
+  // Summers for years, then every fall and spring since a recent one: a
+  // thesis or independent study, usually. The older sources don't have the
+  // semesters it was listed without sections, so their gaps say nothing.
+  const [firstSemester] = semestersRan;
+  const sinceThen = firstSemester ? onRecord(firstSemester) : [];
+  if (
+    firstSemester &&
+    (inWindow[0] ?? first) < summerBefore(schoolYear(firstSemester)) &&
+    firstSemester >= recentStart &&
+    sinceThen.length >= 2 &&
+    sinceThen.every((t) => offered.has(t))
+  )
+    return { ...base, pattern: { kind: "no-history" }, confidence: "low" };
   const others = inWindow.filter((t) => !isSemester(t));
   // A summer or winter course keeps its season through a stray fall or
   // spring (at most one per three of its own), as "Fall only" does through

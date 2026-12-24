@@ -274,7 +274,10 @@ describe("publishHistory", () => {
 const StateSchema = z.object({
   copied: z.record(
     z.string(),
-    z.record(z.string(), z.object({ hash: z.string(), sections: z.number() })),
+    z.record(
+      z.string(),
+      z.object({ hash: z.string(), sections: z.number(), whole: z.boolean() }),
+    ),
   ),
 });
 
@@ -366,6 +369,77 @@ describe("the job state", () => {
     });
     const again = await snapshotHistory({ store, now, log });
     expect(again.chunks).toBe(1);
+  });
+
+  it("forgets a course Testudo withdraws before the term begins, and keeps it after", async () => {
+    const withoutCmsc351 = (chunk: DeptChunk) => ({
+      ...chunk,
+      courses: chunk.courses.filter((c) => c.code !== "CMSC351"),
+    });
+    const before = await catalogStore();
+    await snapshotHistory({ store: before, now, log });
+    expect(await cmsc351(before)).toBeDefined();
+    await recrawl(before, "CMSC", withoutCmsc351);
+    await snapshotHistory({ store: before, now, log, force: true });
+    expect(await cmsc351(before)).toBeUndefined();
+
+    const begun = new Date("2027-02-01T12:00:00Z");
+    const after = await catalogStore();
+    await snapshotHistory({ store: after, now: begun, log });
+    const taught = await cmsc351(after);
+    expect(taught).toBeDefined();
+    await recrawl(after, "CMSC", withoutCmsc351);
+    const kept = await snapshotHistory({
+      store: after,
+      now: begun,
+      log,
+      force: true,
+    });
+    expect(kept.chunks).toBe(1);
+    expect(await cmsc351(after)).toEqual(taught);
+  });
+
+  it("copies an unchanged chunk once more if its last copy kept what was withdrawn", async () => {
+    const store = await catalogStore();
+    await snapshotHistory({ store, now, log });
+    const state = await readJson(store, HISTORY_STATE_KEY, StateSchema);
+    // As a run after the term began would leave it, with a course since gone.
+    await writeJson(store, HISTORY_STATE_KEY, {
+      copied: Object.fromEntries(
+        Object.entries(state?.copied ?? {}).map(([termId, depts]) => [
+          termId,
+          Object.fromEntries(
+            Object.entries(depts).map(([dept, last]) => [
+              dept,
+              { ...last, whole: false },
+            ]),
+          ),
+        ]),
+      ),
+    });
+    await publishHistory({
+      store,
+      now,
+      log,
+      updates: [
+        {
+          termId: fixtureTermId,
+          courses: [aHistoryCourse({ code: "CMSC999" })],
+        },
+      ],
+    });
+    const again = await snapshotHistory({ store, now, log });
+    expect(again.chunks).toBeGreaterThan(0);
+    const [entry] = (await manifestOf(store)).terms.filter(
+      (t) => t.termId === fixtureTermId,
+    );
+    const term = await readJson(
+      store,
+      historyTermKey(fixtureTermId, entry?.hash ?? ""),
+      HistoryTermSchema,
+    );
+    expect(term?.courses.some((c) => c.code === "CMSC999")).toBe(false);
+    expect((await snapshotHistory({ store, now, log })).chunks).toBe(0);
   });
 
   it("holds back a chunk whose sections dropped sharply, and doesn't record it", async () => {

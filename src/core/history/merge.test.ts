@@ -164,6 +164,27 @@ describe("mergeHistoryTerm", () => {
     expect(HistoryTermSchema.safeParse(term).success).toBe(true);
   });
 
+  it("drops a course of ours its whole department no longer lists", () => {
+    const existing = aHistoryTerm({
+      courses: [
+        aHistoryCourse({ code: "CMSC250" }),
+        { ...theirs, code: "CMSC420" },
+        aHistoryCourse({ code: "MATH140" }),
+      ],
+    });
+    const term = mergeHistoryTerm(
+      existing,
+      fixtureTermId,
+      [aHistoryCourse({ code: "CMSC131" })],
+      new Set(["CMSC"]),
+    );
+    expect(term.courses.map((c) => c.code)).toEqual([
+      "CMSC131",
+      "CMSC420",
+      "MATH140",
+    ]);
+  });
+
   it("fills in a term PlanetTerp knew from our own record, course by course", () => {
     const existing = aHistoryTerm({
       courses: [theirs, { ...theirs, code: "CMSC420" }],

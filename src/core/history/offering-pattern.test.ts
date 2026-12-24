@@ -219,6 +219,22 @@ describe("offeringSummary: the classes", () => {
     ).not.toBe("summer-or-winter");
   });
 
+  it("can't tell a course with summers for years and only this year's semesters", () => {
+    // ANTH789: the older sources leave out semesters without sections.
+    const s = summary("00000000000000--11", {
+      offered: ["202205", "202305", "202405", "202505", "202605"],
+    });
+    expect(offeringText(s)).toBe("Not enough history to tell");
+    // Two semesters with a gap after them aren't a run up to now.
+    expect(
+      offeringText(
+        summary("00000000000011--00", {
+          offered: ["202105", "202205", "202305", "202405", "202505", "202605"],
+        }),
+      ),
+    ).toBe("Summer only");
+  });
+
   it("calls one summer or winter low confidence", () => {
     const s = summary("00000000000000--00", { offered: ["202612"] });
     expect(s.pattern).toEqual({
