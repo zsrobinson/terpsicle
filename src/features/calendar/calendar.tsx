@@ -15,6 +15,7 @@ import {
 } from "react";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
 import { breakOn, classesUnderWay } from "~/core/catalog/term-tag";
+import { nextPlanName } from "~/core/plans/naming";
 import type {
   Connection,
   CourseCode,
@@ -172,6 +173,7 @@ export function Calendar() {
       : null,
   );
   const noCourses = current?.plan.courses.length === 0;
+  useRememberEmpty(current);
   const generateOpen = useInView(
     ({ tab, drill }) => noCourses && !drill && tab === "generate",
   );
@@ -436,6 +438,23 @@ function useWeekHours(
       untimed: remembered.untimed === true,
     };
   return { start: MIN_CALENDAR_START, end: MIN_CALENDAR_END, untimed: false };
+}
+
+/**
+ * Whether the schedule is as the app made it, for the next visit's first paint
+ * (~/features/site/first-visit). A shared one isn't this browser's.
+ */
+function useRememberEmpty(current: CalendarView["current"]): void {
+  const empty =
+    current === null || current.readOnly
+      ? null
+      : current.plan.courses.length === 0 &&
+        current.blocks.length === 0 &&
+        current.plan.name === nextPlanName([]);
+  const id = current?.plan.id;
+  useEffect(() => {
+    if (empty !== null) rememberFrame({ empty: empty ? id : undefined });
+  }, [empty, id]);
 }
 
 /**

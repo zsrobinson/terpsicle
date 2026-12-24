@@ -535,6 +535,8 @@ describe("Course details", () => {
     });
 
     it("keeps one button on a touch screen's row, and the rest where a tap on it opens", async () => {
+      // The first tap here loads the menu's code, past a busy machine's wait.
+      await import("./section-sheet");
       const desktop = window.matchMedia;
       window.matchMedia = ((query: string) => ({
         // A tablet: the kit's menu on the row. A phone's sheet of the same

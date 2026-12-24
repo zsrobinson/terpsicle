@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   BOOT_ATTRS,
+  bootEmpty,
   bootHintsInitScript,
   bootSidebarOpen,
   FLAGS_KEY,
@@ -126,6 +127,42 @@ describe("frameSnapshotOf", () => {
 });
 
 describe("the head script", () => {
+  it("marks Schedule empty where nothing's kept, or it was left empty", () => {
+    const marked = () => {
+      root().removeAttribute(BOOT_ATTRS.empty);
+      runHeadScript();
+      return root().hasAttribute(BOOT_ATTRS.empty);
+    };
+    expect(marked()).toBe(true);
+    // Been here, and never to Schedule since it was noted: nobody's told
+    // theirs is empty on a guess.
+    localStorage.setItem(SIGNED_IN_KEY, "0");
+    expect(marked()).toBe(false);
+    rememberFrame({ empty: "plan-a" });
+    expect(marked()).toBe(true);
+    expect(bootEmpty()).toBe(true);
+    // A link to it, to another schedule, and to another term.
+    for (const [search, empty] of [
+      ["?term=202701&planId=plan-a", true],
+      ["?term=202701&planId=plan-b", false],
+      ["?term=202608", false],
+    ] as const) {
+      window.history.replaceState(null, "", `/schedule${search}`);
+      expect(marked(), search).toBe(empty);
+    }
+    window.history.replaceState(null, "", "/schedule");
+    // Its term is over: the next one's schedule could have classes.
+    rememberFrame({
+      term: { name: "Fall 2020", short: "Fall ’20", until: "2020-12-20" },
+    });
+    expect(marked()).toBe(false);
+    rememberFrame({ term: undefined, fourYear: true });
+    expect(marked()).toBe(true);
+    expect(bootEmpty()).toBe(false);
+    rememberFrame({ empty: undefined });
+    expect(marked()).toBe(false);
+  });
+
   it("paints the term, the initials and a closed sidebar from the snapshot", () => {
     localStorage.setItem(SIGNED_IN_KEY, "1");
     rememberFrame({

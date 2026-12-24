@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { withDemoPlans } from "./demo-plans";
 import { signInContext } from "./test-user";
 
 /** A page's first load: a cold dev server in CI is slower than 5s. */
@@ -142,4 +143,44 @@ test("the sample plan opens with no first visit before it", async ({
   await page.goto("/plan?demo=1", { waitUntil: "commit" });
   await expect(page.locator("#first-frame-end")).toBeAttached(LOAD);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
+});
+
+test("an empty schedule's card is there before its code, and stays put", async ({
+  page,
+}) => {
+  const release = await holdScripts(page);
+  await page.goto("/schedule", { waitUntil: "commit" });
+  const card = page.getByTestId("first-visit");
+  const search = card.getByRole("button", { name: "Search for a course" });
+  await expect(card).toBeVisible(LOAD);
+  await expect(card).toContainText("Schedule A is empty");
+  await expect(search).toBeDisabled();
+  const places = async () => [
+    await card.boundingBox(),
+    await search.boundingBox(),
+  ];
+  const before = await places();
+
+  release();
+  await expect(search).toBeEnabled(LOAD);
+  expect(await places()).toEqual(before);
+  await search.click();
+  await expect(page).toHaveURL(/\/schedule\/search/);
+});
+
+test("a schedule with classes never says it's empty first", async ({
+  page,
+}) => {
+  await withDemoPlans(page);
+  await holdScripts(page);
+  await page.goto("/schedule", { waitUntil: "commit" });
+  await expect(page.locator("#first-frame-end")).toBeAttached(LOAD);
+  await expect(page.getByTestId("first-visit")).toBeHidden();
+});
+
+test("a shared schedule never says yours is empty first", async ({ page }) => {
+  await holdScripts(page);
+  await page.goto("/schedule?plan=x", { waitUntil: "commit" });
+  await expect(page.locator("#first-frame-end")).toBeAttached(LOAD);
+  await expect(page.getByTestId("first-visit")).toHaveCount(0);
 });

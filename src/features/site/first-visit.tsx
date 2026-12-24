@@ -2,9 +2,16 @@ import { useRouterState } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { cn } from "cn";
 import { type ReactNode, useState } from "react";
+import {
+  CanvasCenter,
+  PendingCanvas,
+} from "~/components/workbench/canvas-center";
+import { PEEK_CSS } from "~/components/workbench/layout";
 import { chatPath, parseChatPath } from "~/core/chat/room-paths";
+import { nextPlanName } from "~/core/plans/naming";
 import { newYorkClock } from "~/core/todo/list";
 import { SignInMoment } from "~/features/chat/sign-in-moment";
+import { EmptySchedule, waysIn } from "~/features/courses/empty-schedule";
 import { PlanFirstVisit } from "~/features/four-year/first-visit";
 import { TodoFrontDoor } from "~/features/todo/front-door";
 import { frontDoorAt } from "~/lib/first-frame";
@@ -12,11 +19,12 @@ import { sessionMark } from "~/lib/session-mark";
 
 // A first visit's page, drawn by the Worker before the page's own code (a slow
 // phone read nothing for 4 seconds, then one page of fixed words): Todo and
-// Chat signed out, and the start of a four-year plan. The Worker doesn't know
+// Chat signed out, the start of a four-year plan, and an empty schedule's card
+// on the week as it loads. The Worker doesn't know
 // who's asking, only whether the request had a session, so CSS shows it where
 // this browser was last signed out, or has no plan (~/lib/boot-hints). Its
-// links work as they are; Plan's controls need the page's code, so they're
-// disabled until it's in.
+// links work as they are; Plan's and Schedule's controls need the page's code,
+// so they're disabled until it's in.
 //
 // Start's compiler drops the server branch, and the pages with it, from the
 // browser's build. There the loading state shows the Worker's HTML again, as it
@@ -36,6 +44,22 @@ const draw = createIsomorphicFn()
           <PlanFirstVisit today={newYorkClock(Date.now()).date} go={() => {}} />
         </fieldset>
       );
+    if (product === "schedule") {
+      const { search, generate } = waysIn(() => {});
+      return (
+        <PendingCanvas phoneFoot={PEEK_CSS}>
+          <CanvasCenter>
+            <fieldset disabled className="contents">
+              <EmptySchedule
+                name={nextPlanName([])}
+                primary={search}
+                secondary={generate}
+              />
+            </fieldset>
+          </CanvasCenter>
+        </PendingCanvas>
+      );
+    }
     const at = parseChatPath(pathname, searchParams) ?? {};
     return <SignInMoment returnTo={chatPath(at)} course={at.course} />;
   })
@@ -58,7 +82,15 @@ const SHOWN = {
     loading:
       "[:root[data-boot-account=out]:not([data-boot-four-year])_&]:hidden",
   },
+  schedule: {
+    page: "[:root[data-boot-account=out][data-boot-empty]:not([data-boot-four-year])_&]:block",
+    // The week it lies on.
+    loading: undefined,
+  },
 } as const;
+
+/** What an address may say and still open on an empty schedule or a first visit. */
+const PLAIN = new Set(["term", "planId"]);
 
 /**
  * The first visit as the Worker drew it, and `children` (the page's loading
@@ -70,28 +102,45 @@ export function FirstVisit({ children }: { children: ReactNode }) {
   const product = useRouterState({
     select: (s) => frontDoorAt(s.location.pathname),
   });
-  // `/plan?demo=1` opens the sample plan, not a first visit.
-  const demo = useRouterState({ select: (s) => "demo" in s.location.search });
+  // A sample (`?demo=1`), and in Schedule a shared plan, an old link's course
+  // or a term from Plan, open on more than a first visit.
+  const more = useRouterState({
+    select: (s) =>
+      "demo" in s.location.search ||
+      (product === "schedule" &&
+        Object.keys(s.location.search).some((key) => !PLAIN.has(key))),
+  });
   const [drawn] = useState(() => drawnFor(product));
-  if (!product || demo) return children;
+  if (!product || more) return children;
   const page = draw(href);
   if (page === undefined && drawn === undefined) return children;
-  const shown = SHOWN[product === "plan" ? "plan" : "account"];
-  const box = cn("hidden flex-1 flex-col", shown.page);
+  const over = product === "schedule";
+  const shown =
+    SHOWN[product === "plan" || product === "schedule" ? product : "account"];
+  const box = cn("hidden", !over && "flex-1 flex-col", shown.page);
+  const first =
+    page === undefined ? (
+      <div
+        data-first-visit={product}
+        className={box}
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: the Worker's own HTML, as it sent it
+        dangerouslySetInnerHTML={{ __html: drawn ?? "" }}
+      />
+    ) : (
+      <div data-first-visit={product} className={box}>
+        {page}
+      </div>
+    );
+  if (over)
+    return (
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {children}
+        {first}
+      </div>
+    );
   return (
     <>
-      {page === undefined ? (
-        <div
-          data-first-visit={product}
-          className={box}
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: the Worker's own HTML, as it sent it
-          dangerouslySetInnerHTML={{ __html: drawn ?? "" }}
-        />
-      ) : (
-        <div data-first-visit={product} className={box}>
-          {page}
-        </div>
-      )}
+      {first}
       <div className={cn("contents", shown.loading)}>{children}</div>
     </>
   );
