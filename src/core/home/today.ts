@@ -1,3 +1,4 @@
+import { breakOn } from "../catalog/term-tag";
 import { addDays, weekdayOf } from "../ics/dates";
 import {
   type AcademicCalendar,
@@ -74,10 +75,8 @@ export function classesOn(
   if (calendar?.status === "published") {
     if (date < calendar.classesStart || date > calendar.classesEnd)
       return { kind: "none" };
-    const pause = calendar.noClasses.find(
-      (b) => date >= b.start && date <= b.end,
-    );
-    if (pause) return { kind: "break", name: pause.name };
+    const name = breakOn(date, calendar);
+    if (name) return { kind: "break", name };
   }
   const day = weekdayOf(date);
   const items: {

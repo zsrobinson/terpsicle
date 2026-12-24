@@ -15,7 +15,12 @@ import {
   isOverdue,
   relativeDue,
 } from "../todo/list";
-import { type WeekStart, weekdayShort, weekStartOf } from "../todo/weeks";
+import {
+  lateSince,
+  type WeekStart,
+  weekdayShort,
+  weekStartOf,
+} from "../todo/weeks";
 import { homeTitle } from "./header";
 
 // Home's "This week" (docs/V3.md §1.5): Todo's items, a class at a time
@@ -30,6 +35,23 @@ export function weekOf(
 ): { from: IsoDate; to: IsoDate } {
   const from = weekStartOf(today, start);
   return { from, to: addDays(from, 6) };
+}
+
+/**
+ * The dates Home looks for work to do on, which reach past the week at its
+ * ends. On its last two days, into the week ahead: Monday's quiz is what
+ * Sunday is for. On its first, back to the day before (`lateSince`). Six days
+ * ahead at most, so a weekday's name says which one.
+ */
+export function weekReach(
+  today: IsoDate,
+  start: WeekStart,
+): { from: IsoDate; to: IsoDate } {
+  const { to } = weekOf(today, start);
+  return {
+    from: lateSince(today, start),
+    to: today >= addDays(to, -1) ? addDays(today, 6) : to,
+  };
 }
 
 /** How an item files under a course, as Todo files it. */
@@ -48,8 +70,9 @@ export type ClassWeek = {
   readonly done: number;
   readonly total: number;
   /**
-   * What's left to do this week, soonest first; the first is the one to do
-   * next. Not an event that's over, which only the count still has.
+   * What's left to do, soonest first; the first is the one to do next: the
+   * week's, and what `weekReach` adds at its ends, which the count leaves
+   * out. Not an event that's over, which only the count still has.
    */
   readonly open: readonly TodoItem[];
 };
@@ -64,6 +87,7 @@ export function weekByClass(
   items: readonly TodoItem[],
   done: ReadonlySet<string>,
   week: { from: IsoDate; to: IsoDate },
+  reach: { from: IsoDate; to: IsoDate },
   course: ItemCourse,
   now: { ms: number; today: IsoDate },
 ): ClassWeek[] {
@@ -80,14 +104,22 @@ export function weekByClass(
   >();
   for (const item of items) {
     if (item.dueDate === null) continue;
-    if (item.dueDate < week.from || item.dueDate > week.to) continue;
+    const inWeek = item.dueDate >= week.from && item.dueDate <= week.to;
+    if (
+      !inWeek &&
+      (item.dueDate < reach.from ||
+        item.dueDate > reach.to ||
+        done.has(item.uid) ||
+        isOver(item, now.ms, now.today))
+    )
+      continue;
     const { key, code, label } = course(item);
     let row = rows.get(key);
     if (!row) {
       row = { key, code, label, done: 0, total: 0, open: [] };
       rows.set(key, row);
     }
-    row.total += 1;
+    if (inWeek) row.total += 1;
     if (done.has(item.uid)) row.done += 1;
     else if (!isOver(item, now.ms, now.today)) row.open.push(item);
   }

@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
+import { breakOn } from "~/core/catalog/term-tag";
 import type {
   Connection,
   CourseCode,
@@ -58,6 +59,7 @@ import {
 } from "~/lib/drawer-heights";
 import { lazyComponent } from "~/lib/lazy-component";
 import { useShortcut } from "~/lib/shortcuts";
+import { useAcademicCalendar } from "~/state/data-hooks";
 import {
   placedDeptsLoaded,
   useActiveTerm,
@@ -70,7 +72,7 @@ import { useWatchedSections } from "~/state/query/seat-watches";
 import { useUi } from "~/state/ui-store";
 import { RADIUS } from "~/ui/radius";
 import { quietTooltips } from "~/ui/tooltip";
-import { DayAgenda, DayAgendaSkeleton, useWeekday } from "./agenda";
+import { DayAgenda, DayAgendaSkeleton, useToday, useWeekday } from "./agenda";
 import { BlockTools } from "./block-tools";
 import {
   BusyBlock,
@@ -204,6 +206,10 @@ export function Calendar() {
   const inSession = useTermTags().now === (current?.termId ?? termId);
   const weekday = useWeekday();
   const today = inSession ? weekday : null;
+  const { calendar } = useAcademicCalendar(
+    inSession ? (current?.termId ?? termId) : null,
+  );
+  const breakToday = breakOn(useToday(), calendar);
   const problems = usePlanProblemsState();
   // The overlap hint counts what Problems lists.
   const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;
@@ -303,6 +309,7 @@ export function Calendar() {
         <DayAgenda
           model={model}
           today={today}
+          breakToday={breakToday}
           titleOf={(code) => catalog?.index.courses.get(code)?.title ?? null}
           registered={registered}
           watched={watched}

@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { IntegrationLabel } from "~/components/brand/integration-label";
 import { type TermTags, termTagOf } from "~/core/catalog/term-tag";
-import { shortTermName } from "~/core/catalog/terms";
+import { seasonSpan, shortTermName } from "~/core/catalog/terms";
 import { mainPlanFor, tabsInTerm } from "~/core/plans";
 import type { MainPlans, Plan, Term } from "~/core/schema";
 import { useAccount } from "~/features/auth/account-store";
@@ -56,6 +56,7 @@ export function TermSwitcher() {
   // as the picker draws it: its names and its tag.
   const name = restored ? term?.name : undefined;
   const tag = term ? termTagOf(term.id, tags) : null;
+  const until = term ? seasonSpan(term.id).end : undefined;
   useEffect(() => {
     if (name)
       rememberFrame({
@@ -63,9 +64,10 @@ export function TermSwitcher() {
           name,
           short: shortTermName(name),
           ...(tag ? { tag } : {}),
+          until,
         },
       });
-  }, [name, tag]);
+  }, [name, tag, until]);
 
   const trigger = useTriggerWidth();
 

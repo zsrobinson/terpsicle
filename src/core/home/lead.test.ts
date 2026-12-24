@@ -38,7 +38,7 @@ const spring = aPublishedCalendar({
 const calendars: readonly AcademicCalendar[] = [fall, spring];
 
 /** Mondays and Wednesdays, 10 to 10:50. */
-const planIn = (termId: TermId) =>
+const planIn = (termId: TermId, online: boolean) =>
   aPlan({
     termId,
     courses: [
@@ -46,7 +46,9 @@ const planIn = (termId: TermId) =>
         courseCode: "CMSC351",
         sectionCode: "0101",
         snapshot: aSectionSnapshot({
-          meetings: [aTimedMeeting({ days: ["M", "W"], start: 600, end: 650 })],
+          meetings: online
+            ? []
+            : [aTimedMeeting({ days: ["M", "W"], start: 600, end: 650 })],
         }),
       }),
     ],
@@ -55,10 +57,15 @@ const planIn = (termId: TermId) =>
 function on(
   today: IsoDate,
   planned: readonly TermId[],
-  { minutes = 540 }: { minutes?: number } = {},
+  {
+    minutes = 540,
+    online = false,
+  }: { minutes?: number; online?: boolean } = {},
 ) {
   const tags = termTags(today, calendars);
-  const plans = new Map<TermId, Plan>(planned.map((t) => [t, planIn(t)]));
+  const plans = new Map<TermId, Plan>(
+    planned.map((t) => [t, planIn(t, online)]),
+  );
   const termId = todayTerm(
     today,
     tags,
@@ -112,8 +119,30 @@ describe("homeDay, in session", () => {
   });
 
   it("says so when nothing meets soon", () => {
-    // Its last class was Wednesday, December 9.
-    expect(on("2026-12-10", ["202608"]).lead).toEqual({ kind: "none" });
+    // Nothing in the plan meets at a set time, in October or in its last week.
+    for (const day of ["2026-10-01", "2026-12-08"])
+      expect(on(day, ["202608"], { online: true }), day).toMatchObject({
+        lead: { kind: "none" },
+        phase: "classes",
+      });
+  });
+
+  it("moves on to finals once its last class is over, before the term's last day", () => {
+    // Its last class ends at 10:50 on Wednesday, December 9.
+    expect(on("2026-12-09", ["202608", "202701"]).lead.kind).toBe("today");
+    expect(
+      on("2026-12-09", ["202608", "202701"], { minutes: 700 }),
+    ).toMatchObject({
+      lead: { kind: "term", plan: { termId: "202701" } },
+      statusTerm: "202608",
+      note: "Today's classes are done",
+      phase: "finals",
+    });
+    expect(on("2026-12-10", ["202608"])).toMatchObject({
+      lead: { kind: "start", termId: "202701" },
+      note: "No classes today",
+      phase: "finals",
+    });
   });
 
   it("starts this term's schedule, or in registration season the next one's", () => {

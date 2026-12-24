@@ -2,7 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check } from "lucide-react";
 import { useMemo } from "react";
-import { type ClassWeek, weekByClass, weekDueWords, weekOf } from "~/core/home";
+import {
+  type ClassWeek,
+  weekByClass,
+  weekDueWords,
+  weekOf,
+  weekReach,
+} from "~/core/home";
 import type { CourseCode, CourseColor, TermId, TodoItem } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
 import { dueTimeLabel } from "~/core/todo/list";
@@ -32,7 +38,8 @@ import type { HomeClock, HomeTodo } from "./use-home";
 // across classes for the week"): Todo's week, a class to a row, one row per
 // class however much it has. Each row has the class's next open item,
 // checked off right here with Undo, and, of two or more, how much of its week
-// is done ("3 of 5 done"). While the week loads it holds the last visit's number of
+// is done ("3 of 5 done"). At the weekend it looks into the week ahead, and on
+// Monday it still has what was missed on Sunday (`weekReach`). While the week loads it holds the last visit's number of
 // rows. Titles and course names come from ELMS: plain text, `data-private`.
 
 export function WeekSection({
@@ -51,16 +58,21 @@ export function WeekSection({
   termId: TermId | null;
   snapshot: HomeSnapshot;
 }) {
+  const week = useMemo(
+    () => weekOf(clock.dueToday, weekStart),
+    [clock.dueToday, weekStart],
+  );
   const rows = useMemo(
     () =>
       weekByClass(
         todo.items,
         todo.done,
-        weekOf(clock.dueToday, weekStart),
+        week,
+        weekReach(clock.dueToday, weekStart),
         todo.course,
         { ms: clock.now, today: clock.dueToday },
       ),
-    [todo, clock.now, clock.dueToday, weekStart],
+    [todo, clock.now, clock.dueToday, week, weekStart],
   );
   const check = useCheckOff(todo.done);
   // A class's last check takes its box, and a check can move its row.
@@ -69,12 +81,16 @@ export function WeekSection({
   // Nothing due: the next visit leaves the part out from its first paint.
   useRememberRows("week", ready && todo.connected ? rows.length : null);
 
+  const title = rows.some((row) => (row.open[0]?.dueDate ?? "") > week.to)
+    ? "This week and next"
+    : "This week";
+
   // Nothing due is nothing to show: the part isn't there (review round 2).
   if (ready && todo.connected && rows.length === 0) return null;
   return (
     <HomeSection
       product="todo"
-      title="This week"
+      title={title}
       to="/todo"
       tooltip="Your deadlines, by week"
     >
@@ -90,7 +106,7 @@ export function WeekSection({
           label="Loading your deadlines"
         />
       ) : (
-        <HomeList label="This week, by class">
+        <HomeList label={`${title}, by class`}>
           {rows.map((row) => (
             <ClassWeekRow
               key={row.key}

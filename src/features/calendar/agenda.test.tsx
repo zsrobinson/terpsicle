@@ -16,7 +16,12 @@ import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import { agendaOverlaps, agendaRows, defaultAgendaDay } from "./agenda";
+import {
+  agendaOverlaps,
+  agendaRows,
+  defaultAgendaDay,
+  weekdayAt,
+} from "./agenda";
 import type { BlockEntry, ClassEntry, Pill } from "./layout";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
@@ -56,7 +61,10 @@ async function renderDemoPhone(day: Day | null = "M") {
     await loadCampus(view.queryClient);
     // After the render, which resets the stores: the tests read Monday,
     // whatever day they run on.
-    useUi.setState({ agendaDay: day, calendarView: "day" });
+    useUi.setState({
+      agendaDay: day && { day, on: weekdayAt(new Date()) },
+      calendarView: "day",
+    });
   });
   return view;
 }
@@ -184,6 +192,42 @@ describe("a phone's day on a weekend", () => {
     });
     expect(wednesday).toBeChecked();
     expect(wednesday).toHaveTextContent("Today");
+  });
+});
+
+describe("a phone's day as the days go by", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("is back on today the day after another was picked", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 1, 9, 12));
+    await renderDemoPhone("W");
+    expect(
+      await screen.findByRole("radio", { name: /^Wednesday,/ }),
+    ).toBeChecked();
+    // Picked on Tuesday, looked at again on Thursday.
+    act(() => useUi.getState().setAgendaDay("W", "Tu"));
+    vi.setSystemTime(new Date(2027, 1, 11, 12));
+    act(() => useUi.getState().setCalendarView("week"));
+    act(() => useUi.getState().setCalendarView("day"));
+    expect(
+      await screen.findByRole("radio", { name: /^Thursday, today,/ }),
+    ).toBeChecked();
+  });
+
+  it("names a break on its day, over the classes that don't meet", async () => {
+    // Wednesday of Spring 2027's spring break.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 2, 17, 12));
+    await renderDemoPhone(null);
+    expect(
+      await screen.findByRole("radio", {
+        name: "Wednesday, today, Spring Break",
+      }),
+    ).toBeChecked();
+    expect(screen.getByText("No classes meet today.")).toBeVisible();
+    act(() => useUi.getState().setAgendaDay("Th", "W"));
+    expect(screen.queryByText("No classes meet today.")).toBeNull();
   });
 });
 

@@ -129,6 +129,15 @@ describe("a phone's schedule strip", () => {
     expect(snap()).toBe("peek");
   });
 
+  it("says at rest that a linked course isn't in the term", async () => {
+    await renderShell({ path: "/schedule/course/HNUH278A" });
+    await settle();
+    expect(snap()).toBe("peek");
+    expect(
+      await screen.findByText(/Not offered this term/),
+    ).toBeInTheDocument();
+  });
+
   it("says at rest that a linked course has no sections", async () => {
     // An empty week and the course's code would be all the link shows.
     await renderShell({ path: "/schedule/course/ANTH358A" });

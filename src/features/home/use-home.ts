@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { chatTerm, type TermTags, termTags } from "~/core/catalog/term-tag";
-import { type ItemCourse, planDepts } from "~/core/home";
+import { type ItemCourse, planDepts, weekOf, weekReach } from "~/core/home";
 import { takingClassesIn } from "~/core/plans/main-plan";
 import type {
   AcademicCalendar,
@@ -25,6 +25,7 @@ import {
   itemCourse,
   newYorkClock,
 } from "~/core/todo/list";
+import { DEFAULT_WEEK_START } from "~/core/todo/weeks";
 import type { CampusMap } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { SYNC_CHANGED_EVENT } from "~/features/sync/status";
@@ -228,13 +229,26 @@ export interface HomeTodo {
 }
 
 /**
- * The week `today` (New York's date) is in, asked for when `on` (signed in,
+ * The week `today` (New York's date) is in, and the one beside it at its
+ * ends, asked for when `on` (signed in,
  * with Todo on): the same query as /todo's, so a check here is a check
  * there, and a week either page has read shows on the other at once.
  */
 export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
   const thisWeek = useQuery({ ...todoWeekQuery(today), enabled: on });
-  const phase = weekPhase(on, thisWeek);
+  // At the week's ends Home reaches into the one beside it (`weekReach`): both
+  // come before the rows do, so none is added under a finger. If the second
+  // can't be read, this week still shows.
+  const { from, to } = weekReach(today, DEFAULT_WEEK_START);
+  const week = weekOf(today, DEFAULT_WEEK_START);
+  const reaches = from < week.from || to > week.to;
+  const beside = useQuery({
+    ...todoWeekQuery(from < week.from ? from : to),
+    enabled: on && reaches,
+  });
+  const besideLoading = reaches && weekPhase(on, beside) === "loading";
+  const ownPhase = weekPhase(on, thisWeek);
+  const phase = ownPhase === "ready" && besideLoading ? "loading" : ownPhase;
   const { items: all, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
   useAskElms(on);

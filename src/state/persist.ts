@@ -1,5 +1,6 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { liveQuery } from "dexie";
+import { isTermPast } from "~/core/catalog/terms";
 import { freezeCourseColors, freezeOrder } from "~/core/color";
 import {
   BlockSchema,
@@ -15,12 +16,14 @@ import {
   type SettingsDoc,
   type SettingsRow,
   SettingsRowSchema,
+  type TermId,
   TravelSettingsSchema,
   type UiPrefs,
   validRows,
 } from "~/core/schema";
 import type { DocKey } from "~/core/sync/docs";
 import { sameJson } from "~/core/sync/equal";
+import { userClock } from "~/core/time/clock";
 import { diffById, type TerpsicleDb } from "./db";
 import { useGenerateDrafts } from "./generate-drafts";
 import type { Workspace } from "./plan-ops";
@@ -114,11 +117,25 @@ export async function hydrate(
     lastDrill: ui.drill,
     sidebarOpen: ui.sidebarOpen,
     theme: ui.theme,
-    lastTermId: ui.lastTermId,
+    lastTermId: termToReopen(ui.lastTermId),
     collapsedGroups: ui.collapsedGroups,
     sidebarWidth: ui.sidebarWidth,
     calendarView: ui.calendarView,
   });
+}
+
+/**
+ * The saved term, unless it's behind us: Fall's week on Spring's first day
+ * looks like today's classes and isn't, so Schedule starts from its default
+ * again (SPEC §3.0). A link to an old term still opens it, and one picked in
+ * this page stays.
+ */
+function termToReopen(saved: TermId | null): TermId | null {
+  return saved !== null &&
+    saved !== useUi.getState().lastTermId &&
+    isTermPast(saved, userClock(Date.now()).date)
+    ? null
+    : saved;
 }
 
 /** `next`, with each row that says the same as before kept as it was. */

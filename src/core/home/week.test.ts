@@ -19,6 +19,7 @@ import {
   weekByClass,
   weekDueWords,
   weekOf,
+  weekReach,
 } from "./week";
 
 // Home's week (docs/V3.md §1.5): Todo's items a class at a time, what's
@@ -52,6 +53,19 @@ describe("weekOf", () => {
   });
 });
 
+describe("weekReach", () => {
+  it("is the week, but for Monday's look back and the weekend's look ahead", () => {
+    expect(weekReach("2026-09-28", "monday")).toEqual({
+      from: "2026-09-27",
+      to: "2026-10-04",
+    });
+    for (const day of ["2026-09-29", "2026-10-02"])
+      expect(weekReach(day, "monday")).toEqual(WEEK);
+    expect(weekReach("2026-10-03", "monday").to).toBe("2026-10-09");
+    expect(weekReach("2026-10-04", "monday").to).toBe("2026-10-10");
+  });
+});
+
 // Before anything's due: nothing in the week is over yet.
 const START = {
   ms: Date.parse("2026-09-28T04:00:00.000Z"),
@@ -76,6 +90,7 @@ describe("weekByClass", () => {
       items,
       new Set(["hw3", "essay"]),
       WEEK,
+      WEEK,
       byCode,
       START,
     );
@@ -93,6 +108,7 @@ describe("weekByClass", () => {
     const rows = weekByClass(
       items,
       new Set(["quiz", "proj2", "essay"]),
+      WEEK,
       WEEK,
       byCode,
       START,
@@ -116,6 +132,7 @@ describe("weekByClass", () => {
       ],
       new Set(),
       WEEK,
+      WEEK,
       byCode,
       { ms: Date.parse("2026-09-29T16:00:00.000Z"), today: "2026-09-29" },
     );
@@ -129,6 +146,53 @@ describe("weekByClass", () => {
     ]);
   });
 
+  it("at the weekend, has what's due in the week ahead, and counts only this one's", () => {
+    const today = "2026-10-04";
+    const rows = weekByClass(
+      [
+        ...items,
+        due("quiz2", "CMSC216", "2026-10-05"),
+        due("far", "MATH240", "2026-10-11"),
+      ],
+      new Set(["hw3", "hw4", "essay", "quiz", "proj2", "quiz2"]),
+      WEEK,
+      weekReach(today, "monday"),
+      byCode,
+      { ms: Date.parse("2026-10-05T01:00:00.000Z"), today },
+    );
+    expect(
+      rows.map((r) => [r.key, r.done, r.total, r.open.map((i) => i.uid)]),
+    ).toEqual([
+      ["ENGL101", 1, 1, ["later"]],
+      // Monday's quiz is done already, and Sunday week is too far to name.
+      ["CMSC216", 2, 2, []],
+      ["MATH240", 2, 2, []],
+    ]);
+  });
+
+  it("on Monday, still has what was missed on Sunday, until it's checked off", () => {
+    const now = {
+      ms: Date.parse("2026-09-28T04:05:00.000Z"),
+      today: "2026-09-28",
+    };
+    const missed = (done: string[]) =>
+      weekByClass(
+        [
+          due("old", "CMSC216", "2026-09-27", "2026-09-28T03:59:00.000Z"),
+          due("older", "CMSC216", "2026-09-26"),
+          // A talk that's over isn't something you missed handing in.
+          { ...due("talk", "ENGL101", "2026-09-27"), kind: "event" as const },
+        ],
+        new Set(done),
+        WEEK,
+        weekReach(now.today, "monday"),
+        byCode,
+        now,
+      ).map((r) => [r.key, r.total, r.open.map((i) => i.uid)]);
+    expect(missed([])).toEqual([["CMSC216", 0, ["old"]]]);
+    expect(missed(["old"])).toEqual([]);
+  });
+
   it("files items with no code under their ELMS course name", () => {
     const rows = weekByClass(
       [
@@ -140,6 +204,7 @@ describe("weekByClass", () => {
         }),
       ],
       new Set(),
+      WEEK,
       WEEK,
       byCode,
       START,

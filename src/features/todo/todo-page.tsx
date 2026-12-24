@@ -33,6 +33,7 @@ import {
   isHiddenItem,
   isThisWeek,
   itemCourse,
+  lateSince,
   NO_COURSE_KEY,
   NO_DATE,
   shiftWeek,
@@ -58,6 +59,7 @@ import {
   AgendaSkeleton,
   CardList,
   DayName,
+  isLateItem,
   WeekAgenda,
   WeekGrid,
   weekHasItems,
@@ -110,6 +112,7 @@ import {
   offerDeleteUndo,
   offerUndo,
   settleChecked,
+  useJustChecked,
 } from "./todo-undo";
 import {
   useAskElms,
@@ -237,7 +240,21 @@ function useTodoWeek(
   const { now, today } = useNow();
   const client = useQueryClient();
   const week = useQuery({ ...todoWeekQuery(anchor), enabled: on });
-  const phase = weekPhase(on, week);
+  // On Monday the list of days opens with what was missed on Sunday, so it
+  // waits for that week too rather than putting it in over your finger. If it
+  // can't be read, this week still shows.
+  const missedOn = lateSince(today);
+  const reachesBack =
+    agenda && isThisWeek(anchor, today) && !isThisWeek(missedOn, today);
+  const before = useQuery({
+    ...todoWeekQuery(missedOn),
+    enabled: on && reachesBack,
+  });
+  const ownPhase = weekPhase(on, week);
+  const phase =
+    ownPhase === "ready" && reachesBack && weekPhase(on, before) === "loading"
+      ? "loading"
+      : ownPhase;
   const online = useOnline();
   const { items, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
@@ -513,8 +530,26 @@ function useTodoWeek(
         ? "new-link"
         : null;
 
+  // What you check off there holds its place (`WeekAgenda`).
+  const held = useJustChecked((s) => s.held);
+  const missed =
+    agenda &&
+    isThisWeek(anchor, today) &&
+    shown.some(
+      (i) => isLateItem(i, today) && (!done.has(i.uid) || held.has(i.uid)),
+    );
+
   return {
     phase,
+    /** The week on screen has nothing on it. */
+    empty: phase === "ready" && !missed && !weekHasItems(anchor, shown),
+    /** How much is still to do in the week after it, once that's been read. */
+    dueNext: shown.filter(
+      (i) =>
+        i.dueDate !== null &&
+        !done.has(i.uid) &&
+        isThisWeek(i.dueDate, shiftWeek(anchor, 1)),
+    ).length,
     reload: () => void week.refetch(),
     firstVisit: phase === "ready" && !feed && !any,
     props,
@@ -559,10 +594,12 @@ function FirstVisit() {
 
 /** A week with nothing on it. It claims only what ELMS has told us lately. */
 function EmptyWeek({
+  dueNext,
   thisWeek,
   weekFirst,
   knowsDue,
 }: {
+  dueNext: number;
   thisWeek: boolean;
   weekFirst: IsoDate;
   knowsDue: boolean;
@@ -575,9 +612,11 @@ function EmptyWeek({
       title={knowsDue ? `Nothing due ${when}` : `No tasks ${when}`}
       line={
         knowsDue
-          ? thisWeek
-            ? "Go sit on McKeldin Mall, or add a task of your own."
-            : "Add a task of your own and it shows up on its day."
+          ? thisWeek && dueNext > 0
+            ? `${dueNext} due next week.`
+            : thisWeek
+              ? "Go sit on McKeldin Mall, or add a task of your own."
+              : "Add a task of your own and it shows up on its day."
           : "ELMS hasn't synced lately, so something may be missing."
       }
       primary={{
@@ -586,6 +625,16 @@ function EmptyWeek({
         hint: "Your own, with or without a date",
         shortcut: "Q",
       }}
+      secondary={
+        thisWeek && dueNext > 0
+          ? {
+              label: "See next week",
+              to: "/todo",
+              search: { date: shiftWeek(weekFirst, 1) },
+              shortcut: "N",
+            }
+          : undefined
+      }
     />
   );
 }
@@ -670,14 +719,14 @@ function TodoCanvas({
   const roomy = useViewportFitsRem(WEEK_NAV_REM);
   const inBar = useWeekNavInBar((s) => s.inBar);
   const ready = week.phase === "ready";
-  const empty =
-    ready && !weekHasItems(anchor, week.props.items) ? (
-      <EmptyWeek
-        thisWeek={week.sidebar.thisWeek}
-        weekFirst={week.sidebar.weekFirst}
-        knowsDue={week.props.knowsDue}
-      />
-    ) : null;
+  const empty = week.empty ? (
+    <EmptyWeek
+      dueNext={week.dueNext}
+      thisWeek={week.sidebar.thisWeek}
+      weekFirst={week.sidebar.weekFirst}
+      knowsDue={week.props.knowsDue}
+    />
+  ) : null;
   const body = () => {
     if (week.phase === "failed")
       return (
@@ -792,8 +841,7 @@ function TodoWorkbench({
     place: anchor,
   });
   // The canvas's empty state has the one filled button then.
-  const quietAdd =
-    week.phase === "ready" && !weekHasItems(anchor, week.props.items);
+  const quietAdd = week.empty;
   return (
     <Workbench
       mobile={mobile}

@@ -62,8 +62,12 @@ export interface UiState {
    * (~/features/calendar/phone-view).
    */
   calendarView: PhoneView | null;
-  /** The day the agenda shows (null: today, or Monday on a weekend). Not persisted. */
-  agendaDay: Day | null;
+  /**
+   * The day someone picked for the agenda, and the weekday they picked it
+   * `on`: it's theirs until tomorrow, when the agenda is back on today (or
+   * Monday on a weekend), as with null. Not persisted.
+   */
+  agendaDay: { day: Day; on: Day } | null;
   /**
    * Whether a phone's Day and Week switch is offered: set by the calendar,
    * shown by the drawer (./mobile-drawer); null until the calendar knows.
@@ -113,7 +117,7 @@ export interface UiState {
   setDrawerSnap: (snap: DrawerSnap) => void;
   setCalendarView: (view: PhoneView) => void;
   setCalendarSwitchable: (switchable: boolean | null) => void;
-  setAgendaDay: (day: Day) => void;
+  setAgendaDay: (day: Day, on: Day) => void;
   setHoverCourse: (courseCode: CourseCode | null) => void;
   setSearchHoverable: (hoverable: boolean) => void;
   setPreviewSection: (key: SectionKey | null, byPointer?: boolean) => void;
@@ -181,7 +185,7 @@ export const useUi = create<UiState>()((set, get) => ({
   setDrawerSnap: (drawerSnap) => set({ drawerSnap }),
   setCalendarView: (calendarView) => set({ calendarView }),
   setCalendarSwitchable: (calendarSwitchable) => set({ calendarSwitchable }),
-  setAgendaDay: (agendaDay) => set({ agendaDay }),
+  setAgendaDay: (day, on) => set({ agendaDay: { day, on } }),
   setHoverCourse: (hoverCourse) => {
     if (get().hoverCourse !== hoverCourse) set({ hoverCourse });
   },

@@ -351,8 +351,10 @@ test("the bar holds still from its first frame on a term that isn't the default"
   // Review round 9: on Fall 2026, the picker painted "Spring 2027" (127px),
   // the default term, until this browser's saved term was read, then "Fall
   // 2026" (107px), and the slash after it moved 20px. The mock's other
-  // term is Summer 2026.
+  // term is Summer 2026, so it's July: a term that's over isn't reopened on
+  // (the next test).
   test.setTimeout(180_000);
+  await page.clock.setFixedTime(new Date("2026-07-15T16:00:00Z"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/schedule?demo=1");
   const picker = bar(page).locator("[data-term-slot] button");
@@ -390,6 +392,36 @@ test("the bar holds still from its first frame on a term that isn't the default"
     "1100px": { faults: [], terms: ["Summer 2026"] },
     "1440px": { faults: [], terms: ["Summer 2026"] },
   });
+});
+
+test("a term that ended since the last visit is never named, and the bar holds still", {
+  tag: "@critical",
+}, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.setFixedTime(new Date("2026-07-15T16:00:00Z"));
+  await page.goto("/schedule?demo=1");
+  const picker = bar(page).locator("[data-term-slot] button");
+  await picker.click({ timeout: LOAD });
+  await page.getByRole("menuitemradio", { name: /^Summer 2026/ }).click();
+  await expect(picker).toHaveAttribute("aria-label", "Summer 2026");
+  await page.goto("/schedule");
+  await expect(picker).toHaveAttribute("aria-label", "Summer 2026", {
+    timeout: LOAD,
+  });
+  await settled(page);
+  // Back in the fall, Schedule opens on its default term from the start.
+  await page.clock.setFixedTime(new Date("2026-10-20T16:00:00Z"));
+  await page.addInitScript(recordBar);
+  await page.addInitScript(slowDisk);
+  await page.goto("/schedule");
+  await expect(picker).toHaveAttribute("aria-label", "Spring 2027", {
+    timeout: LOAD,
+  });
+  await settled(page);
+  const { faults, terms } = await stopRecording(page);
+  expect({ faults, terms }).toEqual({ faults: [], terms: ["Spring 2027"] });
+  // Nor did the snapshot's first paint, which the recorder can't read.
+  await expect(page.locator("html")).not.toHaveAttribute("data-boot-term");
 });
 
 // Review round 11 CI (Screens): a first visit whose term never comes (the

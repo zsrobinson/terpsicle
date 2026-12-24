@@ -171,6 +171,24 @@ describe("persistence", () => {
     });
   });
 
+  it("opens on the default term again once the saved one is behind us", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 20, 12));
+      useUi.getState().setLastTermId("202608");
+      await reload();
+      expect(useUi.getState().lastTermId).toBe("202608");
+      vi.setSystemTime(new Date(2027, 0, 27, 12));
+      // Picked in this page, it stays when Schedule opens again.
+      await hydrate(db);
+      expect(useUi.getState().lastTermId).toBe("202608");
+      await reload();
+      expect(useUi.getState().lastTermId).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("writes deletes, and undo writes the plan back", async () => {
     const w = useWorkspace.getState();
     w.dispatch(
