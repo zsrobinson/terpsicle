@@ -1948,6 +1948,8 @@ export const SCREENS: readonly ScreenState[] = [
       });
     },
     ready: async (page, viewport) => {
+      // The page's own loading state, once it stops waiting to read them.
+      await expect(page.locator("#first-frame-end")).toHaveCount(0, LOAD);
       await expect(
         page.getByRole("status").filter({ visible: true }).first(),
       ).toBeAttached(LOAD);

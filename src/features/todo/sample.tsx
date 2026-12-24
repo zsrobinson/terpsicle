@@ -105,6 +105,7 @@ export function SampleWeek() {
           <AgendaDay
             key={day.name}
             head={<DayName weekday={day.full} when="ahead" />}
+            pinned={false}
           >
             <SampleCards items={day.items} />
           </AgendaDay>

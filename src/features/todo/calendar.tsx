@@ -441,18 +441,26 @@ export function AgendaDay({
   labelledBy,
   head,
   end,
+  pinned = true,
   children,
 }: {
   id?: string;
   labelledBy?: string;
   head: ReactNode;
+  /** The example isn't: its page scrolls whole, under the top bar. */
+  pinned?: boolean;
   /** A control at the end of the name's line, and no part of the name. */
   end?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} aria-labelledby={labelledBy} className="pb-3">
-      <div className="sticky top-0 z-20 flex h-10 items-center bg-bg">
+      <div
+        className={cn(
+          "flex h-10 items-center",
+          pinned && "sticky top-0 z-20 bg-bg",
+        )}
+      >
         <div id={labelledBy}>{head}</div>
         {end}
       </div>
