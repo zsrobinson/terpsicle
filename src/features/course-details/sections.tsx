@@ -505,20 +505,22 @@ function InstructorFacts({
  * one line's room wouldn't fit beside its time, in any row, every line's room
  * goes under its time, in every row (`data-meetings` on the list). Measured
  * again whenever the list's size changes, so rows go back inline as the sidebar
- * widens.
+ * widens. The ref measures as the list arrives: keeping the list in state to
+ * measure in an effect drew every row a second time.
  */
 function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
-  const [box, setBox] = useState<HTMLElement | null>(null);
   const [kindsFit, setKindsFit] = useState(true);
-  useLayoutEffect(() => {
+  const ref = useCallback((box: HTMLElement | null) => {
     if (!box) return;
     const watched = new Set<Element>();
     let watch: ResizeObserver | null = null;
     const measure = () => {
       const lines = box.querySelectorAll<HTMLElement>("[data-meeting-lines]");
+      // Both read before the write, which would have the page laid out again.
       const stacked = meetingsWrap(lines);
+      const fit = stacked || !meetingsWrap(lines, KIND_WIDTH);
       box.setAttribute("data-meetings", stacked ? "stacked" : "inline");
-      setKindsFit(stacked || !meetingsWrap(lines, KIND_WIDTH));
+      setKindsFit(fit);
       // Every part's own width too: the words widen when the web font
       // arrives without the list changing size, which left one row
       // wrapping on its own beside whole ones (CI).
@@ -554,8 +556,8 @@ function useMeetingsLayout(): [RefCallback<HTMLElement>, boolean] {
       changes?.disconnect();
       fonts?.removeEventListener("loadingdone", measure);
     };
-  }, [box]);
-  return [setBox, kindsFit];
+  }, []);
+  return [ref, kindsFit];
 }
 
 /** "Discussion" at 12px, the longest kind, with room to spare. */
