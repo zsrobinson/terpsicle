@@ -8,12 +8,18 @@ export interface FoundLink {
 }
 
 const TLDS =
-  "com|net|org|edu|gov|io|co|us|me|ly|gg|app|dev|ai|xyz|info|biz|link|site|online|tv|to|sh|so|page|cc";
+  "com|net|org|edu|gov|io|co\\.us|co|ly|gg|app|dev|ai|xyz|info|biz|link|site|tv|sh|page|cc";
+/**
+ * Endings that are also words a sentence starts with: "the exam was easy.so
+ * glad it's over" is a missing space, not a site. A bare domain with one is a
+ * link only with a path after it ("t.me/study"), or a scheme or www.
+ */
+const WORD_TLDS = "so|to|me|us|online";
 
 // A scheme or www. link, or a bare domain with a common TLD. The lookbehind
 // keeps the domain of an email address from counting as a link.
 const LINK = new RegExp(
-  `https?:\\/\\/[^\\s<>()"']+|\\bwww\\.[^\\s<>()"']+|(?<![@\\w.-])(?:[a-z0-9-]+\\.)+(?:${TLDS})\\b(?:\\/[^\\s<>()"']*)?`,
+  `https?:\\/\\/[^\\s<>()"']+|\\bwww\\.[^\\s<>()"']+|(?<![@\\w.-])(?:[a-z0-9-]+\\.)+(?:(?:${TLDS})\\b(?:\\/[^\\s<>()"']*)?|(?:${WORD_TLDS})\\/[^\\s<>()"']*)`,
   "gi",
 );
 

@@ -216,7 +216,11 @@ export function CourseSearchField({
           };
           return;
         }
-        if (count === 0) return;
+        if (count === 0) {
+          // In a form, Enter would send it, without the course being typed.
+          if (combobox) event.preventDefault();
+          return;
+        }
         event.preventDefault();
         onPick(enterRow(active, count));
         return;

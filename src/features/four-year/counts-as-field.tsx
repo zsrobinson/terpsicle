@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { useId, useMemo, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   searchFourYearCourses,
   searchRowCredits,
@@ -7,6 +7,7 @@ import {
 import { fitsEquivalentPattern } from "~/core/four-year/transcript";
 import type { CourseCode, CourseSearchRow } from "~/core/schema";
 import { NO_FILTERS } from "~/core/search/filters";
+import { focusAsPressed } from "~/lib/focus-once-drawn";
 import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import { Button } from "~/ui/button";
 import {
@@ -78,6 +79,20 @@ export function CountsAsField({
   // What Enter picks is always the marked row, and the fill is on it.
   const active = enterRow(pointed, results.length);
 
+  // The box and the picked course take each other's place, and the control
+  // pressed goes with it: the keyboard moves to what's there instead.
+  const box = useRef<HTMLDivElement>(null);
+  const drawn = useRef(value);
+  useLayoutEffect(() => {
+    if (drawn.current === value) return;
+    drawn.current = value;
+    if (document.activeElement !== document.body) return;
+    const there = box.current?.querySelector<HTMLElement>(
+      value === null ? "input" : "button",
+    );
+    if (there) focusAsPressed(there);
+  }, [value]);
+
   const pick = (code: CourseCode | undefined) => {
     if (!code) return;
     onChange(code);
@@ -88,7 +103,7 @@ export function CountsAsField({
   if (value !== null) {
     const row = byCode.get(value);
     return (
-      <div className="space-y-1">
+      <div ref={box} className="space-y-1">
         <p className="font-medium text-xs">Counts as</p>
         <div
           className={cn(
@@ -120,8 +135,9 @@ export function CountsAsField({
   }
 
   const searching = query.trim() !== "";
+  const loading = rows === null || (searching && index === null);
   return (
-    <div className="space-y-1">
+    <div ref={box} className="space-y-1">
       <label htmlFor={id} className="emph-label block text-xs">
         Counts as
       </label>
@@ -137,6 +153,7 @@ export function CountsAsField({
         onActiveChange={setActive}
         onPick={(i) => pick(results[i]?.[0])}
         combobox={{ listId, optionId: (i) => `${listId}-${i}` }}
+        pending={loading}
         label="Counts as"
         placeholder="A UMD course code or title"
         tooltip="Search by course code or title. Enter picks the top course"
@@ -145,7 +162,7 @@ export function CountsAsField({
       <p id={`${id}-note`} className="text-muted text-xs">
         Leave it empty if it doesn't count as a UMD course.
       </p>
-      {rows === null || (searching && index === null) ? (
+      {loading ? (
         <Skeleton className="h-8 w-full" />
       ) : results.length > 0 ? (
         <div

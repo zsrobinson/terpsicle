@@ -39,7 +39,7 @@ import { runDailyJob } from "~/jobs/daily";
 import { handleApi } from "../api/router";
 import { markDeleting } from "../auth/store";
 import { retryHeld } from "../moderation/service";
-import { decisionsFor } from "../moderation/store";
+import { blankOldSnapshots, decisionsFor } from "../moderation/store";
 import { replacePlanetTerpReviews } from "./planetterp";
 import { reviewsServerData } from "./public";
 import {
@@ -864,6 +864,76 @@ describe("moderation", () => {
     expect((await mine(author))[0]?.status).toBe("held");
   });
 
+  it("keeps two decisions about one review apart, and undoes only the latest", async () => {
+    models("targets-person");
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const [first] = await openQueue(admin);
+    if (!first) throw new Error("expected a queue item");
+    await resolve(first.id, "approve");
+    advance(HOUR);
+    await edit(author, id, BODY_2);
+    const [second] = await openQueue(admin);
+    if (!second) throw new Error("expected the edit");
+    await resolve(second.id, "remove");
+    const { items } = QueueListResultSchema.parse(
+      await admin.json("admin/moderation/queue", { status: "closed" }),
+    );
+    expect(
+      Object.fromEntries(items.map((i) => [i.id, i.resolution?.decision])),
+    ).toEqual({ [first.id]: "publish", [second.id]: "remove" });
+
+    expect(await admin.json("admin/moderation/undo", { id: first.id })).toEqual(
+      { status: "nothing-to-undo" },
+    );
+    expect(await openQueue(admin)).toEqual([]);
+    await admin.json("admin/moderation/undo", { id: second.id });
+    expect((await openQueue(admin)).map((i) => i.text)).toEqual([BODY_2]);
+  });
+
+  it("leaves up words the owner never judged when an older approval is undone", async () => {
+    models("targets-person");
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    const [item] = await openQueue(admin);
+    if (!item) throw new Error("expected a queue item");
+    await resolve(item.id, "approve");
+    models("clean");
+    await edit(author, id, BODY_2);
+    expect(await admin.json("admin/moderation/undo", { id: item.id })).toEqual({
+      status: "nothing-to-undo",
+    });
+    expect((await list()).reviews.map((r) => r.body)).toEqual([BODY_2]);
+    expect(await openQueue(admin)).toEqual([]);
+  });
+
+  it("says so of an approval whose words are long gone, too", async () => {
+    models("targets-person");
+    const edited = idOf(await author.submit(aReviewSubmitInput()));
+    const same = idOf(
+      await reader.submit(aReviewSubmitInput({ course: "CMSC330" })),
+    );
+    const items = await openQueue(admin);
+    const itemOf = (id: string) => {
+      const item = items.find((i) => i.targetId === id);
+      if (!item) throw new Error("expected a queue item");
+      return item;
+    };
+    await resolve(itemOf(edited).id, "approve");
+    await resolve(itemOf(same).id, "approve");
+    models("clean");
+    advance(HOUR);
+    await edit(author, edited, BODY_2);
+    advance(31 * DAY);
+    admin = await signIn("tadmin", "Test Admin");
+    expect(await blankOldSnapshots(env.DB, now())).toBe(2);
+    expect(
+      await admin.json("admin/moderation/undo", { id: itemOf(edited).id }),
+    ).toEqual({ status: "nothing-to-undo" });
+    expect((await list()).reviews.map((r) => r.body)).toContain(BODY_2);
+    expect(
+      await admin.json("admin/moderation/undo", { id: itemOf(same).id }),
+    ).toMatchObject({ status: "ok" });
+  });
+
   it("lets the author edit a held review while it waits", async () => {
     models("targets-person");
     const id = idOf(await author.submit(aReviewSubmitInput()));
@@ -1337,6 +1407,37 @@ describe("the owner's stop (V2 §7.5 rule 3)", () => {
         )
       ).status,
     ).toBe("published");
+  });
+
+  it("lifts a stop whose review was decided again since, and nothing else", async () => {
+    const id = idOf(await author.submit(aReviewSubmitInput()));
+    models("targets-person");
+    await edit(author, id, BODY_2);
+    models("clean");
+    const [item] = await openQueue(admin);
+    if (!item) throw new Error("expected the edit");
+    expect((await stop(item.id)).status).toBe("ok");
+    advance(HOUR);
+    await report(reader, id, "threat");
+    const [reported] = await openQueue(admin);
+    if (!reported) throw new Error("expected the report");
+    await resolve(reported.id, "approve");
+    const before = (await list()).reviews;
+    expect(before).toHaveLength(1);
+    const undo = () => admin.json("admin/moderation/undo", { id: item.id });
+    expect(await undo()).toEqual({ status: "stop-lifted" });
+    expect((await list()).reviews).toEqual(before);
+    expect(
+      (
+        await author.submit(
+          aReviewSubmitInput({
+            course: "CMSC330",
+            body: "Clear notes, and the projects follow them closely.",
+          }),
+        )
+      ).status,
+    ).toBe("published");
+    expect(await undo()).toEqual({ status: "nothing-to-undo" });
   });
 
   it("keeps a longer stop already running, and Undo leaves it", async () => {

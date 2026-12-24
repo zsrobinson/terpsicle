@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -245,5 +252,85 @@ describe("course info", () => {
     expect(openEntry("entry_h")).toMatchObject({
       details: { title: "Chemistry I", countsAs: "CHEM131" },
     });
+  });
+});
+
+describe("the keyboard in Counts as", () => {
+  const courses = [
+    aCourseIndexEntry({ code: "CHEM131", title: "Chemistry I" }),
+    aCourseIndexEntry({ code: "MATH241", title: "Calculus III" }),
+  ];
+  beforeEach(() => connectPublished(courseIndexSource(courses)));
+  const search = () => screen.getByLabelText("Counts as");
+
+  it("Enter with no match saves nothing", async () => {
+    const user = open(
+      [{ ...chem, countsAs: "CHEM131" }],
+      <CreditPanel entryId="entry_chem" />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Change" }));
+    await user.type(search(), "zzzz");
+    await screen.findByText(/No course in Testudo matches that/);
+    await user.keyboard("{Enter}");
+    expect(search()).toHaveValue("zzzz");
+    expect(openEntry("entry_chem")).toMatchObject({ countsAs: "CHEM131" });
+  });
+
+  it("Enter before the courses load picks once they have", async () => {
+    const source = courseIndexSource(courses);
+    let arrive = () => {};
+    const coming = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const readJson: typeof source.readJson = async (...args) => {
+      await coming;
+      return source.readJson(...args);
+    };
+    connectPublished({ ...source, readJson });
+    const user = open([chem], <CreditPanel entryId="entry_chem" />);
+    await user.type(search(), "math241{Enter}");
+    act(() => arrive());
+    expect(await screen.findByRole("button", { name: "Change" })).toBeVisible();
+    expect(screen.getByText("MATH241")).toBeVisible();
+    expect(openEntry("entry_chem")).not.toHaveProperty("countsAs");
+  });
+
+  it("moves to what takes the pressed control's place", async () => {
+    const user = open([chem], <CreditPanel entryId="entry_chem" />);
+    await user.type(search(), "calc");
+    await screen.findByRole("option", { name: /MATH241/ });
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Change" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(search()).toHaveFocus();
+  });
+
+  it("stays on Save, which starts the form over", async () => {
+    const user = open([chem], <CreditPanel entryId="entry_chem" />);
+    await user.type(search(), "calc");
+    await screen.findByRole("option", { name: /MATH241/ });
+    await user.keyboard("{Enter}");
+    act(() => screen.getByRole("button", { name: "Save" }).focus());
+    await user.keyboard("{Enter}");
+    expect(openEntry("entry_chem")).toMatchObject({ countsAs: "MATH241" });
+    const save = await screen.findByRole("button", { name: "Save changes" });
+    await waitFor(() => expect(save).toHaveFocus());
+    // Nothing's changed since: a second press does nothing.
+    const past = useFourYear.getState().history.past.length;
+    await user.keyboard("{Enter}");
+    expect(useFourYear.getState().history.past).toHaveLength(past);
+  });
+
+  it("stays in the field when Enter saves without starting the form over", async () => {
+    const user = open(
+      [{ ...chem, countsAs: undefined }],
+      <CreditPanel entryId="entry_chem" />,
+    );
+    const credits = await screen.findByLabelText("Credits");
+    await user.click(credits);
+    await user.keyboard("{Enter}");
+    expect(openEntry("entry_chem")).toMatchObject({ countsAs: null });
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect(credits).toHaveFocus();
   });
 });

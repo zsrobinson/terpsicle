@@ -50,6 +50,12 @@ describe("browserName", () => {
         "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36 Edg/141.0",
       ),
     ).toBe("Edge 141 · Windows");
+    const onIphone = (browser: string) =>
+      `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${browser} Mobile/15E148 Safari/604.1`;
+    expect(browserName(onIphone("Version/18.0 EdgiOS/141.0"))).toBe(
+      "Edge 141 · iOS",
+    );
+    expect(browserName(onIphone("FxiOS/143.0"))).toBe("Firefox 143 · iOS");
   });
 
   it("says so when it can't tell", () => {

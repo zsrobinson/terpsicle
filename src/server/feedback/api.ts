@@ -118,6 +118,11 @@ function checkShots(
   return { screenshot, element };
 }
 
+/**
+ * Stores an item's images. One that won't store is logged and left out: the
+ * words are in already, and failing the send would have its sender try again
+ * and leave a copy each time.
+ */
 async function putShots(
   bucket: R2Bucket | undefined,
   shots: (Shot | null)[],
@@ -125,9 +130,16 @@ async function putShots(
   if (!bucket) return;
   for (const shot of shots)
     if (shot)
-      await bucket.put(shot.key, shot.bytes, {
-        httpMetadata: { contentType: shot.type },
-      });
+      try {
+        await bucket.put(shot.key, shot.bytes, {
+          httpMetadata: { contentType: shot.type },
+        });
+      } catch (error) {
+        console.error({
+          feedback: "storing a screenshot failed",
+          error: String(error),
+        });
+      }
 }
 
 /** The deployment an item came from: terpsicle.com or a PR preview. */
