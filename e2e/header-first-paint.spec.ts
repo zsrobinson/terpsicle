@@ -420,6 +420,8 @@ test("a term that ended since the last visit is never named, and the bar holds s
   await settled(page);
   const { faults, terms } = await stopRecording(page);
   expect({ faults, terms }).toEqual({ faults: [], terms: ["Spring 2027"] });
+  // Nor did the snapshot's first paint, which the recorder can't read.
+  await expect(page.locator("html")).not.toHaveAttribute("data-boot-term");
 });
 
 // Review round 11 CI (Screens): a first visit whose term never comes (the
