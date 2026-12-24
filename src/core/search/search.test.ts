@@ -649,6 +649,23 @@ describe("the words students use for a course", () => {
     ]);
   });
 
+  it("reads a title's numeral beside its apostrophe", () => {
+    const found = createCourseSearch([
+      aCourse({ code: "HIST220", title: "Women's History I" }),
+      aCourse({ code: "HIST221", title: "Women's History II" }),
+    ]);
+    expect(searchCourses(found, "womens history 2")[0]).toBe("HIST221");
+  });
+
+  it("finds a department whose name has an apostrophe", () => {
+    const found = createCourseSearch(
+      [aCourse({ code: "WGSS200", title: "Gender and Society" })],
+      new Map([["WGSS", "Women's Studies"]]),
+    );
+    for (const query of ["womens 200", "women's 200"])
+      expect(searchCourses(found, query), query).toEqual(["WGSS200"]);
+  });
+
   it("keeps what a nickname finds as typed, after what it stands for", () => {
     const csi = createCourseSearch([
       ...term,

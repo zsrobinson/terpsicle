@@ -56,8 +56,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
     // The next button's tooltip goes as this one comes: for a frame, both.
-    await expect(page.getByRole("tooltip")).toHaveCount(1);
-    await expect(page.getByRole("tooltip")).toHaveText("Search courses/");
+    await expect(page.getByRole("tooltip")).toHaveText(["Search courses/"]);
     await scan(page, `tooltip (${scheme})`);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("tooltip")).toHaveCount(0);

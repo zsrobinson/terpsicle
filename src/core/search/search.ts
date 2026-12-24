@@ -53,11 +53,11 @@ const LETTERS_THEN_DIGITS = /^(\p{L}+)(\p{N}.*)$/u;
 /** The apostrophe inside a word ("O'Brien", "Women’s"). */
 const APOSTROPHE = /(?<=[\p{L}\p{N}])['’‘`](?=[\p{L}\p{N}])/gu;
 
-const wordsIn = (text: string): string[] => text.match(WORD) ?? [];
+const WITH_APOSTROPHE = /[\p{L}\p{N}]+(?:['’‘`][\p{L}\p{N}]+)+/gu;
 
 /** A text's words as typed without their apostrophes: "O'Brien" is "obrien". */
 function words(text: string): string[] {
-  return wordsIn(plain(text).replace(APOSTROPHE, ""));
+  return plain(text).replace(APOSTROPHE, "").match(WORD) ?? [];
 }
 
 const plain = (text: string): string =>
@@ -68,10 +68,9 @@ const plain = (text: string): string =>
  * apostrophe, so "obrien", "o brien" and "brien" all find O'Brien.
  */
 function textTokens(text: string): string[] {
-  const parts = plain(text)
-    .split(/\s+/)
-    .filter((w) => w.search(APOSTROPHE) >= 0)
-    .flatMap(wordsIn);
+  const parts = (plain(text).match(WITH_APOSTROPHE) ?? []).flatMap(
+    (w) => w.match(WORD) ?? [],
+  );
   return [...words(text), ...parts];
 }
 

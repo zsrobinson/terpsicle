@@ -104,7 +104,11 @@ async function untipped(page: Page): Promise<string[]> {
           (e) => e.scrollWidth > e.clientWidth + 1,
         );
       // Nor is one that opens only while its words don't show (`wordless`).
-      const repeats = tip && !("tooltipWordless" in tip.dataset) && !cut;
+      const quiet =
+        tip !== null &&
+        "tooltipWordless" in tip.dataset &&
+        tip.innerText.trim() !== "";
+      const repeats = tip && !quiet && !cut;
       if (repeats && !tip.dataset.shortcut && label !== "") {
         // A tooltip that only says the control's own words adds nothing
         // (one that shows a shortcut does).
@@ -161,11 +165,12 @@ async function settle(page: Page) {
   ).toHaveCount(0, { timeout: 20_000 });
   // Nor is what comes after them, on a page that waits without one: the
   // words on it stop changing.
-  let last = "";
+  let last: string | null = null;
   await expect(async () => {
     const before = last;
     last = await page.locator("body").innerText();
     expect(last).toBe(before);
+    expect(last).not.toBe("");
   }).toPass({ intervals: [1_000], timeout: 20_000 });
 }
 
