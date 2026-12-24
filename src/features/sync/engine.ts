@@ -730,6 +730,9 @@ export class SyncEngine {
   }
 
   private fail(error: unknown): void {
+    // The page went, and closed its database, while a step was under way: no
+    // fault of sync's, and a 401 is for the engine running now to act on.
+    if (this.stopped) return;
     const reason = error instanceof ApiCallError ? error.reason : "unknown";
     if (reason === "unauthorized") {
       this.stop();

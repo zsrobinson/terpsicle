@@ -18,6 +18,11 @@ export type FourYearCourses = {
   /** Every course of the loaded department files, by code. */
   readonly courses: ReadonlyMap<CourseCode, CourseIndexEntry>;
   /**
+   * The courses that say they're listed under a code too. Testudo doesn't
+   * always say it on both: ENAE488P names ENAE682, which names nothing.
+   */
+  readonly listedBy: ReadonlyMap<CourseCode, readonly CourseCode[]>;
+  /**
    * Departments whose file has loaded, or that the index's manifest doesn't
    * list at all. A code missing from one of these isn't in Testudo.
    */
@@ -30,12 +35,18 @@ export function fourYearCourses(
   extraLoadedDepts: Iterable<DeptCode> = [],
 ): FourYearCourses {
   const courses = new Map<CourseCode, CourseIndexEntry>();
+  const listedBy = new Map<CourseCode, CourseCode[]>();
   const loadedDepts = new Set<DeptCode>(extraLoadedDepts);
   for (const entry of entries) {
     courses.set(entry.code, entry);
     loadedDepts.add(entry.code.slice(0, 4));
+    for (const listing of entry.crossListings) {
+      const by = listedBy.get(listing);
+      if (by) by.push(entry.code);
+      else listedBy.set(listing, [entry.code]);
+    }
   }
-  return { courses, loadedDepts };
+  return { courses, listedBy, loadedDepts };
 }
 
 /** True only once the department has loaded and the code isn't in it. */
@@ -158,8 +169,8 @@ export function isRepeatable(
  * One name for a course, its versions (CMSC250H is CMSC250) and its
  * cross-listings (AMSC460 and CMSC460 are one course under two codes), so
  * taking it twice shows whichever code each has. A listing's own listings
- * count: PSYC489C lists only NEUR338A, which lists BSCI439Z too, and all three
- * are one course.
+ * count, whichever of them says it: PSYC489C lists only NEUR338A, which lists
+ * BSCI439Z too, and all three are one course.
  */
 export function sameCourseKey(
   lookup: FourYearCourses,
@@ -171,6 +182,7 @@ export function sameCourseKey(
     all.add(versionOf(lookup, c));
     for (const listing of lookup.courses.get(c)?.crossListings ?? [])
       all.add(listing);
+    for (const listing of lookup.listedBy.get(c) ?? []) all.add(listing);
   }
   return [...all]
     .map((c) => versionOf(lookup, c))
