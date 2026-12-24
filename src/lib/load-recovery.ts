@@ -5,14 +5,16 @@
 //
 // Only a file that's gone calls for that, so this asks for the file again and
 // acts only on a 404: a chunk the network dropped is the app's to retry
-// (~/lib/lazy-component). A chunk keeps its name when only what it imports has
-// changed, so one that's still there may have failed for a file that isn't:
-// then the site's import map says whether a new version is out. That goes for the app's own entry <script> too:
+// (~/lib/lazy-component). That goes for the app's own entry <script> too:
 // without it no app code runs, which is why this is an inline script in the
 // head, but Safari also says it failed when someone follows a link before it's
 // here, and a reload then would take them back to the page they were leaving.
 // An entry that's still there and hasn't started the page after a wait is fatal
 // all the same.
+//
+// A chunk keeps its name when only what it imports has changed, so one that's
+// still there may have failed for a file that isn't: the site's import map then
+// says whether a new version is out.
 //
 // The note never goes into a page that's still starting: a node added to <body>
 // before React has taken it over can leave the page drawn but dead. It waits
@@ -28,6 +30,8 @@ export const LOAD_RECOVERY_KEY = "terpsicle:reloaded-for-assets";
 export const LOAD_RECOVERY_WINDOW_MS = 5 * 60 * 1000;
 /** After a failure, how long past `load` a page may take to start. */
 export const BOOT_WAIT_MS = 10_000;
+/** At most this often, whether a new version is out: parts retry on their own. */
+export const VERSION_CHECK_MS = 5 * 60 * 1000;
 
 // Stringified into the document head, so it must be self-contained: no
 // imports, no references to anything else in this module.
@@ -37,11 +41,13 @@ function recoverFromMissingAssets(
   bootedEvent: string,
   bootWaitMs: number,
   missingWords: string,
+  versionCheckMs: number,
 ) {
   let booted = false;
   let handled = false;
   let noteWanted = false;
   let watching = false;
+  let versionAsked = Number.NEGATIVE_INFINITY;
 
   const removeNote = () => document.getElementById("load-error")?.remove();
 
@@ -135,19 +141,28 @@ function recoverFromMissingAssets(
   });
 
   // Whether the site's files are still this page's: its import map names them
-  // all (scripts/import-map.ts). A page with no map (an error, a sign-in wall)
-  // says nothing either way.
+  // all (scripts/import-map.ts), on our own 404 page too. A page without one
+  // (an error, a sign-in wall) says nothing either way.
   const checkVersion = (fatal: boolean) => {
-    const map = document.querySelector('script[type="importmap"]')?.textContent;
-    if (!map) return;
+    const mapOf = (page: Document) =>
+      page.querySelector('script[type="importmap"]')?.textContent;
+    const ours = mapOf(document);
+    const now = Date.now();
+    if (!ours || handled || now - versionAsked < versionCheckMs) return;
+    versionAsked = now;
     fetch(window.location.pathname, { cache: "no-store" })
-      .then((response) => (response.ok ? response.text() : ""))
+      .then((response) => response.text())
       .then(
         (html) => {
-          if (html.includes('type="importmap"') && !html.includes(map))
-            recover(fatal);
+          const theirs = mapOf(
+            new DOMParser().parseFromString(html, "text/html"),
+          );
+          if (theirs && theirs !== ours) recover(fatal);
         },
-        () => {},
+        // Offline: ask again at the next failure.
+        () => {
+          versionAsked = Number.NEGATIVE_INFINITY;
+        },
       );
   };
 
@@ -231,4 +246,4 @@ function recoverFromMissingAssets(
   });
 }
 
-export const loadRecoveryScript = `(${recoverFromMissingAssets.toString()})(${JSON.stringify(LOAD_RECOVERY_KEY)}, ${LOAD_RECOVERY_WINDOW_MS}, ${JSON.stringify(BOOTED_EVENT)}, ${BOOT_WAIT_MS}, ${JSON.stringify(CHUNK_MISSING)});`;
+export const loadRecoveryScript = `(${recoverFromMissingAssets.toString()})(${JSON.stringify(LOAD_RECOVERY_KEY)}, ${LOAD_RECOVERY_WINDOW_MS}, ${JSON.stringify(BOOTED_EVENT)}, ${BOOT_WAIT_MS}, ${JSON.stringify(CHUNK_MISSING)}, ${VERSION_CHECK_MS});`;

@@ -14,6 +14,7 @@ import { inRegistrationSeason } from "./callouts";
 import {
   classesOn,
   type DayOfClasses,
+  NEXT_CLASS_DAY_MAX,
   nextClassDay,
   type TodayClass,
 } from "./today";
@@ -182,7 +183,11 @@ export function homeDay({
   };
 }
 
-/** Whether a plan that does meet has no class left in its term. */
+/**
+ * Whether a plan that does meet has no class left in its term. One with no set
+ * time (online, say) goes on to its section's last day, or the term's; in the
+ * term's last two weeks that's as good as over.
+ */
 function lastClassOver(
   plan: Plan,
   today: IsoDate,
@@ -191,11 +196,18 @@ function lastClassOver(
   campus: CampusMap,
 ): boolean {
   const dates = published(calendar);
+  if (dates === null) return false;
+  const last = addDays(today, NEXT_CLASS_DAY_MAX);
+  const untimed = plan.courses.some(
+    ({ snapshot }) =>
+      snapshot !== null &&
+      !snapshot.meetings.some((m) => m.timed) &&
+      (snapshot.dates?.end ?? dates.classesEnd) > today,
+  );
+  if (untimed && last < dates.classesEnd) return false;
   return (
-    dates !== null &&
     nextClassDay(plan, today, dates, travel, campus, dates.classesEnd) ===
-      null &&
-    firstClassDay(plan, dates, travel, campus) !== null
+      null && firstClassDay(plan, dates, travel, campus) !== null
   );
 }
 

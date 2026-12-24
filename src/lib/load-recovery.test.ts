@@ -203,13 +203,33 @@ describe("load recovery", () => {
       await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     });
 
+    it("does on a page that's a 404 of ours", async () => {
+      site(newer, 404);
+      install();
+      chunkFails("/assets/sheet.js");
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    });
+
+    it("asks for the page once, however often a part retries", async () => {
+      const asked = site(pageWith("{}").replace("importmap", "other"));
+      install();
+      for (let i = 0; i < 3; i++) {
+        chunkFails("/assets/sheet.js");
+        await settle();
+        await settle();
+      }
+      const pages = asked.mock.calls.filter(([, i]) => i?.method !== "HEAD");
+      expect(pages).toHaveLength(1);
+      expect(reload).not.toHaveBeenCalled();
+    });
+
     it.each([
       [
         "the same version",
         pageWith('{"imports":{"/assets/send.js":"/assets/send-OLD.js"}}'),
         200,
       ],
-      ["an error page", newer, 503],
+      ["an error page", "<h1>Service unavailable</h1>", 503],
       ["another site's page", "<h1>Sign in to eduroam</h1>", 200],
     ])("leaves it to the app on %s", async (_name, html, status) => {
       const asked = site(html, status);

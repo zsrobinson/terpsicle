@@ -1254,28 +1254,33 @@ describe("Home and Todo", () => {
     );
   }
 
-  it("keep this week's rows as Saturday starts, offline too", async () => {
-    fakeClient({ items: [aTodoItem()] });
-    signedIn();
-    let turn: (day: string) => void = () => {};
-    function Days() {
-      const [today, setToday] = useState("2026-10-02");
-      turn = setToday;
-      return <HomeWeek today={today} />;
-    }
-    wrap(<Days />);
-    const home = await screen.findByTestId("home-week");
-    await waitFor(() => expect(home).toHaveTextContent("nothing done"));
-    onlineManager.setOnline(false);
-    try {
-      act(() => turn("2026-10-03"));
-      expect(home).toHaveTextContent("nothing done");
-      await act(async () => {});
-      expect(home).toHaveTextContent("nothing done");
-    } finally {
-      onlineManager.setOnline(true);
-    }
-  });
+  it.each(["online", "offline"])(
+    "keep this week's rows as Saturday starts, %s",
+    async (network) => {
+      const client = fakeClient({ items: [aTodoItem()] });
+      signedIn();
+      let turn: (day: string) => void = () => {};
+      function Days() {
+        const [today, setToday] = useState("2026-10-02");
+        turn = setToday;
+        return <HomeWeek today={today} />;
+      }
+      wrap(<Days />);
+      const home = await screen.findByTestId("home-week");
+      await waitFor(() => expect(home).toHaveTextContent("nothing done"));
+      // Next week's answer is a while coming, or can't.
+      client.list.mockReturnValue(new Promise(() => {}));
+      onlineManager.setOnline(network === "online");
+      try {
+        act(() => turn("2026-10-03"));
+        expect(home).toHaveTextContent("nothing done");
+        await act(async () => {});
+        expect(home).toHaveTextContent("nothing done");
+      } finally {
+        onlineManager.setOnline(true);
+      }
+    },
+  );
 
   it("read one copy of the week: asked for once, and a check on either shows on both at once", async () => {
     const client = fakeClient({ items: [aTodoItem()] });

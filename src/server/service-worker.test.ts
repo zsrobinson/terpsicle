@@ -573,14 +573,41 @@ describe("service worker: offline after an update", () => {
     expect(await opensOffline(next, "/plan")).toBe(B.page);
   });
 
+  // A deploy that changed one tool: the entry keeps its name, so only the
+  // import map says which build a page is from.
+  const shares = (name: string) => ({
+    build: name,
+    precache: ["/assets/index.js", `/assets/search-${name}.js`],
+    page: `<script type="importmap">{"imports":{"/assets/search.js":"/assets/search-${name}.js"}}</script><script type="module">import("/assets/index.js")</script>`,
+  });
+
+  it("keeps the old build whole while a file of the new one is missing", async () => {
+    const before = shares("aaaa");
+    const after = shares("bbbb");
+    const old = version(before);
+    old.fetchWith(serves(before));
+    await old.install();
+    await old.activate();
+    await old.request("/schedule", { navigate: true });
+
+    // Installed as the deploy went out: Search wasn't up yet.
+    const sw = version(after, old.caches);
+    sw.fetchWith(async (request) =>
+      request.url.includes("search")
+        ? new Response("Not found", { status: 404 })
+        : serves(after)(request),
+    );
+    await sw.install();
+    await sw.request("/plan", { navigate: true });
+    await sw.activate();
+    sw.fetchWith(offline);
+    expect(
+      await (await sw.request("/schedule", { navigate: true }))?.text(),
+    ).toBe(before.page);
+    expect((await sw.request("/assets/search-aaaa.js"))?.ok).toBe(true);
+  });
+
   it("passes over an old page that would start, but whose tools went with its build", async () => {
-    // A deploy that changed one tool: the entry keeps its name, so only the
-    // import map says which build a page is from.
-    const shares = (name: string) => ({
-      build: name,
-      precache: ["/assets/index.js", `/assets/search-${name}.js`],
-      page: `<script type="importmap">{"imports":{"/assets/search.js":"/assets/search-${name}.js"}}</script><script type="module">import("/assets/index.js")</script>`,
-    });
     const before = shares("aaaa");
     const after = shares("bbbb");
     const old = version(before);

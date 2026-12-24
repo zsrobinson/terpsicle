@@ -82,6 +82,9 @@ export const Route = createFileRoute("/_app/schedule")({
     await readAhead(context.queryClient, abortController.signal);
   },
   staleTime: Number.POSITIVE_INFINITY,
+  // Left before it draws, the load is forgotten, and cancelling it drops what
+  // it read. A cached copy would keep that for the next visit.
+  gcTime: 0,
   component: SchedulePage,
 });
 

@@ -312,15 +312,14 @@ export function installServiceWorker(
   };
 
   /**
-   * Whether a kept page is from the build with these shell files: its import
-   * map names every script of its build. Another build's can start here and
-   * still have tools whose files are gone.
+   * Whether a kept page is from the build with these scripts in its shell: its
+   * import map names every one of its build's. Another build's can start here
+   * and still have tools whose files are gone.
    */
   const isFrom = async (
     kept: Response,
-    shell: readonly string[],
+    scripts: readonly string[],
   ): Promise<boolean> => {
-    const scripts = shell.filter((file) => file.endsWith(".js"));
     if (scripts.length === 0) return false;
     const html = await kept.text();
     return scripts.every((file) => html.includes(file));
@@ -343,13 +342,21 @@ export function installServiceWorker(
     return true;
   };
 
-  /** The files a build's shell has here, as paths. */
-  const shellFiles = async (name: string): Promise<readonly string[]> =>
-    name === SHELL
-      ? config.precache
-      : (await (await cacheStorage.open(name)).keys()).map(
-          (file) => new URL(file.url).pathname,
-        );
+  /**
+   * The scripts in a build's shell, as paths; none where this build's own are
+   * known not to be all here (one failed to install).
+   */
+  const shellScripts = async (name: string): Promise<readonly string[]> => {
+    const isScript = (file: string) => file.endsWith(".js");
+    if (name !== SHELL) {
+      const kept = await (await cacheStorage.open(name)).keys();
+      return kept.map((file) => new URL(file.url).pathname).filter(isScript);
+    }
+    const scripts = config.precache.filter(isScript);
+    for (const file of scripts)
+      if (!(await keptFile(`${origin}${file}`, [SHELL, ASSETS]))) return [];
+    return scripts;
+  };
 
   /** Whether any kept page is from this shell's build, and can start with these caches. */
   const anyFrom = async (
@@ -357,12 +364,12 @@ export function installServiceWorker(
     names: readonly string[],
   ): Promise<boolean> => {
     const cache = await cacheStorage.open(PAGES);
-    const files = await shellFiles(shell);
+    const scripts = await shellScripts(shell);
     for (const key of [...(await cache.keys())].reverse()) {
       const kept = await cache.match(key);
       if (
         kept &&
-        (await isFrom(kept.clone(), files)) &&
+        (await isFrom(kept.clone(), scripts)) &&
         (await starts(kept, names))
       )
         return true;
@@ -447,7 +454,7 @@ export function installServiceWorker(
       // whose shell is here, else the first that can start.
       const shells = [SHELL, ...(await otherShells())];
       const files = [ASSETS, ...shells];
-      const builds = await Promise.all(shells.map(shellFiles));
+      const builds = await Promise.all(shells.map(shellScripts));
       const newestFirst = [...(await cache.keys())].reverse();
       let starting: Response | undefined;
       let first: Response | undefined;

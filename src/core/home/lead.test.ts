@@ -158,12 +158,24 @@ describe("homeDay, in session", () => {
         }),
       ],
     });
-    const lead = (today: IsoDate) => on(today, ["202608"], { plan: half }).lead;
+    const lead = (today: IsoDate, plan = half) =>
+      on(today, ["202608"], { plan }).lead;
     expect(lead("2026-10-07")).toMatchObject({
       kind: "later",
       date: "2026-10-12",
     });
     expect(lead("2026-10-13")).toEqual({ kind: "start", termId: "202701" });
+
+    // An online course with no set time is still going, to December 11.
+    const mixed = {
+      ...half,
+      courses: [...half.courses, ...planIn("202608", true).courses],
+    };
+    expect(lead("2026-10-13", mixed)).toEqual({ kind: "none" });
+    expect(lead("2026-12-01", mixed)).toEqual({
+      kind: "start",
+      termId: "202701",
+    });
   });
 
   it("starts this term's schedule, or in registration season the next one's", () => {
