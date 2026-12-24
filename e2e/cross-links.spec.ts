@@ -96,13 +96,16 @@ test("Todo links a course to its chat, and the week to its schedule", async ({
   await signIn(page);
   // The paste is in the bar's sync, by the bell.
   const elms = page.getByRole("banner");
-  await elms.getByRole("button", { name: "Sync" }).click();
+  const sync = elms.getByRole("button", { name: "Sync" });
+  await sync.click();
   const connect = page.getByRole("dialog", { name: "Sync" });
   await connect
     .getByLabel("ELMS calendar link")
     .fill(testFeedLink(TEST_FEED_TOKENS.calendar));
   await connect.getByRole("button", { name: "Connect ELMS" }).click();
   await expect(elms).toContainText(/(ELMS s|S)ynced /);
+  // The dialog hands focus back as it goes, which closes a menu opened first.
+  await expect(sync).toBeFocused();
 
   // The panel (a phone's drawer) links to the week's classes from its ⋯, and
   // each course to its chat room from its row's.

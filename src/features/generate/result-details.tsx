@@ -10,6 +10,7 @@ import type { SectionRef } from "~/core/catalog/catalog-index";
 import { preferenceMark, preferenceOf } from "~/core/generate/preferences";
 import { sectionQuality } from "~/core/generate/quality";
 import { changesFrom, type PlanChange } from "~/core/generate/result-plan";
+import { formatGpa } from "~/core/grades/grades";
 import { creditsRange, planCredits } from "~/core/plans/credits";
 import type { Meeting, Plan, SectionKey } from "~/core/schema";
 import { DAY_SHORT_NAMES, formatTime, TESTUDO_NO_TIMES } from "~/core/time";
@@ -332,7 +333,7 @@ export function ResultDetails() {
               <Fact label="Average rating">★ {s.avgRating.toFixed(1)}</Fact>
             ) : null}
             {s.avgGpa !== null && why !== "higher-gpa" ? (
-              <Fact label="Average GPA">{s.avgGpa.toFixed(2)}</Fact>
+              <Fact label="Average GPA">{formatGpa(s.avgGpa)}</Fact>
             ) : null}
           </dl>
         </div>

@@ -35,23 +35,30 @@ const hist200 = aCourseIndexEntry({
   genEds: [[{ code: "DSHS" }, { code: "DSHU" }], [{ code: "SCIS" }]],
 });
 
+const depts = new Set(["CMSC", "GEOL", "HIST"]);
+
 describe("placeholders", () => {
   it('reads patterns, GenEd codes and "any …" from search', () => {
-    expect(parsePlaceholder("CMSC4XX")).toEqual({
+    expect(parsePlaceholder("CMSC4XX", depts)).toEqual({
       kind: "wildcard",
       wildcard: { kind: "pattern", pattern: "CMSC4XX" },
     });
-    expect(parsePlaceholder(" any dshs ")).toEqual({
+    expect(parsePlaceholder(" any dshs ", depts)).toEqual({
       kind: "wildcard",
       wildcard: { kind: "gen-ed", code: "DSHS" },
     });
-    expect(parsePlaceholder("Any cmsc 4xx").kind).toBe("wildcard");
-    expect(parsePlaceholder("CMSC4X")).toEqual({
+    expect(parsePlaceholder("Any cmsc 4xx", depts).kind).toBe("wildcard");
+    expect(parsePlaceholder("CMSC4X", depts)).toEqual({
       kind: "wildcard",
       wildcard: { kind: "pattern", pattern: "CMSC4XX" },
     });
-    expect(parsePlaceholder("CMSC4X1").kind).toBe("invalid");
-    expect(parsePlaceholder("anything").kind).toBe("none");
+    expect(parsePlaceholder("CMSC4X1", depts).kind).toBe("invalid");
+    expect(parsePlaceholder("anything", depts).kind).toBe("none");
+    // Words that end in x, unless what's before it is a department.
+    for (const word of ["linux", "any linux", "Felix", "linu x"])
+      expect(parsePlaceholder(word, depts).kind).toBe("none");
+    expect(parsePlaceholder("cmscx", depts).kind).toBe("wildcard");
+    expect(parsePlaceholder("ARTTXXX", depts).kind).toBe("wildcard");
   });
 
   it("resolves with the shared matcher: a choice counts, a condition doesn't", () => {

@@ -134,6 +134,9 @@ const placeholders = () =>
   document.querySelectorAll<HTMLElement>('[data-slot="bar-placeholder"]');
 const skeleton = () => document.querySelector('[data-slot="page-skeleton"]');
 
+// Nobody asked for these pages from a server.
+vi.mock("~/lib/session-mark", () => ({ sessionMark: () => "in" }));
+
 afterEach(() => {
   vi.restoreAllMocks();
 });

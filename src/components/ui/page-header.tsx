@@ -370,3 +370,8 @@ export function BarTitle({
     </div>
   );
 }
+
+/** The title of a page that shows none (the scheduler, Plan): said, not seen. */
+export function UnseenTitle({ children }: { children: ReactNode }) {
+  return <h1 className="sr-only">{children}</h1>;
+}

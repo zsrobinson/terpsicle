@@ -2,7 +2,7 @@ import { parseWildcard } from "../catalog/wildcard";
 import type { GenEdCode, WildcardPattern } from "../schema";
 import { CREDIT_OPTIONS, LEVEL_OPTIONS, type SearchFilters } from "./filters";
 import { nicknamedDept } from "./nicknames";
-import type { WildcardSearchInfo } from "./wildcards";
+import { isPlainWord, type WildcardSearchInfo } from "./wildcards";
 
 // What someone types into any course search box, read the same way in every
 // product. Three kinds of word mean more than their letters:
@@ -170,7 +170,11 @@ export type CourseQuery = {
 const NICKNAMED_PATTERN = /^\s*([a-z]+)\s*(\d[\dx]*x)\s*$/i;
 
 /** A word as a code pattern: "cmsc4xx", "CMSC42X", "cmsc4x" (padded to CMSC4XX). */
-function readPattern(word: string): WildcardPattern | null {
+function readPattern(
+  word: string,
+  info: WildcardSearchInfo,
+): WildcardPattern | null {
+  if (isPlainWord(word, info.depts)) return null;
   // No GenEd codes here: those are filter tokens.
   const [, name = "", digits = ""] = NICKNAMED_PATTERN.exec(word) ?? [];
   const dept = nicknamedDept(name);
@@ -186,7 +190,7 @@ export function parseCourseQuery(
   info: WildcardSearchInfo,
 ): CourseQuery {
   // "cmsc 4xx", with its space, is one pattern.
-  const whole = readPattern(query);
+  const whole = readPattern(query, info);
   if (whole) return { text: "", patterns: [whole], tokens: [] };
   const text: string[] = [];
   const patterns: WildcardPattern[] = [];
@@ -195,7 +199,7 @@ export function parseCourseQuery(
   for (let i = 0; i < words.length; i++) {
     const word = words[i] ?? "";
     // "cmsc 4xx 3cr": a department and a number pattern, spaced apart.
-    const spaced = readPattern(`${word}${words[i + 1] ?? ""}`);
+    const spaced = readPattern(`${word}${words[i + 1] ?? ""}`, info);
     if ((/^[a-z]{4}$/i.test(word) || nicknamedDept(word)) && spaced) {
       patterns.push(spaced);
       i++;
@@ -203,7 +207,7 @@ export function parseCourseQuery(
     }
     // "comp sci 4xx": two words for the department.
     const dept = nicknamedDept(`${word} ${words[i + 1] ?? ""}`);
-    const named = dept && readPattern(`${dept}${words[i + 2] ?? ""}`);
+    const named = dept && readPattern(`${dept}${words[i + 2] ?? ""}`, info);
     if (named) {
       patterns.push(named);
       i += 2;
@@ -215,7 +219,7 @@ export function parseCourseQuery(
       i++;
       continue;
     }
-    const pattern = readPattern(word);
+    const pattern = readPattern(word, info);
     const token = pattern ? null : readFilterToken(word, info);
     if (pattern) patterns.push(pattern);
     else if (token) tokens.push(token);

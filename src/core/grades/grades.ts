@@ -48,7 +48,9 @@ export function gradeSummary(counts: GradeCounts): GradeSummary {
 
 /** "2.93" */
 export function formatGpa(gpa: number): string {
-  return gpa.toFixed(2);
+  // A half always rounds up: 3.825 is 3.8249999… or 3.8250000…1 depending on
+  // the order its courses were added in.
+  return (gpa + 1e-9).toFixed(2);
 }
 
 /** "64%" */

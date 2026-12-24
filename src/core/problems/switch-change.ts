@@ -8,7 +8,7 @@ import type {
   TimedMeeting,
 } from "../schema";
 import { type SeatsMap, seatCounts } from "../seats/seats";
-import { days, joinParts, text, time } from "./messages";
+import { datesText, days, joinParts, text, time } from "./messages";
 
 // What a one-click switch does to the week, in a line under its button:
 // "TuTh 3:30pm, F 10am · Open 12". Only what moves: the rest of the week is
@@ -62,6 +62,8 @@ const placeOf = (m: Meeting): string =>
       ? `in ${m.building}${m.room ? ` ${m.room}` : ""}`
       : "";
 
+const DROPS = "Drops ";
+
 function timesChange(before: SectionSnapshot, after: SectionSnapshot): Message {
   const was = timedOf(before.meetings);
   const now = timedOf(after.meetings);
@@ -76,7 +78,7 @@ function timesChange(before: SectionSnapshot, after: SectionSnapshot): Message {
   const moved = meetingsMoved(was, now);
   if (moved.length > 0) return joinParts(moved, ", ");
   const gone = meetingsMoved(now, was);
-  if (gone.length > 0) return [text("Drops "), ...joinParts(gone, ", ")];
+  if (gone.length > 0) return [text(DROPS), ...joinParts(gone, ", ")];
   const places = [
     ...new Set(
       now
@@ -102,8 +104,16 @@ export function switchChange(
   key: SectionKey,
 ): Message {
   const counts = seatCounts(seats, key);
+  const change = timesChange(before, after);
+  const dates = datesText(after.dates);
+  // The other half of the term, whatever the hours: said last, "Same times,
+  // Mar 22–May 7", and as its own fact after what it drops.
+  const drops = change[0]?.kind === "text" && change[0].text === DROPS;
   return [
-    ...timesChange(before, after),
+    ...change,
+    ...(dates === datesText(before.dates)
+      ? []
+      : [text(`, ${drops ? "meets " : ""}${dates}`)]),
     ...(counts ? [text(`${OPEN}${counts.open}`)] : []),
   ];
 }

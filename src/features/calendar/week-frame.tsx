@@ -8,6 +8,10 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import {
+  CanvasCenter,
+  WEEK_GUTTER,
+} from "~/components/workbench/canvas-center";
 import type { Day } from "~/core/schema";
 import { DAY_SHORT_NAMES } from "~/core/time";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
@@ -24,11 +28,8 @@ import { RADIUS } from "~/ui/radius";
 
 /** SPEC §2: the grid scrolls only when an hour would get shorter than this. */
 export const MIN_HOUR_HEIGHT = 36;
-/**
- * The hours' rail: 48px, wider with larger text so no hour's label is cut
- * (styles.css).
- */
-const GUTTER = "var(--week-gutter)";
+/** The hours' rail: 48px, wider with larger text so no hour's label is cut. */
+const GUTTER = WEEK_GUTTER;
 /**
  * The day names' row: a sidebar panel's header height, so the calendar's
  * rule and the panel's line up across the window (docs/RULES.md §2).
@@ -426,21 +427,7 @@ export function WeekFrame({
           ) : null}
         </div>
         {center ? (
-          <div
-            // Its height decides what fits (`short`), and what still doesn't
-            // runs past the bottom, never up over the day names. It ends where
-            // the drawer does. Not by a padding there: that keeps its height,
-            // and WebKit only asks a container's question again when the height
-            // changes.
-            className="canvas-box pointer-events-none absolute inset-x-0 z-10 flex items-center-safe justify-center p-4"
-            style={{
-              top: DAY_HEADER_HEIGHT,
-              bottom: bottomInset,
-              paddingLeft: GUTTER,
-            }}
-          >
-            {center}
-          </div>
+          <CanvasCenter bottom={bottomInset}>{center}</CanvasCenter>
         ) : null}
         {/* After the grid in the page's order, as it floats over its
             foot: the calendar's first Tab stop stays the week's first class,

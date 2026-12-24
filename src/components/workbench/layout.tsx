@@ -22,7 +22,7 @@ export const SHEET =
   "mr-2 mb-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-hairline bg-bg";
 
 /** The drawer at peek: its strip, then the tab bar and the home indicator's inset. */
-const PEEK_CSS = `calc(${PEEK_REM}rem + var(--tab-bar-height) + var(--safe-bottom))`;
+export const PEEK_CSS = `calc(${PEEK_REM}rem + var(--tab-bar-height) + var(--safe-bottom))`;
 
 // The workbench (CONTEXT.md; docs/COHESION.md §4): a product laid out like
 // the scheduler. Its part of the top bar; a rail of the product's views, one sidebar

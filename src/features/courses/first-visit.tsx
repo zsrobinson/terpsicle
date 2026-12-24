@@ -1,26 +1,24 @@
-import { cn } from "cn";
-import { Bookmark, Layers, Search } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Mark } from "~/components/brand/mark";
 import { missingFromPlan } from "~/core/four-year/handoff";
 import type { Plan } from "~/core/schema";
 import { listWords } from "~/core/words";
 import { addFromFourYear } from "~/features/plan-handoff/handoff";
-import { tabById } from "~/features/schedule/tabs";
 import {
   UNREAD_ACCOUNT,
   useSyncStatus,
   useUnreadAccount,
 } from "~/features/sync/status";
+import { bootEmpty } from "~/lib/boot-hints";
 import {
   fourYearLinkDb,
   readFourYearColumn,
   useLiveQuery,
 } from "~/state/four-year-link";
 import { useActiveTerm } from "~/state/hooks";
-import { Card } from "~/ui/card";
-import { type EmptyAction, EmptyState } from "~/ui/empty-state";
+import type { EmptyAction } from "~/ui/empty-state";
 import { chooseFirstVisitPath } from "./actions";
+import { EmptySchedule, waysIn } from "./empty-schedule";
 
 // An empty plan's first visit (SPEC §3.2; docs/PRODUCT-MODEL.md §4.4): the
 // kit's empty state on the canvas, centered over the faint week it'll fill. Two
@@ -28,21 +26,7 @@ import { chooseFirstVisitPath } from "./actions";
 // plan has this term's courses, adding them is the one step, and Search steps
 // back to the outline (docs/V3.md §2.12).
 
-const SEARCH: EmptyAction = {
-  label: "Search for a course",
-  icon: <Search aria-hidden="true" />,
-  hint: "Open Search",
-  shortcut: "/",
-  onClick: () => chooseFirstVisitPath("build"),
-};
-
-const GENERATE: EmptyAction = {
-  label: "Generate schedules",
-  icon: <Layers aria-hidden="true" />,
-  hint: "Open Generate",
-  shortcut: tabById("generate").shortcut,
-  onClick: () => chooseFirstVisitPath("generate"),
-};
+const { search: SEARCH, generate: GENERATE } = waysIn(chooseFirstVisitPath);
 
 /** The most course codes the four-year button names before counting the rest. */
 const CODES_SHOWN = 3;
@@ -51,7 +35,9 @@ export function FirstVisit({ plan }: { plan: Plan }) {
   const { courses: fromFourYear, ready: planRead } = useFourYearCourses(plan);
   const unread = useUnreadAccount();
   const syncNow = useSyncStatus((s) => s.syncNow);
-  const ready = planRead && unread !== "reading";
+  // The Worker drew it where there was nothing to read: it stays.
+  const [drawn] = useState(bootEmpty);
+  const ready = drawn || (planRead && unread !== "reading");
   // Empty here isn't empty in the account: say so before "search for one".
   const failed: EmptyAction | null =
     unread === "failed" && syncNow
@@ -67,32 +53,17 @@ export function FirstVisit({ plan }: { plan: Plan }) {
         }
       : null;
   return (
-    // On the kit's card, so the week's column rules behind it never run through
-    // its words. Unseen till this browser's four-year plan has answered, so it
-    // comes once, at its final size.
-    <Card
-      data-testid="first-visit"
-      data-ready={ready ? "" : undefined}
-      className={cn(
-        "pointer-events-auto max-w-md short:[--card-spacing:--spacing(3)] shorter:[--card-spacing:--spacing(2)]",
-        !ready && "invisible",
-      )}
-    >
-      <EmptyState
-        headingLevel={2}
-        mark={<Mark id="schedule" size={40} />}
-        title={`${plan.name} is empty`}
-        line={
-          failed
-            ? UNREAD_ACCOUNT
-            : add
-              ? "From your four-year plan"
-              : "Search for a course, or tell Generate what you need."
-        }
-        primary={failed ?? add ?? SEARCH}
-        secondary={failed || add ? SEARCH : GENERATE}
-      />
-    </Card>
+    // Unseen till this browser's four-year plan has answered, so it comes once,
+    // at its final size.
+    <EmptySchedule
+      name={plan.name}
+      line={
+        failed ? UNREAD_ACCOUNT : add ? "From your four-year plan" : undefined
+      }
+      primary={failed ?? add ?? SEARCH}
+      secondary={failed || add ? SEARCH : GENERATE}
+      ready={ready}
+    />
   );
 }
 

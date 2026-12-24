@@ -51,6 +51,9 @@ describe("grade summary", () => {
       "64% of letter grades were A or B · GPA 2.71",
     );
     expect(formatGpa(3)).toBe("3.00");
+    // One average, its courses added in two orders.
+    expect(formatGpa((4 * 9 + 3.3 * 3) / 12)).toBe("3.83");
+    expect(formatGpa((4 * 4 + 3.7 * 3 + 4 + 3.7 * 4) / 12)).toBe("3.83");
     expect(formatShare(0.645)).toBe("65%");
   });
 
