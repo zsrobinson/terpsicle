@@ -97,6 +97,9 @@ describe("switchChange", () => {
     expect(
       to([lecture, { ...discussion, start: 660, end: 710 }], { dates }),
     ).toBe("F 11am, Mar 22–May 7 · Open 12");
+    expect(to([lecture], { dates })).toBe(
+      "Drops F 10am, meets Mar 22–May 7 · Open 12",
+    );
   });
 
   it("says when a class goes away", () => {

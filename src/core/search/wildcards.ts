@@ -64,7 +64,8 @@ export function isPlainWord(
   word: string,
   depts: ReadonlySet<DeptCode>,
 ): boolean {
-  const dept = /^([A-Z]{4})XX?$/.exec(word.trim().toUpperCase())?.[1];
+  const letters = word.toUpperCase().replace(/[\s-]+/g, "");
+  const dept = /^([A-Z]{4})XX?$/.exec(letters)?.[1];
   return dept !== undefined && !depts.has(dept);
 }
 

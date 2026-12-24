@@ -31,6 +31,7 @@ import {
 import {
   CourseCodeSchema,
   type CourseSearchRow,
+  type DeptCode,
   type TermId,
   type Wildcard,
 } from "~/core/schema";
@@ -46,6 +47,7 @@ import {
   type SearchFilters,
 } from "~/core/search/filters";
 import { filterParams, filtersFromParams } from "~/core/search/url";
+import type { WildcardSearchInfo } from "~/core/search/wildcards";
 import { COARSE_POINTER } from "~/hooks/use-media-query";
 import { focusToReplace, searchKeyWords } from "~/lib/shortcuts";
 import { type OfferingHistory, useOfferingHistory } from "~/state/offerings";
@@ -366,7 +368,9 @@ export function SearchView() {
     [rows, index, shown, resolving],
   );
   const offerings = useResultOfferings(result?.rows);
-  const offer = resolving ? null : placeholderOffer(shown.query, shown.filters);
+  const offer = resolving
+    ? null
+    : placeholderOffer(shown.query, shown.filters, info);
   // A code Testudo's list doesn't have (an honors seminar that isn't
   // offered now, a course since dropped): it can still go in the plan, and
   // its course info answers what Testudo can't (V3 §2.8).
@@ -867,6 +871,9 @@ function TargetMenu() {
   );
 }
 
+/** Before the course list is in, only what can't be a word is a pattern. */
+const NO_DEPTS: ReadonlySet<DeptCode> = new Set();
+
 /**
  * The placeholder a search offers: what's typed ("CMSC4XX", "any DSHS"),
  * or, with nothing typed, one GenEd chip on its own (typing "DSHS " turns
@@ -875,8 +882,9 @@ function TargetMenu() {
 function placeholderOffer(
   query: string,
   filters: SearchFilters,
+  info: WildcardSearchInfo | null,
 ): Wildcard | null {
-  const parsed = parsePlaceholder(query);
+  const parsed = parsePlaceholder(query, info?.depts ?? NO_DEPTS);
   if (parsed.kind === "wildcard") return parsed.wildcard;
   const [only, ...more] = filters.genEds;
   if (

@@ -180,7 +180,12 @@ export function typeOnDay(date: IsoDate, week: ComposerWeek): void {
  * task's form keeps it too, for that task's form to bring back. Esc and Save
  * clear it.
  */
-const useEdits = create<Record<string, Typed | undefined>>()(() => ({}));
+const useEdits = create<Record<string, Edit | undefined>>()(() => ({}));
+
+/** `title`: the task's as this was typed. Words that are only it follow it. */
+interface Edit extends Typed {
+  title: string;
+}
 
 export function clearEdits(uid: string): void {
   useEdits.setState({ [uid]: undefined });
@@ -296,7 +301,7 @@ export function TaskForm({
   week,
   label,
   submit,
-  typed: { text, picked, settled, dayFromTime },
+  typed: { text, picked, settled, dayFromTime: dayFound },
   onTyped,
   start,
   field,
@@ -337,7 +342,13 @@ export function TaskForm({
   // Read as it's typed: "today" and "5pm" are New York's right now.
   const now = Date.now();
   const today = newYorkClock(now).date;
-  const base = { ...start, ...picked };
+  // A day found for a time gives way to one the task has been given since.
+  const dayFromTime = dayFound && start.dueDate === null;
+  const base = {
+    ...start,
+    ...picked,
+    ...(dayFound && !dayFromTime ? { dueDate: start.dueDate } : {}),
+  };
   const parse = parseQuickAdd(text, {
     now,
     courses: week.courses,
@@ -701,7 +712,16 @@ export function EditTask({
     }),
     [title, week.courses],
   );
-  const kept = useEdits((s) => s[uid]);
+  const edit = useEdits((s) => s[uid]);
+  // Renamed elsewhere since, with the title untouched here.
+  const kept =
+    edit && edit.text === edit.title && edit.title !== title
+      ? {
+          ...edit,
+          text: title,
+          settled: new Set([...edit.settled, ...asIs.settled]),
+        }
+      : edit;
   return (
     <TaskForm
       week={week}
@@ -711,7 +731,7 @@ export function EditTask({
       onTyped={(next) =>
         next.text === title && Object.keys(next.picked).length === 0
           ? clearEdits(uid)
-          : useEdits.setState({ [uid]: next })
+          : useEdits.setState({ [uid]: { ...next, title } })
       }
       start={start}
       field={field}
@@ -725,7 +745,7 @@ export function EditTask({
           // The task keeps the change for its form to bring back.
           onRefused: () => {
             if (!useEdits.getState()[uid])
-              useEdits.setState({ [uid]: kept ?? asIs });
+              useEdits.setState({ [uid]: { ...(kept ?? asIs), title } });
           },
         });
         onClose();

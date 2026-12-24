@@ -7,9 +7,11 @@ import {
 import type {
   CourseIndexEntry,
   CourseSearchRow,
+  DeptCode,
   GenEdCode,
   Wildcard,
 } from "../schema";
+import { isPlainWord } from "../search/wildcards";
 
 // Placeholder blocks (docs/V3.md §2.9) on the shared matcher
 // (`src/core/catalog/wildcard.ts`). Plan adds nothing to the
@@ -19,9 +21,14 @@ import type {
 /**
  * What someone typed into Plan's search, read as a placeholder: the
  * matcher's patterns and GenEd codes, plus "any DSHS" and "Any CMSC4XX".
+ * `depts` are the course index's, so "linux" stays a word.
  */
-export function parsePlaceholder(input: string): WildcardParse {
-  return parseWildcard(input.trim().replace(/^any\s+/i, ""));
+export function parsePlaceholder(
+  input: string,
+  depts: ReadonlySet<DeptCode>,
+): WildcardParse {
+  const named = input.trim().replace(/^any\s+/i, "");
+  return isPlainWord(named, depts) ? { kind: "none" } : parseWildcard(named);
 }
 
 /** Whether a course can replace the placeholder ("Pick a course"). */
