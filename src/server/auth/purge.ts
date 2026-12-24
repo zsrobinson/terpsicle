@@ -12,8 +12,8 @@
 //      library's records). Their agent_grants rows already stopped working
 //      when the account began deleting, and go in step 3.
 //   2. The account's key: one D1 batch deletes what it sealed (synced docs,
-//      own tasks, ELMS's items, seat watches, the inbox) while the account is
-//      still due, then the key's object in R2 goes for good (docs/DATA.md
+//      own tasks, ELMS's items, seat watches, the inbox, devices) while the
+//      account is still due, then the key's object in R2 goes for good (docs/DATA.md
 //      §7.7). From here on nothing it sealed opens, even from a copy of D1.
 //   3. One D1 batch (a transaction): every row below, the `users` row last.
 // Until step 3 commits, the account is still `deleting` and past its date,
@@ -71,18 +71,19 @@ export const PURGE_LEDGER = {
   // 0006_notifications
   notification_settings: "deleted",
   push_subscriptions:
-    "deleted (account/delete already dropped them, a week earlier)",
+    "deleted in step 2, before the key (account/delete already dropped them, a week earlier)",
   // (rebuilt by 0017_notification_inbox)
   notifications:
-    "deleted: the person's inbox (seat openings, mentions, replies, Due tomorrow); actor_id set to null on others' rows about their messages",
+    "deleted in step 2, before the key: the person's inbox (seat openings, mentions, replies, Due tomorrow); actor_id set to null on others' rows about their messages",
   notification_deliveries:
     "deleted: every dedupe key spells out the directory ID (`seat-open:<id>:…`, `todo-due:<id>:…`), so a row kept with user_id nulled would still name them",
   // 0007_seat_watches
-  seat_watches: "deleted",
+  seat_watches: "deleted in step 2, before the key",
   seat_alert_sends: "deleted",
   // 0011_todo
-  todo_feeds: "deleted (the sealed ELMS link with it)",
-  todo_items: "deleted",
+  todo_feeds:
+    "deleted (the sealed ELMS link with it); step 2 makes it forget what it last read",
+  todo_items: "deleted in step 2, before the key",
   todo_done: "deleted",
   // 0012_feedback
   feedback:
@@ -338,8 +339,9 @@ export function sealedStatements(
       )
       .bind(userId, at),
     byUser("todo_tasks"),
-    // ELMS's items come back with the next fetch: the feed forgets what it
-    // last read, since one that hasn't changed writes none.
+    // ELMS's items come back with the next fetch (a calendar file's don't):
+    // the feed forgets what it last read, since one that hasn't changed
+    // writes none.
     byUser("todo_items"),
     db
       .prepare(
@@ -349,6 +351,7 @@ export function sealedStatements(
       .bind(userId, at),
     byUser("seat_watches"),
     byUser("notifications"),
+    byUser("push_subscriptions"),
     db.prepare(`SELECT ${STILL_DUE} AS due`).bind(userId, at),
   ];
 }
@@ -394,10 +397,9 @@ export function accountStatements(
     byUser("chat_send_hashes"),
     // The owner's stops on them (the users columns go with the row).
     byUser("author_stops"),
-    // Notifications: settings, devices, the inbox and the record of what
-    // was sent, whose dedupe keys name the person.
+    // Notifications: settings and the record of what was sent, whose dedupe
+    // keys name the person (the devices and the inbox went in step 2).
     byUser("notification_settings"),
-    byUser("push_subscriptions"),
     byUser("notification_deliveries"),
     // Others' inbox rows about their messages keep no trace of who (the
     // messages themselves went in step 1, so those rows drop out anyway).

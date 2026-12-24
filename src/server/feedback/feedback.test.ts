@@ -513,6 +513,17 @@ describe("the admin inbox", () => {
     });
   });
 
+  it("emails once when a note and Fixed are saved at the same moment", async () => {
+    const { id } = await send({ ...bug, reply: true }, "student");
+    await Promise.all(
+      [{ status: "fixed" }, { note: "Fixed it" }].map((change) =>
+        call("admin/feedback/update", { id, ...change }, { who: "admin" }),
+      ),
+    );
+    expect(sent).toHaveLength(1);
+    expect(await row(id)).toMatchObject({ note: "Fixed it", status: "fixed" });
+  });
+
   it("words the email for an idea", async () => {
     const { expected: _, ...idea } = bug;
     const { id } = await send(

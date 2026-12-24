@@ -172,6 +172,13 @@ function settleList(client: QueryClient): void {
   });
 }
 
+/**
+ * Offline, starting or stopping a watch fails at once, so the bell goes back
+ * and says why. Query would hold it in this page until you're back, with the
+ * bell already saying "Watching": close the page, and no alert ever comes.
+ */
+const NETWORK_MODE = "always";
+
 interface WatchVariables {
   termId: TermId;
   sectionKey: SectionKey;
@@ -188,6 +195,7 @@ interface WatchVariables {
 export function watchSeatMutation() {
   return mutationOptions({
     mutationKey: seatWatchesKey,
+    networkMode: NETWORK_MODE,
     mutationFn: async ({ termId, sectionKey }: WatchVariables) => {
       const result = await seatWatchesApi().watch({ termId, sectionKey });
       if (result.status !== "watching") throw new WatchRefused(result);
@@ -255,6 +263,7 @@ interface StopVariables {
 export function stopWatchingMutation() {
   return mutationOptions({
     mutationKey: seatWatchesKey,
+    networkMode: NETWORK_MODE,
     mutationFn: ({ termId, sectionKey }: StopVariables) =>
       seatWatchesApi().unwatch({ termId, sectionKey }),
     onMutate: async ({ termId, sectionKey }, { client }) => {

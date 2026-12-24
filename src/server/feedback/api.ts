@@ -336,7 +336,9 @@ export async function adminUpdateFeedback(
   );
   if (!row) return { status: "gone" };
   const emailed =
-    before.status !== "fixed" && row.status === "fixed"
+    // Asked of this change: a note saved at the same moment reads the row
+    // back as fixed too.
+    input.status === "fixed" && before.status !== "fixed"
       ? await sendFixedEmail(env, row, ctx)
       : false;
   return { status: "updated", item: toItem(row), emailed };

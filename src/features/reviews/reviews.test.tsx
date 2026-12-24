@@ -763,7 +763,7 @@ describe("writing a review", () => {
     expect(within(form).getByLabelText("Your review")).toHaveValue(BODY);
   });
 
-  it("stays open while it sends, so it can say why it didn't", async () => {
+  it("says why it didn't send, though the form was closed meanwhile", async () => {
     setAccount({ reviews: "on", user: STUDENT });
     let answerIt: (r: ReviewWriteResult) => void = () => {};
     fakeReviewsClient({
@@ -779,6 +779,7 @@ describe("writing a review", () => {
     await user.type(within(form).getByLabelText("Your review"), BODY);
     await user.click(within(form).getByRole("button", { name: "Post review" }));
     await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await act(async () =>
       answerIt({ status: "limit", retryAfterSeconds: 3 * 3600 }),
     );
@@ -787,8 +788,9 @@ describe("writing a review", () => {
         "You've written 10 reviews this week. You can write another in 3 hours.",
       ),
     ).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Your review wasn't posted")).toBeInTheDocument();
+    const again = await openForm(user);
+    expect(within(again).getByLabelText("Your review")).toHaveValue(BODY);
   });
 });
 
@@ -855,9 +857,17 @@ describe("your own review", () => {
     await user.type(words, mine.body);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(within(await openEdit()).getByLabelText("Your review")).toHaveValue(
-      mine.body,
+    const last = await openEdit();
+    expect(within(last).getByLabelText("Your review")).toHaveValue(mine.body);
+    // Sent, though the server answers as it was: nothing of it is kept.
+    await user.type(within(last).getByLabelText("Your review"), " Sent.");
+    await user.click(
+      within(last).getByRole("button", { name: "Save changes" }),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(
+      within(await openEdit()).getByLabelText("Your review"),
+    ).not.toHaveValue(`${mine.body} Sent.`);
   });
 
   it("deletes with Undo instead of asking first", async () => {

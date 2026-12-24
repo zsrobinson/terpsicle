@@ -3,9 +3,9 @@ import { create } from "zustand";
 import { useAccount } from "~/features/auth/account-store";
 import type { ReviewDraft } from "./composer";
 
-// A review you've started and not posted, by the page it's on: there when you
-// come back from looking at the instructor or another course, until it's
-// posted. In this tab's memory only, as Chat's unsent words are
+// A review you've started and not posted, by the page it's on, and a change
+// you've started to one of yours, by its id: there when you come back from
+// looking at the instructor or another course, until it's sent. In this tab's memory only, as Chat's unsent words are
 // (features/chat/unsent.ts): it's never put in storage, and signing out drops it.
 
 const useUnsentStore = create<Record<string, ReviewDraft>>()(() => ({}));
@@ -25,7 +25,7 @@ useAccount.subscribe((next, prev) => {
   if (next.user?.id !== prev.user?.id) forgetUnsentReviews();
 });
 
-/** A page's unsent review, and what changes it (null drops it). */
+/** What's unsent under `page` (or a review's id), and what changes it (null drops it). */
 export function useUnsentReview(
   page: string,
 ): [ReviewDraft | null, (draft: ReviewDraft | null) => void] {

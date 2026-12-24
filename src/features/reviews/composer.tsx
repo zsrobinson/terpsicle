@@ -104,6 +104,12 @@ export type ReviewDraft = Partial<ReviewFields> & {
   course?: CourseCode | null;
 };
 
+/** A failure as one line, where the form isn't there to show it. */
+const failureWords = (failure: ReviewFormFailure): string | undefined =>
+  failure.kind === "words"
+    ? failure.words
+    : failure.problems.map((p) => reviewProblemWords(p.code)).join(" ");
+
 /** Whether an edit still says what the review did: nothing to keep. */
 const sameWords = (draft: ReviewDraft, written: ReviewFields) =>
   draft.rating === written.rating &&
@@ -162,6 +168,15 @@ export function Composer({
     if (!demo) track("review_form_opened", {});
   }, [demo]);
 
+  // Closed while it's sending, a toast says why it didn't; the words are kept.
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
   const send = async (
     fields: ReviewFields,
   ): Promise<ReviewFormFailure | null> => {
@@ -207,7 +222,7 @@ export function Composer({
       );
       if (existing) keepUnsentEdit(null);
       onDraft(null);
-      onClose();
+      if (open.current) onClose();
       return null;
     }
     return {
@@ -243,11 +258,6 @@ export function Composer({
       ),
     [keepUnsentEdit, written],
   );
-  // Closed while it's sending, the form couldn't say why it didn't send.
-  const sending = useRef(false);
-  const close = () => {
-    if (!sending.current) onClose();
-  };
   const about = editing
     ? { name: editing.instructorName, course: editing.course }
     : {
@@ -266,7 +276,7 @@ export function Composer({
           Readers won't see who wrote it.
         </>
       }
-      onClose={close}
+      onClose={onClose}
     >
       {signedIn !== true ? (
         <SignInHere write={name ?? "1"}>
@@ -321,12 +331,15 @@ export function Composer({
                   : null
           }
           onSend={async (fields) => {
-            sending.current = true;
-            try {
-              return await send(fields);
-            } finally {
-              sending.current = false;
-            }
+            const failed = await send(fields);
+            if (failed && !open.current)
+              noteToast(
+                existing
+                  ? "Your edit wasn't saved"
+                  : "Your review wasn't posted",
+                { description: failureWords(failed) },
+              );
+            return failed;
           }}
           onClose={onClose}
           note={

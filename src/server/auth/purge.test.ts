@@ -578,6 +578,7 @@ describe("the daily purge", () => {
       "todo_items",
       "seat_watches",
       "notifications",
+      "push_subscriptions",
     ])
       expect(
         await env.DB.prepare(

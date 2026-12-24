@@ -90,8 +90,9 @@ export function CourseList({
     const { hoverCourse, setHoverCourse } = useUi.getState();
     if (hoverCourse && !listed.has(hoverCourse)) setHoverCourse(null);
   }, [listed]);
-  // Nor does removing a course drop the keyboard to the top of the page.
-  useKeptFocus({ row: "data-generate-row", target: "button" });
+  // Nor does removing one drop the keyboard to the top of the page, while the
+  // list has another.
+  useKeptFocus({ row: "data-generate-row", target: "button:not([disabled])" });
   const setItems = (
     change: (items: GenerateDraftItem[]) => GenerateDraftItem[],
   ) => update((d) => ({ ...d, items: change([...d.items]) }));
@@ -677,6 +678,7 @@ function PickGroup({
     onChange({ ...group, count: Math.min(Math.max(1, n), max) });
   return (
     <fieldset
+      data-generate-row={group.id}
       aria-label={`Pick ${count} of these`}
       className={cn(
         "flex flex-col gap-1 p-2 ring-1 ring-hairline",
