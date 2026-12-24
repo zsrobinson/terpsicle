@@ -16,6 +16,7 @@ import {
 } from "~/core/schema/data-export";
 import type { DocKey, SyncedTables } from "~/core/sync";
 import { newYorkDateOf } from "~/core/time/zones";
+import { useAccount } from "~/features/auth/account-store";
 import { prefsDb } from "~/features/prefs/save";
 import { openChannel, type SyncMessage } from "~/features/sync/options";
 import { runningEngine } from "~/features/sync/running";
@@ -62,12 +63,28 @@ export interface Downloaded {
 }
 
 /**
+ * Signed in, brings this browser level with the account, or throws. Without
+ * that a downloaded file could lack schedules that are only on the account,
+ * and adding a file would count those as new, for Undo to delete.
+ */
+async function catchUp(who: DataWho): Promise<void> {
+  if (!who.signedIn) return;
+  const { user } = useAccount.getState();
+  // Settings may not have started sync yet, so start it now.
+  if (!runningEngine() && user)
+    (await import("~/features/prefs/account-sync")).syncPrefs(user.id);
+  if (!(await runningEngine()?.catchUp()))
+    throw new Error("the account's schedules couldn't be read");
+}
+
+/**
  * Downloads the data file. Signed in, sync runs first, so the file has
- * everything on the account and anything this browser hadn't saved yet.
- * Returns the file's name, and whether it has grades.
+ * everything on the account and anything this browser hadn't saved yet;
+ * where it can't, there's no file. Returns the file's name, and whether it
+ * has grades.
  */
 export async function downloadData(who: DataWho): Promise<Downloaded> {
-  if (who.signedIn) await runningEngine()?.sync();
+  await catchUp(who);
   const [{ tables }, account] = await Promise.all([
     storage().read(),
     who.signedIn ? dataExportApi.account() : null,
@@ -118,6 +135,7 @@ export async function prepareImport(
       status: "error",
       message: DATA_FILE_WORDS[read.status](file.name),
     };
+  await catchUp(who);
   const [{ tables }, uids] = await Promise.all([
     storage().read(),
     taskUids(who),
@@ -182,7 +200,8 @@ export interface AppliedImport {
 
 /**
  * Adds the file, worked out again against what's here now (a tab may have
- * changed something since the preview). Plans, four-year plans and
+ * changed something since the preview, and so may another device, so sync
+ * runs again). Plans, four-year plans and
  * settings land in IndexedDB at once; own tasks go to the account one by
  * one.
  */
@@ -190,6 +209,7 @@ export async function applyImport(
   file: DataExport,
   who: DataWho,
 ): Promise<AppliedImport> {
+  await catchUp(who);
   const uids = await taskUids(who);
   let plan: ImportPlan | null = null;
   await writeTables((tables) => {
@@ -247,8 +267,24 @@ export async function applyImport(
   };
 }
 
-/** Undo: takes out what the file added, and your settings come back. */
-export async function undoApplied(applied: AppliedImport): Promise<void> {
+/**
+ * Undo: takes out what the file added, and your settings come back. Returns
+ * the tasks it couldn't take out (no connection, or the hour's limit), for
+ * `undoTasks` to try again.
+ */
+export async function undoApplied(applied: AppliedImport): Promise<string[]> {
   await writeTables((tables) => undoImport(tables, applied.plan));
-  for (const uid of applied.taskUids) await todoApi.deleteTask({ uid });
+  return undoTasks(applied.taskUids);
+}
+
+/** Deletes tasks a file added; the ones left when one couldn't be. */
+export async function undoTasks(uids: readonly string[]): Promise<string[]> {
+  for (const [i, uid] of uids.entries()) {
+    try {
+      await todoApi.deleteTask({ uid });
+    } catch {
+      return uids.slice(i);
+    }
+  }
+  return [];
 }

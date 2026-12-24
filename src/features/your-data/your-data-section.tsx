@@ -159,7 +159,7 @@ function AddRow({ who }: { who: DataWho }) {
   const add = async (prepared: Prepared) => {
     setState({ kind: "adding", prepared });
     try {
-      const { applyImport, undoApplied } = await actions();
+      const { applyImport, undoApplied, undoTasks } = await actions();
       const applied = await applyImport(prepared.file, who);
       const counts = {
         plans: applied.plan.added.plans.length,
@@ -168,20 +168,32 @@ function AddRow({ who }: { who: DataWho }) {
       };
       track("data_file_added", counts);
       setState({ kind: "idle" });
+      // Undoes, says what's left if it can't finish, and offers to go on.
+      const undo = async (step: () => Promise<string[]>): Promise<void> => {
+        try {
+          const left = await step();
+          if (left.length === 0) return track("data_file_undone", {});
+          noteToast(
+            `${count(left.length, "task", "tasks")} from the file ${left.length === 1 ? "is" : "are"} still in Todo`,
+            {
+              id: "your-data-undo",
+              description: "Check your connection.",
+              retry: () => void undo(() => undoTasks(left)),
+            },
+          );
+        } catch {
+          noteToast("We couldn't undo that", {
+            id: "your-data-undo",
+            retry: () => void undo(step),
+          });
+        }
+      };
       undoToast({
         id: "your-data",
         message: addedMessage(counts, applied.plan.settingsChanged),
         description: addedDescription(applied, where),
         tooltip: "Take out what the file added",
-        onUndo: () => {
-          track("data_file_undone", {});
-          void undoApplied(applied).catch(() =>
-            noteToast("We couldn't undo that", {
-              id: "your-data",
-              description: FAILED,
-            }),
-          );
-        },
+        onUndo: () => void undo(() => undoApplied(applied)),
       });
     } catch {
       setState({ kind: "error", message: FAILED });

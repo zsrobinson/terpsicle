@@ -42,6 +42,12 @@ if (typeof window !== "undefined")
 const inToast = () =>
   Boolean(document.activeElement?.closest("[data-sonner-toaster]"));
 
+/** Focuses `control` as the last press asks: after a pointer's, no ring. */
+export function focusAsPressed(control: HTMLElement): void {
+  if (pressedByPointer) focusWithoutRing(control);
+  else control.focus();
+}
+
 /** Focuses what `find` finds once it's drawn, for a few frames. */
 export function focusOnceDrawn(
   find: Find,

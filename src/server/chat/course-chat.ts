@@ -1690,7 +1690,8 @@ export class CourseChat extends DurableObject<Env> {
     const blockedUntil = profile.chatBlockedUntil
       ? Date.parse(profile.chatBlockedUntil)
       : Number.NaN;
-    if (blockedUntil > now) {
+    // A stop is from posting: their own words are still theirs to take back.
+    if (!deleting && blockedUntil > now) {
       this.#error(
         ws,
         req,

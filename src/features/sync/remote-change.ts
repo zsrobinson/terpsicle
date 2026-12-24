@@ -1,6 +1,7 @@
 import type { LocalId, Plan, SettingsDoc, TermId } from "~/core/schema";
 import type { FourYearDoc } from "~/core/schema/four-year";
 import {
+  isAppMadePlan,
   isUntouchedPlan,
   sameJson,
   withPlan,
@@ -67,7 +68,8 @@ export function withRemoteChange<W extends Workspace>(
 
 /**
  * The plans the app made on its own that sync storage never saw, in the terms
- * the account's plans arrived in (`RemoteChange.arrived`).
+ * the account's plans arrived in (`RemoteChange.arrived`). `plans` are those
+ * here before they arrived.
  */
 function unseenDefaults(
   plans: readonly Plan[],
@@ -78,7 +80,8 @@ function unseenDefaults(
   return new Set(
     plans
       .filter(
-        (p) => terms.has(p.termId) && !known.has(p.id) && isUntouchedPlan(p),
+        (p) =>
+          terms.has(p.termId) && !known.has(p.id) && isAppMadePlan(p, plans),
       )
       .map((p) => p.id),
   );
@@ -161,7 +164,7 @@ export function applyRemoteChange(
     mainPlans: state.mainPlans,
   };
   const changed = withRemoteChange(current, change);
-  const gone = unseenDefaults(changed.plans, change.arrived);
+  const gone = unseenDefaults(current.plans, change.arrived);
   const workspace = withoutDefaults(changed, gone);
   const settings = change.settings
     ? withSettingsDoc(

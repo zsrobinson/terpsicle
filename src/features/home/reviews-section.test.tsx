@@ -2,10 +2,17 @@ import {
   QueryClientProvider,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InstructorToReview } from "~/core/reviews";
+import {
+  dismissedToReview,
+  type InstructorToReview,
+  reviewedKey,
+} from "~/core/reviews";
 import { COURSE_INDEX_MANIFEST_KEY, courseIndexDeptKey } from "~/core/schema";
+import { useAccount } from "~/features/auth/account-store";
+import { useSyncedPrefs } from "~/features/prefs/synced-prefs";
 import {
   aCourseIndexDept,
   aCourseIndexEntry,
@@ -92,5 +99,38 @@ describe("Home's To review", () => {
     expect(within(titled).getByRole("link").getAttribute("href")).toContain(
       href,
     );
+  });
+
+  it("keeps the keyboard's place when a row's dismissed", async () => {
+    useAccount.setState({ status: "signed-out" });
+    function Dismissable() {
+      const prefs = useSyncedPrefs();
+      const gone = prefs ? dismissedToReview(prefs) : new Set<string>();
+      return (
+        <ReviewsSection
+          toReview={{
+            rows: ROWS.filter((r) => !gone.has(reviewedKey(r.course, r.name))),
+            reviewed: {} as UseQueryResult<ReadonlySet<string>>,
+          }}
+          outside
+          snapshot={{}}
+        />
+      );
+    }
+    renderInRouter(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <Dismissable />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    const dismiss = await screen.findByRole("button", {
+      name: "Dismiss Ada Brandt in CMSC351",
+    });
+    act(() => dismiss.focus());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(dismiss).not.toBeInTheDocument());
+    expect(
+      screen.getByRole("button", { name: "Dismiss Leo Marsh in CMSC132" }),
+    ).toHaveFocus();
   });
 });

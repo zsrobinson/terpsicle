@@ -56,12 +56,12 @@ function fitEntry(entry: ActivityEntry): ActivityEntry {
 export function browserName(userAgent: string): string {
   const ua = userAgent;
   const version = (re: RegExp) => ua.match(re)?.[1] ?? "";
-  const name = /Edg\//.test(ua)
-    ? `Edge ${version(/Edg\/(\d+)/)}`
+  const name = /Edg(?:iOS|A)?\//.test(ua)
+    ? `Edge ${version(/Edg(?:iOS|A)?\/(\d+)/)}`
     : /OPR\//.test(ua)
       ? `Opera ${version(/OPR\/(\d+)/)}`
-      : /Firefox\//.test(ua)
-        ? `Firefox ${version(/Firefox\/(\d+)/)}`
+      : /(?:Firefox|FxiOS)\//.test(ua)
+        ? `Firefox ${version(/(?:Firefox|FxiOS)\/(\d+)/)}`
         : /CriOS\//.test(ua)
           ? `Chrome ${version(/CriOS\/(\d+)/)}`
           : /Chrome\//.test(ua)

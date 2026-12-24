@@ -221,14 +221,17 @@ export async function waitingRowFor(
   return row ? ModerationQueueRowSchema.parse(row) : null;
 }
 
-/** Whether another row for the same item is waiting (retry or open). */
-export async function hasWaitingRow(
+/** Whether the same item was queued again after this row, or waits in another. */
+export async function hasLaterRow(
   db: D1Database,
   row: ModerationQueueRow,
 ): Promise<boolean> {
   const found = await db
     .prepare(
-      "SELECT 1 AS found FROM moderation_queue WHERE surface = ?1 AND ref = ?2 AND status IN ('retry', 'open') AND id <> ?3",
+      `SELECT 1 AS found FROM moderation_queue
+       WHERE surface = ?1 AND ref = ?2 AND id <> ?3
+         AND (status IN ('retry', 'open')
+           OR rowid > (SELECT rowid FROM moderation_queue WHERE id = ?3))`,
     )
     .bind(row.surface, row.ref, row.id)
     .first();
@@ -516,18 +519,21 @@ export async function decisionsFor(
   return results.map((r) => ModerationDecisionRowSchema.parse(r));
 }
 
-/** The owner's latest decision for an item, if any. */
-async function latestAdminDecision(
+/**
+ * The owner's decision that closed this row, if one did: recorded at the same
+ * moment. One ref can have several rows (an edit held again), each with its own.
+ */
+async function closingDecision(
   db: D1Database,
   row: ModerationQueueRow,
 ): Promise<{ verdict: StoredVerdict; reason: AdminReason | null } | null> {
   const found = await db
     .prepare(
       `SELECT verdict, reason FROM moderation_decisions
-       WHERE surface = ?1 AND ref = ?2 AND decided_by = 'admin'
-       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+       WHERE surface = ?1 AND ref = ?2 AND decided_by = 'admin' AND created_at = ?3
+       ORDER BY rowid DESC LIMIT 1`,
     )
-    .bind(row.surface, row.ref)
+    .bind(row.surface, row.ref, row.closed_at)
     .first();
   if (!found) return null;
   return ModerationDecisionRowSchema.pick({
@@ -601,7 +607,7 @@ export async function toQueueItem(
   const [admin, stop] =
     row.status === "closed"
       ? await Promise.all([
-          latestAdminDecision(db, row),
+          closingDecision(db, row),
           activeAuthorStop(db, row.id),
         ])
       : [null, null];

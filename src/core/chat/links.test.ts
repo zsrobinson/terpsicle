@@ -32,6 +32,24 @@ describe("linkPieces", () => {
       expect(linkPieces(text)).toEqual([{ at: 0, text }]);
   });
 
+  it("reads a missing space after a period as that, not as a site", () => {
+    for (const text of [
+      "the exam was easy.so glad it's over",
+      "Same here.Me too honestly",
+      "i finished it.to be fair it was short",
+    ])
+      expect(linkPieces(text)).toEqual([{ at: 0, text }]);
+    // Two endings are one address, not the shorter one's site.
+    expect(linkPieces("see denver.co.us")[1]?.href).toBe(
+      "https://denver.co.us/",
+    );
+    // With a path, or a scheme, it's an address.
+    expect(linkPieces("join t.me/cmsc351")[1]?.href).toBe(
+      "https://t.me/cmsc351",
+    );
+    expect(linkPieces("https://notion.so")[0]?.href).toBe("https://notion.so/");
+  });
+
   it("never makes anything but a web address clickable", () => {
     const pieces = linkPieces("javascript:alert(1) and data:text/html,hi");
     expect(pieces.every((p) => p.href === undefined)).toBe(true);

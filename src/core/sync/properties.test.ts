@@ -24,6 +24,7 @@ import {
   type SettingsDoc,
 } from "../schema";
 import { type FourYearDoc, FourYearDocSchema } from "../schema/four-year";
+import { isAppMadePlan } from "./app-made";
 import {
   fourYearAfterConflict,
   mergeSettings,
@@ -48,11 +49,7 @@ import {
   withSettingsDoc,
 } from "./docs";
 import { sameJson } from "./equal";
-import {
-  firstSignInUnion,
-  isUntouchedFourYear,
-  isUntouchedPlan,
-} from "./first-sign-in";
+import { firstSignInUnion, isUntouchedFourYear } from "./first-sign-in";
 import {
   baseRev,
   docsToPush,
@@ -321,7 +318,7 @@ describe("the first sign-in", () => {
           );
           const leftOut =
             result.skipped.includes(plan.id) &&
-            isUntouchedPlan(plan) &&
+            isAppMadePlan(plan, local.plans) &&
             accountTerms.has(plan.termId);
           expect(kept || leftOut).toBe(true);
         }

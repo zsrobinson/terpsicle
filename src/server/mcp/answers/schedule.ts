@@ -26,6 +26,7 @@ import { sharePayloadFromPlan, shareUrl } from "~/core/share";
 import { userClock } from "~/core/time/clock";
 import { formatTime, parseTime } from "~/core/time/format";
 import { NEW_YORK } from "~/core/time/zones";
+import { countWords } from "~/core/words";
 import type { McpData } from "../data";
 import { travelOf } from "../fits";
 import {
@@ -321,7 +322,7 @@ export async function generateSchedules(
             .slice(0, 5)
             .map(
               (r) =>
-                `${r.label}: ${r.unlockCount}${r.atLeast ? "+" : ""} schedules`,
+                `${r.label}: ${r.atLeast ? `${r.unlockCount}+ schedules` : countWords(r.unlockCount, "schedule")}`,
             ),
           closest: result.nearMisses.map((m) => ({
             sections: m.sections,

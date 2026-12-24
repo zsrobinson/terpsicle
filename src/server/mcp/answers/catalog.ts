@@ -39,6 +39,7 @@ import {
 import { mayBeOpen, type SeatsMap } from "~/core/seats";
 import { siteUrl } from "~/core/seo/site";
 import { meetsOnAny } from "~/core/time/week";
+import { countWords } from "~/core/words";
 import type { McpData } from "../data";
 import { fitsWith, fitWords, passes, travelOf } from "../fits";
 import {
@@ -127,7 +128,7 @@ export async function listDepartments(
   return {
     term: termRef(term.id),
     departments: manifest.departments.map(
-      (d) => `${d.code} ${d.name} (${d.courseCount} courses)`,
+      (d) => `${d.code} ${d.name} (${countWords(d.courseCount, "course")})`,
     ),
   };
 }

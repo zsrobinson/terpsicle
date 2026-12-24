@@ -458,6 +458,91 @@ describe("parseTranscript: layout details", () => {
     ]);
   });
 
+  it("keeps a last word that looks like a grade in a transfer title", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  INTRO PROGRAMMING IN C            CMSC106   4.00",
+        "  HEPATITIS B                       3.00",
+        "  INTRO PROGRAMMING IN C   A        CMSC106   4.00",
+        "INTRO TO SOCIOLOGY A SOCY100 3.00",
+      ),
+    );
+    expect(parse.lines.map((l) => [l.title, l.grade])).toEqual([
+      ["INTRO PROGRAMMING IN C", null],
+      ["HEPATITIS B", null],
+      ["INTRO PROGRAMMING IN C", "A"],
+      ["INTRO TO SOCIOLOGY", "A"],
+    ]);
+  });
+
+  it("still reads a mark one space after a title that fills its column", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  PRINCIPLES OF MICROECONOMICS W    ECON200  3.00",
+        "  BIOLOGY NC                        BSCI105  3.00",
+        "  ENVIRONMENTAL HEALTH B+           ENST233  3.00",
+        "  INTRODUCTION TO ENVIRONMENTAL SCIENCE",
+        "  A   ENST1XX   4.00",
+      ),
+    );
+    expect(parse.skipped.map((s) => s.reason)).toEqual([
+      "withdrawn",
+      "no-credit",
+    ]);
+    expect(parse.lines.map((l) => [l.title, l.grade])).toEqual([
+      ["ENVIRONMENTAL HEALTH", "B+"],
+      ["INTRODUCTION TO ENVIRONMENTAL SCIENCE", "A"],
+    ]);
+  });
+
+  it("reads no course from a row of numbers, and no title from a sequence number", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  6.00    6.00",
+        "  08/15/2023   3.00",
+        "  1 AP BIOLOGY   P   BSCI105   4.00",
+        "Fall 2024",
+        "  BMGT110 1001 INTRO TO BUSINESS   D   3.00   0.00",
+      ),
+    );
+    expect(parse.lines.map((l) => [l.title, l.via])).toEqual([
+      ["AP BIOLOGY", "ap"],
+    ]);
+    expect(parse.skipped.map((s) => s.reason)).toEqual(["dropped"]);
+  });
+
+  it("keeps the number a title starts with", () => {
+    const parse = parseTranscript(
+      paste(
+        "Transfer Credit",
+        "  20TH CENTURY WORLD HISTORY   A   HIST1XX   3.00",
+        "  3D DESIGN FOUNDATIONS        B   ARTT1XX   3.00",
+        "  1968 AND ITS LEGACY          A   HIST1XX   3.00",
+        "  2023  WORLD LITERATURE       A   ENGL1XX   3.00",
+        "2023 WORLD RELIGIONS A PHIL1XX 3.00",
+        "Fall 2024",
+        "  HIST328  1968 AND ITS LEGACY   A   3.00   3.00  12.00",
+        "Spring 2025",
+        "  HIST329  0101  EUROPE          3.00",
+        "  HIST330 0101 AFRICA            3.00",
+      ),
+    );
+    expect(parse.skipped).toEqual([]);
+    expect(parse.lines.map((l) => [l.title, l.sectionCode])).toEqual([
+      ["20TH CENTURY WORLD HISTORY", null],
+      ["3D DESIGN FOUNDATIONS", null],
+      ["1968 AND ITS LEGACY", null],
+      ["WORLD LITERATURE", null],
+      ["WORLD RELIGIONS", null],
+      ["1968 AND ITS LEGACY", null],
+      ["EUROPE", "0101"],
+      ["AFRICA", "0101"],
+    ]);
+  });
+
   it("reads that credit even with single spaces", () => {
     const parse = parseTranscript(
       paste("Transfer Credit", "GENERAL CHEMISTRY I CHEM131 3.00"),

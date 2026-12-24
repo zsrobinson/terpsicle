@@ -97,6 +97,8 @@ describe("seat watches for agents", () => {
       "by email to the address on their Terpsicle account",
     );
     expect(told).toContain("It's full now.");
+    // Where Settings lists them, by the name it has there.
+    expect(told).toContain("Settings > Seat alerts");
     // Never the address itself.
     expect(JSON.stringify(answer)).not.toContain("@");
 

@@ -406,6 +406,8 @@ export const ResolveResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("already-decided") }),
   /** Undo on an item that's still open, or whose ref was held again since. */
   z.object({ status: z.literal("nothing-to-undo") }),
+  /** Undo on such an item that also stopped its author: that alone is undone. */
+  z.object({ status: z.literal("stop-lifted") }),
 ]);
 export type ResolveResult = z.infer<typeof ResolveResultSchema>;
 

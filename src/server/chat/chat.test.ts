@@ -1590,6 +1590,31 @@ describe("a conversation", () => {
     });
   });
 
+  it("lets someone the owner blocked delete their own message", async () => {
+    const { student } = await twoPeople();
+    const a = await student.join([courseRoom]);
+    const id = await published(a.client, courseRoom, "my number is…");
+    await env.DB.prepare(
+      "UPDATE users SET chat_blocked_until = ?1 WHERE id = 'tstudent'",
+    )
+      .bind(new Date(Date.now() + 7 * DAY).toISOString())
+      .run();
+    const edit = a.client.req();
+    a.client.send({
+      type: "edit",
+      req: edit,
+      room: courseRoom,
+      id,
+      text: "hi",
+    });
+    expect((await a.client.error(edit)).code).toBe("slow-down");
+    const req = a.client.req();
+    a.client.send({ type: "delete", req, room: courseRoom, id });
+    expect(
+      (await a.client.next("ack", (f) => f.req === req)).message,
+    ).toMatchObject({ id, deleted: true, text: "" });
+  });
+
   it("lets you delete your own message in a read-only room, and change nothing else", async () => {
     const { student, classmate } = await twoPeople();
     const before = await student.join([courseRoom]);

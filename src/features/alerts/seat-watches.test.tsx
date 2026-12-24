@@ -361,6 +361,24 @@ describe("one list, every place", () => {
     });
   });
 
+  it("stopping one from the keyboard leaves it on the next", async () => {
+    const other = "MATH141-0201";
+    fakeSeatWatchesClient([aSeatWatch(), aSeatWatch({ sectionKey: other })]);
+    seatAlertsAccount(aMeUser());
+    const { user } = renderSurfaces();
+    const stop = within(
+      await screen.findByTestId(`seat-watch-${KEY}`),
+    ).getByRole("button", { name: "Stop" });
+    act(() => stop.focus());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(stop).not.toBeInTheDocument());
+    expect(
+      within(screen.getByTestId(`seat-watch-${other}`)).getByRole("button", {
+        name: "Stop",
+      }),
+    ).toHaveFocus();
+  });
+
   it("a stop that can't reach the server puts the watch back", async () => {
     const api = fakeSeatWatchesClient([aSeatWatch()]);
     api.unwatch.mockRejectedValueOnce(new ApiCallError("rate-limited"));

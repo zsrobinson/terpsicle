@@ -509,7 +509,9 @@ function RowCredits({ entry }: { entry: FourYearEntry }) {
       {text}
       {/* As wide as its word, inside the row: at sr-only's 1px the word reads
           as cut short, and the row's tooltip opened over every whole title. */}
-      <span className="sr-only right-0 h-auto w-auto"> credits</span>
+      <span className="sr-only right-0 h-auto w-auto">
+        {text === "1" ? " credit" : " credits"}
+      </span>
     </>
   );
 }
