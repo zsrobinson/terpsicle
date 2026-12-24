@@ -7,6 +7,7 @@ import {
   fitBadge,
   fitsPlace,
   kindPlace,
+  largeWords,
   moreLines,
   rowsAboveBadge,
   wholeLines,
@@ -262,5 +263,16 @@ describe("fitBadge", () => {
     // 36px: no line above it.
     expect(rowsAboveBadge(36, 16)).toBe(0);
     expect(rowsAboveBadge(46, 16)).toBe(1);
+  });
+});
+
+describe("a wide week's larger words", () => {
+  it("come once a day is wide and a 50-minute class keeps its three lines", () => {
+    // 1920 × 1080, and a laptop.
+    expect(largeWords(289, 108)).toBe(true);
+    expect(largeWords(195, 108)).toBe(false);
+    // Wide and short: at 14px a 50-minute class would lose its place.
+    expect(largeWords(289, 91)).toBe(true);
+    expect(largeWords(289, 90)).toBe(false);
   });
 });

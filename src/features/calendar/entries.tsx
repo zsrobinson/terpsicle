@@ -52,6 +52,7 @@ import {
   type GhostEntry,
   ghostCountFits,
   ghostLabel,
+  LARGE,
   type MoreEntry,
   type Pill,
   SMALL,
@@ -117,8 +118,39 @@ const PAD = { roomy: 14, snug: 10, tight: 6 } as const;
 
 const PAD_CLASS = { roomy: "px-1.5", snug: "px-1", tight: "px-0.5" } as const;
 
-/** How a block sets its words: its side padding, and 10px where 12px can't hold its code. */
-export type BlockFace = { pad: keyof typeof PAD; small: boolean };
+/**
+ * How a block sets its words: its side padding, and 10px where 12px can't hold
+ * its code, or 14px where the whole week has the room (`largeWords`).
+ */
+export type BlockFace = {
+  pad: keyof typeof PAD;
+  small: boolean;
+  large?: boolean;
+};
+
+const LARGE_FACE: BlockFace = { pad: "roomy", small: false, large: true };
+
+/** A face's words against 12px ones: its letters, and its line. */
+const scaleOf = (face: BlockFace) =>
+  face.small ? SMALL : face.large ? LARGE : { char: 1, line: 1 };
+
+const sizeClass = (face: BlockFace) =>
+  face.small ? "text-2xs" : face.large ? "text-sm" : "text-xs";
+
+/** A day this wide, in px at the usual text size, reads as a big screen's. */
+const LARGE_DAY = 240;
+
+/**
+ * Whether this week's blocks say their words at 14px: on a big screen, where
+ * 12px ones are lost in a day this wide. Only where a 50-minute class still
+ * says all it did, its code, its time and its place, so a bigger word never
+ * costs another; and for the whole week at once, so its blocks match.
+ */
+export function largeWords(dayWidth: number, hourHeight: number): boolean {
+  if (dayWidth / textScale() < LARGE_DAY) return false;
+  const line = faceLine(LARGE_FACE, blockLinePx());
+  return blockFit((50 / 60) * hourHeight, line).rows >= 3;
+}
 
 /** The faces a block tries, the most comfortable first. */
 const FACES: readonly BlockFace[] = [
@@ -137,12 +169,11 @@ const FACES: readonly BlockFace[] = [
  */
 function faceRoom(face: BlockFace, width: number | null): number | null {
   if (width === null) return null;
-  return (width / textScale() - PAD[face.pad]) / (face.small ? SMALL.char : 1);
+  return (width / textScale() - PAD[face.pad]) / scaleOf(face).char;
 }
 
 /** A line of a block's text in `face`, in px, from its 12px line. */
-const faceLine = (face: BlockFace, line: number) =>
-  face.small ? line * SMALL.line : line;
+const faceLine = (face: BlockFace, line: number) => line * scaleOf(face).line;
 
 /**
  * The face a course code fits whole on one line in, in a block this wide: a
@@ -355,10 +386,13 @@ export function ClassBlock({
   style,
   width = null,
   badge = false,
+  large = false,
   nav,
 }: {
   entry: Lane<ClassEntry>;
   height: number;
+  /** The week's words are 14px (`largeWords`). */
+  large?: boolean;
   /**
    * A walk's badge is drawn in its bottom-right corner (`TravelBadge`):
    * its lines keep their top, and a line the badge would meet goes whole
@@ -396,6 +430,7 @@ export function ClassBlock({
     width,
     height,
     badge,
+    large,
   );
   const tight = face.pad === "tight";
   const soft = "opacity-80";
@@ -450,7 +485,7 @@ export function ClassBlock({
         {...nav}
         className={cn(
           "press-ink absolute z-[1] flex flex-col justify-start overflow-hidden border text-left transition-colors duration-(--dur-quick)",
-          face.small ? "text-2xs" : "text-xs",
+          sizeClass(face),
           RADIUS.block,
           PAD_CLASS[face.pad],
           // In the course's own hue (`tintStyle`'s `--tw-ring-color`).
@@ -528,9 +563,12 @@ export function BusyBlock({
   height,
   style,
   width = null,
+  large = false,
   nav,
 }: {
   entry: Lane<BlockEntry>;
+  /** The week's words are 14px (`largeWords`). */
+  large?: boolean;
   nav?: NavProps;
   height: number;
   style: CSSProperties;
@@ -538,9 +576,19 @@ export function BusyBlock({
   width?: number | null;
 }) {
   // Whole lines only: its label, then its time.
-  const { rows, pad } = blockFit(height, blockLinePx());
+  const face: BlockFace =
+    large && entry.lanes === 1 ? LARGE_FACE : { pad: "roomy", small: false };
+  const { rows, pad } = blockFit(height, faceLine(face, blockLinePx()));
   const [label = null, clock = null] = wholeLines(
-    [entry.label, clockLabel(entry.start, entry.end, width, 14)],
+    [
+      entry.label,
+      clockLabel(
+        entry.start,
+        entry.end,
+        width === null ? null : width / scaleOf(face).char,
+        14,
+      ),
+    ],
     rows,
   );
   return (
@@ -554,7 +602,8 @@ export function BusyBlock({
         data-private=""
         {...nav}
         className={cn(
-          "press-ink stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted text-xs",
+          "press-ink stripes absolute z-[1] flex flex-col justify-start overflow-hidden border border-hairline bg-panel px-1.5 text-left text-muted",
+          sizeClass(face),
           RADIUS.block,
         )}
         style={{ ...style, paddingBlock: pad }}
@@ -677,10 +726,12 @@ export function fitBadge(
  * walk's badge (`badge`) fits its corner (`fitBadge`).
  */
 export function classBlockText(
-  entry: ClassEntry,
+  entry: Lane<ClassEntry>,
   width: number | null,
   height: number,
   badge: boolean,
+  /** The week's words are 14px (`largeWords`); only a class alone in its lane has the room. */
+  large = false,
 ): {
   /** Its code's lines: one, or two in the narrowest lanes; none where none fits. */
   code: string[];
@@ -696,7 +747,10 @@ export function classBlockText(
   const place = entry.online
     ? "Online"
     : [entry.building, entry.room].filter(Boolean).join(" ");
-  const { lines: written, face } = codeLines(entry.courseCode, width);
+  const { lines: written, face } =
+    large && entry.lanes === 1
+      ? { lines: [entry.courseCode], face: LARGE_FACE }
+      : codeLines(entry.courseCode, width);
   const room = faceRoom(face, width);
   const drawn = faceLine(face, line);
   // Whole lines only: the code first, then its time, then its place, each
@@ -840,7 +894,7 @@ export function MoreBlock({
               className={cn(
                 "press-ink absolute z-[1] flex flex-col items-start justify-start overflow-hidden border border-hairline-strong bg-raised font-medium text-fg",
                 PAD_CLASS[face.pad],
-                face.small ? "text-2xs" : "text-xs",
+                sizeClass(face),
                 RADIUS.block,
               )}
               style={{

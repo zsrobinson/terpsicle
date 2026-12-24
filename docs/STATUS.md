@@ -34,7 +34,6 @@ Which switches are on in production, what's known to be wrong, and what waits on
   - "No classes before" wording.
 - For later PRs, from review round 13:
   - Chat's headers are 2px off each other (55 vs 57px).
-  - At 1920px the calendar's words are ~11px in 290px-wide blocks.
   - One screenshot showed the whole app in the fallback font 3s after load, not reproduced in four reloads: Geist is `font-display: optional` and preloaded on every route with a matching URL, type and crossorigin, so a cold first visit whose font misses the ~100ms block window keeps Arial (metric-matched) for that page's life; worth a look at the font's cache headers and whether the preload starts early enough. (2026-12-18: `fallback`, which would swap Geist in, was tried and moves words: the bar's marks by 2px, and Privacy's end on a phone by 91px. `optional` stays; `src/styles/fonts.css` has the numbers.)
 
 ## Owner actions open

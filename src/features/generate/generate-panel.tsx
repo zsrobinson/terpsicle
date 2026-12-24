@@ -23,6 +23,7 @@ import type {
   Relaxable,
   Relaxation,
 } from "~/core/schema";
+import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { showMissingOption } from "~/features/schedule/schedule-nav";
 import { useGenerateView, useInView } from "~/features/schedule/schedule-view";
@@ -151,6 +152,9 @@ export function GeneratePanel() {
   // can't say: then its rows are their final height from the first frame.
   const formCodes = useMemo(() => draftCourseCodes(draft.items), [draft.items]);
   const formReady = useCoursesKnown(termId, formCodes) && current !== null;
+  // No catalog, and none saved: nothing's coming, so nothing shimmers. The
+  // canvas says what failed, with Try again.
+  const failed = useCatalogFailure() !== null;
   const shared = current?.source === "shared";
   const mine = runTermId === termId ? status : { kind: "idle" as const };
   const missingOption = useGenerateRun((s) => s.missingOption);
@@ -390,6 +394,10 @@ export function GeneratePanel() {
                 onRelax={relax}
               />
             )
+          ) : !formReady && failed ? (
+            <PanelNote>
+              You can generate schedules once the catalog loads.
+            </PanelNote>
           ) : !formReady ? (
             // Nothing under the rows until they're in, so nothing moves.
             <>
@@ -462,7 +470,7 @@ export function GeneratePanel() {
           )}
         </div>
       </PanelBody>
-      {shared || showResults ? null : (
+      {shared || showResults || (failed && !formReady) ? null : (
         <PanelFooter>
           <WithTooltip
             label={

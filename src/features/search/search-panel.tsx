@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelSearchHeader } from "~/components/panel";
+import { PanelHeader, PanelNote, PanelSearchHeader } from "~/components/panel";
 import { COURSE_PALETTE } from "~/core/color";
 import type { FitContext } from "~/core/fit";
 import {
@@ -42,6 +42,7 @@ import { hasSetTimes } from "~/core/time";
 import { dotStyle } from "~/features/calendar/tint";
 import { FitProblem } from "~/features/course-details/fit-problem";
 import { openCourse } from "~/features/courses/actions";
+import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { useFocusRequest } from "~/features/schedule/focus-request";
 import { useEasternLabel } from "~/hooks/use-eastern-label";
 import { track } from "~/lib/analytics";
@@ -228,6 +229,9 @@ export function SearchPanel() {
     handled.current = true;
   };
 
+  // No catalog, and none saved: nothing's coming, so nothing shimmers.
+  const failed = useCatalogFailure() !== null;
+
   useSearchAnalytics(shown.query, shown.filters, results);
   // A new query starts the keyboard cursor over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these inputs only
@@ -271,6 +275,13 @@ export function SearchPanel() {
     [courses, notOffered],
   );
 
+  if (!termId && failed)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PanelHeader tool title="Search" />
+        <PanelNote>{NO_CATALOG}</PanelNote>
+      </div>
+    );
   if (!termId)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -449,6 +460,8 @@ export function SearchPanel() {
               </>
             }
           />
+        ) : waiting && failed ? (
+          <PanelNote>{NO_CATALOG}</PanelNote>
         ) : waiting ? (
           <ResultsSkeleton />
         ) : rowCount === 0 ? (
@@ -1148,6 +1161,9 @@ function NoResults({
 }
 
 /** The results' own shape while the term loads: the count's line, then rows. */
+/** The canvas says what failed, with Try again. */
+const NO_CATALOG = "You can search once the catalog loads.";
+
 function ResultsSkeleton() {
   return (
     <div className="flex flex-col" data-testid="search-loading">
