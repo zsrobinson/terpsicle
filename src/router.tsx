@@ -18,6 +18,7 @@ import {
 } from "~/features/site/lazy-route-states";
 import { bootSignedOut } from "~/lib/boot-hints";
 import { frontDoorAt } from "~/lib/first-frame";
+import { keepPressAcrossTakeover } from "~/lib/keep-press";
 import { rememberPlaces } from "~/lib/last-places";
 import { createQueryClient } from "~/lib/query-client";
 import { notePlaceOnLeaving, restoresScroll } from "~/lib/scroll-restoration";
@@ -98,6 +99,7 @@ export function getRouter() {
       served: router.latestLocation.pathname,
     }),
     hydrate: ({ refused, served }) => {
+      if (frontDoorAt(window.location.pathname)) keepPressAcrossTakeover();
       if (!refused && served !== undefined)
         noteServedPage(served, window.location.pathname);
       // The head's preload links did their work before this ran. Left in the
