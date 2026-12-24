@@ -495,7 +495,8 @@ describe("service worker: offline after an update", () => {
   const build = (name: string) => ({
     build: name,
     precache: [`/assets/index-${name}.js`, `/assets/app-${name}.css`],
-    page: `<link rel="stylesheet" href="/assets/app-${name}.css"><script type="module">import("/assets/index-${name}.js")</script>`,
+    // Its import map names files no shell keeps, by names no file has.
+    page: `<link rel="stylesheet" href="/assets/app-${name}.css"><script type="importmap" nonce="n">{"imports":{"/assets/map-key.js":"/assets/map-${name}.js"}}</script><script type="module">import("/assets/index-${name}.js")</script>`,
   });
   const A = build("aaaa");
   const B = build("bbbb");

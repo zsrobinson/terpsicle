@@ -203,6 +203,8 @@ What the scheduler loads after its first load, not in it (each has a rule in `SC
 - **MiniSearch.** `~/state/search-engine` loads it and builds each list's index in steps: the term's once the term is in (with data saved, when Search or Generate first opens), Plan's when its Search opens. Eager code imports `~/core/search/filters` and `~/core/search/summary`, never the `~/core/search` barrel, which would pull it back in.
 - MapLibre, the generator's worker and the mock fixtures, as before (`NEVER_EAGER`).
 
+A deploy renames only the files that changed. Built files name each other by stable names, and an import map in the page says which hashed file each one is (Vite's `build.chunkImportMap`, `scripts/import-map.ts`); without it, one changed line renamed nearly every file that leads to it, and returning visitors downloaded the app again. The map is about 11 KB compressed on each page load. Web Workers don't read it, and Vite builds them apart from the page, so they share no files with it.
+
 Every route's chunk, and what it imports statically, is in the service worker's precache (`scripts/pwa-precache.ts`), so since the scheduler's tabs became routes an installed app has all of them offline, at the cost of a bigger install. A new tab or drill-in is a route, so it's split for free (`src/features/schedule/README.md`, "Add a tab panel or a drill-in view"); anything big that only one feature uses should get a never-eager rule.
 
 **Fixtures** (`src/fixtures`) cover a realistic mock term of 60+ courses. It includes:
