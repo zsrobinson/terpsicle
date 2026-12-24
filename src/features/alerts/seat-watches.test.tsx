@@ -1,4 +1,5 @@
 import {
+  onlineManager,
   type QueryClient,
   QueryClientProvider,
   QueryObserver,
@@ -18,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SeatBell } from "~/features/course-details/seat-bell";
 import { aMeUser, aSeatWatch, fixtureTermId } from "~/fixtures";
 import { track } from "~/lib/analytics";
+import { createQueryClient } from "~/lib/query-client";
 import { ApiCallError } from "~/server/fns/api";
 import {
   cachedSeatWatches,
@@ -425,5 +427,26 @@ describe("a run of changes", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.list).toHaveBeenCalledTimes(asked + 1);
     unsubscribe();
+  });
+
+  it("offline, a watch fails and says so, rather than waiting as if it were on", async () => {
+    const api = fakeSeatWatchesClient();
+    api.watch.mockRejectedValueOnce(new ApiCallError("network"));
+    seatAlertsAccount(aMeUser());
+    render(<Toaster />);
+    const client = createQueryClient();
+    onlineManager.setOnline(false);
+    try {
+      expect(await watchSeat(client, fixtureTermId, KEY)).toBe(false);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+    expect(cachedSeatWatches(client) ?? []).toEqual([]);
+    expect(
+      await screen.findByText(
+        "Couldn't reach Terpsicle. Check your connection and try again.",
+      ),
+    ).toBeVisible();
+    client.clear();
   });
 });

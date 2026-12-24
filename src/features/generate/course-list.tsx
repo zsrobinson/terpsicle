@@ -35,6 +35,7 @@ import type {
 } from "~/core/schema";
 import { dotStyle } from "~/features/calendar/tint";
 import { openCourse } from "~/features/courses/actions";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { newLocalId } from "~/state/ids";
 import { useUi } from "~/state/ui-store";
 import { ActionMenu, ActionMenuItem } from "~/ui/action-menu";
@@ -83,6 +84,15 @@ export function CourseList({
   const listed = useMemo(() => new Set(draftCourseCodes(items)), [items]);
   // The ghosts go with the form (to the results, another tab).
   useEffect(() => () => useUi.getState().setHoverCourse(null), []);
+  // And with their course: a row removed under the pointer, or from its own
+  // button, never says the pointer or the focus left it.
+  useEffect(() => {
+    const { hoverCourse, setHoverCourse } = useUi.getState();
+    if (hoverCourse && !listed.has(hoverCourse)) setHoverCourse(null);
+  }, [listed]);
+  // Nor does removing one drop the keyboard to the top of the page, while the
+  // list has another.
+  useKeptFocus({ row: "data-generate-row", target: "button:not([disabled])" });
   const setItems = (
     change: (items: GenerateDraftItem[]) => GenerateDraftItem[],
   ) => update((d) => ({ ...d, items: change([...d.items]) }));
@@ -446,6 +456,7 @@ function Row({
       as="li"
       align="start"
       data-testid={testId}
+      data-generate-row={testId}
       still={!onOpen}
       // A finger's tap opens the course; only a mouse previews it.
       onPointerEnter={(e) => {
@@ -667,6 +678,7 @@ function PickGroup({
     onChange({ ...group, count: Math.min(Math.max(1, n), max) });
   return (
     <fieldset
+      data-generate-row={group.id}
       aria-label={`Pick ${count} of these`}
       className={cn(
         "flex flex-col gap-1 p-2 ring-1 ring-hairline",

@@ -147,5 +147,6 @@ function useFourYearCourses(doc: FourYearDoc): FourYearCourses | null {
 
 const NOTHING_LOADED: FourYearCourses = {
   courses: new Map(),
+  listedBy: new Map(),
   loadedDepts: new Set(),
 };

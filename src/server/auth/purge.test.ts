@@ -29,6 +29,7 @@ import {
   PURGE_LEDGER,
   type PurgeEnv,
   purgeDueAccounts,
+  purgeKey,
   SYSTEM_TABLES,
   sealedStatements,
 } from "./purge";
@@ -562,6 +563,39 @@ describe("the daily purge", () => {
       chatMessages: 0,
       errors: [],
     });
+  });
+
+  it("leaves nothing the gone key sealed when the run dies after the key", async () => {
+    await env.DB.prepare(
+      "UPDATE todo_feeds SET etag = 'e', last_modified = 'm', content_hash = 'h' WHERE user_id = ?1",
+    )
+      .bind(GONE)
+      .run();
+    expect(await purgeKey(env as Env, GONE, NOW)).toBe(true);
+    for (const sealed of [
+      "sync_docs",
+      "todo_tasks",
+      "todo_items",
+      "seat_watches",
+      "notifications",
+      "push_subscriptions",
+    ])
+      expect(
+        await env.DB.prepare(
+          `SELECT COUNT(*) AS n FROM ${sealed} WHERE user_id = ?1`,
+        )
+          .bind(GONE)
+          .first("n"),
+        sealed,
+      ).toBe(0);
+    // The feed reads everything again, changed or not.
+    expect(
+      await env.DB.prepare(
+        "SELECT etag, last_modified, content_hash FROM todo_feeds WHERE user_id = ?1",
+      )
+        .bind(GONE)
+        .first(),
+    ).toEqual({ etag: null, last_modified: null, content_hash: null });
   });
 
   it("keeps an account whose person signs in while the run is on its way", async () => {

@@ -36,6 +36,8 @@ export function historyManifestQuery(source: DataSource | null) {
     HistoryManifestSchema,
     "history",
     {
+      // The offered file is in this family too, and isn't this manifest's.
+      scope: "history/",
       staleTime: HISTORY_MANIFEST_STALE_MS,
       // Department files only: the per-term files are the record, not a read path.
       lists: (manifest) =>
@@ -57,6 +59,7 @@ export function offeredManifestQuery(source: DataSource | null) {
     HistoryOfferedManifestSchema,
     "history",
     {
+      scope: "offered/",
       staleTime: HISTORY_MANIFEST_STALE_MS,
       lists: (manifest) => [offeredKey(manifest.hash)],
       fileSchema: () => HistoryOfferedSchema,

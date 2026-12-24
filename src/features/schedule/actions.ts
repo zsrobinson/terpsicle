@@ -39,7 +39,6 @@ let startedEmpty: {
   planId: LocalId;
   termId: TermId;
   draft: GenerateDraft | undefined;
-  undone: boolean;
 } | null = null;
 
 /**
@@ -60,7 +59,7 @@ export function createEmptyPlan(termId: TermId): void {
 
 function startGenerateOver(planId: LocalId, termId: TermId): void {
   const { drafts, dropDraft } = useGenerateDrafts.getState();
-  startedEmpty = { planId, termId, draft: drafts[termId], undone: false };
+  startedEmpty = { planId, termId, draft: drafts[termId] };
   dropDraft(termId);
   if (useGenerateRun.getState().termId === termId)
     useGenerateRun.getState().reset();
@@ -69,20 +68,29 @@ function startGenerateOver(planId: LocalId, termId: TermId): void {
     goTo({ tab: "generate", drill: null }, { replace: true });
 }
 
-/** After an undo or a redo: Generate's form goes with the empty schedule. */
-function followEmptyPlan(): void {
-  if (!startedEmpty) return;
-  const { planId, termId, draft, undone } = startedEmpty;
-  const here = useWorkspace.getState().plans.some((p) => p.id === planId);
-  if (undone === !here) return;
-  if (here) {
-    startGenerateOver(planId, termId);
-    return;
+/** Whether the empty schedule Generate last started over with is there. */
+function startedEmptyIsHere(): boolean {
+  const id = startedEmpty?.planId;
+  return useWorkspace.getState().plans.some((p) => p.id === id);
+}
+
+/**
+ * Undoes or redoes one step, and Generate's form goes with the empty
+ * schedule: only when this step took back making it, or made it again.
+ * Deleting it, and undoing that, leave the form alone.
+ */
+function stepWithEmptyPlan(step: "undo" | "redo"): boolean {
+  const before = startedEmptyIsHere();
+  const done = useWorkspace.getState()[step]();
+  if (!done || !startedEmpty || startedEmptyIsHere() === before) return done;
+  const { planId, termId, draft } = startedEmpty;
+  if (step === "redo" && !before) startGenerateOver(planId, termId);
+  if (step === "undo" && before) {
+    const { drafts, setDraft } = useGenerateDrafts.getState();
+    // A list started since then is the newer one.
+    if (draft && !drafts[termId]) setDraft(termId, draft);
   }
-  startedEmpty.undone = true;
-  const { drafts, setDraft } = useGenerateDrafts.getState();
-  // A list started since then is the newer one.
-  if (draft && !drafts[termId]) setDraft(termId, draft);
+  return done;
 }
 
 /**
@@ -281,18 +289,13 @@ export function trackCatalogEvent(event: CatalogEvent): void {
 }
 
 export function undo(via: "shortcut" | "toast" | "menu" | "place"): boolean {
-  const done = useWorkspace.getState().undo();
-  if (done) {
-    followEmptyPlan();
-    track("undo_used", { via });
-  }
+  const done = stepWithEmptyPlan("undo");
+  if (done) track("undo_used", { via });
   return done;
 }
 
 export function redo(): boolean {
-  const done = useWorkspace.getState().redo();
-  if (done) followEmptyPlan();
-  return done;
+  return stepWithEmptyPlan("redo");
 }
 
 /** The person's open plan, when there is one they can edit (not a shared view). */

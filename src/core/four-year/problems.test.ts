@@ -293,6 +293,12 @@ describe("prerequisite checks", () => {
     expect(
       ["NEUR338A", "PSYC489C", "BSCI439Z"].map((c) => sameCourseKey(neuro, c)),
     ).toEqual(["BSCI439Z", "BSCI439Z", "BSCI439Z"]);
+    // So does a listing only one of them gives, whichever sorts first.
+    const space = fourYearCourses([
+      aCourseIndexEntry({ code: "ENAE488P", crossListings: ["ENAE682"] }),
+      aCourseIndexEntry({ code: "ENAE682", crossListings: [] }),
+    ]);
+    expect(sameCourseKey(space, "ENAE682")).toBe("ENAE488P");
     const again = course("h", "CMSC250H", "202605");
     const doc = aFourYear({
       entries: [course("a", "CMSC250", "202601"), again],

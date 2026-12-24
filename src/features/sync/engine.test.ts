@@ -998,6 +998,30 @@ describe("staying calm", () => {
     expect(a.status()).toBe("saved");
   });
 
+  it("says nothing of a step the page left under way", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const a = track(await syncedDevice("a", server));
+    // The page closes its database as it goes.
+    const step = a.engine.sync();
+    vi.spyOn(a.storage, "update").mockRejectedValue(
+      new Error("DatabaseClosedError"),
+    );
+    await Promise.resolve();
+    a.engine.stop();
+    await step;
+    expect(error).not.toHaveBeenCalled();
+    // A session that ended is for the next page's engine to find.
+    const b = track(await syncedDevice("b", server));
+    b.sessionGone = true;
+    const last = b.engine.sync();
+    await Promise.resolve();
+    b.engine.stop();
+    await last;
+    expect(b.signedOut).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    error.mockRestore();
+  });
+
   it("stops when the session is gone", async () => {
     const a = track(await syncedDevice("a", server));
     a.sessionGone = true;

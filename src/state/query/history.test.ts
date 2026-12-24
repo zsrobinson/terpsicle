@@ -1,5 +1,6 @@
 import { QueryObserver } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { historyDeptKey, offeredKey } from "~/core/schema";
 import {
   archivedFixtureTermId,
   fixtureTermId,
@@ -7,8 +8,19 @@ import {
   mockDataSource,
 } from "~/fixtures";
 import { createBucketDataSource } from "../data-source";
-import { historyManifestQuery, taughtByQuery, whoTaughtQuery } from "./history";
-import { createMemoryQueryStorage, setQueryStorage } from "./persister";
+import {
+  historyDeptQuery,
+  historyManifestQuery,
+  offeredManifestQuery,
+  offeredQuery,
+  taughtByQuery,
+  whoTaughtQuery,
+} from "./history";
+import {
+  createMemoryQueryStorage,
+  savedPublishedKeys,
+  setQueryStorage,
+} from "./persister";
 import { createTestQueryClient } from "./testing";
 
 // The instructor history's read path (DATA.md §3.5) against the mock
@@ -20,6 +32,31 @@ afterEach(() => setQueryStorage(null));
 const source = createBucketDataSource(mockDataSource);
 
 describe("the instructor history in mock mode", () => {
+  it("saves its files beside the offered one's, neither dropping the other's", async () => {
+    const saved = () => savedPublishedKeys("history", source.kind);
+    // A visit each, as pages read them: a pointer settles as it's fetched.
+    const search = createTestQueryClient();
+    const offered = await search.fetchQuery(offeredManifestQuery(source));
+    await search.fetchQuery(offeredQuery(source, offered.hash));
+    const details = createTestQueryClient();
+    const history = await details.fetchQuery(historyManifestQuery(source));
+    const [dept] = history.departments;
+    if (!dept) throw new Error("the mock history has no departments");
+    await details.fetchQuery(historyDeptQuery(source, dept));
+    const all = [
+      "history/manifest.json",
+      historyDeptKey(dept.code, dept.hash),
+      "offered/manifest.json",
+      offeredKey(offered.hash),
+    ].sort();
+    await vi.waitFor(async () => expect((await saved()).sort()).toEqual(all));
+    await createTestQueryClient().fetchQuery({
+      ...offeredManifestQuery(source),
+      staleTime: 0,
+    });
+    expect((await saved()).sort()).toEqual(all);
+  });
+
   it("says who taught a course in a term", async () => {
     const client = createTestQueryClient();
     const manifest = await client.fetchQuery(historyManifestQuery(source));
