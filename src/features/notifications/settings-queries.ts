@@ -68,6 +68,7 @@ function showSaved(
       .filter((m) => m.state.context !== answered)
       .reduce(
         (all, m) =>
+          // Only `saveSettingsMutation` has this key, and that's its variable.
           changeSettings(all, m.state.variables as NotificationSettingsChange),
         saved,
       ),

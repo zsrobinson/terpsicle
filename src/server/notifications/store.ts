@@ -54,7 +54,7 @@ export async function writeSettings(
        ON CONFLICT (user_id) DO UPDATE SET
          settings = CASE
            WHEN CASE WHEN json_valid(settings) THEN json_extract(settings, '$.v') END = 1
-           THEN json_patch(settings, ?3)
+           THEN json_patch(json_patch(?5, settings), ?3)
            ELSE excluded.settings
          END,
          updated_at = excluded.updated_at`,
@@ -64,6 +64,7 @@ export async function writeSettings(
       JSON.stringify(changeSettings(DEFAULT_NOTIFICATION_SETTINGS, change)),
       JSON.stringify(change),
       now.toISOString(),
+      JSON.stringify(DEFAULT_NOTIFICATION_SETTINGS),
     )
     .run();
 }

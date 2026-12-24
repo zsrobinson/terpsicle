@@ -158,11 +158,48 @@ describe("http client", () => {
     }
   });
 
+  it("waits on when another request is told to wait longer", async () => {
+    vi.useFakeTimers();
+    try {
+      const start = Date.now();
+      const asked: number[] = [];
+      const answers = [
+        { after: "10", takes: 0 },
+        { after: "60", takes: 1_000 },
+      ];
+      const http = createHttpClient({
+        fetch: async () => {
+          asked.push(Date.now() - start);
+          const next = answers.shift();
+          if (!next) return new Response("ok");
+          await new Promise((resolve) => setTimeout(resolve, next.takes));
+          return new Response("", {
+            status: 429,
+            headers: { "Retry-After": next.after },
+          });
+        },
+        // A job's client.
+        budgetMs: 600_000,
+      });
+      const both = [
+        http.text("https://busy.test/a"),
+        http.text("https://busy.test/b"),
+      ];
+      await vi.advanceTimersByTimeAsync(70_000);
+      expect(await Promise.all(both)).toEqual(["ok", "ok"]);
+      expect(asked.slice(0, 2)).toEqual([0, 0]);
+      for (const ms of asked.slice(2))
+        expect(ms).toBeGreaterThanOrEqual(61_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives up at once when a 429's wait would outlast the job", async () => {
     const http = createHttpClient({
       fetch: async () =>
-        new Response("", { status: 429, headers: { "Retry-After": "60" } }),
-      budgetMs: 5_000,
+        new Response("", { status: 429, headers: { "Retry-After": "3600" } }),
+      budgetMs: 420_000,
       sleep: async () => {},
     });
     await expect(http.text("https://busy.test/a")).rejects.toBeInstanceOf(

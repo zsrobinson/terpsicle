@@ -340,7 +340,7 @@ describe("notifications/settings", () => {
 
   it("starts again from the defaults over a row that isn't settings", async () => {
     const phone = await device();
-    for (const junk of ["not json", '{"v":9}']) {
+    for (const junk of ["not json", '{"v":9}', '{"v":1}']) {
       await env.DB.prepare(
         `INSERT INTO notification_settings (user_id, settings, updated_at)
          VALUES ('tstudent', ?1, ?2)

@@ -314,6 +314,27 @@ async function recrawl(
   });
 }
 
+async function manifestIn(store: ReturnType<typeof createMemoryBlobStore>) {
+  const manifest = await readJson(
+    store,
+    manifestKey(fixtureTermId),
+    ManifestSchema,
+  );
+  if (!manifest) throw new Error("no manifest");
+  return manifest;
+}
+
+/** The catalog as a crawl this many hours after `now` leaves it, unchanged. */
+async function crawledAt(
+  store: ReturnType<typeof createMemoryBlobStore>,
+  hours: number,
+) {
+  await writeJson(store, manifestKey(fixtureTermId), {
+    ...(await manifestIn(store)),
+    catalogCrawledAt: new Date(now.getTime() + hours * 3_600_000).toISOString(),
+  });
+}
+
 async function cmsc351(store: ReturnType<typeof createMemoryBlobStore>) {
   const cmsc = (await manifestOf(store)).departments.find(
     (d) => d.code === "CMSC",
@@ -380,16 +401,51 @@ describe("the job state", () => {
         sections: c.sections.slice(0, 1),
       })),
     }));
-    const later = (hours: number) =>
-      new Date(now.getTime() + hours * 3_600_000);
-    const at = (hours: number) =>
-      snapshotHistory({ store, now: later(hours), log });
+    const at = async (hours: number) => {
+      await crawledAt(store, hours);
+      return snapshotHistory({ store, now, log });
+    };
     expect(await at(6)).toMatchObject({ held: 1, chunks: 0 });
     expect(await at(48)).toMatchObject({ held: 1, chunks: 0 });
+    // Time alone settles nothing: no crawl since has agreed.
+    expect(
+      await snapshotHistory({
+        store,
+        now: new Date(now.getTime() + 240 * 3_600_000),
+        log,
+      }),
+    ).toMatchObject({ held: 1, chunks: 0 });
     expect(await at(54)).toMatchObject({ held: 0, chunks: 1, errors: [] });
     expect((await cmsc351(store))?.sections).toHaveLength(1);
     // Copied and settled: nothing's left to say.
     expect(await at(60)).toMatchObject({ held: 0, chunks: 0 });
+  });
+
+  it("starts the two days again after a second sharp drop, and forgets a hold once the count recovers", async () => {
+    const store = await catalogStore();
+    await snapshotHistory({ store, now, log });
+    const full = await manifestIn(store);
+    const cut = (keep: number) =>
+      recrawl(store, "CMSC", (chunk) => ({
+        ...chunk,
+        courses: chunk.courses.map((c, i) => ({
+          ...c,
+          sections: i === 0 ? c.sections.slice(0, keep) : [],
+        })),
+      }));
+    const at = async (hours: number) => {
+      await crawledAt(store, hours);
+      return snapshotHistory({ store, now, log });
+    };
+    await cut(1);
+    expect(await at(6)).toMatchObject({ held: 1 });
+    await cut(0);
+    expect(await at(54)).toMatchObject({ held: 1, chunks: 0 });
+    // Testudo lists them all again: nothing held, and nothing remembered.
+    await writeJson(store, manifestKey(fixtureTermId), full);
+    expect(await at(60)).toMatchObject({ held: 0 });
+    await cut(0);
+    expect(await at(66)).toMatchObject({ held: 1, chunks: 0 });
   });
 
   it("keeps an archived term's shrunken chunk held: no later crawl can agree", async () => {
@@ -405,14 +461,13 @@ describe("the job state", () => {
       ...terms,
       terms: terms.terms.map((t) => ({ ...t, status: "archived" })),
     });
-    for (const hours of [6, 54, 240])
-      expect(
-        await snapshotHistory({
-          store,
-          now: new Date(now.getTime() + hours * 3_600_000),
-          log,
-        }),
-      ).toMatchObject({ held: 1, chunks: 0 });
+    for (const hours of [6, 54, 240]) {
+      await crawledAt(store, hours);
+      expect(await snapshotHistory({ store, now, log })).toMatchObject({
+        held: 1,
+        chunks: 0,
+      });
+    }
   });
 
   it("copies a smaller drop, a few cancelled sections", async () => {

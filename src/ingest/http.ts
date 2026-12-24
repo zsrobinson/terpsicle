@@ -60,7 +60,8 @@ export class OutOfTimeError extends Error {
 
 /**
  * How long a 429 stops every request to its host when it doesn't say
- * (`Retry-After`), doubling per try; and the longest it can ask for.
+ * (`Retry-After`), doubling per try; and the longest a client with no
+ * `budgetMs` waits (one with a budget gives up when the wait outlasts it).
  */
 const TOO_MANY_MS = 10_000;
 const TOO_MANY_MAX_MS = 120_000;
@@ -116,14 +117,18 @@ export function createHttpClient(options: HttpOptions): HttpClient {
         stats.retries++;
         await sleep(backoffMs * 2 ** (attempt - 1));
       }
-      const pause = (pausedUntil.get(host) ?? 0) - Date.now();
-      // Waiting past the deadline would only hold the job up.
-      if (pause > 0 && (deadline === null || Date.now() + pause < deadline))
-        await sleep(pause);
-      const left =
-        deadline === null
-          ? timeoutMs
-          : deadline - Math.max(Date.now(), pausedUntil.get(host) ?? 0);
+      // Another request's 429 can move it on while this one sleeps.
+      let waitedFor = 0;
+      for (;;) {
+        const until = pausedUntil.get(host) ?? 0;
+        if (until <= Math.max(waitedFor, Date.now())) break;
+        // Waiting past the deadline would only hold the job up.
+        if (deadline !== null && until >= deadline)
+          throw new OutOfTimeError(url, lastError);
+        waitedFor = until;
+        await sleep(until - Date.now());
+      }
+      const left = deadline === null ? timeoutMs : deadline - Date.now();
       if (left <= 0) throw new OutOfTimeError(url, lastError);
       stats.requests++;
       let response: Response;
@@ -147,12 +152,15 @@ export function createHttpClient(options: HttpOptions): HttpClient {
           host,
           Math.max(
             pausedUntil.get(host) ?? 0,
-            Date.now() + Math.min(wait, TOO_MANY_MAX_MS),
+            Date.now() +
+              (deadline === null ? Math.min(wait, TOO_MANY_MAX_MS) : wait),
           ),
         );
       }
     }
     if (lastError instanceof HttpError) throw lastError;
+    if (deadline !== null && Date.now() >= deadline)
+      throw new OutOfTimeError(url, lastError);
     throw new Error(
       `GET ${url} failed after ${attempts} attempts: ${describe(lastError)}`,
     );

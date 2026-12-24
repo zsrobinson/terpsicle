@@ -290,9 +290,21 @@ const HistoryStateSchema = z.object({
       z.object({ hash: z.string(), sections: z.number().int().min(0) }),
     ),
   ),
-  /** When each held-back chunk was first held (`HELD_FOR_MS`). */
+  /**
+   * Each held-back chunk: when Testudo was read for the first one held, and
+   * how many sections it had (`HELD_FOR_MS`).
+   */
   held: z
-    .record(TermIdSchema, z.record(DeptCodeSchema, IsoDateTimeSchema))
+    .record(
+      TermIdSchema,
+      z.record(
+        DeptCodeSchema,
+        z.object({
+          since: IsoDateTimeSchema,
+          sections: z.number().int().min(0),
+        }),
+      ),
+    )
     .default({}),
 });
 type HistoryState = z.infer<typeof HistoryStateSchema>;
@@ -315,10 +327,11 @@ export const MAX_HISTORY_CHUNKS = 600;
 export const MIN_SECTION_SHARE = 0.75;
 
 /**
- * How long a smaller chunk is held while its term is still being crawled. A
- * truncated answer is put right by a later crawl (every 2 hours), so two days
- * of them agreeing means the sections were cancelled. An archived term's
- * last crawl has none after it to agree, so it stays held.
+ * How long a smaller chunk is held while its term is still being crawled,
+ * from the crawl that first had it so to the newest. A truncated answer is
+ * put right by a later crawl (every 2 hours), so two days of them agreeing
+ * means the sections were cancelled. A second sharp drop starts it again. An
+ * archived term's last crawl has none after it to agree, so it stays held.
  */
 export const HELD_FOR_MS = 48 * 3_600_000;
 
@@ -404,6 +417,8 @@ export async function snapshotHistory(options: {
       // An archived term from before a catalog schema bump: what we copied
       // while it was readable stays in the history.
       result.errors.push(`${termId}: ${String(error)}`);
+      const waiting = state.held[termId];
+      if (waiting) held[termId] = waiting;
       continue;
     }
     if (!manifest) continue;
@@ -416,11 +431,16 @@ export async function snapshotHistory(options: {
         !options.force &&
         d.sectionCount < last.sections * MIN_SECTION_SHARE
       ) {
-        const since = state.held[termId]?.[d.code] ?? now.toISOString();
-        held[termId] = { ...held[termId], [d.code]: since };
+        const readAt = d.catalogAsOf ?? manifest.catalogCrawledAt;
+        const prior = state.held[termId]?.[d.code];
+        const first =
+          prior && d.sectionCount >= prior.sections * MIN_SECTION_SHARE
+            ? prior
+            : { since: readAt, sections: d.sectionCount };
+        held[termId] = { ...held[termId], [d.code]: first };
         if (
           active.has(termId) &&
-          now.getTime() - Date.parse(since) >= HELD_FOR_MS
+          Date.parse(readAt) - Date.parse(first.since) >= HELD_FOR_MS
         ) {
           todo.push({
             termId,

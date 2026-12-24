@@ -11,7 +11,7 @@ import { createR2BlobStore } from "./r2-blob-store";
 export const NIGHTLY_GRADE_REQUESTS = 700;
 
 /**
- * How long the run may spend asking PlanetTerp. Publishing every department
+ * How long after it starts the run may ask PlanetTerp anything. Publishing every department
  * after it takes up to four minutes more, and Cloudflare ends a run at 15:
  * with ten minutes of requests, nights when PlanetTerp slowed us down were
  * ended before anything was published or reported.
