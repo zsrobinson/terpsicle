@@ -218,6 +218,33 @@ describe("course normalization", () => {
     expect(c386?.permission).toBe("Perm Req");
   });
 
+  it("reads cross-listings written as a sentence, and only the codes right after it", () => {
+    // Testudo's own sentences (Spring 2027), with no colon.
+    const listed = (...approvedTexts: string[]) =>
+      normalizeCourse(
+        {
+          code: "ARCH478O",
+          title: "Special Topics",
+          minCredits: "3",
+          maxCredits: null,
+          grading: [],
+          genEds: [],
+          permission: null,
+          approvedTexts,
+          courseTexts: [],
+          individualInstruction: false,
+        },
+        [],
+      ).crossListings;
+    expect(
+      listed(
+        "A survey. Cross-listed with ARCH678O, ANTH448R,ANTH632, and HISP 619O. Credit only granted for ARCH478O or ANTH999.",
+      ),
+    ).toEqual(["ARCH678O", "ANTH448R", "ANTH632", "HISP619O"]);
+    expect(listed("Crosslisted with PLCY689L.")).toEqual(["PLCY689L"]);
+    expect(listed("Often taken with ARCH400.")).toEqual([]);
+  });
+
   it("groups gen-eds: 'or' shares a group, ',' starts one", () => {
     const geol = chunkFor("202701", "GEOL").chunk;
     const c100 = geol.courses.find((c) => c.code === "GEOL100");

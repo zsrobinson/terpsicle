@@ -164,7 +164,7 @@ describe("prerequisites (golden)", () => {
  * chunks didn't change). Bump it and set both here. If only the saved pages
  * changed (a new fixture), set the fingerprint alone.
  */
-const GOLDEN_BUILD = { build: 4, fingerprint: "4b620be77f4fce85" };
+const GOLDEN_BUILD = { build: 4, fingerprint: "5f9a60de94f69118" };
 
 /**
  * Sentences the saved pages don't have whose reading once changed,

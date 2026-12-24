@@ -209,6 +209,28 @@ const LABEL_FIELDS: Record<string, TextField | "crossListings"> = {
 const INLINE_LABEL =
   /(?:^|(?<=[.;)]\s))(Prerequisites?|Corequisites?|Restrictions?|Credit only granted for|Formerly|Additional information|Recommended|Cross-listed with|Jointly offered with|Also offered as|Note):\s*/i;
 
+/**
+ * A cross-listing written as a sentence, with no label's colon: "Cross-listed
+ * with ARCH478O, ARCH678O, ANTH632, and HISP619O." Only the codes right after
+ * it: what follows can name others ("Credit only granted for …").
+ */
+const PROSE_CROSS_LISTING =
+  /\b(?:cross-?listed (?:with|as)|jointly offered with|also offered as):?\s+((?:(?:\s|,|\/|\band\b|\bor\b)*\b[A-Z]{4} ?\d{3}[A-Z]?\b)+)/gi;
+
+/** The codes a course's text says it's cross-listed with, in prose. */
+function proseCrossListings(text: CourseText): string[] {
+  return [
+    ...text.description,
+    ...Object.values(text.fields),
+    ...text.otherNotes.map((n) => n.text),
+  ].flatMap((t) =>
+    [...t.matchAll(PROSE_CROSS_LISTING)].flatMap(
+      ([, codes = ""]) =>
+        codes.replace(/([A-Z]{4}) (?=\d)/g, "$1").match(COURSE_CODE) ?? [],
+    ),
+  );
+}
+
 /** Testudo repeats the individual-instruction message inside some notes. */
 const INDIVIDUAL_INSTRUCTION =
   "Contact department for information to register for this course.";
@@ -377,9 +399,9 @@ export function normalizeCourse(
   const min = credits(raw.minCredits) ?? 0;
   const max = Math.max(min, credits(raw.maxCredits) ?? min);
   const code = raw.code.toUpperCase();
-  const crossListings = [...new Set(text.crossListings)].filter(
-    (c) => c !== code && CourseCodeSchema.safeParse(c).success,
-  );
+  const crossListings = [
+    ...new Set([...text.crossListings, ...proseCrossListings(text)]),
+  ].filter((c) => c !== code && CourseCodeSchema.safeParse(c).success);
   return {
     code,
     title: squash(raw.title).slice(0, 200).trim() || code,
