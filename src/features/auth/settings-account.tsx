@@ -238,7 +238,7 @@ export function DeleteAccount() {
           <Button
             variant={armed ? "destructive" : "outline"}
             size="sm"
-            disabled={working}
+            busy={working}
             data-armed={armed || undefined}
             onClick={() => {
               if (press()) void run();

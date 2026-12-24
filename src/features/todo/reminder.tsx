@@ -182,7 +182,7 @@ export function Reminder() {
           size="sm"
           variant="outline"
           className="mt-2"
-          disabled={working}
+          busy={working}
           onClick={() => void change(true)}
         >
           {working ? "Turning on…" : "Turn on here"}

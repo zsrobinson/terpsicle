@@ -8,7 +8,7 @@ import type * as React from "react";
 // that moves it down a pixel. The fill runs under the border, so a filled
 // button is as tall as the outlined one beside it.
 const buttonVariants = cva(
-  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-lg border border-transparent text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 text-balance text-center rounded-lg border border-transparent text-sm font-medium outline-hidden select-none transition-[color,background-color,border-color,box-shadow,translate] focus-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 data-busy:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -61,13 +61,26 @@ type ButtonProps = React.ComponentProps<"button"> &
      * to="/plan" />}`), with the button's classes and children.
      */
     render?: React.ReactElement<Record<string, unknown>>;
+    /**
+     * What it does is under way: it looks disabled and takes no second press,
+     * but stays focusable. `disabled` would drop a keyboard's focus to the top
+     * of the page the moment it's pressed.
+     */
+    busy?: boolean;
   };
+
+/** Stops a press, a form's own submit with it. */
+const noPress = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 function Button({
   className,
   variant,
   size,
   render,
+  busy = false,
   ref,
   ...props
 }: ButtonProps) {
@@ -85,6 +98,9 @@ function Button({
       type: undefined,
       className: cn(buttonVariants({ variant, size }), className),
       ...props,
+      ...(busy
+        ? { "aria-disabled": true, "data-busy": "", onClick: noPress }
+        : {}),
     },
   });
 }

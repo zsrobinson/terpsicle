@@ -241,7 +241,7 @@ function SyncNow({ now }: { now: number }) {
           variant="outline"
           size="sm"
           className="shrink-0"
-          disabled={busy}
+          busy={busy}
           onClick={() => {
             setPressed(true);
             void syncTodoNow(client);

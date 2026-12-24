@@ -52,12 +52,7 @@ export function InlineError({
         <WithTooltip
           label={retryTooltip ?? (reload ? RELOAD_TOOLTIP : "Load this again")}
         >
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={retrying}
-            onClick={action}
-          >
+          <Button variant="outline" size="sm" busy={retrying} onClick={action}>
             {reload ? "Reload" : retrying ? "Trying…" : "Try again"}
           </Button>
         </WithTooltip>

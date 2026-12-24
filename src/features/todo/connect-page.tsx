@@ -1,6 +1,6 @@
 import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { feedWords } from "~/core/todo";
 import { useAccount } from "~/features/auth/account-store";
 import { SignedOutPage } from "~/features/auth/signed-out-page";
@@ -49,7 +49,18 @@ function Connection() {
   // Its card, once connecting asks (V2 §6.7).
   usePushAskCard("todo-connected");
 
+  // Connecting and disconnecting swap what's under this, the control you
+  // pressed with it: focus goes to what's there now.
+  const body = useRef<HTMLDivElement>(null);
+  const [swapping, setSwapping] = useState(false);
+  useLayoutEffect(() => {
+    if (!swapping || document.activeElement !== document.body) return;
+    body.current?.focus({ preventScroll: true });
+    setSwapping(false);
+  });
+
   const onDisconnect = () => {
+    setSwapping(true);
     setConnected(false);
     disconnectElms(client);
   };
@@ -64,13 +75,20 @@ function Connection() {
   );
   if (!feed)
     return (
-      <div className="flex flex-col gap-6">
+      <div
+        ref={body}
+        tabIndex={-1}
+        className="flex flex-col gap-6 outline-none"
+      >
         {spoken}
         <ConnectSteps>
           <ConnectForm
             label="Paste the ELMS calendar link here"
             submitLabel="Connect"
-            onConnected={() => setConnected(true)}
+            onConnected={() => {
+              setSwapping(true);
+              setConnected(true);
+            }}
           />
         </ConnectSteps>
         <p className="text-pretty text-muted">
@@ -81,7 +99,7 @@ function Connection() {
 
   const words = feedWords(feed, now);
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={body} tabIndex={-1} className="flex flex-col gap-4 outline-none">
       {spoken}
       {feed.status === "broken" ? (
         <>
@@ -90,6 +108,7 @@ function Connection() {
             <ConnectForm
               label="Paste the new ELMS calendar link here"
               submitLabel="Connect the new link"
+              onConnected={() => setSwapping(true)}
             />
           </ConnectSteps>
         </>

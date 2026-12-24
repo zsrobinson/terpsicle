@@ -79,6 +79,20 @@ describe("the calendar feed row", () => {
     expect(await screen.findByText("Copied your calendar link")).toBeTruthy();
   });
 
+  it("keeps a keyboard's place as the links come in and as a new one's made", async () => {
+    const user = renderSection();
+    screen.getByRole("button", { name: "Subscribe" }).focus();
+    await user.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("link", { name: "Add to Apple Calendar" }),
+    ).toHaveFocus();
+    const renew = screen.getByRole("button", { name: "Make a new link" });
+    renew.focus();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("status");
+    expect(renew).toHaveFocus();
+  });
+
   it("doesn't count an existing link as a new one", async () => {
     api.link.mockResolvedValue({ url: URL_1, created: false });
     const user = renderSection();

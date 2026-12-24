@@ -62,6 +62,7 @@ import {
   useAccountPrefsSettled,
   useSyncedPrefs,
 } from "~/features/prefs/synced-prefs";
+import { useKeptFocus } from "~/hooks/use-kept-focus";
 import { useKeyboardHidesTabBar, useKeyboardUp } from "~/hooks/use-keyboard";
 import { api } from "~/server/fns/api";
 import { Button } from "~/ui/button";
@@ -613,7 +614,9 @@ export function RoomView({
           actions={actions}
           toolsFor={toolsFor}
           onTools={setToolsFor}
-          onLoadOlder={() => session?.loadOlder(room.id)}
+          onLoadOlder={async () =>
+            !session || (await session.loadOlder(room.id)).ok
+          }
           onSeen={onSeen}
           holdBelow={footDrop}
         />
@@ -739,6 +742,49 @@ function useQuotes(
     kept.current = next;
     return next;
   }, [conversation, items]);
+}
+
+/** Near enough the bottom to count as there. */
+const AT_BOTTOM_PX = 48;
+
+/** How much of a list is below what shows. */
+function belowView(list: HTMLElement): number {
+  return list.scrollHeight - list.scrollTop - list.clientHeight;
+}
+
+/** Whether scrolling a message to the list's middle leaves it at the bottom. */
+function endsAtBottom(list: HTMLElement, message: HTMLElement): boolean {
+  const from =
+    message.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  const by = from - (list.clientHeight - message.offsetHeight) / 2;
+  return belowView(list) - by < AT_BOTTOM_PX;
+}
+
+/** Asks for the page of messages before the ones here, and says how it went. */
+function LoadOlder({ onLoad }: { onLoad: () => Promise<boolean> }) {
+  const [busy, setBusy] = useState(false);
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  const load = async () => {
+    setBusy(true);
+    const ok = await onLoad();
+    // In another room by now: not what's on screen to say.
+    if (!here.current) return;
+    setBusy(false);
+    if (!ok) showNote("We couldn't load older messages.", () => void load());
+  };
+  return (
+    <WithTooltip label="Show earlier messages">
+      <Button variant="ghost" size="sm" busy={busy} onClick={() => void load()}>
+        {busy ? "Loading…" : "Load older messages"}
+      </Button>
+    </WithTooltip>
+  );
 }
 
 /**
@@ -898,7 +944,8 @@ function Messages({
   /** The message whose tools a tap brought up, if any. */
   toolsFor: ChatMessageId | null;
   onTools: (id: ChatMessageId | null) => void;
-  onLoadOlder: () => void;
+  /** Whether they came. */
+  onLoadOlder: () => Promise<boolean>;
   onSeen: () => void;
   /**
    * What the composer gave up to sit on the keyboard: an empty room's words
@@ -912,6 +959,8 @@ function Messages({
     helpFor !== null && items.some((i) => i.id === helpFor) ? helpFor : null,
   );
   const atBottom = useRef(true);
+  // Delete or report a message by keyboard, and focus goes to the next one.
+  useKeptFocus({ row: "data-message-row", place: room.id });
   const nowIso = new Date(now).toISOString();
   // Reading further up: a way back to the newest, which says when something
   // new came in below.
@@ -983,7 +1032,10 @@ function Messages({
     if (!el) return;
     jumped.current = jump.at;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    atBottom.current = false;
+    // Whether it ends at the bottom: nothing scrolls to say so when the
+    // message is in view already, in a room that fits or beside the newest.
+    if (atBottom.current && scroller.current)
+      atBottom.current = endsAtBottom(scroller.current, el);
     el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
     el.focus({ preventScroll: true });
     setLit(jump.id);
@@ -994,9 +1046,17 @@ function Messages({
     return () => clearTimeout(timer);
   }, [lit]);
 
+  /** At the bottom with no scroll to say so. */
+  const arrived = () => {
+    atBottom.current = true;
+    seen.current();
+    setNewBelow(false);
+  };
   const toNewest = () => {
     const el = scroller.current;
     if (!el) return;
+    // There already, so no scroll will say so.
+    if (belowView(el) < 1) return arrived();
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollTo({ top: el.scrollHeight, behavior: still ? "auto" : "smooth" });
   };
@@ -1027,11 +1087,15 @@ function Messages({
         held.current ??= "size";
         return;
       }
+      // Everything fits now (a taller pane, a message deleted): it's all in
+      // view, and no scroll will say so.
+      const fits = !atBottom.current && el.scrollHeight <= el.clientHeight;
+      if (fits) atBottom.current = true;
       if (atBottom.current) el.scrollTop = el.scrollHeight;
       height.current = el.scrollHeight;
       const unseen = held.current === "message";
       held.current = null;
-      if (!unseen) return;
+      if (!unseen && !fits) return;
       // Seen, or for the way back to say if you've gone further up.
       if (atBottom.current) seen.current();
       setNewBelow(!atBottom.current);
@@ -1112,7 +1176,7 @@ function Messages({
             ? Math.min(height.current, el.scrollHeight)
             : el.scrollHeight;
           const below = end - el.scrollTop - el.clientHeight;
-          atBottom.current = below < 48;
+          atBottom.current = below < AT_BOTTOM_PX;
           scrolled.current = el.scrollTop;
           // What the list is holding waits for the menu to close.
           if (atBottom.current && !was && held.current !== "message") {
@@ -1139,11 +1203,7 @@ function Messages({
         >
           {loaded && more ? (
             <div className="flex justify-center py-2">
-              <WithTooltip label="Show earlier messages">
-                <Button variant="ghost" size="sm" onClick={onLoadOlder}>
-                  Load older messages
-                </Button>
-              </WithTooltip>
+              <LoadOlder key={room.id} onLoad={onLoadOlder} />
             </div>
           ) : null}
           {loaded && !more && rows.length > 0 ? (

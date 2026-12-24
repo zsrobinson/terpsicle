@@ -93,7 +93,7 @@ export function SeatBell({
         data-alert={state.kind}
         aria-label={watching ? tooltip : `${words}, ${label}`}
         aria-pressed={state.kind === "signed-out" ? undefined : watching}
-        disabled={busy}
+        busy={busy}
         onClick={onClick}
       >
         <SwapIcon state={watching ? "on" : "off"}>

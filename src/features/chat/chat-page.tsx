@@ -46,8 +46,8 @@ import {
   useChatReads,
   useChatSynced,
 } from "./chat-home";
-import { followCourse } from "./chat-mutations";
 import { CourseFinder, type FinderFocus, NOT_ASKED } from "./course-finder";
+import { joinChat } from "./join-bar";
 import { useCourseSessions } from "./live-list";
 import type { ChatGo, ChatView } from "./nav";
 import { BACK_TO_LIST, RoomBar } from "./room-bar";
@@ -269,7 +269,7 @@ function ChatApp({ view, go: goTo }: { view: ChatView; go: ChatGo }) {
     const course = view.course;
     void (async () => {
       const inList = currentChatList().some((c) => c.courseCode === course);
-      if (!inList) await followCourse(course);
+      if (!inList) await joinChat(course);
       go({ room: `${termId}:${course}` }, { replace: true });
     })();
   }, [view.join, view.course, homeStatus, termId, otherTerm, reading, go]);

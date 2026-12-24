@@ -1,6 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   type ConnectAnswer,
   connectWords,
@@ -12,12 +19,15 @@ import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
 import { OutsideLink } from "~/ui/outside-link";
+import { noteToast } from "~/ui/toast";
 import { WithTooltip } from "~/ui/tooltip";
 import { connectElms } from "./todo-mutations";
+import { todoKeys } from "./todo-queries";
 
 // Connecting ELMS (docs/V3.md §3.2): three steps and a paste. The link is a
 // secret: it's checked here for its shape, sent only in `todo/connect`'s
-// body, never echoed back, and cleared as soon as the answer comes.
+// body, never echoed back, and gone once the answer comes. When our own server
+// never answered it's back in the field, to send again.
 
 /** Where Calendar Feed is: step one of connecting. */
 export const ELMS_CALENDAR_URL = "https://umd.instructure.com/calendar";
@@ -85,13 +95,25 @@ export function ConnectForm({
 }) {
   const client = useQueryClient();
   const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
+  // Any form's check counts: Todo's Sync popover closed and opened again has
+  // a new form, and ELMS can take half a minute.
+  const checking = useIsMutating({ mutationKey: todoKeys.connect }) > 0;
+  const [sending, setSending] = useState(false);
+  const busy = sending || checking;
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const [answer, setAnswer] = useState<ConnectAnswer | "empty" | null>(null);
   const inputId = useId();
   const answerId = useId();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     const pasted = value;
     setAnswer(null);
     if (pasted.trim() === "") {
@@ -107,9 +129,9 @@ export function ConnectForm({
     }
     // Cleared at once: the link lives only in this call now.
     setValue("");
-    setBusy(true);
+    setSending(true);
     const result = await connectElms(client, pasted);
-    setBusy(false);
+    setSending(false);
     switch (result.status) {
       case "connected":
         track("todo_connect_result", { outcome: "connected" });
@@ -132,6 +154,12 @@ export function ConnectForm({
         // Our own server didn't answer: not an ELMS outcome.
         break;
     }
+    // The form's gone (the popover closed): a note says it instead.
+    if (!here.current) {
+      noteToast("ELMS didn't connect", { description: connectWords(result) });
+      return;
+    }
+    if (result.status === "failed") setValue(pasted);
     setAnswer(result);
   };
 
@@ -176,7 +204,8 @@ export function ConnectForm({
           setValue(e.target.value);
           if (answer === "empty") setAnswer(null);
         }}
-        disabled={busy}
+        // Not disabled: Enter in it would lose a keyboard its place.
+        readOnly={busy}
         autoFocus={autoFocus}
         className="ph-no-capture"
       />
@@ -191,7 +220,7 @@ export function ConnectForm({
       >
         {note}
       </p>
-      <Button type="submit" disabled={busy} className="mt-3 self-start">
+      <Button type="submit" busy={busy} className="mt-3 self-start">
         {busy ? "Checking ELMS…" : submitLabel}
       </Button>
     </form>

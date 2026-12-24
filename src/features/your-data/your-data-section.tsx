@@ -104,7 +104,7 @@ function DownloadRow({ who }: { who: DataWho }) {
           <Button
             variant="outline"
             size="sm"
-            disabled={busy}
+            busy={busy}
             onClick={() => void download()}
           >
             <Download aria-hidden="true" />
@@ -209,7 +209,7 @@ function AddRow({ who }: { who: DataWho }) {
             <Button
               variant="outline"
               size="sm"
-              disabled={busy}
+              busy={busy}
               onClick={() => input.current?.click()}
             >
               <FileUp aria-hidden="true" />

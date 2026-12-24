@@ -202,7 +202,18 @@ describe("dexieSyncStorage", () => {
     expect(kept.sync).toEqual({ cursor: 0, docs: {} });
     expect(kept.tables.plans).toHaveLength(2);
 
-    await db.settings.put({ key: "ui", value: DEFAULT_UI_PREFS });
+    await db.settings.put({
+      key: "ui",
+      value: {
+        ...DEFAULT_UI_PREFS,
+        theme: "dark",
+        sidebarWidth: 412,
+        tab: "search",
+        drill: { kind: "course", courseCode: "CMSC351" },
+        lastTermId: planA.termId,
+        activePlanByTerm: { [planA.termId]: planA.id },
+      },
+    });
     await db.fourYear.put(aFourYear());
     await db.settings.put({ key: "fourYear", value: { activeId: null } });
     // Chat's rules name the person's courses: they go on a shared computer.
@@ -221,8 +232,11 @@ describe("dexieSyncStorage", () => {
     expect(await db.settings.get("travel")).toBeUndefined();
     expect(await db.fourYear.count()).toBe(0);
     expect(await db.settings.get("fourYear")).toBeUndefined();
-    // Not synced, not the plans: UI prefs stay.
-    expect(await db.settings.get("ui")).toBeDefined();
+    // How it looks stays; the course that was open is the last person's.
+    expect(await db.settings.get("ui")).toEqual({
+      key: "ui",
+      value: { ...DEFAULT_UI_PREFS, theme: "dark", sidebarWidth: 412 },
+    });
   });
 
   it("reads and writes four-year docs with the rest, skipping one that doesn't read", async () => {

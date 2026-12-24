@@ -37,7 +37,10 @@ describe("InlineError", () => {
         />
       </TooltipProvider>,
     );
-    expect(screen.getByRole("button", { name: "Trying…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Trying…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("offers Reload, with its tooltip, where only a newer version can help", async () => {
