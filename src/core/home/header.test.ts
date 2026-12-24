@@ -26,29 +26,33 @@ describe("homeStatusLine", () => {
   });
 
   it("counts the week of classes from the published calendar", () => {
-    expect(homeStatusLine("2026-12-07", "202608", [fall])).toBe(
+    expect(homeStatusLine("2026-12-07", "202608", [fall], false)).toBe(
       "Week 15 of Fall 2026",
     );
-    expect(homeStatusLine("2026-08-31", "202608", [fall])).toBe(
+    expect(homeStatusLine("2026-08-31", "202608", [fall], false)).toBe(
       "Week 1 of Fall 2026",
     );
   });
 
   it("says when its classes are over, and names it before its calendar loads", () => {
-    expect(homeStatusLine("2026-12-15", "202608", [fall])).toBe(
+    expect(homeStatusLine("2026-12-15", "202608", [fall], false)).toBe(
       "Fall 2026 classes are over",
     );
-    expect(homeStatusLine("2026-12-07", "202608", [])).toBe("Fall 2026");
+    expect(homeStatusLine("2026-12-07", "202608", [], false)).toBe("Fall 2026");
   });
 
   it("says when a term still to start begins", () => {
-    expect(homeStatusLine("2026-12-22", "202701", [fall, spring])).toBe(
+    expect(homeStatusLine("2026-12-22", "202701", [fall, spring], false)).toBe(
       "Spring 2027 starts Wednesday, January 27",
     );
-    expect(homeStatusLine("2026-12-22", "202701", [fall])).toBe("Spring 2027");
+    expect(homeStatusLine("2026-12-22", "202701", [fall], false)).toBe(
+      "Spring 2027",
+    );
   });
 
   it("says when there's no term to name", () => {
-    expect(homeStatusLine("2027-01-10", null, [])).toBe("Between semesters");
+    expect(homeStatusLine("2027-01-10", null, [], false)).toBe(
+      "Between semesters",
+    );
   });
 });

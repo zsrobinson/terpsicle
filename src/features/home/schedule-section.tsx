@@ -93,6 +93,8 @@ export function TermSection({
   /** It leads the page: its first day with classes, once its dates are out. */
   lead?: {
     first: DayOfClasses | null;
+    /** It has had classes already: `first` is the next day with some. */
+    begun: boolean;
     /** The term's published first day, which the line under the date says. */
     starts: IsoDate | null;
     colors: Readonly<Record<CourseCode, CourseColor>>;
@@ -131,10 +133,10 @@ export function TermSection({
           <h3 className="emph-heading text-sm">
             {lead.first.date === lead.starts
               ? "First day"
-              : `First classes, ${homeTitle(lead.first.date)}`}
+              : `${lead.begun ? "Next" : "First"} classes, ${homeTitle(lead.first.date)}`}
           </h3>
           <ClassList
-            label="First day's classes"
+            label={lead.begun ? "Next classes" : "First day's classes"}
             classes={lead.first.classes}
             termId={plan.termId}
             colors={lead.colors}

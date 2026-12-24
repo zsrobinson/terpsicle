@@ -22,7 +22,7 @@ import {
 } from "./ics";
 
 // The calendar feed (docs/V2.md §6.7): one private link a calendar app
-// subscribes to, holding this term's and next term's class meetings and the
+// subscribes to, holding last term's, this term's and next term's class meetings and the
 // Todo deadlines still to do, each with a one-day-before alert. The Worker
 // (src/server/calendar) gathers the inputs and serves what this builds; the
 // events reuse the downloaded file's (./ics.ts), so a class looks the same in
@@ -82,6 +82,15 @@ export function nextTermId(termId: TermId): TermId {
   return next ? next(year) : `${year + 1}01`;
 }
 
+/** The term before `termId`, `nextTermId` the other way. */
+function previousTermId(termId: TermId): TermId {
+  const year = Number(termId.slice(0, 4));
+  if (termId.endsWith("01")) return `${year - 1}12`;
+  if (termId.endsWith("05")) return `${year}01`;
+  if (termId.endsWith("08")) return `${year}05`;
+  return `${year}08`;
+}
+
 const isMainSeason = (termId: TermId) =>
   termId.endsWith("01") || termId.endsWith("08");
 
@@ -90,11 +99,12 @@ const isMainSeason = (termId: TermId) =>
  * hold today, then each term after it through the next fall or spring. From
  * October that's Fall, Winter and Spring; from June, Summer and Fall. A
  * winter or summer term in between comes along, since someone may take a
- * class in it.
+ * class in it. The term before comes first: a section's own dates can run
+ * weeks into the next one (a Winter class to February 19).
  */
 export function feedTermIds(today: IsoDate): TermId[] {
   const first = seasonTermOf(today);
-  const out = [first];
+  const out = [previousTermId(first), first];
   let term = first;
   do {
     term = nextTermId(term);

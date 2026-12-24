@@ -4,9 +4,12 @@ import { termTagCandidates } from "~/core/catalog/term-tag";
 import {
   COURSE_INDEX_MANIFEST_KEY,
   CourseIndexManifestSchema,
+  calendarKey,
   type IsoDate,
+  TERMS_KEY,
 } from "~/core/schema";
 import {
+  aPublishedCalendar,
   FIXTURE_NOW,
   fixtureTermId,
   mockCalendars,
@@ -115,6 +118,22 @@ describe("Home's published reads", () => {
       expect(
         client.getQueryData(calendarQuery(server.source, c.termId).queryKey),
       ).toEqual(c);
+  });
+
+  it("reads the coming winter's calendar in the fall, when a plan there can lead", async () => {
+    const [term] = mockTermsFile.terms;
+    if (!term) throw new Error("the fixtures list no terms");
+    const calendar = aPublishedCalendar({ termId: "202612", noClasses: [] });
+    connectPublished(
+      createMemoryDataSource({
+        [TERMS_KEY]: { ...mockTermsFile, terms: [{ ...term, id: "202612" }] },
+        [calendarKey("202612")]: calendar,
+      }),
+    );
+    const read = await createTestQueryClient().fetchQuery(
+      homeCalendarsQuery("2026-12-14" as IsoDate),
+    );
+    expect(read.calendars).toEqual([calendar]);
   });
 
   it("reads only the plan's departments of a term, with its seats, as the scheduler keeps them", async () => {

@@ -1,5 +1,6 @@
 import {
   type AcademicCalendar,
+  type DateSpan,
   type IsoDate,
   SEASON_BY_MONTH_CODE,
   type Term,
@@ -99,6 +100,23 @@ export function termSpan(
       end: datePlusDays(calendar.classesEnd, GRADES_GRACE_DAYS),
     };
   return seasonSpan(termId);
+}
+
+/**
+ * The days a section can meet: its own dates where Testudo lists them, which
+ * can start before the term's classes or run past them (a business course from
+ * August 24, a Winter one from November), else the term's: its published
+ * days of classes, or its season's usual months without them.
+ */
+export function meetingSpan(
+  own: DateSpan | null | undefined,
+  termId: TermId,
+  calendar: AcademicCalendar | null,
+): DateSpan {
+  if (own) return own;
+  return calendar?.status === "published"
+    ? { start: calendar.classesStart, end: calendar.classesEnd }
+    : seasonSpan(termId);
 }
 
 /**

@@ -782,7 +782,7 @@ The design is `docs/V2.md` §6.7 (its "As built"). Routes: `calendar/feed` and `
 
 - **Serving** needs no cookie. A malformed, unknown or old token, or an account that's deleting, is the same plain 404. The answer is `text/calendar` with `Cache-Control: private, max-age=900`.
 - **Limits**: 600 fetches per IP per hour (`cal-feed:ip:<ip hash>`, before the lookup) and 60 per link (`cal-feed:<token hash>`, after it), in `counters`. Neither key holds the token.
-- **What's in it**: for this term and next (`feedTermIds`: today's term through the next fall or spring), the placed sections of the term's first synced plan (`feedPlanFor`), as the catalog in R2 has them now, on the term's academic calendar; and Todo's items and own tasks with a date, not marked done, each with a `VALARM` a day before. UIDs come from the section and meeting (the download's `eventUid`) or the Todo uid, so calendars update in place.
+- **What's in it**: for the term before, this term and next (`feedTermIds`: the term before today's, whose sections can run past it, through the next fall or spring), the placed sections of the term's first synced plan (`feedPlanFor`), as the catalog in R2 has them now, on the term's academic calendar; and Todo's items and own tasks with a date, not marked done, each with a `VALARM` a day before. UIDs come from the section and meeting (the download's `eventUid`) or the Todo uid, so calendars update in place.
 - **Deleting an account** stops the feed at once (the lookup needs an active account); the purge deletes the row.
 
 ### 7.13 Connected apps (landed: `migrations/0031_agent_grants.sql`)

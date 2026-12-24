@@ -1,4 +1,5 @@
 import type { SectionRef } from "../catalog/catalog-index";
+import { meetingSpan } from "../catalog/terms";
 import type {
   AcademicCalendar,
   Day,
@@ -31,8 +32,8 @@ export type IcsInput = {
 
 export type IcsSkip = {
   readonly sectionKey: SectionKey;
-  /** no-set-times: nothing to put on a calendar. no-meetings-in-term: its dates miss the term. */
-  readonly reason: "no-set-times" | "no-meetings-in-term";
+  /** no-set-times: nothing to put on a calendar. no-class-days: none of its days fall in its dates. */
+  readonly reason: "no-set-times" | "no-class-days";
 };
 
 export type IcsResult =
@@ -197,13 +198,11 @@ function eventLines(
   meetingIndex: number,
 ): string[] | null {
   const { calendar, holidays } = context;
-  const own = ref.section.dates;
-  const start =
-    own && own.start > calendar.classesStart
-      ? own.start
-      : calendar.classesStart;
-  const end =
-    own && own.end < calendar.classesEnd ? own.end : calendar.classesEnd;
+  const { start, end } = meetingSpan(
+    ref.section.dates,
+    context.termId,
+    calendar,
+  );
   const meetingDays = eachDate(start, end).filter((d) =>
     meeting.days.includes(weekdayOf(d)),
   );
@@ -278,7 +277,7 @@ export function classEvents(
       ({ m, i }) => eventLines(context, ref, m, i) ?? [],
     );
     if (lines.length === 0)
-      skipped.push({ sectionKey: ref.key, reason: "no-meetings-in-term" });
+      skipped.push({ sectionKey: ref.key, reason: "no-class-days" });
     else events.push(lines);
   }
   return { events, skipped };
