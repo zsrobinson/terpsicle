@@ -11,6 +11,7 @@ import { courseDept } from "~/core/catalog/plan-diff";
 import {
   chatTerm,
   classesUnderWay,
+  seatsSettled,
   type TermTags,
   termTagCandidates,
   termTags,
@@ -89,13 +90,6 @@ export function useActiveTerm(): ActiveTerm {
   }, [terms, lastTermId, sharedTermId]);
 }
 
-/** Testudo has dropped the term: it still opens, but its seats never change. */
-export function useTermArchived(termId: TermId | null): boolean {
-  return useCatalog(
-    (s) => s.terms?.find((t) => t.id === termId)?.status === "archived",
-  );
-}
-
 /** The person's plans in a term, in tab order. */
 export function useTermPlans(termId: TermId | null): readonly Plan[] {
   const plans = useWorkspace((s) => s.plans);
@@ -162,6 +156,16 @@ export function useClassesUnderWay(termId: TermId | null): boolean | null {
   if (!possible) return termId === null ? null : false;
   if (state === "loading" || state === "idle") return null;
   return classesUnderWay(termId, today, calendar);
+}
+
+/**
+ * Whether a term's seats are past acting on (`seatsSettled`): a full section
+ * isn't a problem there, and offers no seat watch.
+ */
+export function useSeatsSettled(termId: TermId | null): boolean {
+  const { calendar } = useAcademicCalendar(termId);
+  const term = useCatalog((s) => s.terms?.find((t) => t.id === termId) ?? null);
+  return seatsSettled(newYorkToday(), calendar, term);
 }
 
 /**
@@ -508,7 +512,7 @@ export function usePlanProblemsState(): PlanProblemsState {
   );
   const catalog = useTermCatalog(current?.termId ?? null);
   const { travel, campus } = useTravel();
-  const seatsFrozen = useTermArchived(current?.termId ?? null);
+  const seatsFrozen = useSeatsSettled(current?.termId ?? null);
   // A watched full section is a note, not a problem (withWatches).
   const watched = useWatchedSections(current?.termId ?? null);
   // Memoized on the result's inputs, so consumers get a stable object.

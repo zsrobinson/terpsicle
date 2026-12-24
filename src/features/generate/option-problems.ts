@@ -3,7 +3,7 @@ import { detectProblems, sortProblems } from "~/core/problems";
 import type { PlanCourse, TermId } from "~/core/schema";
 import {
   useCurrentPlan,
-  useTermArchived,
+  useSeatsSettled,
   useTermCatalog,
   useTravel,
 } from "~/state/hooks";
@@ -15,7 +15,7 @@ export function useOptionProblems(termId: TermId | null) {
   const current = useCurrentPlan();
   const catalog = useTermCatalog(termId);
   const { travel, campus } = useTravel();
-  const seatsFrozen = useTermArchived(termId);
+  const seatsFrozen = useSeatsSettled(termId);
   return useCallback(
     (courses: PlanCourse[]) => {
       if (!current || !catalog) return [];

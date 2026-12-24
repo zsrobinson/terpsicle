@@ -109,6 +109,22 @@ export function chatWritableOn(
   return term?.status !== "archived";
 }
 
+/**
+ * Whether a term's seats are past acting on: Testudo has dropped it, or its
+ * last day of classes is behind us. Through finals Testudo still lists it, and
+ * nobody's adding a class.
+ */
+export function seatsSettled(
+  today: IsoDate,
+  calendar: AcademicCalendar | null,
+  term: Pick<Term, "status"> | null,
+): boolean {
+  return (
+    term?.status === "archived" ||
+    (calendar?.status === "published" && today > calendar.classesEnd)
+  );
+}
+
 /** Whether a term is a fall or a spring: the terms everyone is in. */
 export function isFallOrSpring(termId: TermId): boolean {
   return termId.endsWith("01") || termId.endsWith("08");

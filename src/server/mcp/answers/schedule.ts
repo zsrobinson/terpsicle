@@ -1,4 +1,5 @@
 import { buildCatalogIndex } from "~/core/catalog/catalog-index";
+import { seatsSettled } from "~/core/catalog/term-tag";
 import { generatePlans, sectionQuality } from "~/core/generate";
 import {
   checkSchedule,
@@ -22,7 +23,9 @@ import {
   type TravelSettings,
 } from "~/core/schema";
 import { sharePayloadFromPlan, shareUrl } from "~/core/share";
+import { userClock } from "~/core/time/clock";
 import { formatTime, parseTime } from "~/core/time/format";
+import { NEW_YORK } from "~/core/time/zones";
 import type { McpData } from "../data";
 import { travelOf } from "../fits";
 import {
@@ -109,17 +112,22 @@ export async function checkScheduleAnswer(
     throw new ToolInputError(
       `${term.name} has no section ${missing.join(", ")}. umd_get_sections lists a course's sections.`,
     );
-  const [seats, campus, seatTime] = await Promise.all([
+  const [seats, campus, seatTime, calendar] = await Promise.all([
     data.seats(term.id),
     data.campus(),
     data.seatCountsTime(term.id),
+    data.calendar(term.id),
   ]);
   const check = checkSchedule({
     termId: term.id,
     courses: [...courses.values()],
     sections: keys,
     seats,
-    seatsFrozen: term.status === "archived",
+    seatsFrozen: seatsSettled(
+      userClock(now.getTime(), NEW_YORK).date,
+      calendar,
+      term,
+    ),
     campus,
     travel: travelOf(input),
     now: now.toISOString(),
