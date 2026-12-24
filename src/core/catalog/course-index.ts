@@ -56,7 +56,7 @@ export function courseIndexTermOrder(terms: readonly Term[]): TermId[] {
  * once. The fingerprint test in `src/ingest/course-index.test.ts` fails until
  * you do.
  */
-export const COURSE_INDEX_BUILD = 3;
+export const COURSE_INDEX_BUILD = 4;
 
 /**
  * One department's index file. `sources` are that department's chunks in

@@ -58,11 +58,12 @@ interface Reading {
   complete: boolean;
 }
 
-/** A sentence with every code written whole: "CMSC 131", and the second of "PHYS131 and 132". */
+/** A sentence with every code written whole: "CMSC 131", "BSCI331or", and the second of "PHYS131 and 132". */
 export const spelledOut = (text: string): string =>
   text
     .replace(/\s+/g, " ")
     .replace(/\b([A-Z]{4}) (\d{3}[A-Z]?)\b/g, "$1$2")
+    .replace(/\b([A-Z]{4}\d{3}[A-Z]?)(or|and)\b/g, "$1 $2")
     .replace(
       /\b([A-Z]{4})(\d{3}) and (?=\d{3}\b(?![- ](?:level|credits?|hours?)))/g,
       "$1$2 and $1",
@@ -78,6 +79,18 @@ export function parsePrerequisite(text: string | null): Prereqs {
     // "[A or (B and C)]" nests like parentheses.
     .replace(/\[/g, "(")
     .replace(/\]/g, ")")
+    // "SURV605: AI Assisted Surveys I", with its title.
+    .replace(/\b([A-Z]{4}\d{3}[A-Z]?):/g, "$1")
+    // "JOUR361/JOUR368T" is either.
+    .replace(
+      /\b[A-Z]{4}\d{3}[A-Z]?(?:\/[A-Z]{4}\d{3}[A-Z]?)+\b/g,
+      (codes) => `(${codes.replaceAll("/", " or ")})`,
+    )
+    // A note with no full stop before it: "ENAE457 Jointly offered with: …".
+    .replace(
+      /(?<=\d{3}[A-Z]?) (?=(?:Cross-listed with|Jointly offered with|Also offered as|Credit (?:will )?(?:be )?only)\b)/g,
+      ". ",
+    )
     .trim();
   if (said === "") return { groups: [], complete: true };
 
@@ -164,8 +177,10 @@ function parseClauses(
     const joiner =
       choice && !/^and$/i.test(tokens[0] ?? "") ? "or" : opens(tokens[0]);
     if (/^(?:or|and|and\/or)$/i.test(tokens[0] ?? "")) tokens.shift();
-    // "must not have completed DATA200" asks for nothing.
-    if (/^(?:must|may) not\b/i.test(tokens.slice(0, 2).join(" "))) {
+    // "must not have completed DATA200" asks for nothing, and "KNES majors
+    // must …" not of everyone.
+    const start = tokens.slice(0, 3).join(" ");
+    if (/^(?:(?:must|may) not|\S+ majors must)\b/i.test(start)) {
       skipClause(tokens);
       reading.complete = false;
       continue;
