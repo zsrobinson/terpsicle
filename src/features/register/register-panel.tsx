@@ -8,7 +8,7 @@ import {
   PanelSkeleton,
   SectionHeader,
 } from "~/components/panel";
-import type { TermId } from "~/core/schema";
+import { TESTUDO_DROP_ADD_URL, type TermId } from "~/core/schema";
 import { registrationOrder, sectionsToCopy } from "~/core/seats";
 import { WatchingList } from "~/features/alerts/watching-list";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
@@ -30,6 +30,7 @@ import { Button } from "~/ui/button";
 import { EmptyState } from "~/ui/empty-state";
 import { InlineError } from "~/ui/inline-error";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
+import { OutsideLink } from "~/ui/outside-link";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
 import { copySectionCodes, downloadIcs } from "./actions";
@@ -112,7 +113,15 @@ export function RegisterPanel() {
             />
             <p className="px-4 pb-2 text-pretty text-muted text-xs">
               The sections most likely to fill go first. Backups also fit your
-              schedule.
+              schedule.{" "}
+              {readOnly ? null : (
+                <OutsideLink
+                  href={TESTUDO_DROP_ADD_URL}
+                  className="whitespace-nowrap underline decoration-hairline-strong underline-offset-2 hover:text-fg hover:decoration-fg max-md:hit"
+                >
+                  Register on Testudo
+                </OutsideLink>
+              )}
             </p>
             <CancelledLine />
             <RegistrationChecklist
