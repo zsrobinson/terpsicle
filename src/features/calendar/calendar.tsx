@@ -81,6 +81,7 @@ import {
   classBlockText,
   Ghost,
   laneStyle,
+  largeWords,
   MoreBlock,
   moreBlockText,
   type NavProps,
@@ -1166,6 +1167,7 @@ const Grid = memo(function Grid({
   // Each pill only in its own gap, whole; else a tight walk's badge on the
   // class it goes to, or nothing.
   const pillScale = blockLinePx() / 16;
+  const large = largeWords(colWidth, layout.hourHeight);
   const days = columns.map((unfolded, col) => {
     // Side-by-side classes too narrow to name fold into "+N"; while a
     // course's sections show, in a column too narrow for them to share
@@ -1199,8 +1201,13 @@ const Grid = memo(function Grid({
       const folded = more.find((m) => m.key === w.target);
       const corner =
         target?.kind === "class"
-          ? classBlockText(target, widthOf(target), textHeight(target), true)
-              .badge
+          ? classBlockText(
+              target,
+              widthOf(target),
+              textHeight(target),
+              true,
+              large,
+            ).badge
           : folded
             ? moreBlockText(folded, widthOf(folded), textHeight(folded), true)
                 .badge
@@ -1375,6 +1382,7 @@ const Grid = memo(function Grid({
                   key={entry.key}
                   entry={entry}
                   height={height}
+                  large={large}
                   style={style}
                   width={width}
                   nav={nav(`c:${entry.key}`)}
@@ -1400,6 +1408,7 @@ const Grid = memo(function Grid({
                   open={openCode === entry.courseCode}
                   onOpen={() => openCourse(entry.courseCode)}
                   badge={badge}
+                  large={large}
                   style={style}
                   width={width}
                   nav={nav(`c:${entry.key}`)}
@@ -1431,6 +1440,7 @@ const Grid = memo(function Grid({
                           }
                     }
                     badge={badge}
+                    large={large}
                     style={style}
                     width={width}
                     nav={nav(`c:${entry.key}`)}

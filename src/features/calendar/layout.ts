@@ -1046,6 +1046,9 @@ export const CODE_CHAR = 7.3;
 /** `text-2xs` against `text-xs`: its letters, and its line. */
 export const SMALL = { char: 10 / 12, line: 13 / 16 } as const;
 
+/** `text-sm` against `text-xs`: its letters, and its line. */
+export const LARGE = { char: 14 / 12, line: 20 / 16 } as const;
+
 /** A walk badge's box, in px: its button, inside its class's corner. */
 export const BADGE_SIZE = 16;
 
