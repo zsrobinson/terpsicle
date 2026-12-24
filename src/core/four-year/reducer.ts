@@ -530,9 +530,12 @@ function importTranscript(
     const grade = action.grades[e.id] ?? typed;
     if (grade !== undefined) grades[e.id] = grade;
   }
+  // A plan starts no later than its transcript, or its years come out wrong:
+  // one begun at the default Fall 2026 would show a sophomore six of them.
+  const began = firstSemesterOf(incoming.map((e) => e.term));
   const firstTermId =
-    doc.entries.length === 0
-      ? (firstSemesterOf(incoming.map((e) => e.term)) ?? doc.firstTermId)
+    began !== null && (doc.entries.length === 0 || began < doc.firstTermId)
+      ? began
       : doc.firstTermId;
   return { ...doc, firstTermId, entries, grades };
 }

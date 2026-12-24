@@ -3,10 +3,12 @@ import { useState } from "react";
 import { Mark } from "~/components/brand/mark";
 import { defaultFirstTerm } from "~/core/four-year/terms";
 import type { IsoDate } from "~/core/schema";
+import { COARSE_POINTER } from "~/hooks/use-media-query";
 import { StartPage } from "~/ui/start-page";
 import { createDocForImport, createEmptyDoc } from "./actions";
 import { FirstTermSelect } from "./first-term-select";
 import type { PlanNav } from "./model";
+import { focusSearch } from "./search-focus";
 import {
   arriveWithDrawerUp,
   focusOnceShown,
@@ -39,7 +41,11 @@ export function PlanFirstVisit({
           createEmptyDoc(first);
           arriveWithDrawerUp();
           nav.go({ tab: "search" });
-          focusOnceShown(PLAN_SIDEBAR_ID);
+          // Typing goes in the search box, not to the shortcuts. Not on a
+          // phone, where it would bring the keyboard up.
+          if (window.matchMedia(COARSE_POINTER).matches)
+            focusOnceShown(PLAN_SIDEBAR_ID);
+          else focusSearch();
         },
       }}
       secondary={{

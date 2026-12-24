@@ -5,6 +5,7 @@ import type { TermId } from "../schema";
 import {
   chatTerm,
   classesUnderWay,
+  seatsSettled,
   termTagCandidates,
   termTagOf,
   termTags,
@@ -38,6 +39,21 @@ describe("classesUnderWay", () => {
   it("without published dates, is its season's usual months", () => {
     expect(classesUnderWay(SPRING_2027, "2026-12-21", null)).toBe(false);
     expect(classesUnderWay(SPRING_2027, "2027-03-01", null)).toBe(true);
+  });
+});
+
+describe("seatsSettled", () => {
+  const active = aTerm({ id: FALL_2026, status: "active" });
+
+  it("once classes are over, while Testudo still lists the term", () => {
+    expect(seatsSettled("2026-12-11", fall2026, active)).toBe(false);
+    expect(seatsSettled("2026-12-12", fall2026, active)).toBe(true);
+  });
+
+  it("in a term Testudo has dropped, and never on a guess at the dates", () => {
+    const archived = aTerm({ id: FALL_2026, status: "archived" });
+    expect(seatsSettled("2026-10-01", null, archived)).toBe(true);
+    expect(seatsSettled("2027-01-10", null, active)).toBe(false);
   });
 });
 

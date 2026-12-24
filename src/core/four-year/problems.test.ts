@@ -159,38 +159,67 @@ describe("prerequisite checks", () => {
     expect(firstSemesterMeetingPrereqs(early, cs351, lookup)).toBe("202608");
   });
 
-  it("never counts a course as its own prerequisite", () => {
-    // Testudo's MATH140: "Minimum grade of C- in MATH115; or must have math
-    // eligibility of MATH140 or higher." The eligibility is placement, not
-    // the course.
-    const own = fourYearCourses([
+  it("asks for no course where a math placement does", () => {
+    // Testudo's own sentences (Spring 2027).
+    const placed = fourYearCourses([
       aCourseIndexEntry({
         code: "MATH140",
         prerequisite:
-          "Minimum grade of C- in MATH115; or must have math eligibility of MATH140 or higher.",
+          "Minimum grade of C- in MATH115; or must have math eligibility of MATH140; and math eligibility is based on the Math Placement Test.",
         prereqs: { groups: [["MATH115", "MATH140"]], complete: false },
       }),
       aCourseIndexEntry({
-        code: "MATH141",
-        prerequisite: "Math eligibility of MATH141.",
-        prereqs: { groups: [["MATH141"]], complete: false },
+        code: "ENES100",
+        prerequisite: "Must have math eligibility for MATH140 or higher.",
+        prereqs: { groups: [["MATH140"]], complete: false },
+      }),
+      aCourseIndexEntry({
+        code: "ECON200",
+        prerequisite:
+          "MATH107; or must have math eligibility of MATH113 or higher.",
+        prereqs: { groups: [["MATH107", "MATH113"]], complete: false },
+      }),
+      aCourseIndexEntry({
+        code: "BSCI180",
+        prerequisite:
+          "Must have math eligibility of MATH120 or higher; and minimum grade of a C- in either BSCI160 or BSCI170 .",
+        prereqs: {
+          groups: [["MATH120"], ["BSCI160", "BSCI170"]],
+          complete: false,
+        },
       }),
     ]);
-    const calc1 = course("140", "MATH140", "202608");
-    const calc2 = course("141", "MATH141", "202608");
-    const doc = aFourYear({ entries: [calc1, calc2] });
-    expect(unmetPrereqGroups(doc, calc1, own)).toEqual([["MATH115"]]);
-    expect(unmetPrereqGroups(doc, calc2, own)).toEqual([]);
-    expect(firstSemesterMeetingPrereqs(doc, calc2, own)).toBe("202608");
-    const [p] = detectFourYearProblems(input([calc1], { lookup: own })).filter(
-      (q) => q.kind === "prereq-order",
-    );
-    expect(p?.title).toEqual([
-      { kind: "course", courseCode: "MATH140" },
-      { kind: "text", text: " needs " },
-      { kind: "course", courseCode: "MATH115" },
-      { kind: "text", text: " first" },
+    const unmet = (code: string) => {
+      const entry = course("x", code, "202608");
+      const doc = aFourYear({ entries: [entry] });
+      return unmetPrereqGroups(doc, entry, placed);
+    };
+    expect(unmet("MATH140")).toEqual([]);
+    expect(unmet("ENES100")).toEqual([]);
+    expect(unmet("ECON200")).toEqual([]);
+    // What isn't placement is still asked for.
+    expect(unmet("BSCI180")).toEqual([["BSCI160", "BSCI170"]]);
+  });
+
+  it("never counts a course as its own prerequisite", () => {
+    const own = fourYearCourses([
+      aCourseIndexEntry({
+        code: "MUSC220",
+        prerequisite: "MUSC120 or MUSC220.",
+        prereqs: { groups: [["MUSC120", "MUSC220"]], complete: true },
+      }),
+      aCourseIndexEntry({
+        code: "MUSC221",
+        prerequisite: "MUSC221.",
+        prereqs: { groups: [["MUSC221"]], complete: true },
+      }),
     ]);
+    const one = course("220", "MUSC220", "202608");
+    const two = course("221", "MUSC221", "202608");
+    const doc = aFourYear({ entries: [one, two] });
+    expect(unmetPrereqGroups(doc, one, own)).toEqual([["MUSC120"]]);
+    expect(unmetPrereqGroups(doc, two, own)).toEqual([]);
+    expect(firstSemesterMeetingPrereqs(doc, two, own)).toBe("202608");
   });
 });
 
@@ -740,27 +769,75 @@ describe("detectFourYearProblems", () => {
     expect(about([without, cs132])).toMatchObject([{ kind: "prereq-order" }]);
   });
 
-  it("says when a planned course hasn't been offered lately", () => {
-    const problems = detectFourYearProblems(
-      input([course("498", "CMSC498A", "202701")]),
-    );
-    expect(recentSemesters("202705")).toEqual([
-      "202701",
-      "202608",
-      "202601",
-      "202508",
-    ]);
-    expect(
-      problems.find((p) => p.kind === "not-offered-lately")?.title,
-    ).toEqual([
-      { kind: "course", courseCode: "CMSC498A" },
-      { kind: "text", text: " was last offered Spring 2024" },
-    ]);
-    expect(
+  describe("not offered lately", () => {
+    const ran = (offered: string[], listed: string[] = []) => {
+      const recorded = new Set(["202401", ...recentSemesters("202705")]);
+      const terms = new Set(offered);
+      return {
+        listed: new Set(["202701", ...listed]),
+        recorded,
+        now: "202701",
+        courses: new Map([
+          [
+            "CMSC498A",
+            {
+              summary: offeringSummary({
+                offered: terms,
+                recorded,
+                now: "202701",
+              }),
+              offered: terms,
+            },
+          ],
+        ]),
+      };
+    };
+    const lately = (offerings: FourYearOfferings | null, more = {}) =>
       detectFourYearProblems(
-        input([course("498", "CMSC498A", "202701")], { latestTermId: null }),
-      ).some((p) => p.kind === "not-offered-lately"),
-    ).toBe(false);
+        input([course("498", "CMSC498A", "202708")], { offerings, ...more }),
+      )
+        .filter((p) => p.kind === "not-offered-lately")
+        .map((p) => ({ title: p.title.at(-1), detail: p.detail.at(-1) }));
+
+    it("says when it last was", () => {
+      expect(recentSemesters("202705")).toEqual([
+        "202701",
+        "202608",
+        "202601",
+        "202508",
+      ]);
+      expect(lately(ran(["202401"]))).toEqual([
+        {
+          title: { kind: "text", text: " was last offered Spring 2024" },
+          detail: {
+            kind: "text",
+            text: "Testudo hasn't listed it in the last 4 fall and spring semesters.",
+          },
+        },
+      ]);
+      expect(lately(ran(["202401"]), { latestTermId: null })).toEqual([]);
+    });
+
+    it("says nothing when the history has it in one of them", () => {
+      // PSYC334: the course index alone starts at Summer 2026.
+      expect(lately(ran(["202601", "202705"], ["202705"]))).toEqual([]);
+      expect(lately(null)).toEqual([]);
+    });
+
+    it("never calls a term still to come the last one", () => {
+      expect(lately(ran(["202401", "202705"], ["202705"]))).toEqual([
+        {
+          title: {
+            kind: "text",
+            text: " hasn't run lately in a fall or spring",
+          },
+          detail: {
+            kind: "text",
+            text: "Testudo lists it for Summer 2027, but not in the last 4 fall and spring semesters.",
+          },
+        },
+      ]);
+    });
   });
 
   it("applies fixes the way the reducer would", () => {

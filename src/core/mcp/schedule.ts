@@ -78,7 +78,7 @@ export function checkSchedule(input: {
   readonly courses: readonly Course[];
   readonly sections: readonly SectionKey[];
   readonly seats: SeatsMap | null;
-  /** The term is archived (`ProblemsInput`). */
+  /** The term's seats are past acting on (`ProblemsInput`). */
   readonly seatsFrozen?: boolean;
   readonly campus: CampusMap;
   readonly travel: TravelSettings;

@@ -62,7 +62,7 @@ Nobody should have to touch the app when a new semester appears.
 - **The Schedule of Classes is the source of truth for which terms exist.** Every catalog run reads the term dropdown on `app.testudo.umd.edu/soc/` and publishes `terms.json` (id, name, status).
 - Every term listed there is crawled: fall, spring, summer and winter.
 - **New terms appear in the term switcher automatically** as soon as Testudo lists them.
-- **Old terms** that drop off Testudo stay in R2 as *archived*: still viewable, and plans for them still open, but seats stop updating. With nothing left to act on, a full or nearly full section there isn't a problem and offers no seat watch (one still on can be stopped). The switcher shows them under "Past terms".
+- **Old terms** that drop off Testudo stay in R2 as *archived*: still viewable, and plans for them still open, but seats stop updating. With nothing left to act on, a full or nearly full section there isn't a problem and offers no seat watch (one still on can be stopped). The same goes from the day after a term's last day of classes, while Testudo still lists it. The switcher shows them under "Past terms".
 - **Default term:** the newest fall or spring term Testudo lists, which is the one people are registering for. A person's last-used term is remembered until its season is over; then Schedule opens on the default again (a link to it still opens it).
 - Plans belong to a term. Switching terms shows that term's plans, and switching never mixes sections across terms.
 - **Anything per-term is looked up, never hard-coded:**

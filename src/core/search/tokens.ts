@@ -216,7 +216,8 @@ export function queryFilters(
 /**
  * A filter token at the end of the box, taken out (space or Enter after
  * "DSNS"): the box's text without it, and the token for its chip. Null when
- * the last word isn't one.
+ * the last word isn't one. "any DSHU" is the token too: "any" left behind
+ * would be searched for.
  */
 export function takeFilterToken(
   text: string,
@@ -228,5 +229,5 @@ export function takeFilterToken(
   const token = readFilterToken(trimmed.slice(start), info);
   if (!token) return null;
   const rest = trimmed.slice(0, start);
-  return { text: rest, token };
+  return { text: /^\s*any\s+$/i.test(rest) ? "" : rest, token };
 }

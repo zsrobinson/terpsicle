@@ -53,8 +53,8 @@ export type ProblemsInput = {
   readonly campus: CampusMap;
   readonly seats: SeatsMap | null;
   /**
-   * The term is archived: its counts are where Testudo left them, so a section
-   * that's full or nearly full is nothing to act on, and no problem.
+   * The term's seats are past acting on (`seatsSettled`): Testudo dropped it or
+   * its classes are over, so a section that's full or nearly full is no problem.
    */
   readonly seatsFrozen?: boolean;
   /** The changes file's entries, newest first; only adds when a change happened. */

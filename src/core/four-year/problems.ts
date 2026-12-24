@@ -30,6 +30,7 @@ import {
   honorsBase,
   isRepeatable,
   isUnknownCourse,
+  sameCourseKey,
 } from "./course-lookup";
 import {
   columnSummary,
@@ -223,10 +224,11 @@ function repeatedProblems({
     if (code === null) continue;
     const info = lookup.courses.get(code);
     if (info && isRepeatable(info)) continue;
-    const earlier = firstSeen.get(code);
+    const key = sameCourseKey(lookup, code);
+    const earlier = firstSeen.get(key);
     // Retaking a course that earned nothing is the point of a retake.
     if (!earlier || earnedNothing(doc, earlier)) {
-      firstSeen.set(code, entry);
+      firstSeen.set(key, entry);
       continue;
     }
     const fix: FourYearFix | null =
@@ -398,15 +400,31 @@ export function recentSemesters(latest: TermId): TermId[] {
 }
 
 function notOfferedProblem(
-  { lookup, statusOf, latestTermId }: FourYearProblemsInput,
+  { offerings, statusOf, latestTermId }: FourYearProblemsInput,
   entry: FourYearCourseEntry,
 ): FourYearProblem[] {
   if (latestTermId === null || statusOf(entry.term) !== "planned") return [];
-  const info = lookup.courses.get(entry.code);
-  const last = info?.offered[0];
-  if (!info || last === undefined) return [];
-  const recent = new Set(recentSemesters(latestTermId));
-  if (info.offered.some((t) => recent.has(t))) return [];
+  // The whole record, the history's with it: the course index alone goes back
+  // only a term or two, too few to say this from.
+  const offered = offerings?.courses.get(entry.code)?.offered;
+  if (!offerings || !offered || offered.size === 0) return [];
+  const recent = recentSemesters(latestTermId);
+  if (recent.some((t) => offered.has(t))) return [];
+  const last = [...offered].reduce((a, b) => (b > a ? b : a));
+  // A term Testudo lists may not have started, so it isn't "last offered".
+  if (offerings.listed.has(last))
+    return [
+      problem(
+        "not-offered-lately",
+        [{ kind: "entry", entryId: entry.id }],
+        [course(entry.code), text(" hasn't run lately in a fall or spring")],
+        [
+          text(
+            `Testudo lists it for ${fourYearTermLabel(last)}, but not in the last ${RECENT_SEMESTERS} fall and spring semesters.`,
+          ),
+        ],
+      ),
+    ];
   return [
     problem(
       "not-offered-lately",

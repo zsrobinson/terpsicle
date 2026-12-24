@@ -371,11 +371,21 @@ test("a course already in the plan moves, and Share names the plan", async ({
 
 test("Problems says nothing it would take back while the plan's courses load", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/plan?demo=1");
   await expect(page.getByText("14 credits").first()).toBeVisible({
     timeout: 20_000,
   });
+  // The sample plan has no problems: a 400-level course this early is one.
+  await page.goto("/plan/course/CMSC421");
+  if (isMobile)
+    await page.getByRole("button", { name: /Raise the panel$/ }).click();
+  await page
+    .getByRole("button", { name: /^Add to / })
+    .first()
+    .click();
+  await expect(page.getByText(/^Added CMSC421 to /)).toBeVisible();
   // What the page says, frame by frame, on a full load.
   await page.addInitScript(() => {
     const said = new Set<string>();
