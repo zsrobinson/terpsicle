@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useEffect } from "react";
 import {
   safeReturnPath,
@@ -26,6 +27,7 @@ export function SignInPage({
 }) {
   const status = useAccount((s) => s.status);
   const signInOn = useAccount((s) => s.flags.signIn);
+  const loading = status === "loading";
   const back = safeReturnPath(returnTo, "/");
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function SignInPage({
   return (
     <AccountPage
       title="Sign in"
-      busy={status === "loading"}
+      busy={loading}
       foot={
         <>
           <p>
@@ -58,29 +60,33 @@ export function SignInPage({
         // under it is the other try.
         <InlineError message={signInErrorMessage(error)} className="py-0" />
       ) : null}
-      {status === "loading" ? (
-        // The panel most visitors get holds its place unseen, so the words
-        // below it don't drop when the answer comes.
+      {status === "signed-in" ? (
+        <p className="text-muted">You're signed in.</p>
+      ) : loading || signInOn ? (
+        // One panel from the server's HTML on: a button swapped for its twin
+        // while it's pressed loses the click. A browser last signed out
+        // (~/lib/boot-hints) can start at once, before the page's code. For
+        // anyone else the panel holds its place unseen until the account
+        // answers, so the words below it don't drop.
         <div className="grid">
           <div
-            aria-hidden="true"
-            inert
-            className="invisible col-start-1 row-start-1"
+            className={cn(
+              "col-start-1 row-start-1 flex flex-col gap-4",
+              loading && "invisible [:root[data-boot-account=out]_&]:visible",
+            )}
           >
             <SignInPanel returnTo={back} from="signin-page" pitch={!error} />
           </div>
-          <div className="col-start-1 row-start-1">
-            <RowSkeleton
-              rows={1}
-              inset={false}
-              label="Checking whether you're signed in"
-            />
-          </div>
+          {loading ? (
+            <div className="col-start-1 row-start-1 [:root[data-boot-account=out]_&]:hidden">
+              <RowSkeleton
+                rows={1}
+                inset={false}
+                label="Checking whether you're signed in"
+              />
+            </div>
+          ) : null}
         </div>
-      ) : status === "signed-in" ? (
-        <p className="text-muted">You're signed in.</p>
-      ) : signInOn ? (
-        <SignInPanel returnTo={back} from="signin-page" pitch={!error} />
       ) : error === "unavailable" ? null : (
         <p className="text-muted">{signInErrorMessage("unavailable")}</p>
       )}

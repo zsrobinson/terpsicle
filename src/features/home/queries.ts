@@ -1,6 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { reviewedKey } from "~/core/reviews";
 import type { DeptCode, IsoDate, TermId } from "~/core/schema";
+import { userClock } from "~/core/time";
 import { api } from "~/server/fns/api";
 
 // What Home reads from the server (docs/V3.md §1.5), as TanStack Query
@@ -61,6 +62,14 @@ export function homeCalendarsQuery(today: IsoDate) {
     queryFn: async ({ client }) => (await reads()).loadCalendars(client, today),
     ...publishedAnswer,
   });
+}
+
+/**
+ * Starts the read Home's first layout waits for, for its route's loader: with
+ * the page's code, not after it has drawn.
+ */
+export function startHomeReads(client: QueryClient): void {
+  void client.prefetchQuery(homeCalendarsQuery(userClock(Date.now()).date));
 }
 
 /** Walking distances between buildings; null without the routes file. */

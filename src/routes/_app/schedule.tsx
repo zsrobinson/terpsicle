@@ -1,7 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { type JSX, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { productAt } from "~/core/routing/product";
-import { TERMS_KEY } from "~/core/schema/keys";
 // Not the barrel: the route tree carries this schema to every page.
 import { ScheduleSearchSchema } from "~/core/schema/schedule-url";
 import { scheduleHead } from "~/core/seo/products";
@@ -10,6 +9,7 @@ import { initAnalytics, track } from "~/lib/analytics";
 import { clientConfig } from "~/lib/config";
 import { FIRST_FRAME_LINK } from "~/lib/first-frame";
 import { routeHead } from "~/lib/route-head";
+import { TERMS_PRELOAD } from "~/lib/terms-preload";
 
 // The scheduler (`SCHEDULE_PATH` in ~/core/routing). Each rail tab and each
 // drill-in is a child route (schedule.<tab>.tsx, schedule.course.$code.tsx,
@@ -17,19 +17,6 @@ import { routeHead } from "~/lib/route-head";
 // view keeps: the term, the open plan, `?plan=` for a shared plan (DATA.md
 // §8) and `?demo=1`. Old-style `/schedule?tab=&course=` links redirect in
 // schedule.index.tsx. src/features/schedule/README.md, "URL state".
-/** The first published file the loader reads, fetched with the page's code. */
-const TERMS_PRELOAD: JSX.IntrinsicElements["link"][] =
-  clientConfig.dataSource === "live"
-    ? [
-        {
-          rel: "preload",
-          href: `${clientConfig.dataBaseUrl}/${TERMS_KEY}`,
-          as: "fetch",
-          crossOrigin: "anonymous",
-        },
-      ]
-    : [];
-
 /** This document opened on the scheduler, and its loader hasn't run yet. */
 let openedHere =
   typeof window !== "undefined" &&

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { tabTitle } from "~/core/seo/tab-title";
 import { HomePage } from "~/features/home/home-page";
 import { initAnalytics } from "~/lib/analytics";
+import { TERMS_PRELOAD } from "~/lib/terms-preload";
 
 // Home (docs/V3.md §1.5): the installed app's start page (the manifest's
 // `start_url`) and where the bar's wordmark goes: what matters now and
@@ -12,7 +13,15 @@ export const Route = createFileRoute("/_app/home")({
   ssr: false,
   head: () => ({
     meta: [{ title: tabTitle("Home") }, { name: "robots", content: "noindex" }],
+    links: TERMS_PRELOAD,
   }),
+  // Nothing waits for it: the page draws what's on this device meanwhile.
+  loader: ({ context }) => {
+    import("~/features/home/queries").then(
+      ({ startHomeReads }) => startHomeReads(context.queryClient),
+      () => {},
+    );
+  },
   component: HomeRoute,
 });
 

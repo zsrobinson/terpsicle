@@ -176,6 +176,28 @@ function SectionLine({ id }: { id: SettingsSectionId }): ReactNode {
   }
 }
 
+/**
+ * A line until the account answers: the words this browser last saw, as the
+ * held rows are (~/lib/boot-hints). The longer one runs to two lines on a
+ * phone, so the answer swapping them moved every row under it.
+ */
+function LineWhileLoading({
+  out,
+  in: signedIn,
+}: {
+  out: string;
+  in: string;
+}): ReactNode {
+  return (
+    <>
+      <span className="[:root[data-boot-account=in]_&]:hidden">{out}</span>
+      <span className="hidden [:root[data-boot-account=in]_&]:inline">
+        {signedIn}
+      </span>
+    </>
+  );
+}
+
 /** Who's signed in; signed out, what signing in adds. */
 function AccountLine() {
   const status = useAccount((s) => s.status);
@@ -188,7 +210,13 @@ function AccountLine() {
         {user.name} · {user.email}
       </span>
     );
-  if (status === "loading") return "Your name, email and directory ID";
+  if (status === "loading")
+    return (
+      <LineWhileLoading
+        out={SIGN_IN_PITCH}
+        in="Your name, email and directory ID"
+      />
+    );
   if (deleteAfter)
     return `Deleting on ${deletionDay(deleteAfter)}. Sign in to keep it.`;
   return signInOn ? SIGN_IN_PITCH : "Signing in isn't available yet.";
@@ -206,20 +234,7 @@ function TravelLine() {
 
 function YourDataLine() {
   const status = useAccount((s) => s.status);
-  // Until the account answers, the words this browser last saw, as the
-  // held rows are (~/lib/boot-hints): the longer one runs to two lines on
-  // a phone, so the answer swapping them moved every row under it.
-  if (status === "loading")
-    return (
-      <>
-        <span className="[:root[data-boot-account=in]_&]:hidden">
-          {YOUR_DATA_LINE.out}
-        </span>
-        <span className="hidden [:root[data-boot-account=in]_&]:inline">
-          {YOUR_DATA_LINE.in}
-        </span>
-      </>
-    );
+  if (status === "loading") return <LineWhileLoading {...YOUR_DATA_LINE} />;
   return status === "signed-in" ? YOUR_DATA_LINE.in : YOUR_DATA_LINE.out;
 }
 

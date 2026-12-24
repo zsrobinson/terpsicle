@@ -184,3 +184,46 @@ test("a shared schedule never says yours is empty first", async ({ page }) => {
   await expect(page.locator("#first-frame-end")).toBeAttached(LOAD);
   await expect(page.getByTestId("first-visit")).toHaveCount(0);
 });
+
+for (const path of ["/todo", "/signin"])
+  test(`a press on ${path}'s sign-in as the page takes over still signs in`, async ({
+    page,
+  }) => {
+    await page.route("**/api/auth/google**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "Started" }),
+    );
+    const release = await holdScripts(page);
+    await page.goto(path, { waitUntil: "commit" });
+    const signIn = page
+      .getByRole("main")
+      .getByRole("link", { name: "Sign in (test mode)" });
+    await signIn.hover(LOAD);
+    await page.mouse.down();
+    release();
+    // Todo's own page is here, and sign-in knows nobody's signed in.
+    await expect(page.locator("#first-frame-end")).toHaveCount(0, LOAD);
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/api\/auth\/google/);
+  });
+
+test("signed out, Settings is there before its code, and stays put", async ({
+  page,
+}) => {
+  const release = await holdScripts(page);
+  await page.goto("/settings", { waitUntil: "commit" });
+  const last = page
+    .getByRole("main")
+    .getByRole("link", { name: "Travel times" });
+  await expect(last).toBeVisible(LOAD);
+  const before = await last.boundingBox();
+  // Rows only an account has aren't offered.
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Notifications" }),
+  ).toBeHidden();
+
+  release();
+  // Read from this device, so the page is its own by now.
+  await expect(page.getByText("Typical pace")).toBeVisible(LOAD);
+  expect(await last.boundingBox()).toEqual(before);
+});

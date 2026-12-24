@@ -655,7 +655,8 @@ describe("/settings", () => {
       getParentRoute: () => root,
       path: "/settings",
       component: function List() {
-        return useOldSettingsLink() ? null : <p>The list</p>;
+        useOldSettingsLink();
+        return <p>The list</p>;
       },
     });
     const seatAlerts = createRoute({
