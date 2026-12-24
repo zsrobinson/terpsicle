@@ -232,10 +232,13 @@ const PLAN = aFourYear({
   ],
 });
 
-// The first visit is its own chunk. Loaded here, so the first test to draw it
-// doesn't spend its wait for the heading on reading the module.
+// The first visit and Search are their own chunks. Loaded here, so the first
+// test to draw one doesn't spend its wait on reading the module.
 beforeAll(async () => {
-  await import("~/features/four-year/first-visit");
+  await Promise.all([
+    import("~/features/four-year/first-visit"),
+    import("~/features/four-year/search-panel"),
+  ]);
 });
 
 beforeEach(async () => {
