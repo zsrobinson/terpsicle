@@ -9,6 +9,7 @@ import { termLabel } from "~/core/catalog/terms";
 import { displayTitle } from "~/core/four-year/display-title";
 import {
   firstSemesterMeetingPrereqs,
+  orHigherCodes,
   unmetPrereqGroups,
 } from "~/core/four-year/prereqs";
 import {
@@ -65,10 +66,16 @@ import { showAdded } from "./workbench-store";
 
 /**
  * A course's unmet prerequisite groups in words, as Problems says them:
- * "CMSC351 and CMSC330", "CMSC216 or MATH141, and CMSC250".
+ * "CMSC351 and CMSC330", "CMSC216 or MATH141, and CMSC250", "MATH115 or
+ * higher".
  */
-function groupWords(groups: readonly (readonly string[])[]): string {
-  const words = groups.map((g) => g.join(" or "));
+function groupWords(
+  groups: readonly (readonly string[])[],
+  orHigher: ReadonlySet<string>,
+): string {
+  const words = groups.map((g) =>
+    g.map((c) => (orHigher.has(c) ? `${c} or higher` : c)).join(" or "),
+  );
   if (groups.some((g) => g.length > 1)) return words.join(", and ");
   if (words.length <= 2) return words.join(" and ");
   return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
@@ -140,16 +147,20 @@ function AddButton({ code, again }: { code: CourseCode; again: boolean }) {
  * prerequisite (V3 §2.8): Add still does what it says.
  */
 function TooEarly({ code, again }: { code: CourseCode; again: boolean }) {
-  const { doc, target } = useModel();
+  const { doc, target, lookup } = useModel();
   const early = useTooEarly(code);
   if (early === null) return null;
   const { unmet, first } = early;
+  const needs = groupWords(
+    unmet,
+    orHigherCodes(lookup.courses.get(code)?.prerequisite ?? null),
+  );
   return (
     <p className="emph-secondary flex flex-wrap items-center gap-x-2 text-xs">
       <span>
         {first === null
-          ? `Not in your plan yet: ${groupWords(unmet)}.`
-          : `${fourYearTermLabel(target)} is before ${groupWords(unmet)} in your plan.`}
+          ? `Not in your plan yet: ${needs}.`
+          : `${fourYearTermLabel(target)} is before ${needs} in your plan.`}
       </span>
       {first === null ? null : (
         <button

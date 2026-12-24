@@ -225,6 +225,7 @@ describe("buildTranscriptImport", () => {
         },
       ],
       grades: { entry_import_1: "A-" },
+      notTaken: [],
     });
   });
 
@@ -434,6 +435,26 @@ describe("buildTranscriptImport", () => {
     );
     expect(bmgt).toBeDefined();
     expect(bmgt && grades[bmgt.id]).toBeUndefined();
+  });
+
+  it("names the courses the transcript says weren't finished, unless ticked back in", () => {
+    const { rows } = transcriptRows(parse("synthetic-in-progress"));
+    const dropped = rows.find((r) => r.skipped === "dropped");
+    if (!dropped) throw new Error("fixture changed");
+    const { notTaken } = buildTranscriptImport(rows, checks(), {
+      lookup,
+      newId: ids(),
+    });
+    expect(notTaken).toContainEqual({
+      term: dropped.line.term,
+      code: "BMGT110",
+    });
+    const back = buildTranscriptImport(
+      rows,
+      checks({ toggled: new Set([dropped.key]) }),
+      { lookup, newId: ids() },
+    );
+    expect(back.notTaken.map((n) => n.code)).not.toContain("BMGT110");
   });
 
   it("never brings a grade in with a skipped line, even one with a grade-shaped mark", () => {

@@ -582,7 +582,7 @@ function ImportSteps() {
         ([, code]) => known === null || known.has(code),
       ),
     );
-    const { entries, grades } = buildTranscriptImport(
+    const { entries, grades, notTaken } = buildTranscriptImport(
       rows,
       { ...checks, mappings },
       { lookup, newId: newLocalId },
@@ -593,6 +593,7 @@ function ImportSteps() {
         replace: importReplaceTerms(columns, statusOf),
         entries,
         grades,
+        notTaken,
       },
       (after) => afterImportNote(after, lookup, statusOf),
     );
@@ -683,8 +684,8 @@ function ImportSteps() {
             {replacing ? (
               <p className="text-muted text-xs">
                 This replaces {replacing}. Courses you added yourself stay
-                unless the transcript has them, and other planned semesters stay
-                as they are.
+                unless the transcript has them or says you didn't finish them,
+                and other planned semesters stay as they are.
               </p>
             ) : null}
             {/* While Testudo's "or"s wait for a pick, the button's job is to

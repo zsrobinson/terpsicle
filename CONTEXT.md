@@ -641,6 +641,9 @@ A four-year plan opened from its share link at `/plan/shared`: read-only, readab
 **Term status**:
 Where a term in a four-year plan stands: done, in progress or planned, worked out from the academic calendar. Not the catalog's active or archived.
 
+**Version** (of a course):
+A lettered code that is the same course: CMSC250H is CMSC250, ENGL101A is ENGL101. Testudo lists both with one title and the same set credits; a topics course's letters are different courses. In Plan a version meets what its course meets, and having both is a repeat ("CMSC250 and CMSC250H are one course"). Code says `versionOf`.
+
 **Placeholder**:
 A wildcard in a four-year plan ("CMSC4XX", "Any DSHS course"), counting 3 credits by default until you pick a real course. On the four-year grid it reads in words ("Any CMSC 400-level") where a course has its code.
 

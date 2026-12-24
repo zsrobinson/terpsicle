@@ -163,7 +163,7 @@ async function writeTables(
 /** What adding a file did, for Undo. */
 export interface AppliedImport {
   plan: ImportPlan;
-  /** Own tasks it added (and so Undo deletes). */
+  /** Own tasks Undo deletes: each it added, and one whose answer was lost, which may be in. */
   taskUids: string[];
   /** Tasks it couldn't add: the account's limit, a date Todo doesn't keep, or a lost connection. */
   tasksLeftOut: number;
@@ -199,6 +199,7 @@ export async function applyImport(
   const applied = plan as ImportPlan | null;
   if (!applied) throw new Error("adding the file didn't run");
   const added: string[] = [];
+  let saved = 0;
   let stopped = false;
   let notMarkedDone: string | null = null;
   for (const task of applied.tasks) {
@@ -212,6 +213,7 @@ export async function applyImport(
       });
       if (result.status !== "saved") continue;
       added.push(task.uid);
+      saved++;
       if (!task.done) continue;
       // Tried again now, and said if it still fails: adding the file again
       // can't fix it, since a task that's here is left alone (it may be not
@@ -225,13 +227,14 @@ export async function applyImport(
       // stop here and still offer Undo for what was added. Adding the file
       // again skips what's here and brings the rest.
       stopped = true;
+      if (!added.includes(task.uid)) added.push(task.uid);
       break;
     }
   }
   return {
     plan: applied,
     taskUids: added,
-    tasksLeftOut: applied.tasks.length - added.length,
+    tasksLeftOut: applied.tasks.length - saved,
     tasksStopped: stopped,
     notMarkedDone,
   };

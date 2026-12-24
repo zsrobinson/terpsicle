@@ -6,12 +6,14 @@ import type { CourseCode, Prereqs } from "../schema";
 //
 // Reading: sentences and `;` clauses join left to right, with "and" unless
 // the clause starts with "or" ("A; or B and C; or permission of instructor").
+// Parentheses hold clauses of their own.
 // Inside a clause, commas take the list's own conjunction ("A, B, or C") and
 // split the list before the words inside an item do, so "A or B, C, and D"
-// asks for one of A or B, then C and D. Within an item `and` binds tighter
-// than `or`, and "1 course from (A, B)" is a choice. The
-// result is turned into groups that all apply (an AND of ORs), so
-// "A; or B and C" becomes [[A, B], [A, C]].
+// asks for one of A or B, then C and D. A list with no conjunction asks for
+// all of it ("A, B; and …"), but "1 course from (A, B)" is a choice. Within an
+// item `and` binds tighter than `or`, but "either A or B" and "one of the
+// following: A, B" are one thing in it. The result is turned into groups that
+// all apply (an AND of ORs), so "A; or B and C" becomes [[A, B], [A, C]].
 //
 // Anything that isn't a course ("permission of", "or equivalent", a score, a
 // program, "any STAT400-level course") can't be checked, so it never adds a
@@ -28,8 +30,20 @@ const FILLER =
 const NOT_A_REQUIREMENT =
   /^(?:cross-listed with|jointly offered with|also offered as|credit (?:will )?(?:be )?only (?:be )?granted for|credit only granted for|formerly|repeatable)\b/i;
 
+/** Courses named only to say they don't count, or aren't required. */
+const NOT_ASKED_FOR = [
+  // "(not to include MATH461, 478, and 480's)"
+  /\((?:not (?:to include|including)|excluding)\b[^)]*\)/gi,
+  /\b(?:not (?:to include|including)|excluding)\b.*?(?=[();.]|, (?:and|or)\b|$)/gi,
+  // "Recommended prerequisite: GVPT200", to the end of its sentence.
+  /\brecommended(?: prerequisites?)?:.*?(?=\.(?:\s|$)|$)/gi,
+];
+
+/** Words that make a bare list after them a choice. */
+const CHOICE = /\b(?:one|1|two|2|any|either|from)\b/i;
+
 /** Past this many groups the reading is too tangled to be useful. */
-const MAX_GROUPS = 64;
+const MAX_GROUPS = 12;
 
 type Expr =
   | { kind: "course"; code: CourseCode }
@@ -44,40 +58,46 @@ interface Reading {
   complete: boolean;
 }
 
+/** A sentence with every code written whole: "CMSC 131", and the second of "PHYS131 and 132". */
+export const spelledOut = (text: string): string =>
+  text
+    .replace(/\s+/g, " ")
+    .replace(/\b([A-Z]{4}) (\d{3}[A-Z]?)\b/g, "$1$2")
+    .replace(
+      /\b([A-Z]{4})(\d{3}) and (?=\d{3}\b(?![- ](?:level|credits?|hours?)))/g,
+      "$1$2 and $1",
+    );
+
 /**
  * Reads a prerequisite sentence. No sentence means no prerequisites. Every
  * group needs one of its codes; `complete` is false when the sentence asks
  * for anything the groups don't say.
  */
 export function parsePrerequisite(text: string | null): Prereqs {
-  const normalized = (text ?? "")
-    .replace(/\s+/g, " ")
+  const said = spelledOut(text ?? "")
     // "[A or (B and C)]" nests like parentheses.
     .replace(/\[/g, "(")
     .replace(/\]/g, ")")
-    // "CMSC 131" → "CMSC131".
-    .replace(/\b([A-Z]{4}) (\d{3}[A-Z]?)\b/g, "$1$2")
     .trim();
-  if (normalized === "") return { groups: [], complete: true };
+  if (said === "") return { groups: [], complete: true };
 
-  const reading: Reading = { complete: true };
+  const normalized = NOT_ASKED_FOR.reduce((s, re) => s.replace(re, ""), said)
+    // "one of the following two-course sequences: A and B; C and D".
+    .replace(
+      /(?<=\bfollowing [^:;.]*sequences: ).*?(?=\.(?:\s|$)|$)/gi,
+      (list) => list.replace(/;(?: or\b)?/g, " or"),
+    );
+  const reading: Reading = { complete: normalized === said };
   let expr: Expr | null = null;
-  for (const sentence of splitTopLevel(normalized, ".")) {
+  for (const sentence of sentencesOf(normalized)) {
     const trimmed = sentence.trim().replace(/\.$/, "");
     if (trimmed === "") continue;
     if (NOT_A_REQUIREMENT.test(trimmed)) {
       reading.complete = false;
       continue;
     }
-    for (const clause of splitTopLevel(trimmed, ";")) {
-      const tokens = tokenize(clause);
-      const lead = tokens[0]?.toLowerCase();
-      const joiner = lead === "or" || lead === "and/or" ? "or" : "and";
-      if (lead === "or" || lead === "and/or" || lead === "and") tokens.shift();
-      const next = parseSequence(tokens, reading, false);
-      if (!next) continue;
-      expr = expr ? join(joiner, [expr, next]) : next;
-    }
+    const next = parseClauses(tokenize(trimmed), reading, false, false);
+    if (next) expr = expr ? join(opens(trimmed), [expr, next]) : next;
   }
   const courses = expr ? withoutOthers(expr) : null;
   if (!courses) return { groups: [], complete: false };
@@ -86,11 +106,8 @@ export function parsePrerequisite(text: string | null): Prereqs {
   return { groups: simplify(clauses), complete: reading.complete };
 }
 
-/**
- * Splits on `separator` outside parentheses. A "." splits only when a space
- * follows, so "e.g." inside a clause stays put.
- */
-function splitTopLevel(text: string, separator: "." | ";"): string[] {
+/** Splits into sentences: at a "." outside parentheses with a space after it, so "e.g." stays put. */
+function sentencesOf(text: string): string[] {
   const parts: string[] = [];
   let depth = 0;
   let start = 0;
@@ -99,9 +116,9 @@ function splitTopLevel(text: string, separator: "." | ";"): string[] {
     if (ch === "(") depth++;
     else if (ch === ")") depth = Math.max(0, depth - 1);
     else if (
-      ch === separator &&
+      ch === "." &&
       depth === 0 &&
-      (separator === ";" || text[i + 1] === " " || i === text.length - 1)
+      (text[i + 1] === " " || i === text.length - 1)
     ) {
       parts.push(text.slice(start, i));
       start = i + 1;
@@ -112,7 +129,7 @@ function splitTopLevel(text: string, separator: "." | ";"): string[] {
 }
 
 function tokenize(clause: string): string[] {
-  return clause.match(/[(),]|[^\s(),]+/g) ?? [];
+  return clause.match(/[(),;]|[^\s(),;]+/g) ?? [];
 }
 
 const opOf = (token: string): Op | null => {
@@ -128,27 +145,123 @@ interface Operand {
   groups: { expr: Expr | null; hasCourse: boolean }[];
 }
 
-/** Parses tokens up to the matching ")" (or the end); `tokens` is consumed. */
+/** How a sentence or clause joins the one before it. */
+const opens = (clause: string | undefined): "and" | "or" =>
+  /^(?:or|and\/or)\b/i.test(clause?.trim() ?? "") ? "or" : "and";
+
+/**
+ * Parses `;` clauses up to the matching ")" (or the end); `tokens` is
+ * consumed. `choice`: any of them will do ("one of (A; B)").
+ */
+function parseClauses(
+  tokens: string[],
+  reading: Reading,
+  nested: boolean,
+  choice: boolean,
+): Expr | null {
+  let expr: Expr | null = null;
+  do {
+    const joiner =
+      choice && !/^and$/i.test(tokens[0] ?? "") ? "or" : opens(tokens[0]);
+    if (/^(?:or|and|and\/or)$/i.test(tokens[0] ?? "")) tokens.shift();
+    // "must not have completed DATA200" asks for nothing.
+    if (/^(?:must|may) not\b/i.test(tokens.slice(0, 2).join(" "))) {
+      skipClause(tokens);
+      reading.complete = false;
+      continue;
+    }
+    const next = parseSequence(tokens, reading, nested, choice);
+    if (next) expr = expr ? join(joiner, [expr, next]) : next;
+  } while (tokens.shift() === ";");
+  return expr;
+}
+
+/** Drops tokens up to the ";" or ")" that ends the clause, left in `tokens`. */
+function skipClause(tokens: string[]): void {
+  let depth = 0;
+  const end = tokens.findIndex((token) => {
+    if (token === "(") depth++;
+    else if (token === ")") depth--;
+    return depth < 0 || (depth === 0 && token === ";");
+  });
+  tokens.splice(0, end < 0 ? tokens.length : end);
+}
+
+/**
+ * Takes what "either" or "one of" opens: up to the clause's end, or what
+ * follows the list's "or" and its last item ("either A or B, and C").
+ */
+function takeChoice(tokens: string[]): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let last = false;
+  let both = false;
+  for (const token of tokens) {
+    if (token === "(") depth++;
+    else if (token === ")") depth--;
+    if (depth < 0) break;
+    if (depth === 0) {
+      if (token === ";" || (last && [",", "and"].includes(token.toLowerCase())))
+        break;
+      // "either A or both B and C" ends after C.
+      if (/^both$/i.test(token)) {
+        both = last;
+        last = false;
+      } else if (opOf(token) === "or" || (both && opOf(token) === "and"))
+        last = true;
+    }
+    out.push(token);
+  }
+  tokens.splice(0, out.length);
+  return out;
+}
+
+/**
+ * Whether what comes after `token` is one thing in its list: "either",
+ * "one of" before a course, or a colon after "one of the following".
+ */
+function opensChoice(
+  token: string,
+  before: readonly string[],
+  next: string | undefined,
+): boolean {
+  if (/^either$/i.test(token)) return true;
+  if (next === undefined || next === "(") return false;
+  const some = /\b(?:one|1|two|2|any)\b/i.test(before.join(" "));
+  return (
+    some &&
+    (/^(?:following|courses):$/i.test(token) ||
+      (/^of$/i.test(token) && CODE.test(next)))
+  );
+}
+
+/** Parses tokens up to a ";", the matching ")" or the end, left in `tokens`. */
 function parseSequence(
   tokens: string[],
   reading: Reading,
   nested: boolean,
+  choice: boolean,
 ): Expr | null {
   const operands: Operand[] = [{ words: [], groups: [] }];
   const ops: Op[] = [];
   // Whether each op came at a comma (",", ", and", ", or"): those split the
   // list's items, which bind looser than the words inside an item.
   const atComma: boolean[] = [];
-  while (tokens.length > 0) {
+  while (tokens.length > 0 && tokens[0] !== ";") {
+    if (nested && tokens[0] === ")") break;
     const token = tokens.shift() as string;
-    if (token === ")") {
-      if (nested) break;
-      continue; // A stray ")" in Testudo's text.
-    }
+    if (token === ")") continue; // A stray one in Testudo's text.
     // biome-ignore lint/style/noNonNullAssertion: operands starts non-empty and only grows.
     const current = operands[operands.length - 1]!;
     if (token === "(") {
-      const inner = parseSequence(tokens, reading, true);
+      const any = choice || CHOICE.test(current.words.join(" "));
+      const inner = parseClauses(tokens, reading, true, any);
+      current.groups.push({ expr: inner, hasCourse: hasCourse(inner) });
+      continue;
+    }
+    // "A and either B or C", "A, and one of the following: B, C".
+    if (opensChoice(token, current.words, tokens[0])) {
+      const inner = parseSequence(takeChoice(tokens), reading, false, true);
       current.groups.push({ expr: inner, hasCourse: hasCourse(inner) });
       continue;
     }
@@ -168,7 +281,8 @@ function parseSequence(
   }
 
   const exprs: (Expr | null)[] = operands.map((o) => operandExpr(o, reading));
-  const resolved = resolveCommas(ops, atComma);
+  const any = choice || CHOICE.test(operands[0]?.words.join(" ") ?? "");
+  const resolved = resolveCommas(ops, atComma, any ? "or" : "and");
   // A list's items first, then the words inside each item.
   const items: (Expr | null)[] = [];
   const itemOps: ("and" | "or")[] = [];
@@ -204,11 +318,12 @@ function precedence(
 /**
  * A comma takes its list's conjunction: the next word at a comma ("A, B, and
  * C"), else the previous one, else the next or previous word anywhere ("A, B
- * or C"), else "or" ("from (A, B)").
+ * or C"), else `bare`.
  */
 function resolveCommas(
   ops: readonly Op[],
   atComma: readonly boolean[],
+  bare: "and" | "or",
 ): ("and" | "or")[] {
   const word = (i: number, listOnly: boolean) =>
     ops[i] !== "," && (!listOnly || atComma[i]);
@@ -224,7 +339,7 @@ function resolveCommas(
       find(i - 1, -1, true) ??
       find(i + 1, 1, false) ??
       find(i - 1, -1, false) ??
-      "or"
+      bare
     );
   });
 }

@@ -11,12 +11,14 @@ import {
   aFourYearWildcardEntry,
 } from "~/fixtures";
 import { offeringSummary } from "../history/offering-pattern";
-import { fourYearCourses } from "./course-lookup";
+import { fourYearCourses, sameCourseKey } from "./course-lookup";
+import { supersededAttempts } from "./credits";
 import type { FourYearOfferings } from "./offerings";
 import {
   concurrentCodes,
   firstSemesterMeetingPrereqs,
   meetsGroup,
+  orHigherCodes,
   unmetPrereqGroups,
 } from "./prereqs";
 import {
@@ -201,6 +203,132 @@ describe("prerequisite checks", () => {
     expect(unmet("BSCI180")).toEqual([["BSCI160", "BSCI170"]]);
   });
 
+  it("asks for no course a math placement rests on", () => {
+    // Testudo's own sentence (Spring 2027).
+    const math = fourYearCourses([
+      aCourseIndexEntry({
+        code: "MATH115",
+        prerequisite:
+          "Must have math eligibility of MATH115 or higher; and math eligibility is based on the Math Placement Exam or the successful completion of MATH003 with appropriate eligibility.",
+        prereqs: { groups: [["MATH115"], ["MATH003"]], complete: false },
+      }),
+    ]);
+    const entry = course("x", "MATH115", "202608");
+    expect(
+      unmetPrereqGroups(aFourYear({ entries: [entry] }), entry, math),
+    ).toEqual([]);
+  });
+
+  it("takes an honors version for its course, and not another course's number", () => {
+    const honors = fourYearCourses([
+      aCourseIndexEntry({ code: "CMSC250", title: "Discrete Structures" }),
+      aCourseIndexEntry({ code: "CMSC250H", title: "Discrete Structures" }),
+      aCourseIndexEntry({ code: "CMSC398", title: "Special Topics" }),
+      aCourseIndexEntry({ code: "CMSC398H", title: "Honors Seminar" }),
+      aCourseIndexEntry({
+        code: "CHEM399",
+        title: "Research",
+        credits: { min: 1, max: 3 },
+      }),
+      aCourseIndexEntry({ code: "CHEM399A", title: "Research" }),
+    ]);
+    expect(meetsGroup("CMSC250H", ["CMSC250"], honors)).toBe(true);
+    expect(meetsGroup("CMSC250", ["CMSC250H"], honors)).toBe(false);
+    expect(meetsGroup("CMSC398H", ["CMSC398"], honors)).toBe(false);
+    expect(meetsGroup("CHEM399A", ["CHEM399"], honors)).toBe(false);
+  });
+
+  it("counts a version's credits once, and knows its own cross-listing", () => {
+    const honors = fourYearCourses([
+      aCourseIndexEntry({ code: "CMSC250", title: "Discrete Structures" }),
+      aCourseIndexEntry({
+        code: "CMSC250H",
+        title: "Discrete Structures",
+        crossListings: ["MATH250H"],
+      }),
+      aCourseIndexEntry({ code: "MATH250H", crossListings: ["CMSC250H"] }),
+      aCourseIndexEntry({ code: "CMSC498", title: "Selected Topics" }),
+      aCourseIndexEntry({ code: "CMSC498P", title: "Selected Topics" }),
+    ]);
+    const key = (code: string) => sameCourseKey(honors, code);
+    expect(key("CMSC250H")).toBe("CMSC250");
+    expect(key("MATH250H")).toBe("CMSC250");
+    expect(key("CMSC498P")).toBe("CMSC498P");
+    const again = course("h", "CMSC250H", "202605");
+    const doc = aFourYear({
+      entries: [course("a", "CMSC250", "202601"), again],
+    });
+    expect([...supersededAttempts(doc, honors)]).toEqual(["entry_a"]);
+  });
+
+  it("lets a course that must be completed or in progress share the semester", () => {
+    const nfsc = fourYearCourses([
+      aCourseIndexEntry({
+        code: "NFSC380",
+        prerequisite:
+          "Minimum of C- in NFSC315; and BCHM461 must be completed or in progress.",
+        prereqs: { groups: [["NFSC315"], ["BCHM461"]], complete: false },
+      }),
+    ]);
+    const entry = course("x", "NFSC380", "202701");
+    const doc = aFourYear({
+      entries: [
+        course("n", "NFSC315", "202701"),
+        course("b", "BCHM461", "202701"),
+        entry,
+      ],
+    });
+    expect(unmetPrereqGroups(doc, entry, nfsc)).toEqual([["NFSC315"]]);
+  });
+
+  it("takes a later course of the department where Testudo says 'or higher'", () => {
+    const sentence =
+      "Minimum grade of C- in BSCI201; and minimum grade of C- in MATH113 or higher.";
+    const higher = fourYearCourses([
+      aCourseIndexEntry({
+        code: "KNES300",
+        prerequisite: sentence,
+        prereqs: { groups: [["BSCI201"], ["MATH113"]], complete: false },
+      }),
+    ]);
+    const unmet = (...codes: string[]) => {
+      const entry = course("x", "KNES300", "202708");
+      const taken = codes.map((c) => course(c, c, "202701"));
+      return unmetPrereqGroups(
+        aFourYear({ entries: [...taken, entry] }),
+        entry,
+        higher,
+      );
+    };
+    expect(unmet("BSCI201", "MATH140")).toEqual([]);
+    expect(unmet("BSCI201", "MATH107")).toEqual([["MATH113"]]);
+    // Only the code it's said of: BSCI330 isn't BSCI201.
+    expect(unmet("BSCI330", "MATH140")).toEqual([["BSCI201"]]);
+    expect([...orHigherCodes("STAT100, and MATH115 (or higher).")]).toEqual([
+      "MATH115",
+    ]);
+    expect([...orHigherCodes("C- or higher in CMSC330")]).toEqual([]);
+    expect([
+      ...orHigherCodes(
+        "JOUR201; and (MATH107 or MATH110; or must have completed a higher level math course).",
+      ),
+    ]).toEqual(["MATH107", "MATH110"]);
+    const problems = detectFourYearProblems(
+      input([course("x", "KNES300", "202701")], { lookup: higher }),
+    );
+    expect(
+      problems.find((p) => p.kind === "prereq-order")?.title,
+    ).toMatchObject([
+      { courseCode: "KNES300" },
+      { text: " needs " },
+      { courseCode: "BSCI201" },
+      { text: " and " },
+      { courseCode: "MATH113" },
+      { text: " or higher" },
+      { text: " first" },
+    ]);
+  });
+
   it("never counts a course as its own prerequisite", () => {
     const own = fourYearCourses([
       aCourseIndexEntry({
@@ -365,6 +493,11 @@ describe("detectFourYearProblems", () => {
         "Must be concurrently enrolled in PHYS161. Minimum grade of C- in MATH141.",
       ),
     ]).toEqual(["PHYS161"]);
+    expect([
+      ...concurrentCodes(
+        "Minimum of C- in NFSC315; and BCHM461 must be completed or in progress.",
+      ),
+    ]).toEqual(["BCHM461"]);
     expect([...concurrentCodes(null)]).toEqual([]);
   });
 
@@ -566,6 +699,27 @@ describe("detectFourYearProblems", () => {
         ]),
       ).toEqual([]);
     });
+  });
+
+  it("names both codes when another version of a course is the repeat", () => {
+    const honors = fourYearCourses([
+      aCourseIndexEntry({ code: "CMSC250", title: "Discrete Structures" }),
+      aCourseIndexEntry({ code: "CMSC250H", title: "Discrete Structures" }),
+    ]);
+    const problems = detectFourYearProblems(
+      input(
+        [course("a", "CMSC250", "202601"), course("b", "CMSC250H", "202701")],
+        { lookup: honors },
+      ),
+    );
+    expect(
+      problems.find((p) => p.kind === "repeated-course")?.title,
+    ).toMatchObject([
+      { courseCode: "CMSC250" },
+      { text: " and " },
+      { courseCode: "CMSC250H" },
+      { text: " are one course" },
+    ]);
   });
 
   it("offers to remove a repeat even when that leaves its semester under full time", () => {

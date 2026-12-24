@@ -37,6 +37,7 @@ import {
   creditsKnown,
   earnedNothing,
   FULL_TIME_CREDITS,
+  tooLowForWriting,
 } from "./credits";
 import { displayTitle } from "./display-title";
 import { allocateGenEds, genEdRequirementOf } from "./gen-ed";
@@ -44,6 +45,8 @@ import type { CourseOffering, FourYearOfferings } from "./offerings";
 import {
   concurrentCodes,
   firstSemesterMeetingPrereqs,
+  meetsGroup,
+  orHigherCodes,
   unmetPrereqGroups,
 } from "./prereqs";
 import { moveEntry, removeEntry, setEntryDetails } from "./reducer";
@@ -101,10 +104,15 @@ function problem(
 }
 
 /** "CMSC131 or CMSC133", with each code as a course part. */
-function alternatives(group: readonly CourseCode[]): Message {
-  return group.flatMap((code, i) =>
-    i === 0 ? [course(code)] : [text(" or "), course(code)],
-  );
+function alternatives(
+  group: readonly CourseCode[],
+  orHigher: ReadonlySet<CourseCode>,
+): Message {
+  return group.flatMap((code, i) => [
+    ...(i === 0 ? [] : [text(" or ")]),
+    course(code),
+    ...(orHigher.has(code) ? [text(" or higher")] : []),
+  ]);
 }
 
 function testudoSays(sentence: string | null): Message {
@@ -120,10 +128,12 @@ function prereqProblems(
   const unmet = unmetPrereqGroups(doc, entry, lookup);
   const first = unmet[0];
   if (!first) return [];
+  const sentence = lookup.courses.get(entry.code)?.prerequisite ?? null;
+  const orHigher = orHigherCodes(sentence);
   const later = doc.entries.flatMap((e) => {
-    const code = countsAsCode(lookup, e);
+    const code = e.id === entry.id ? null : countsAsCode(lookup, e);
     return code !== null &&
-      first.includes(code) &&
+      meetsGroup(code, first, lookup, orHigher) &&
       compareFourYearTerms(e.term, entry.term) >= 0
       ? [{ term: e.term, code }]
       : [];
@@ -144,13 +154,11 @@ function prereqProblems(
       ...(i === 0
         ? []
         : [text(unmet.some((g) => g.length > 1) ? ", and " : " and ")]),
-      ...alternatives(group),
+      ...alternatives(group, orHigher),
     ]);
     // Testudo's "or be concurrently enrolled in": the same semester
     // works as well, and "first" alone would say it doesn't.
-    const together = concurrentCodes(
-      lookup.courses.get(entry.code)?.prerequisite ?? null,
-    );
+    const together = concurrentCodes(sentence);
     const alongside = unmet.every((g) => g.every((c) => together.has(c)));
     title = [
       course(entry.code),
@@ -169,7 +177,6 @@ function prereqProblems(
           label: `Move ${entry.code} to ${fourYearTermLabel(target)}`,
         }
       : null;
-  const sentence = lookup.courses.get(entry.code)?.prerequisite ?? null;
   return [
     problem(
       "prereq-order",
@@ -226,8 +233,13 @@ function repeatedProblems({
     if (info && isRepeatable(info)) continue;
     const key = sameCourseKey(lookup, code);
     const earlier = firstSeen.get(key);
-    // Retaking a course that earned nothing is the point of a retake.
-    if (!earlier || earnedNothing(doc, earlier)) {
+    // Retaking a course that earned nothing, or Academic Writing after a D,
+    // is the point of a retake.
+    if (
+      !earlier ||
+      earnedNothing(doc, earlier) ||
+      tooLowForWriting(doc, earlier, lookup, statusOf)
+    ) {
       firstSeen.set(key, entry);
       continue;
     }
@@ -235,6 +247,7 @@ function repeatedProblems({
       statusOf(entry.term) === "done"
         ? null
         : { kind: "remove", entryId: entry.id, label: "Remove the later one" };
+    const before = countsAsCode(lookup, earlier);
     out.push(
       problem(
         "repeated-course",
@@ -242,14 +255,22 @@ function repeatedProblems({
           { kind: "entry", entryId: entry.id },
           { kind: "entry", entryId: earlier.id },
         ],
-        [
-          course(code),
-          text(
-            earlier.term === entry.term
-              ? ` is in ${fourYearTermLabel(entry.term)} twice`
-              : ` is in ${fourYearTermLabel(earlier.term)} and ${fourYearTermLabel(entry.term)}`,
-          ),
-        ],
+        // Another version (CMSC250H) or a cross-listing: name both.
+        before !== null && before !== code
+          ? [
+              course(before),
+              text(" and "),
+              course(code),
+              text(" are one course"),
+            ]
+          : [
+              course(code),
+              text(
+                earlier.term === entry.term
+                  ? ` is in ${fourYearTermLabel(entry.term)} twice`
+                  : ` is in ${fourYearTermLabel(earlier.term)} and ${fourYearTermLabel(entry.term)}`,
+              ),
+            ],
         [
           text(
             "It counts once toward your credits. Testudo doesn't list it as repeatable.",

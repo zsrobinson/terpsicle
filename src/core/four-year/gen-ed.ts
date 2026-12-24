@@ -15,7 +15,13 @@ import {
   courseDetails,
   type FourYearCourses,
 } from "./course-lookup";
-import { countedEntries, earnedNothing } from "./credits";
+import {
+  countedEntries,
+  earnedNothing,
+  tooLowForWriting,
+  writingAttempts,
+} from "./credits";
+import { meetsGroup } from "./prereqs";
 import type { StatusOf } from "./status";
 import { compareFourYearTerms } from "./terms";
 
@@ -123,15 +129,14 @@ export function conditionMet(
   doc: Pick<FourYearDoc, "entries" | "grades">,
   lookup: FourYearCourses,
 ): boolean {
-  const codes = new Set<CourseCode>(
-    [...condition.matchAll(COURSE_IN_TEXT)].map((m) => `${m[1]}${m[2]}`),
+  const codes = [...condition.matchAll(COURSE_IN_TEXT)].map(
+    (m): CourseCode => `${m[1]}${m[2]}`,
   );
-  if (codes.size === 0) return false;
   return doc.entries.some((other) => {
     const code = countsAsCode(lookup, other);
     return (
       code !== null &&
-      codes.has(code) &&
+      meetsGroup(code, codes, lookup) &&
       other.id !== entry.id &&
       !earnedNothing(doc, other) &&
       compareFourYearTerms(other.term, entry.term) <= 0
@@ -149,7 +154,7 @@ export type GenEdPick = {
   readonly chosen: boolean;
   /** The picked option's condition, for its chip ("if taken with GEOL110"). */
   readonly condition: string | null;
-  /** False when its condition doesn't hold, the course doesn't count (a replaced attempt, an F), or it already counts for this category. */
+  /** False when its condition doesn't hold, the course doesn't count (a replaced attempt, an F, a D in Academic Writing), or it already counts for this category. */
   readonly counts: boolean;
 };
 
@@ -317,6 +322,12 @@ export function allocateGenEds(
   const startedCodeCounts = new Map<GenEdCode, number>();
   const picks = new Map<LocalId, (GenEdPick | undefined)[]>();
   const all = contributors(doc, lookup, statusOf);
+  const writing = writingAttempts(
+    doc,
+    new Set(all.filter((c) => c.counted).map((c) => c.entry.id)),
+    lookup,
+    statusOf,
+  );
 
   const usedBy = (entryId: LocalId, code: GenEdCode): boolean => {
     const req = genEdRequirementOf(code);
@@ -331,7 +342,10 @@ export function allocateGenEds(
     holds: boolean,
   ) => {
     const counts =
-      code !== null && holds && c.counted && !usedBy(c.entry.id, code);
+      code !== null &&
+      holds &&
+      (c.counted || (code === "FSAW" && writing.has(c.entry.id))) &&
+      !usedBy(c.entry.id, code);
     if (code !== null && counts) {
       const req = genEdRequirementOf(code);
       if (req) members.get(req.id)?.push(c.entry.id);
@@ -357,8 +371,9 @@ export function allocateGenEds(
     else list.splice(list.lastIndexOf(c.entry.id), 1);
     codeCounts.set(code, (codeCounts.get(code) ?? 0) + by);
   };
-  const holds = (c: Contributor, condition: string | undefined) =>
-    condition === undefined || conditionMet(condition, c.entry, doc, lookup);
+  const holds = (c: Contributor, { code, condition }: GenEdOption) =>
+    !(code === "FSAW" && tooLowForWriting(doc, c.entry, lookup, statusOf)) &&
+    (condition === undefined || conditionMet(condition, c.entry, doc, lookup));
   const need = (code: GenEdCode): number => {
     const req = genEdRequirementOf(code);
     if (!req) return 0;
@@ -387,7 +402,7 @@ export function allocateGenEds(
           fixed.code,
           chosen !== undefined,
           fixed.condition ?? null,
-          holds(c, fixed.condition),
+          holds(c, fixed),
         )
       )
         seats.push({ pick: fixed, options: [fixed], place: null });
@@ -396,7 +411,7 @@ export function allocateGenEds(
   // Pass 2: open groups, each to the option furthest from done.
   const picked = open.map(({ c, group }): Seat | undefined => {
     const candidates = (c.groups[group] ?? []).filter(
-      (o) => holds(c, o.condition) && !usedBy(c.entry.id, o.code),
+      (o) => holds(c, o) && !usedBy(c.entry.id, o.code),
     );
     let best = candidates[0];
     for (const o of candidates.slice(1))

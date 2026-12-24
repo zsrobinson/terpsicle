@@ -164,7 +164,7 @@ describe("prerequisites (golden)", () => {
  * chunks didn't change). Bump it and set both here. If only the saved pages
  * changed (a new fixture), set the fingerprint alone.
  */
-const GOLDEN_BUILD = { build: 2, fingerprint: "7e78c383f2fd03e4" };
+const GOLDEN_BUILD = { build: 3, fingerprint: "b949699b7fc2e7fb" };
 
 /**
  * Sentences the saved pages don't have whose reading once changed (#331),
@@ -178,6 +178,13 @@ const READINGS = [
   "Minimum grade of C- in [BSCI330 or (BSCI 331 and 332)] AND minimum grade of C- in (BSCI222 or HLSC322), AND minimum grade of C- in [CHEM237 or (CHEM231 and CHEM232)].",
   "CMSC131 and CMSC132, or CMSC133.",
   "BMGT190, ENES190, ENED290 or BMGT290.",
+  "COMM130, COMM250; and one of COMM107, COMM200, or COMM230.",
+  "Minimum grade of C- in BIOE120 and either BSCI330 or (BSCI331 and BSCI332).",
+  "MATH241, PHYS273, and one of the following: PHYS274, MATH240, or equivalent courses.",
+  "(CMSC106, CMSC131, or ENEE150; or equivalent programming experience).",
+  "ENEE244. And ENEE150; or CMSC132.",
+  "MATH141; and one 400-level MATH course (not to include MATH461, 478, and 480's).",
+  "ENEE322. Recommended Prerequisite: ENEE460 or ENEE463",
 ];
 
 describe("course index build", () => {

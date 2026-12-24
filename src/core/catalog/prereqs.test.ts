@@ -80,7 +80,7 @@ describe("parsePrerequisite", () => {
       complete: true,
     });
     // BSCI425 on Testudo: square brackets nest like parentheses, and the bare
-    // "332" can't be read, so the reading is partial.
+    // "332" is BSCI332.
     expect(
       parsePrerequisite(
         "Minimum grade of C- in [BSCI330 or (BSCI 331 and 332)] AND minimum grade of C- in (BSCI222 or HLSC322), AND minimum grade of C- in [CHEM237 or (CHEM231 and CHEM232)].",
@@ -88,11 +88,12 @@ describe("parsePrerequisite", () => {
     ).toEqual({
       groups: [
         ["BSCI330", "BSCI331"],
+        ["BSCI330", "BSCI332"],
         ["BSCI222", "HLSC322"],
         ["CHEM237", "CHEM231"],
         ["CHEM237", "CHEM232"],
       ],
-      complete: false,
+      complete: true,
     });
     // Unchanged where every op sits at a comma, or none does.
     expect(parsePrerequisite("CMSC131 and CMSC132, or CMSC133.")).toEqual({
@@ -119,6 +120,117 @@ describe("parsePrerequisite", () => {
         ["CMSC106", "CMSC131"],
       ],
       complete: true,
+    });
+  });
+
+  // Testudo's own sentences (Spring 2027), shortened.
+  const groups = (sentence: string) => parsePrerequisite(sentence).groups;
+
+  it("asks for all of a list with no conjunction, and one of a list that's a choice", () => {
+    expect(groups("AOSC200, MATH140.")).toEqual([["AOSC200"], ["MATH140"]]);
+    expect(
+      groups("COMM130, COMM250; and one of COMM107, COMM200, or COMM230"),
+    ).toEqual([["COMM130"], ["COMM250"], ["COMM107", "COMM200", "COMM230"]]);
+    expect(
+      groups("C- from one of the following: (INST201, INST301, BSOS233)"),
+    ).toEqual([["INST201", "INST301", "BSOS233"]]);
+  });
+
+  it("keeps `either` and `one of the following:` to one item", () => {
+    expect(
+      groups("Minimum grade of C- in BIOE120 and either BSCI330 or BSCI331"),
+    ).toEqual([["BIOE120"], ["BSCI330", "BSCI331"]]);
+    expect(
+      groups("BSCI222 and either CHEM237 or both CHEM231 and CHEM232."),
+    ).toEqual([["BSCI222"], ["CHEM237", "CHEM231"], ["CHEM237", "CHEM232"]]);
+    expect(
+      groups("BIOE120 and either (BSCI330 and BSCI331) or BSCI222."),
+    ).toEqual([["BIOE120"], ["BSCI330", "BSCI222"], ["BSCI331", "BSCI222"]]);
+    expect(
+      groups("BIOE120 and either both BSCI330 and BSCI331, or BSCI222."),
+    ).toEqual([["BIOE120"], ["BSCI330", "BSCI222"], ["BSCI331", "BSCI222"]]);
+    expect(groups("either CHEM237 or (CHEM231; and CHEM232).")).toEqual([
+      ["CHEM237", "CHEM231"],
+      ["CHEM237", "CHEM232"],
+    ]);
+    expect(groups("MATH140 and one of CHEM131, CHEM135, or CHEM146.")).toEqual([
+      ["MATH140"],
+      ["CHEM131", "CHEM135", "CHEM146"],
+    ]);
+    expect(
+      groups("Completion of the following courses: CMSC216, CMSC250."),
+    ).toEqual([["CMSC216"], ["CMSC250"]]);
+    expect(
+      groups("MATH241, PHYS273, and one of the following: PHYS274, MATH246."),
+    ).toEqual([["MATH241"], ["PHYS273"], ["PHYS274", "MATH246"]]);
+    expect(
+      groups(
+        "one of the following two-course physics sequences: PHYS131 and 132; or PHYS171 and PHYS272.",
+      ),
+    ).toEqual([
+      ["PHYS131", "PHYS171"],
+      ["PHYS131", "PHYS272"],
+      ["PHYS132", "PHYS171"],
+      ["PHYS132", "PHYS272"],
+    ]);
+  });
+
+  it("reads clauses inside parentheses", () => {
+    expect(
+      groups(
+        "(CMSC106, CMSC131, or ENEE150; or equivalent programming experience)",
+      ),
+    ).toEqual([["CMSC106", "CMSC131", "ENEE150"]]);
+    expect(
+      groups(
+        "Must have completed the requirements (COMM250; and one of STAT100 or SOCY201; and one of COMM107 or COMM230). COMM130.",
+      ),
+    ).toEqual([
+      ["COMM250"],
+      ["STAT100", "SOCY201"],
+      ["COMM107", "COMM230"],
+      ["COMM130"],
+    ]);
+  });
+
+  it("writes out the second code of `BSCI331 and 332`, but no other number", () => {
+    expect(groups("BSCI331 and 332")).toEqual([["BSCI331"], ["BSCI332"]]);
+    expect(groups("CMSC330 and 400 level coursework")).toEqual([["CMSC330"]]);
+    expect(groups("CMSC330 and 120 credits.")).toEqual([["CMSC330"]]);
+  });
+
+  it("joins `or` inside a sentence only to that sentence", () => {
+    expect(groups("MATH141. And PHYS260 and PHYS261; or PHYS142.")).toEqual([
+      ["MATH141"],
+      ["PHYS260", "PHYS142"],
+      ["PHYS261", "PHYS142"],
+    ]);
+  });
+
+  it("never asks for a course named as excluded or recommended", () => {
+    const read = parsePrerequisite;
+    expect(
+      read("MATH141; and one 400-level course (not to include MATH461)."),
+    ).toEqual({ groups: [["MATH141"]], complete: false });
+    expect(read("CMSC216. Must not have completed DATA200.")).toEqual({
+      groups: [["CMSC216"]],
+      complete: false,
+    });
+    expect(groups("CMSC216; and must not have completed DATA200.")).toEqual([
+      ["CMSC216"],
+    ]);
+    expect(groups("Must not have completed DATA200; and CMSC216.")).toEqual([
+      ["CMSC216"],
+    ]);
+    expect(groups("CMSC131; and one MATH course excluding MATH461.")).toEqual([
+      ["CMSC131"],
+    ]);
+    expect(groups("One MATH course excluding MATH461, and CMSC216.")).toEqual([
+      ["CMSC216"],
+    ]);
+    expect(read("GVPT201 Recommended prerequisite: GVPT200")).toEqual({
+      groups: [["GVPT201"]],
+      complete: false,
     });
   });
 

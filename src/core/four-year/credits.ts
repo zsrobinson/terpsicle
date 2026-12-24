@@ -7,6 +7,7 @@ import type {
 } from "../schema/four-year";
 import {
   countsAsCode,
+  courseDetails,
   type FourYearCourses,
   isRepeatable,
   sameCourseKey,
@@ -108,6 +109,67 @@ export function supersededAttempts(
     }
     if (earlier !== undefined) out.add(earlier.id);
     latest.set(key, entry);
+  }
+  return out;
+}
+
+const D_GRADES: ReadonlySet<Grade> = new Set<Grade>(["D+", "D", "D-"]);
+
+/**
+ * Whether an entry is Academic Writing finished with a grade too low for it:
+ * a D earns credit, but Testudo lists the category as needing a C-, the only
+ * one that does. A planned course's grade is only a guess. Taking it again
+ * is the point, so that attempt fills the category (`writingAttempts`) and
+ * isn't a repeat, though the credits count once.
+ */
+export function tooLowForWriting(
+  doc: Pick<FourYearDoc, "grades">,
+  entry: FourYearEntry,
+  lookup: FourYearCourses,
+  statusOf: StatusOf,
+): boolean {
+  const grade = doc.grades[entry.id];
+  return (
+    grade !== undefined &&
+    D_GRADES.has(grade) &&
+    statusOf(entry.term) !== "planned" &&
+    entry.kind === "course" &&
+    (lookup.courses
+      .get(entry.code)
+      ?.genEds.some((group) => group.some((o) => o.code === "FSAW")) ??
+      courseDetails(lookup, entry)?.genEds.includes("FSAW") ??
+      false)
+  );
+}
+
+/**
+ * The entries that fill Academic Writing in place of a counted attempt whose
+ * grade is too low: another attempt at the course, planned or finished with
+ * a grade that will do.
+ */
+export function writingAttempts(
+  doc: Pick<FourYearDoc, "entries" | "grades">,
+  counted: ReadonlySet<LocalId>,
+  lookup: FourYearCourses,
+  statusOf: StatusOf,
+): Set<LocalId> {
+  const out = new Set<LocalId>();
+  const keyOf = (entry: FourYearEntry) => {
+    const code = countsAsCode(lookup, entry);
+    return code === null ? null : sameCourseKey(lookup, code);
+  };
+  for (const low of doc.entries) {
+    if (!counted.has(low.id) || !tooLowForWriting(doc, low, lookup, statusOf))
+      continue;
+    const key = keyOf(low);
+    const again = doc.entries.find(
+      (e) =>
+        e.id !== low.id &&
+        keyOf(e) === key &&
+        !(statusOf(e.term) !== "planned" && earnedNothing(doc, e)) &&
+        !tooLowForWriting(doc, e, lookup, statusOf),
+    );
+    if (again) out.add(again.id);
   }
   return out;
 }

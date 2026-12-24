@@ -10,6 +10,7 @@ import {
   aFourYearWildcardEntry,
 } from "~/fixtures";
 import { fourYearCourses } from "./course-lookup";
+import { creditTotals } from "./credits";
 import {
   allocateGenEds,
   conditionMet,
@@ -22,6 +23,7 @@ import {
   genEdTally,
   genEdTallyLine,
 } from "./gen-ed";
+import { detectFourYearProblems } from "./problems";
 import { statusAround } from "./test-helpers";
 
 const withGenEds = (code: string, genEds: GenEdGroup[]): CourseIndexEntry =>
@@ -75,6 +77,87 @@ describe("GEN_ED_REQUIREMENTS", () => {
   });
 });
 
+describe("Academic Writing", () => {
+  // Testudo on ENGL101: "Students must complete this course with a minimum
+  // grade of C- in order to fulfill the … Academic Writing requirement."
+  const writing = (grade: "D+" | "C-", term = "202601") =>
+    allocateGenEds(
+      aFourYear({
+        entries: [course("engl", "ENGL101", term)],
+        grades: { entry_engl: grade },
+      }),
+      lookup,
+      statusOf,
+    );
+  it("isn't met by a D, which still earns credit", () => {
+    expect(row(writing("D+").progress, "FSAW").short).toBe(1);
+    expect(writing("D+").picks.get("entry_engl")?.[0]?.counts).toBe(false);
+    expect(row(writing("C-").progress, "FSAW").short).toBe(0);
+  });
+  it("isn't met by a D in a course Testudo no longer lists", () => {
+    const { progress } = allocateGenEds(
+      aFourYear({
+        entries: [
+          course("engl", "ENGL101Q", "202601", {
+            details: { title: null, genEds: ["FSAW"] },
+          }),
+        ],
+        grades: { entry_engl: "D" },
+      }),
+      lookup,
+      statusOf,
+    );
+    expect(row(progress, "FSAW").short).toBe(1);
+  });
+  it("is met by the attempt that will do, whichever came first", () => {
+    const twice = (first: "D" | "C-", again?: "D") => {
+      const doc = aFourYear({
+        entries: [
+          course("one", "ENGL101", "202601"),
+          course("two", "ENGL101", again ? "202605" : "202701"),
+        ],
+        grades: { entry_one: first, ...(again ? { entry_two: again } : {}) },
+      });
+      const { progress } = allocateGenEds(doc, lookup, statusOf);
+      return {
+        writing: row(progress, "FSAW").entryIds,
+        credits: creditTotals(doc, lookup, statusOf).total,
+        repeats: detectFourYearProblems({
+          doc,
+          lookup,
+          statusOf,
+          latestTermId: "202701",
+        }).filter((p) => p.kind === "repeated-course").length,
+      };
+    };
+    // The credits count once either way.
+    expect(twice("D")).toEqual({
+      writing: ["entry_two"],
+      credits: 3,
+      repeats: 0,
+    });
+    expect(twice("C-", "D")).toEqual({
+      writing: ["entry_one"],
+      credits: 3,
+      repeats: 1,
+    });
+  });
+  it("takes a planned course's grade as a guess", () => {
+    expect(row(writing("D+", "202701").progress, "FSAW").short).toBe(0);
+  });
+  it("is the only category that asks for it", () => {
+    const { progress } = allocateGenEds(
+      aFourYear({
+        entries: [course("geol", "GEOL110", "202601")],
+        grades: { entry_geol: "D" },
+      }),
+      lookup,
+      statusOf,
+    );
+    expect(row(progress, "DSN").done).toBe(1);
+  });
+});
+
 describe("conditionMet", () => {
   const doc = aFourYear({
     entries: [
@@ -114,6 +197,22 @@ describe("conditionMet", () => {
     expect(conditionMet("if taken with GEOL100", geol100, doc, lookup)).toBe(
       false,
     );
+  });
+  it("holds for an honors version of the course", () => {
+    const honors = fourYearCourses([
+      aCourseIndexEntry({ code: "GEOL110", title: "Geology Lab" }),
+      aCourseIndexEntry({ code: "GEOL110H", title: "Geology Lab" }),
+    ]);
+    const geol100 = course("geol100", "GEOL100", "202608");
+    const partner = course("geol110", "GEOL110H", "202608");
+    expect(
+      conditionMet(
+        "if taken with GEOL110",
+        geol100,
+        aFourYear({ entries: [partner, geol100] }),
+        honors,
+      ),
+    ).toBe(true);
   });
   it("holds for credit that counts as the course, and not for one that earned nothing", () => {
     const geol100 = course("geol100", "GEOL100", "202608");

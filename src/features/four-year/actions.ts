@@ -446,6 +446,7 @@ export function importTranscript(
     replace: readonly FourYearTerm[];
     entries: readonly FourYearEntry[];
     grades: Readonly<Record<LocalId, Grade>>;
+    notTaken: readonly { term: FourYearTerm; code: CourseCode }[];
   },
   /** A second sentence for the toast, from the plan as the import leaves it. */
   note?: (after: FourYearDoc) => string | null,
@@ -456,6 +457,7 @@ export function importTranscript(
     replace: imported.replace,
     entries: imported.entries,
     grades: imported.grades,
+    notTaken: imported.notTaken,
     now: nowIso(),
   };
   const after = note

@@ -504,6 +504,24 @@ describe("import", () => {
     );
   });
 
+  it("takes out a course you typed that the transcript says you withdrew from", async () => {
+    const typed = (id: string, code: string) =>
+      aFourYearEntry({ id, term: "202508", code });
+    const view = await renderPanel({
+      entries: [typed("entry_w", "CHEM231"), typed("entry_kept", "CMSC216")],
+    });
+    await view.paste(
+      "Fall 2025\n    CMSC131  OBJECT-ORIENTED PROG I   A   4.00  4.00  16.00\n" +
+        "    CHEM231  ORGANIC CHEMISTRY I   W   3.00  0.00  0.00",
+    );
+    await view.user.click(screen.getByRole("button", { name: "Add 1 course" }));
+    await waitFor(() =>
+      expect(
+        openDoc().entries.flatMap((e) => (e.kind === "course" ? [e.code] : [])),
+      ).toEqual(["CMSC216", "CMSC131"]),
+    );
+  });
+
   it("names a planned semester the transcript replaces, and keeps the others", async () => {
     const planned = (id: string, term: string) =>
       aFourYearEntry({ id, term, code: "CMSC351", source: "template" });
