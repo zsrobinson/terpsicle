@@ -164,7 +164,7 @@ describe("prerequisites (golden)", () => {
  * chunks didn't change). Bump it and set both here. If only the saved pages
  * changed (a new fixture), set the fingerprint alone.
  */
-const GOLDEN_BUILD = { build: 4, fingerprint: "5f9a60de94f69118" };
+const GOLDEN_BUILD = { build: 4, fingerprint: "5e6a21fff190b47e" };
 
 /**
  * Sentences the saved pages don't have whose reading once changed,
@@ -188,6 +188,8 @@ const READINGS = [
   "JOUR347 and JOUR361/JOUR368T.",
   "C- or better in BSCI207, BSCI331or BSCI330, and MATH140.",
   "SURV605: AI Assisted Surveys I.",
+  "ENME472 or equivalent (undergraduate engineering capstone course), basic programming course (Python preferred), ENAE202/ENME202, or equivalent.",
+  "Minimum grade of C- in CMSC131, INST126 or equivalent",
   "ENAE455 or ENAE457 Jointly offered with: ENAE665 Credit only granted for ENAE488B or ENAE665.",
   "Minimum grade of C- in ENGL101; KNES majors must have earned a minimum grade of C- in KNES350.",
 ];

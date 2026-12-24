@@ -228,6 +228,24 @@ describe("parsePrerequisite", () => {
         "All students must have earned a minimum grade of C- in ENGL101; KNES majors must have earned a minimum grade of C- in KNES350; non-KNES majors must have earned a minimum grade of C- in either PSYC 100 or KNES 350.",
       ),
     ).toEqual({ groups: [["ENGL101"]], complete: false });
+    expect(
+      parsePrerequisite("Computer Science majors must have CMSC216.").groups,
+    ).toEqual([]);
+    expect(
+      parsePrerequisite("All majors must have completed ENGL101.").groups,
+    ).toEqual([["ENGL101"]]);
+  });
+
+  it("doesn't take a list's word from its `or equivalent`", () => {
+    expect(
+      parsePrerequisite(
+        "ENME472 or equivalent (undergraduate engineering capstone course), basic programming course (Python preferred), ENAE202/ENME202, or equivalent.",
+      ).groups,
+    ).toEqual([["ENME472"], ["ENAE202", "ENME202"]]);
+    expect(
+      parsePrerequisite("Minimum grade of C- in CMSC131, INST126 or equivalent")
+        .groups,
+    ).toEqual([["CMSC131", "INST126"]]);
   });
 
   it("joins `or` inside a sentence only to that sentence", () => {

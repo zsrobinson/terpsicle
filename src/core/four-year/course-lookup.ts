@@ -157,15 +157,22 @@ export function isRepeatable(
 /**
  * One name for a course, its versions (CMSC250H is CMSC250) and its
  * cross-listings (AMSC460 and CMSC460 are one course under two codes), so
- * taking it twice shows whichever code each has.
+ * taking it twice shows whichever code each has. A listing's own listings
+ * count: PSYC489C lists only NEUR338A, which lists BSCI439Z too, and all three
+ * are one course.
  */
 export function sameCourseKey(
   lookup: FourYearCourses,
   code: CourseCode,
 ): CourseCode {
-  const base = versionOf(lookup, code);
-  const all = [code, base]
-    .flatMap((c) => [c, ...(lookup.courses.get(c)?.crossListings ?? [])])
-    .map((c) => versionOf(lookup, c));
-  return all.reduce((a, b) => (b < a ? b : a));
+  const all = new Set([code]);
+  // A set visits what's added to it on the way.
+  for (const c of all) {
+    all.add(versionOf(lookup, c));
+    for (const listing of lookup.courses.get(c)?.crossListings ?? [])
+      all.add(listing);
+  }
+  return [...all]
+    .map((c) => versionOf(lookup, c))
+    .reduce((a, b) => (b < a ? b : a));
 }

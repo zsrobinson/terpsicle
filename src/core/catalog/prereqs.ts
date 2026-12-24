@@ -179,8 +179,11 @@ function parseClauses(
     if (/^(?:or|and|and\/or)$/i.test(tokens[0] ?? "")) tokens.shift();
     // "must not have completed DATA200" asks for nothing, and "KNES majors
     // must …" not of everyone.
-    const start = tokens.slice(0, 3).join(" ");
-    if (/^(?:(?:must|may) not|\S+ majors must)\b/i.test(start)) {
+    const start = tokens.slice(0, 6).join(" ");
+    if (
+      /^(?:must|may) not\b/i.test(start) ||
+      /^(?!all )(?:(?![a-z]{4}\d)[\w&-]+ ){1,4}majors must\b/i.test(start)
+    ) {
       skipClause(tokens);
       reading.complete = false;
       continue;
@@ -297,7 +300,16 @@ function parseSequence(
 
   const exprs: (Expr | null)[] = operands.map((o) => operandExpr(o, reading));
   const any = choice || CHOICE.test(operands[0]?.words.join(" ") ?? "");
-  const resolved = resolveCommas(ops, atComma, any ? "or" : "and");
+  // "A, B, or equivalent" and "A or equivalent, B" ask for A and B: that "or"
+  // is the equivalent's own. "A, B or equivalent" is a choice.
+  const own = operands
+    .slice(1)
+    .map(
+      (o, i) =>
+        /^equivalent\b/i.test(o.words.join(" ")) &&
+        (atComma[i] === true || i < ops.length - 1),
+    );
+  const resolved = resolveCommas(ops, atComma, own, any ? "or" : "and");
   // A list's items first, then the words inside each item.
   const items: (Expr | null)[] = [];
   const itemOps: ("and" | "or")[] = [];
@@ -338,10 +350,12 @@ function precedence(
 function resolveCommas(
   ops: readonly Op[],
   atComma: readonly boolean[],
+  /** Which ops don't speak for their list. */
+  own: readonly boolean[],
   bare: "and" | "or",
 ): ("and" | "or")[] {
   const word = (i: number, listOnly: boolean) =>
-    ops[i] !== "," && (!listOnly || atComma[i]);
+    ops[i] !== "," && !own[i] && (!listOnly || atComma[i]);
   const find = (from: number, step: 1 | -1, listOnly: boolean) => {
     for (let j = from; j >= 0 && j < ops.length; j += step)
       if (word(j, listOnly)) return ops[j] as "and" | "or";

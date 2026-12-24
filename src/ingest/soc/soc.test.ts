@@ -242,6 +242,15 @@ describe("course normalization", () => {
       ),
     ).toEqual(["ARCH678O", "ANTH448R", "ANTH632", "HISP619O"]);
     expect(listed("Crosslisted with PLCY689L.")).toEqual(["PLCY689L"]);
+    expect(listed("Crosslisted w/ PLCY689L.")).toEqual(["PLCY689L"]);
+    expect(listed("Offered jointly w/ GFPL372/PLCY372.")).toEqual([
+      "GFPL372",
+      "PLCY372",
+    ]);
+    // In a prerequisite's text too (CMSC828C, ENAE488B).
+    expect(listed("Prerequisite: ENEE620. Cross-listed with ENEE633.")).toEqual(
+      ["ENEE633"],
+    );
     expect(listed("Often taken with ARCH400.")).toEqual([]);
   });
 

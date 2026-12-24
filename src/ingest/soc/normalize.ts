@@ -215,7 +215,7 @@ const INLINE_LABEL =
  * it: what follows can name others ("Credit only granted for …").
  */
 const PROSE_CROSS_LISTING =
-  /\b(?:cross-?listed (?:with|as)|jointly offered with|also offered as):?\s+((?:(?:\s|,|\/|\band\b|\bor\b)*\b[A-Z]{4} ?\d{3}[A-Z]?\b)+)/gi;
+  /\b(?:cross-?listed (?:with|w\/|as)|(?:jointly offered|offered jointly) (?:with|w\/)|also offered as):?\s+((?:(?:\s|,|\/|\band\b|\bor\b)*\b[A-Z]{4} ?\d{3}[A-Z]?\b)+)/gi;
 
 /** The codes a course's text says it's cross-listed with, in prose. */
 function proseCrossListings(text: CourseText): string[] {

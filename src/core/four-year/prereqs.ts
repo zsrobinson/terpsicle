@@ -74,8 +74,7 @@ export function orHigherCodes(sentence: string | null): Set<CourseCode> {
  * "Math placement of STAT100 or higher", and what the placement rests on, "math
  * eligibility is based on the Math Placement Exam or successful completion of
  * MATH003". The placement exam meets it, or any later math course, and a plan
- * knows neither. "SPAN103; or must have appropriate World Language Placement
- * (WLP) score" is the same: most people start past the first course.
+ * knows neither.
  */
 export function placementCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
@@ -87,25 +86,44 @@ export function placementCodes(sentence: string | null): Set<CourseCode> {
     /\beligibility is based on\b[^;.]*/gi,
   ))
     for (const code of codesIn(basis)) out.add(code);
-  if (/\bworld language placement\b/i.test(sentence ?? ""))
-    for (const code of codesIn(sentence ?? "")) out.add(code);
   return out;
+}
+
+/**
+ * Codes a language placement stands in for: "SPAN103; or must have appropriate
+ * World Language Placement (WLP) score". What comes after it is still asked for.
+ */
+export function languagePlacementCodes(
+  sentence: string | null,
+): Set<CourseCode> {
+  const said = sentence ?? "";
+  const at = said.search(/\bworld language placement\b/i);
+  return new Set(at < 0 ? [] : codesIn(said.slice(0, at)));
 }
 
 /**
  * A course's prerequisite groups, less any a placement meets: "MATH107;
  * or must have math eligibility of MATH113 or higher" is met by most people
  * with neither course, so asking for one of them is wrong more often than
- * not. Nor is a course ever its own prerequisite.
+ * not. A language placement's course is asked for only when it's in the plan:
+ * then the person isn't placing past it. Nor is a course ever its own
+ * prerequisite.
  */
 function prereqGroups(
   code: CourseCode,
   lookup: FourYearCourses,
+  others: readonly Satisfier[],
 ): CourseCode[][] {
   const info = lookup.courses.get(code);
   const placement = placementCodes(info?.prerequisite ?? null);
+  const language = languagePlacementCodes(info?.prerequisite ?? null);
   return (info?.prereqs.groups ?? [])
-    .filter((group) => !group.some((c) => placement.has(c)))
+    .filter(
+      (group) =>
+        !group.some((c) => placement.has(c)) &&
+        (!group.some((c) => language.has(c)) ||
+          others.some((s) => meetsGroup(s.code, group, lookup))),
+    )
     .map((group) => group.filter((c) => c !== code))
     .filter((group) => group.length > 0);
 }
@@ -187,10 +205,10 @@ export function unmetPrereqGroups(
   entry: FourYearCourseEntry,
   lookup: FourYearCourses,
 ): CourseCode[][] {
-  const groups = prereqGroups(entry.code, lookup);
+  const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
+  const groups = prereqGroups(entry.code, lookup, others);
   if (groups.length === 0) return [];
   const sentence = sentenceOf(entry.code, lookup);
-  const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
   return groups.filter(
     (group) =>
       !others.some((s) => {
@@ -213,9 +231,9 @@ export function firstSemesterMeetingPrereqs(
   entry: FourYearCourseEntry,
   lookup: FourYearCourses,
 ): TermId | null {
-  const groups = prereqGroups(entry.code, lookup);
-  const sentence = sentenceOf(entry.code, lookup);
   const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
+  const groups = prereqGroups(entry.code, lookup, others);
+  const sentence = sentenceOf(entry.code, lookup);
   const first = semesterIds(doc.firstTermId, 1)[0] ?? null;
   if (first === null) return null;
   let target: TermId = first;
