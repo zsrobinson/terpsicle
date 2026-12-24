@@ -535,6 +535,21 @@ export async function snapshotHistory(options: {
   result.chunks = copied.length;
   result.courses = copied.reduce((n, r) => n + r.courses.length, 0);
 
+  // Before any course can go: these departments aren't copied until this run
+  // says so. Were it to stop partway, the same listing coming back would look
+  // already copied, and what went would stay gone.
+  const live = new Set(order);
+  const started: HistoryState = { copied: {}, held };
+  for (const [termId, depts] of Object.entries(state.copied))
+    if (live.has(termId)) started.copied[termId] = { ...depts };
+  const removing = [...copied.filter((r) => r.whole), ...emptied];
+  for (const { termId, dept } of removing) {
+    const depts = started.copied[termId];
+    const last = depts?.[dept];
+    if (last) depts[dept] = { ...last, hash: "" };
+  }
+  if (removing.length > 0) await writeJson(store, HISTORY_STATE_KEY, started);
+
   const published = await publishHistory({
     store,
     now,
@@ -560,10 +575,7 @@ export async function snapshotHistory(options: {
   // anything that failed is copied again next run.
   const failedTerms = new Set(published.failedTerms);
   const failedDepts = new Set(published.failedDepts);
-  const next: HistoryState = { copied: {}, held };
-  const live = new Set(order);
-  for (const [termId, depts] of Object.entries(state.copied))
-    if (live.has(termId)) next.copied[termId] = { ...depts };
+  const next = started;
   for (const r of copied) {
     if (failedTerms.has(r.termId) || failedDepts.has(r.dept)) continue;
     next.copied[r.termId] = {

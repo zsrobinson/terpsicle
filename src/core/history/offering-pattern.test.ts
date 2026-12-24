@@ -236,7 +236,7 @@ describe("offeringSummary: the classes", () => {
   });
 
   it("still says fall and spring for a course with one early summer", () => {
-    for (const bits of ["0000000000111111", "00000000001111--11"])
+    for (const bits of ["000000000011111111", "00000000001111--11"])
       expect(offeringText(summary(bits, { offered: ["202205"] }))).toBe(
         "Fall and spring",
       );

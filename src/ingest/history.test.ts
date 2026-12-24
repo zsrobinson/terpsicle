@@ -6,6 +6,7 @@ import {
   historyFromPlanetTerpGrades,
 } from "~/core/history";
 import {
+  calendarKey,
   type DeptChunk,
   DeptChunkSchema,
   deptChunkKey,
@@ -25,6 +26,7 @@ import {
 import {
   aCourse,
   aHistoryCourse,
+  aPublishedCalendar,
   archivedFixtureTermId,
   aSection,
   buildMockDataFiles,
@@ -33,6 +35,7 @@ import {
 } from "~/fixtures";
 import { createMemoryBlobStore } from "./blob-store";
 import {
+  HISTORY_ORPHANS_KEY,
   HISTORY_STATE_KEY,
   HistoryUnreadableError,
   publishHistory,
@@ -399,38 +402,115 @@ describe("the job state", () => {
     expect(await cmsc351(after)).toEqual(taught);
   });
 
+  /** MATH gone from every term's catalog; the manifests as they were, to put back. */
+  async function withoutMath(store: ReturnType<typeof createMemoryBlobStore>) {
+    const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
+    const before: [string, unknown][] = [];
+    for (const { id } of terms?.terms ?? []) {
+      const manifest = await readJson(store, manifestKey(id), ManifestSchema);
+      if (!manifest) continue;
+      before.push([manifestKey(id), manifest]);
+      await writeJson(store, manifestKey(id), {
+        ...manifest,
+        departments: manifest.departments.filter((d) => d.code !== "MATH"),
+      });
+    }
+    return async () => {
+      for (const [key, manifest] of before)
+        await writeJson(store, key, manifest);
+    };
+  }
+  /** MATH's courses in the term's own record, and in its department's file. */
+  async function mathIn(store: ReturnType<typeof createMemoryBlobStore>) {
+    const { terms, departments } = await manifestOf(store);
+    const term = await readJson(
+      store,
+      historyTermKey(
+        fixtureTermId,
+        terms.find((t) => t.termId === fixtureTermId)?.hash ?? "",
+      ),
+      HistoryTermSchema,
+    );
+    const hash = departments.find((d) => d.code === "MATH")?.hash;
+    const dept = hash
+      ? await readJson(store, historyDeptKey("MATH", hash), HistoryDeptSchema)
+      : null;
+    return {
+      term: term?.courses.filter((c) => c.code.startsWith("MATH")).length ?? 0,
+      dept:
+        dept?.courses.filter((c) =>
+          c.offerings.some((o) => o.termId === fixtureTermId),
+        ).length ?? 0,
+    };
+  }
+
   it("forgets a department whose every course was withdrawn", async () => {
     const store = await catalogStore();
     await snapshotHistory({ store, now, log });
-    const taught = async () =>
-      (await manifestOf(store)).departments.some((d) => d.code === "MATH");
-    expect(await taught()).toBe(true);
-    const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
-    for (const { id } of terms?.terms ?? []) {
-      const manifest = await readJson(store, manifestKey(id), ManifestSchema);
-      if (manifest)
-        await writeJson(store, manifestKey(id), {
-          ...manifest,
-          departments: manifest.departments.filter((d) => d.code !== "MATH"),
-        });
-    }
-    const math = async () => {
-      const entry = (await manifestOf(store)).terms.find(
-        (t) => t.termId === fixtureTermId,
-      );
-      const term = await readJson(
-        store,
-        historyTermKey(fixtureTermId, entry?.hash ?? ""),
-        HistoryTermSchema,
-      );
-      return term?.courses.filter((c) => c.code.startsWith("MATH")).length;
-    };
-    expect(await math()).toBeGreaterThan(0);
+    const before = await mathIn(store);
+    expect(before.term).toBeGreaterThan(0);
+    expect(before.dept).toBe(before.term);
+    const putBack = await withoutMath(store);
     const result = await snapshotHistory({ store, now, log });
     expect(result.errors).toEqual([]);
-    expect(await math()).toBe(0);
+    expect(await mathIn(store)).toEqual({ term: 0, dept: 0 });
     const state = await readJson(store, HISTORY_STATE_KEY, StateSchema);
     expect(state?.copied[fixtureTermId]?.MATH).toBeUndefined();
+
+    await putBack();
+    await snapshotHistory({ store, now, log });
+    expect(await mathIn(store)).toEqual(before);
+  });
+
+  it("records a department again when the run that dropped it stopped partway", async () => {
+    // Its department file won't be written, or the whole run stops after the
+    // history's manifest is.
+    for (const stopsAt of ["history/dept/MATH.", HISTORY_ORPHANS_KEY]) {
+      const store = await catalogStore();
+      await snapshotHistory({ store, now, log });
+      const before = await mathIn(store);
+      const putBack = await withoutMath(store);
+      const failing = {
+        ...store,
+        list: store.list.bind(store),
+        get: async (key: string) => {
+          if (key.startsWith(stopsAt)) throw new Error("R2 is down");
+          return store.get(key);
+        },
+        put: async (...args: Parameters<typeof store.put>) => {
+          if (args[0].startsWith(stopsAt)) throw new Error("R2 is down");
+          return store.put(...args);
+        },
+      };
+      await snapshotHistory({ store: failing, now, log }).catch(() => {});
+      expect((await mathIn(store)).term).toBe(0);
+      await putBack();
+      // Even once classes have begun.
+      const begun = new Date("2027-02-01T12:00:00Z");
+      await snapshotHistory({ store, now: begun, log });
+      expect(await mathIn(store)).toEqual(before);
+    }
+  });
+
+  it("goes by the published calendar for when a term begins", async () => {
+    for (const [day, kept] of [
+      ["2027-01-26", false],
+      ["2027-01-27", true],
+    ] as const) {
+      const store = await catalogStore();
+      await writeJson(store, calendarKey(fixtureTermId), {
+        ...aPublishedCalendar(),
+        classesStart: "2027-01-27",
+      });
+      const at = new Date(`${day}T17:00:00Z`);
+      await snapshotHistory({ store, now: at, log });
+      await recrawl(store, "CMSC", (chunk) => ({
+        ...chunk,
+        courses: chunk.courses.filter((c) => c.code !== "CMSC351"),
+      }));
+      await snapshotHistory({ store, now: at, log, force: true });
+      expect(Boolean(await cmsc351(store))).toBe(kept);
+    }
   });
 
   it("copies an unchanged chunk once more if its last copy kept what was withdrawn", async () => {
