@@ -926,7 +926,9 @@
    "corequisite": null,
    "restriction": null,
    "otherNotes": [],
-   "crossListings": [],
+   "crossListings": [
+    "BDBA808G"
+   ],
    "sections": [
     {
      "code": "GS01",
@@ -1091,7 +1093,11 @@
    "corequisite": null,
    "restriction": null,
    "otherNotes": [],
-   "crossListings": [],
+   "crossListings": [
+    "BUSM788G",
+    "BUSO788G",
+    "EMBA788G"
+   ],
    "sections": [
     {
      "code": "GX01",
@@ -1139,7 +1145,11 @@
    "corequisite": null,
    "restriction": null,
    "otherNotes": [],
-   "crossListings": [],
+   "crossListings": [
+    "BUSM788V",
+    "BUSO788V",
+    "EMBA788V"
+   ],
    "sections": [
     {
      "code": "GX01",

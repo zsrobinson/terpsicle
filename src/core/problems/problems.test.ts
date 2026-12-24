@@ -291,6 +291,37 @@ describe("overlaps", () => {
     expect(words(ps[0]?.detail ?? [])).toBe("MWF 630–650");
   });
 
+  it("moves you out of a full section to the last seat in one that fits, not to another full one", () => {
+    const [mw, tuTh] = math.sections;
+    if (!mw || !tuTh) throw new Error("no sections");
+    const three = {
+      ...math,
+      sections: [
+        mw,
+        { ...tuTh, code: "0201" },
+        { ...tuTh, code: "0202" },
+        { ...tuTh, code: "0203" },
+      ],
+    };
+    const plan = aPlan({
+      termId: TERM,
+      courses: [placed(cmsc330, "0101"), placed(three, "0101")],
+    });
+    const seats = (last: number) => ({
+      "MATH240-0101": aSeatTuple({ open: 0, total: 30 }),
+      "MATH240-0201": aSeatTuple({ open: 0, total: 30 }),
+      "MATH240-0202": aSeatTuple({ open: 1, total: 30 }),
+      "MATH240-0203": aSeatTuple({ open: last, total: 30 }),
+    });
+    const fix = (last: number) =>
+      planProblems(input([cmsc330, three], plan, { seats: seats(last) })).find(
+        (p) => p.kind === "overlap",
+      )?.fix?.label;
+    expect(fix(0)).toBe("Switch MATH240 to 0202");
+    // Plenty of seats is better again.
+    expect(fix(20)).toBe("Switch MATH240 to 0203");
+  });
+
   it("lists overlaps with blocks, but not between blocks", () => {
     const plan = aPlan({ termId: TERM, courses: [placed(math, "0201")] });
     const blocks = [

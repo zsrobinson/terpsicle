@@ -17,6 +17,7 @@ import type { FourYearOfferings } from "./offerings";
 import {
   concurrentCodes,
   firstSemesterMeetingPrereqs,
+  languagePlacementCodes,
   meetsGroup,
   orHigherCodes,
   unmetPrereqGroups,
@@ -203,6 +204,32 @@ describe("prerequisite checks", () => {
     expect(unmet("BSCI180")).toEqual([["BSCI160", "BSCI170"]]);
   });
 
+  it("asks for no course where a language placement does", () => {
+    // Testudo's own sentence (Spring 2027).
+    const spanish = fourYearCourses([
+      aCourseIndexEntry({
+        code: "SPAN203",
+        prerequisite:
+          "SPAN103; or must have appropriate World Language Placement (WLP) score.",
+        prereqs: { groups: [["SPAN103"]], complete: false },
+      }),
+    ]);
+    const entry = course("x", "SPAN203", "202608");
+    expect(
+      unmetPrereqGroups(aFourYear({ entries: [entry] }), entry, spanish),
+    ).toEqual([]);
+    // Planned after it, so not placed past: it comes first.
+    const later = aFourYear({
+      entries: [entry, course("y", "SPAN103", "202701")],
+    });
+    expect(unmetPrereqGroups(later, entry, spanish)).toEqual([["SPAN103"]]);
+    expect([
+      ...languagePlacementCodes(
+        "SPAN203; or must have appropriate World Language Placement (WLP) score; and ENGL101.",
+      ),
+    ]).toEqual(["SPAN203"]);
+  });
+
   it("asks for no course a math placement rests on", () => {
     // Testudo's own sentence (Spring 2027).
     const math = fourYearCourses([
@@ -254,6 +281,18 @@ describe("prerequisite checks", () => {
     expect(key("CMSC250H")).toBe("CMSC250");
     expect(key("MATH250H")).toBe("CMSC250");
     expect(key("CMSC498P")).toBe("CMSC498P");
+    // Lists that differ still meet (Spring 2027).
+    const neuro = fourYearCourses([
+      aCourseIndexEntry({
+        code: "NEUR338A",
+        crossListings: ["PSYC489C", "BSCI439Z"],
+      }),
+      aCourseIndexEntry({ code: "PSYC489C", crossListings: ["NEUR338A"] }),
+      aCourseIndexEntry({ code: "BSCI439Z", crossListings: ["PSYC489C"] }),
+    ]);
+    expect(
+      ["NEUR338A", "PSYC489C", "BSCI439Z"].map((c) => sameCourseKey(neuro, c)),
+    ).toEqual(["BSCI439Z", "BSCI439Z", "BSCI439Z"]);
     const again = course("h", "CMSC250H", "202605");
     const doc = aFourYear({
       entries: [course("a", "CMSC250", "202601"), again],
@@ -498,6 +537,9 @@ describe("detectFourYearProblems", () => {
         "Minimum of C- in NFSC315; and BCHM461 must be completed or in progress.",
       ),
     ]).toEqual(["BCHM461"]);
+    expect([...concurrentCodes("ENME351 Co-requisite: ENME332")]).toEqual([
+      "ENME332",
+    ]);
     expect([...concurrentCodes(null)]).toEqual([]);
   });
 

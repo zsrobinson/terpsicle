@@ -12,9 +12,12 @@ import { eagerChunks, linkedCss } from "./check-bundle.ts";
 // also takes the chunks every page loads on first use rather than up front
 // (`ON_DEMAND_SHELL`): the router's loading, failure and 404 states, the
 // toasts (Undo is how the app does without confirmation dialogs), the
-// tooltips, the family bar and what its account menu and save dot open, so they're there offline after a deploy too.
-// Lazy chunks only some pages use (the route map, the generator, PostHog,
-// mock fixtures) are cached the first time they load instead.
+// tooltips, the family bar, the phone's tab bar and what its account menu and
+// save dot open, so they're there offline after a deploy too. And it takes what
+// a product can't be used without though its page loads it after itself
+// (`ON_DEMAND_PRODUCTS`): the phone's drawers, both searches and Plan's first
+// visit. Lazy chunks only some pages use (the route map, the generator,
+// PostHog, mock fixtures) are cached the first time they load instead.
 //
 // The same build hands the Worker the route states' files, which pages
 // other than `/` preload from their head (`ROUTE_STATES_PRELOAD`,
@@ -37,9 +40,18 @@ export const ROUTE_STATES =
 export const ON_DEMAND_SHELL: readonly RegExp[] = [
   ROUTE_STATES,
   /^src\/components\/ui\/(sonner|toast|tooltip)\.tsx$/,
-  /^src\/components\/(app-bar|product-menu-rows)\.tsx$/,
+  /^src\/components\/(app-bar|product-menu-rows|tab-bar)\.tsx$/,
   /^src\/features\/auth\/account-(button|menu)\.tsx$/,
   /^src\/features\/sync\/save-action\.tsx$/,
+];
+
+/** What a product's page loads after itself and can't do without (above). */
+export const ON_DEMAND_PRODUCTS: readonly RegExp[] = [
+  /^src\/features\/schedule\/mobile-drawer\.tsx$/,
+  /^src\/features\/todo\/todo-drawer\.tsx$/,
+  /^src\/features\/four-year\/(plan-drawer|first-visit)\.tsx$/,
+  /^src\/core\/search\/search\.ts$/,
+  /^src\/features\/reviews\/search-box\.tsx$/,
 ];
 
 const holds = (graph: BundleGraph, file: string, patterns: readonly RegExp[]) =>
@@ -56,7 +68,7 @@ export function shellFiles(
       chunk !== undefined &&
       (chunk.isEntry ||
         chunk.modules.some((m) => ROUTE_CHUNK.test(m)) ||
-        holds(graph, file, ON_DEMAND_SHELL))
+        holds(graph, file, [...ON_DEMAND_SHELL, ...ON_DEMAND_PRODUCTS]))
     );
   });
   const chunks = eagerChunks(graph, starts);

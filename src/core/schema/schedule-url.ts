@@ -202,6 +202,8 @@ export type LegacyScheduleSearchInput = z.input<
  * - where course details should jump on arrival (a scroll target, not a place)
  * - that the app wrote it as the page arrived (a link's view put over its tab,
  *   the saved view a plain `/schedule` opens), not for a move someone made
+ * - that the link here was to what the panel says (Home's "2 problems"), so a
+ *   phone's drawer arrives raised
  * Anything else there (the router's keys, another page's) is ignored.
  */
 export const ScheduleHistoryStateSchema = z
@@ -211,6 +213,7 @@ export const ScheduleHistoryStateSchema = z
     backMono: z.boolean().optional().catch(undefined),
     detailsTab: CourseDetailsTabSchema.optional().catch(undefined),
     arrival: z.literal(true).optional().catch(undefined),
+    panel: z.literal(true).optional().catch(undefined),
   })
   .catch({});
 export type ScheduleHistoryState = z.infer<typeof ScheduleHistoryStateSchema>;

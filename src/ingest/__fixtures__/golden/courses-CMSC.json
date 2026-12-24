@@ -1745,7 +1745,9 @@
    "prerequisite": null,
    "corequisite": null,
    "restriction": "Must be in the Computer Science Master's or Doctoral programs.",
-   "crossListings": [],
+   "crossListings": [
+    "ENEE759R"
+   ],
    "prereqs": {
     "groups": [],
     "complete": true
@@ -1913,7 +1915,9 @@
    "prerequisite": "MATH461; or students who have taken courses with comparable content may contact the department; or permission of instructor.",
    "corequisite": "ENEE620; or permission of instructor. Cross-listed with ENEE633. Credit will be only granted for CMSC828C or ENEE633. Must be in the Computer Science Master's or Doctoral program; or permission of the instructor.",
    "restriction": null,
-   "crossListings": [],
+   "crossListings": [
+    "ENEE633"
+   ],
    "prereqs": {
     "groups": [
      [

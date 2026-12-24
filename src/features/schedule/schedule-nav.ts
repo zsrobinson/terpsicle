@@ -252,6 +252,7 @@ export function goTo(view: ScheduleView, options: GoOptions = {}): void {
         backMono: from.mono,
         detailsTab,
         arrival,
+        panel: undefined,
       };
   void router.navigate({
     ...(location as object),

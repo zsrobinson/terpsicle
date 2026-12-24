@@ -57,9 +57,28 @@ type Candidate = {
 };
 
 /**
+ * Whether a switch leaves the plan no problem it didn't have. Few seats left
+ * where the course's section was full is a better one, not a new one: counted
+ * as new, it ruled out the last open seat and left another full section.
+ */
+export function addsNoProblem(
+  before: ReadonlySet<string>,
+  after: Iterable<string>,
+): boolean {
+  for (const s of after)
+    if (!before.has(s) && !before.has(s.replace(/^few-seats:/, "full:")))
+      return false;
+  return true;
+}
+
+/** Fewest problems first; of as many, a section with a seat before a full one. */
+const cost = ({ course, signatures }: Candidate) =>
+  signatures.size + (signatures.has(`full:${course}`) ? 0.5 : 0);
+
+/**
  * For each problem, the best switch that resolves it without creating any
- * problem the plan doesn't already have: fewest problems afterwards, then
- * the most direct course, then section order.
+ * problem the plan doesn't already have: fewest problems afterwards, then one
+ * with a seat, then the most direct course, then section order.
  */
 function attachFixes(
   input: ProblemsInput,
@@ -79,8 +98,7 @@ function attachFixes(
       plan: planWithSection(input.plan, courseCode, section),
     });
     const signatures = new Set(after.map((d) => d.signature));
-    const createsNothing = [...signatures].every((s) => before.has(s));
-    const result = createsNothing
+    const result = addsNoProblem(before, signatures)
       ? { course: courseCode, section, signatures }
       : null;
     tried.set(key, result);
@@ -111,8 +129,7 @@ function attachFixes(
             if (alt.code === current) continue;
             const c = tryCandidate(courseCode, alt);
             if (!c || c.signatures.has(signature)) continue;
-            if (best === null || c.signatures.size < best.signatures.size)
-              best = c;
+            if (best === null || cost(c) < cost(best)) best = c;
           }
         }
         if (best) {

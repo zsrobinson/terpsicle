@@ -3,6 +3,7 @@ import {
   buildDataExport,
   DATA_FILE_WORDS,
   dataFileName,
+  hasGrades,
   type ImportPlan,
   importSummary,
   planImport,
@@ -54,12 +55,18 @@ function save(file: DataExport, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
+/** The file saved, and whether there's a grade in it. */
+export interface Downloaded {
+  name: string;
+  grades: boolean;
+}
+
 /**
  * Downloads the data file. Signed in, sync runs first, so the file has
  * everything on the account and anything this browser hadn't saved yet.
- * Returns the file's name.
+ * Returns the file's name, and whether it has grades.
  */
-export async function downloadData(who: DataWho): Promise<string> {
+export async function downloadData(who: DataWho): Promise<Downloaded> {
   if (who.signedIn) await runningEngine()?.sync();
   const [{ tables }, account] = await Promise.all([
     storage().read(),
@@ -73,7 +80,7 @@ export async function downloadData(who: DataWho): Promise<string> {
   });
   const name = dataFileName(newYorkDateOf(Date.now()));
   save(file, name);
-  return name;
+  return { name, grades: hasGrades(file) };
 }
 
 /** A file read and checked, and what adding it would do now; or why it can't be added. */

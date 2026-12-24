@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { tabBarAt } from "~/core/routing/tab-bar";
 import { useTabBarPath } from "~/features/site/missing";
+import { tabBarServedElsewhere } from "~/lib/served-page";
 
 // The app's frame around a page: the phone's tab bar (./tab-bar), in its own
 // chunk, asked for only on a page that has it: `/`, sign-in and admin never
@@ -54,7 +55,7 @@ const TabBar = lazy(() =>
 
 /** Tells the frame its HTML has hydrated (or been drawn), once. */
 function Drawn({ onDrawn }: { onDrawn: (drawn: true) => void }) {
-  useEffect(() => onDrawn(true), [onDrawn]);
+  useLayoutEffect(() => onDrawn(true), [onDrawn]);
   return null;
 }
 
@@ -69,6 +70,9 @@ export function LazyFrame() {
   const [afresh, setAfresh] = useState(false);
   // Moved on before the frame hydrated: from here, a new frame.
   if (!drawn && !afresh && here !== drawnFor) setAfresh(true);
+  // Offline, the HTML can be another page's (~/lib/served-page): hydrated, its
+  // links still say the other tab is current, so it's drawn again.
+  if (drawn && !afresh && tabBarServedElsewhere()) setAfresh(true);
   // The same element on every page: the frame's parts read the address
   // themselves. A new one on each address change reaches the boundary as an
   // update, and React, unable to hydrate while the code is still coming, drops

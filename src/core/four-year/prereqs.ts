@@ -90,19 +90,40 @@ export function placementCodes(sentence: string | null): Set<CourseCode> {
 }
 
 /**
- * A course's prerequisite groups, less any a math placement meets: "MATH107;
+ * Codes a language placement stands in for: "SPAN103; or must have appropriate
+ * World Language Placement (WLP) score". What comes after it is still asked for.
+ */
+export function languagePlacementCodes(
+  sentence: string | null,
+): Set<CourseCode> {
+  const said = sentence ?? "";
+  const at = said.search(/\bworld language placement\b/i);
+  return new Set(at < 0 ? [] : codesIn(said.slice(0, at)));
+}
+
+/**
+ * A course's prerequisite groups, less any a placement meets: "MATH107;
  * or must have math eligibility of MATH113 or higher" is met by most people
  * with neither course, so asking for one of them is wrong more often than
- * not. Nor is a course ever its own prerequisite.
+ * not. A language placement's course is asked for only when it's in the plan:
+ * then the person isn't placing past it. Nor is a course ever its own
+ * prerequisite.
  */
 function prereqGroups(
   code: CourseCode,
   lookup: FourYearCourses,
+  others: readonly Satisfier[],
 ): CourseCode[][] {
   const info = lookup.courses.get(code);
   const placement = placementCodes(info?.prerequisite ?? null);
+  const language = languagePlacementCodes(info?.prerequisite ?? null);
   return (info?.prereqs.groups ?? [])
-    .filter((group) => !group.some((c) => placement.has(c)))
+    .filter(
+      (group) =>
+        !group.some((c) => placement.has(c)) &&
+        (!group.some((c) => language.has(c)) ||
+          others.some((s) => meetsGroup(s.code, group, lookup))),
+    )
     .map((group) => group.filter((c) => c !== code))
     .filter((group) => group.length > 0);
 }
@@ -113,8 +134,8 @@ function prereqGroups(
  * have completed or be concurrently enrolled in GEOL120 or GEOL100". Only
  * those: "Minimum grade of C- in MATH140; and … concurrently enrolled in
  * PHYS161" and "Must have completed CMSC132 and be concurrently enrolled in
- * CMSC216" still want MATH140 and CMSC132 first. "BCHM461 must be completed or
- * in progress" says it the other way round.
+ * CMSC216" still want MATH140 and CMSC132 first. "Co-requisite: ENME332" says the
+ * same, and "BCHM461 must be completed or in progress" the other way round.
  */
 export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
@@ -122,7 +143,7 @@ export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   for (const clause of sentence.split(/;|\.(?=\s)/)) {
     const at = /\bcompleted or in progress\b/i.test(clause)
       ? 0
-      : clause.search(/concurrent/i);
+      : clause.search(/concurrent|\bco-?requisite/i);
     if (at < 0) continue;
     for (const code of codesIn(clause.slice(at))) out.add(code);
   }
@@ -184,10 +205,10 @@ export function unmetPrereqGroups(
   entry: FourYearCourseEntry,
   lookup: FourYearCourses,
 ): CourseCode[][] {
-  const groups = prereqGroups(entry.code, lookup);
+  const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
+  const groups = prereqGroups(entry.code, lookup, others);
   if (groups.length === 0) return [];
   const sentence = sentenceOf(entry.code, lookup);
-  const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
   return groups.filter(
     (group) =>
       !others.some((s) => {
@@ -210,9 +231,9 @@ export function firstSemesterMeetingPrereqs(
   entry: FourYearCourseEntry,
   lookup: FourYearCourses,
 ): TermId | null {
-  const groups = prereqGroups(entry.code, lookup);
-  const sentence = sentenceOf(entry.code, lookup);
   const others = satisfiers(doc, lookup).filter((s) => s.entry.id !== entry.id);
+  const groups = prereqGroups(entry.code, lookup, others);
+  const sentence = sentenceOf(entry.code, lookup);
   const first = semesterIds(doc.firstTermId, 1)[0] ?? null;
   if (first === null) return null;
   let target: TermId = first;

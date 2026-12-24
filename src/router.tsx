@@ -21,6 +21,7 @@ import { frontDoorAt } from "~/lib/first-frame";
 import { rememberPlaces } from "~/lib/last-places";
 import { createQueryClient } from "~/lib/query-client";
 import { notePlaceOnLeaving, restoresScroll } from "~/lib/scroll-restoration";
+import { noteServedPage } from "~/lib/served-page";
 import {
   defaultViewTransition,
   settleViewTransitions,
@@ -90,10 +91,15 @@ export function getRouter() {
     // page: React throws the page away and it blinks. So the server says
     // which it was, and the browser matches that address as the 404 too.
     // Only then: a rewrite costs every other page's links a URL parse.
-    dehydrate: (): { refused: boolean } => ({
+    // And which page it drew: offline, that can be another address's
+    // (~/lib/served-page). A page kept before this said so has none.
+    dehydrate: (): { refused: boolean; served?: string } => ({
       refused: router.latestLocation.pathname === NOT_FOUND_PATH,
+      served: router.latestLocation.pathname,
     }),
-    hydrate: ({ refused }) => {
+    hydrate: ({ refused, served }) => {
+      if (!refused && served !== undefined)
+        noteServedPage(served, window.location.pathname);
       // The head's preload links did their work before this ran. Left in the
       // manifest, all 240 or so are React elements too: hydrated, then
       // rendered and compared again at each new page title. The server's

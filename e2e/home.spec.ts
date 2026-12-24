@@ -152,6 +152,13 @@ test("signed out in the fall: the date, Spring 2027's plan and problems, and sig
 
   await next.getByRole("link", { name: /^Schedule A/ }).click();
   await expect(page).toHaveURL(/\/schedule\/problems\?/);
+  // On its list: a phone's drawer is up, not resting at the word "Problems"
+  // over a calendar that doesn't say what they are.
+  if (isMobile)
+    await expect(page.locator("[data-snap]")).toHaveAttribute(
+      "data-snap",
+      "half",
+    );
 });
 
 // Home's count is the bar's: the same problems from the same inputs, the

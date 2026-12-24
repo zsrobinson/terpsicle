@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parsePrerequisite } from "./prereqs";
 
 // Every saved prerequisite sentence is snapshotted by the golden test in
-// src/ingest/prereqs.golden.test.ts; these pin the rules one at a time.
+// src/ingest/course-index.test.ts; these pin the rules one at a time.
 
 describe("parsePrerequisite", () => {
   it("reads no sentence as no prerequisites", () => {
@@ -197,6 +197,55 @@ describe("parsePrerequisite", () => {
     expect(groups("BSCI331 and 332")).toEqual([["BSCI331"], ["BSCI332"]]);
     expect(groups("CMSC330 and 400 level coursework")).toEqual([["CMSC330"]]);
     expect(groups("CMSC330 and 120 credits.")).toEqual([["CMSC330"]]);
+  });
+
+  it("reads codes joined by a slash as either, and one run into the next word", () => {
+    const { groups } = parsePrerequisite("JOUR347 and JOUR361/JOUR368T.");
+    expect(groups).toEqual([["JOUR347"], ["JOUR361", "JOUR368T"]]);
+    expect(
+      parsePrerequisite("BSCI207, BSCI331or BSCI330, and MATH140").groups,
+    ).toEqual([["BSCI207"], ["BSCI331", "BSCI330"], ["MATH140"]]);
+  });
+
+  it("reads a code with its title after it", () => {
+    expect(parsePrerequisite("SURV605: AI Assisted Surveys I.")).toEqual({
+      groups: [["SURV605"]],
+      complete: false,
+    });
+  });
+
+  it("ends the requirement at a note with no full stop before it", () => {
+    expect(
+      parsePrerequisite(
+        "ENAE455 or ENAE457 Jointly offered with: ENAE665 Credit only granted for ENAE488B or ENAE665.",
+      ),
+    ).toEqual({ groups: [["ENAE455", "ENAE457"]], complete: false });
+  });
+
+  it("asks nobody for what only some majors need", () => {
+    expect(
+      parsePrerequisite(
+        "All students must have earned a minimum grade of C- in ENGL101; KNES majors must have earned a minimum grade of C- in KNES350; non-KNES majors must have earned a minimum grade of C- in either PSYC 100 or KNES 350.",
+      ),
+    ).toEqual({ groups: [["ENGL101"]], complete: false });
+    expect(
+      parsePrerequisite("Computer Science majors must have CMSC216.").groups,
+    ).toEqual([]);
+    expect(
+      parsePrerequisite("All majors must have completed ENGL101.").groups,
+    ).toEqual([["ENGL101"]]);
+  });
+
+  it("doesn't take a list's word from its `or equivalent`", () => {
+    expect(
+      parsePrerequisite(
+        "ENME472 or equivalent (undergraduate engineering capstone course), basic programming course (Python preferred), ENAE202/ENME202, or equivalent.",
+      ).groups,
+    ).toEqual([["ENME472"], ["ENAE202", "ENME202"]]);
+    expect(
+      parsePrerequisite("Minimum grade of C- in CMSC131, INST126 or equivalent")
+        .groups,
+    ).toEqual([["CMSC131", "INST126"]]);
   });
 
   it("joins `or` inside a sentence only to that sentence", () => {
