@@ -62,8 +62,9 @@ type ButtonProps = React.ComponentProps<"button"> &
      */
     render?: React.ReactElement<Record<string, unknown>>;
     /**
-     * What it does is under way: it looks disabled and takes no second press,
-     * but stays focusable. `disabled` would drop a keyboard's focus to the top
+     * What it does is under way, or there's nothing for it to do yet (Save with
+     * nothing changed): it looks disabled and takes no press, but stays
+     * focusable. `disabled` would drop a keyboard's focus to the top
      * of the page the moment it's pressed.
      */
     busy?: boolean;

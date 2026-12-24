@@ -39,6 +39,10 @@ describe("linkPieces", () => {
       "i finished it.to be fair it was short",
     ])
       expect(linkPieces(text)).toEqual([{ at: 0, text }]);
+    // Two endings are one address, not the shorter one's site.
+    expect(linkPieces("see denver.co.us")[1]?.href).toBe(
+      "https://denver.co.us/",
+    );
     // With a path, or a scheme, it's an address.
     expect(linkPieces("join t.me/cmsc351")[1]?.href).toBe(
       "https://t.me/cmsc351",

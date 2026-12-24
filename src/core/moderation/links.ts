@@ -8,7 +8,7 @@ export interface FoundLink {
 }
 
 const TLDS =
-  "com|net|org|edu|gov|io|co|ly|gg|app|dev|ai|xyz|info|biz|link|site|tv|sh|page|cc";
+  "com|net|org|edu|gov|io|co\\.us|co|ly|gg|app|dev|ai|xyz|info|biz|link|site|tv|sh|page|cc";
 /**
  * Endings that are also words a sentence starts with: "the exam was easy.so
  * glad it's over" is a missing space, not a site. A bare domain with one is a

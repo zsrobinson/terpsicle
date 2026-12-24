@@ -320,4 +320,17 @@ describe("the keyboard in Counts as", () => {
     await user.keyboard("{Enter}");
     expect(useFourYear.getState().history.past).toHaveLength(past);
   });
+
+  it("stays in the field when Enter saves without starting the form over", async () => {
+    const user = open(
+      [{ ...chem, countsAs: undefined }],
+      <CreditPanel entryId="entry_chem" />,
+    );
+    const credits = await screen.findByLabelText("Credits");
+    await user.click(credits);
+    await user.keyboard("{Enter}");
+    expect(openEntry("entry_chem")).toMatchObject({ countsAs: null });
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect(credits).toHaveFocus();
+  });
 });

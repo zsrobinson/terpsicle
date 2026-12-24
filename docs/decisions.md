@@ -951,8 +951,13 @@ Revisit if: writers find it intrusive, Guard shows it on ordinary venting often,
 
 ### You can delete your own message in a read-only room
 2026-12-23 · owner, picked from the agent's list · one feature
-A room turns read-only when its term ends, and all of Chat can be. The menu still offered Delete there and the server refused it. Your own words are yours to take back for as long as they're kept, so a delete goes through; sending, editing and reacting don't. (changed 2026-12-24, agent: the same while the owner has stopped someone from posting.)
+A room turns read-only when its term ends, and all of Chat can be. The menu still offered Delete there and the server refused it. Your own words are yours to take back for as long as they're kept, so a delete goes through; sending, editing and reacting don't.
 Revisit if: never on its own; the owner decides.
+
+### A stop from posting leaves you your own Delete
+2026-12-24 · agent · one feature
+Someone the owner has stopped from posting in Chat can still delete their own messages. The stop is about writing more, and it's the same reason as in a read-only room: the words are theirs to take back.
+Revisit if: someone deletes messages the owner still needs to read.
 
 ### Mentions come from the text
 2026-09-27 · agent · one feature

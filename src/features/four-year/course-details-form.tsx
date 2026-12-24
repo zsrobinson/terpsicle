@@ -15,7 +15,7 @@ import type {
   FourYearCourseEntry,
   FourYearCreditEntry,
 } from "~/core/schema/four-year";
-import { focusOnceDrawn } from "~/lib/focus-once-drawn";
+import { focusAsPressed, focusOnceDrawn } from "~/lib/focus-once-drawn";
 import { Button } from "~/ui/button";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
 import { Input } from "~/ui/input";
@@ -52,12 +52,17 @@ function creditsProblem(text: string, max: number): string | null {
 
 /**
  * Saving starts the form over (its `key` where it's drawn), and what was
- * pressed goes with it: the keyboard's place is the new form's Save.
+ * pressed goes with it: the keyboard's place is the same control in the new
+ * form, or `instead`. Where the form stayed, so does focus.
  */
-function focusSave(): void {
-  focusOnceDrawn(() =>
-    document.querySelector<HTMLElement>("[data-course-info] [type=submit]"),
-  );
+function focusNewForm(instead = "[type=submit]"): void {
+  focusOnceDrawn(() => {
+    const control = document.querySelector<HTMLElement>(
+      `[data-course-info] ${instead}`,
+    );
+    const now = document.activeElement;
+    return now === document.body || now === control ? control : null;
+  }, focusAsPressed);
 }
 
 /** GenEds in the checklist's order, once each. */
@@ -312,7 +317,7 @@ export function CourseDetailsForm({
       { title, genEds: [...genEds], countsAs },
       Number(credits),
     );
-    focusSave();
+    focusNewForm();
   };
 
   return (
@@ -405,7 +410,8 @@ export function CourseDetailsForm({
                   setDetails(doc, code, null, first?.credits ?? null);
                   setGenEds([]);
                   setCountsAs(null);
-                  focusSave();
+                  // Clear's gone, and Save would save an empty record.
+                  focusNewForm("[role=combobox]");
                 },
               }
             : null
@@ -448,7 +454,7 @@ export function CreditInfoForm({ entry }: { entry: FourYearCreditEntry }) {
       credits: Number(credits),
       genEds: [...genEds],
     });
-    focusSave();
+    focusNewForm();
   };
 
   return (

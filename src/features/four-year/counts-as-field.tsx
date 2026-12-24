@@ -7,6 +7,7 @@ import {
 import { fitsEquivalentPattern } from "~/core/four-year/transcript";
 import type { CourseCode, CourseSearchRow } from "~/core/schema";
 import { NO_FILTERS } from "~/core/search/filters";
+import { focusAsPressed } from "~/lib/focus-once-drawn";
 import { rowDocs, useSearchIndex } from "~/state/search-engine";
 import { Button } from "~/ui/button";
 import {
@@ -85,10 +86,11 @@ export function CountsAsField({
   useLayoutEffect(() => {
     if (drawn.current === value) return;
     drawn.current = value;
-    if (document.activeElement === document.body)
-      box.current
-        ?.querySelector<HTMLElement>(value === null ? "input" : "button")
-        ?.focus();
+    if (document.activeElement !== document.body) return;
+    const there = box.current?.querySelector<HTMLElement>(
+      value === null ? "input" : "button",
+    );
+    if (there) focusAsPressed(there);
   }, [value]);
 
   const pick = (code: CourseCode | undefined) => {

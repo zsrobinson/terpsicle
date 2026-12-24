@@ -100,6 +100,11 @@ export function QueuePage({
         noteToast("Nothing to undo", {
           description: "It's been edited or decided again since.",
         });
+      else if (result.status === "stop-lifted")
+        noteToast("Its author can post again", {
+          description:
+            "The post stays as it is: it's been edited or decided again since.",
+        });
       else noteToast("That post is gone, so there's nothing to undo.");
     } catch (error) {
       noteToast("Couldn't undo that", { description: failureWords(error) });
@@ -344,6 +349,7 @@ const REFUSED: Readonly<
     "It was edited, decided or deleted since this list loaded.",
   ],
   "nothing-to-undo": ["That post is gone", "It isn't waiting any more."],
+  "stop-lifted": ["Its author can post again", "The post stays as it is."],
 };
 
 /** "Publish" a review, "Allow" a chat message (V2 §10). */

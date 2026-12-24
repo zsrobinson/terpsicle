@@ -70,7 +70,7 @@ export async function applyReviewDecision(
       if (
         review.status === "published" &&
         edit?.state === "rejected" &&
-        (decided === undefined || edit.body === decided)
+        (!decided || decided.text === null || edit.body === decided.text)
       ) {
         await setPendingEdit(
           db,
@@ -84,8 +84,10 @@ export async function applyReviewDecision(
       // Edited since, and up on those words' own check.
       if (
         review.status === "published" &&
-        decided !== undefined &&
-        review.body !== decided
+        decided &&
+        (decided.text === null
+          ? (review.edited_at ?? "") > (decided.at ?? "")
+          : review.body !== decided.text)
       )
         return { changedTo: review.body };
       // A reported review goes back to hidden; one that never reached

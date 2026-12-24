@@ -177,7 +177,10 @@ export async function decideQueueRow(
   return ok(db, row.id);
 }
 
-/** Puts a closed item back in the queue, held, as it was before. */
+/**
+ * Puts a closed item back in the queue, held, as it was before. Where it
+ * can't go back, the stop its author got with it is lifted all the same.
+ */
 export async function undoQueueItem(
   db: D1Database,
   input: UndoInput,
@@ -187,17 +190,17 @@ export async function undoQueueItem(
   if (!row || row.status === "retry") return { status: "not-found" };
   // Still open, or the item was held again since (an edit), decided or not:
   // nothing to put back.
-  if (row.status !== "closed" || (await hasLaterRow(db, row)))
-    return { status: "nothing-to-undo" };
+  if (row.status !== "closed") return { status: "nothing-to-undo" };
+  if (await hasLaterRow(db, row)) return liftStopOnly(db, row, deps);
   const undo = { code: "undo", source: "admin", action: "hold" } as const;
   const changed = await deps.handlers[row.surface]?.(row.ref, "hold", {
     db,
     now: deps.now,
     reasons: [undo],
-    ...(row.snapshot ? { decided: row.snapshot.text } : {}),
+    decided: { at: row.closed_at, text: row.snapshot?.text ?? null },
   });
   // Up with other words now, which this decision wasn't about.
-  if (changed) return { status: "nothing-to-undo" };
+  if (changed) return liftStopOnly(db, row, deps);
   // The author's stop goes with the decision it came with; any other stop
   // on the same person stays.
   const stop = await activeAuthorStop(db, row.id);
@@ -222,6 +225,19 @@ export async function undoQueueItem(
     }),
   ]);
   return ok(db, row.id);
+}
+
+/** Undo where the words have moved on: only the author's stop is left to lift. */
+async function liftStopOnly(
+  db: D1Database,
+  row: ModerationQueueRow,
+  deps: AdminDeps,
+): Promise<ResolveResult> {
+  const stop = await activeAuthorStop(db, row.id);
+  if (!stop) return { status: "nothing-to-undo" };
+  await deps.actors[row.surface]?.restore(stop.id, { db, now: deps.now });
+  await markAuthorStopUndone(db, stop.id, deps.now).run();
+  return { status: "stop-lifted" };
 }
 
 async function ok(db: D1Database, id: string): Promise<ResolveResult> {
