@@ -26,6 +26,7 @@ import { sayHello } from "~/lib/hello";
 import { InlineScript } from "~/lib/inline-script";
 import { lazyComponent } from "~/lib/lazy-component";
 import { installPressState } from "~/lib/press-state";
+import { installPrint } from "~/lib/print";
 import type { RouterContext } from "~/lib/query-client";
 import { sessionMark } from "~/lib/session-mark";
 import { SheetIndent } from "~/ui/sheet-indent";
@@ -206,6 +207,7 @@ function RootLayout() {
   useEffect(markBooted, []);
   // A finger's press shows at once.
   useEffect(installPressState, []);
+  useEffect(installPrint, []);
   // For whoever opens the console.
   useEffect(sayHello, []);
   // `/` has none of the app's shortcuts to show.

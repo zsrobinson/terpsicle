@@ -52,6 +52,7 @@ A class scheduler for University of Maryland students. It's fast and clear, and 
 - **URL (v2):** the scheduler's URL says where you are (term, plan, tab, open course, Search's text and filters), so reload, Back/Forward and a copied link land on the same view. Going somewhere adds a history entry; typing doesn't. The table is in `src/features/schedule/README.md`, "URL state".
 - **Calendar:** always visible on desktop, and it **stretches to fill the screen**. Hour height is computed from the available height, so the plan's hours fit without scrolling; it only scrolls when the window is too short for a readable minimum (~36px per hour). Nothing sits below the grid (no tips or footers).
 - **Mobile:** the same shell. The sidebar becomes a **bottom drawer** with snap points (peek / half / full), and the rail becomes the drawer's tab strip. The calendar stays a week grid. There are no bespoke mobile screens, so new features only need to work in the sidebar.
+- **Print:** every page prints as the page alone, in light colors whatever the theme: no bars, rail, sidebar or buttons that only add something. A schedule's week fits one sheet under its name and term, and a four-year plan prints every year.
 
 ---
 

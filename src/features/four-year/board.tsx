@@ -129,7 +129,7 @@ function AddButton({
       data-state={picked ? "current" : undefined}
       onClick={() => add(term)}
       className={cn(
-        "flex h-8 w-full items-center gap-2 px-2 text-left text-sm outline-offset-0 transition-[color,opacity] hover:text-fg max-md:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex h-8 w-full items-center gap-2 px-2 text-left text-sm outline-offset-0 print:hidden transition-[color,opacity] hover:text-fg max-md:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
         picked ? "bg-hover-weak font-medium text-fg" : "text-muted",
         RADIUS.row,
         className,
@@ -465,7 +465,7 @@ export function TermColumn({
       {tag && !readOnly ? (
         <span
           className={cn(
-            "-ml-1 flex shrink-0",
+            "-ml-1 flex shrink-0 print:hidden",
             // The semester's ⋯ has it too, where the rest needs the room.
             graded ? "@max-sm/card:hidden" : "@max-[19.5rem]/card:hidden",
           )}
@@ -480,7 +480,7 @@ export function TermColumn({
           "ml-auto @max-[13rem]/card:ml-0",
           // Under the name, the header's own room keeps it clear of the ⋯.
           !readOnly &&
-            "pointer-coarse:pr-8 @max-[13rem]/card:pointer-coarse:pr-0",
+            "pointer-coarse:pr-8 print:pointer-coarse:pr-0 @max-[13rem]/card:pointer-coarse:pr-0",
           // The slide's own 24px, held free to its left: the name is cut
           // short before the credits could reach what's beside them.
           !readOnly && cn("pointer-fine:pl-6", ROW_YIELD),
@@ -604,7 +604,7 @@ function YearOpenings({ year, label }: { year: number; label: string }) {
           size="sm"
           aria-label={`Add ${name}`}
           onClick={() => add(term)}
-          className="px-2 text-muted"
+          className="px-2 text-muted print:hidden"
         >
           <Plus aria-hidden="true" />
           {name.split(" ")[0]}

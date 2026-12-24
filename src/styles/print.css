@@ -1,0 +1,83 @@
+/*
+ * On paper (docs/SPEC.md §2): the page itself, without the app around it.
+ * On screen the week and the board scroll inside a frame as tall as the window,
+ * so a printer got one screenful: a four-year plan lost its later years.
+ * Unlayered, so it wins over the utilities it undoes. The light
+ * colors are ~/lib/print, and a week's hours fit the sheet by themselves
+ * (~/hooks/use-printing); a control that only does something is `print:hidden`.
+ */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  /* Twice over, to win over the tokens themselves. */
+  :root:root {
+    --bg: #ffffff;
+    --raised: #ffffff;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  /* The app around the page, and what floats over it. */
+  [data-slot="app-bar"],
+  [data-bar-stays],
+  [data-rail],
+  [data-sheet-side],
+  [data-tab-bar],
+  [data-workbench-drawer],
+  [data-canvas-hint],
+  [data-sonner-toaster] {
+    display: none;
+  }
+
+  /* A walk's mark is placed by measuring the screen's columns, so it lands in
+     another day's on paper; the walks are for planning, on screen. */
+  [data-walk] {
+    display: none;
+  }
+
+  /* Every frame between the paper and the page, let out to the page's length. */
+  [data-app-frame],
+  [data-app-shell],
+  [data-app-shell] > div:has(> [data-sheet]),
+  [data-sheet],
+  [data-app-shell] main,
+  [data-week-hours],
+  [data-week-hours] > [data-calendar-scroll],
+  section:has(> [data-week-hours]) {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  [data-app-frame] [data-sheet],
+  [data-app-frame] main {
+    margin: 0;
+    /* biome-ignore lint/complexity/noImportantStyles: over the drawer's room, which is an inline style. */
+    padding-bottom: 0 !important;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* A year, or a semester, isn't cut across two sheets where it fits on one. */
+  [data-year],
+  [data-term] {
+    break-inside: avoid;
+  }
+
+  /* Nothing before UMD: its card would be an empty box without its button. */
+  [data-term="before"]:not(:has(li)) {
+    display: none;
+  }
+
+  /* A class's color says which class it is, and printers drop fills. */
+  * {
+    print-color-adjust: exact;
+  }
+}

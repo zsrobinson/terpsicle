@@ -64,7 +64,7 @@ export const ROW_YIELD_FADE =
  * The ⋯ a `ROW_YIELD` makes room for: `ROW_REVEAL`, fading up as it slides
  * the last 4px in from the right edge.
  */
-export const ROW_ENTER = `${ROW_REVEAL} pointer-fine:transition-[opacity,translate] pointer-fine:translate-x-1 pointer-fine:group-hover/row:translate-x-0 pointer-fine:row-focus-visible:translate-x-0 pointer-fine:group-data-menu-open/row:translate-x-0 pointer-fine:row-popup-open:translate-x-0`;
+export const ROW_ENTER = `${ROW_REVEAL} print:hidden pointer-fine:transition-[opacity,translate] pointer-fine:translate-x-1 pointer-fine:group-hover/row:translate-x-0 pointer-fine:row-focus-visible:translate-x-0 pointer-fine:group-data-menu-open/row:translate-x-0 pointer-fine:row-popup-open:translate-x-0`;
 
 /**
  * A list of `ListRow`s: the one hover that follows the pointer, the arrow keys
