@@ -107,7 +107,7 @@ export function ScheduleLine({
     <div
       data-testid="schedule-line"
       className={cn(
-        "flex min-h-8 items-center px-2 text-muted text-xs max-md:min-h-11",
+        "flex min-h-8 items-center px-2 text-muted text-xs max-md:min-h-11 print:hidden",
         ROW_GAP,
       )}
     >

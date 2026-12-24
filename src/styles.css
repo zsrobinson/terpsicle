@@ -6,6 +6,7 @@
 /* Navigations' push, pop and tab (docs/decisions.md, "Motion through view
    transitions"). */
 @import "./styles/transitions.css";
+@import "./styles/print.css";
 
 /*
  * Design tokens for docs/RULES.md: Flexoki's color, a 4px ladder of corners,

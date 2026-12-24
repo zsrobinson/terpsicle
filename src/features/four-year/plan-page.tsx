@@ -450,6 +450,7 @@ function Workspace({ nav, view }: { nav: PlanNav; view: ReactNode }) {
             </div>
           }
           canvasId={PLAN_BOARD_ID}
+          paperTitle={doc.name}
           canvasClassName="scroll-thin scroll-pt-4 overflow-y-auto overscroll-y-contain"
         />
       </PlanModelProvider>

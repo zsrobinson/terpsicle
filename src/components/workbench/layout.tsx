@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
+import { usePrinting } from "~/hooks/use-printing";
 import { PEEK_REM } from "~/lib/drawer-heights";
 import { ChunkLoadError, PanelLoadBoundary } from "../panel-load-boundary";
 import { SidebarResizeHandle } from "./sidebar-resize";
@@ -41,6 +42,7 @@ export function Workbench({
   canvasClassName,
   before,
   after,
+  paperTitle,
 }: {
   mobile: boolean;
   /** The product's part of the top bar (~/components/page-bar). */
@@ -60,6 +62,8 @@ export function Workbench({
   before?: ReactNode;
   /** After everything: toasts. */
   after?: ReactNode;
+  /** What the canvas is, over it on paper, where there's no bar to say so. */
+  paperTitle?: ReactNode;
 }) {
   const main = (
     <main
@@ -80,6 +84,7 @@ export function Workbench({
           : undefined
       }
     >
+      {paperTitle ? <PaperTitle>{paperTitle}</PaperTitle> : null}
       {canvas}
     </main>
   );
@@ -120,6 +125,12 @@ export function Workbench({
       {after}
     </div>
   );
+}
+
+/** Over the canvas on paper. Drawn only then: on screen the bar says it. */
+function PaperTitle({ children }: { children: ReactNode }) {
+  if (!usePrinting()) return null;
+  return <p className="emph-heading pb-2 text-base">{children}</p>;
 }
 
 /**
