@@ -11,7 +11,8 @@ import {
   aFourYearWildcardEntry,
 } from "~/fixtures";
 import { offeringSummary } from "../history/offering-pattern";
-import { fourYearCourses } from "./course-lookup";
+import { fourYearCourses, sameCourseKey } from "./course-lookup";
+import { supersededAttempts } from "./credits";
 import type { FourYearOfferings } from "./offerings";
 import {
   concurrentCodes,
@@ -235,6 +236,49 @@ describe("prerequisite checks", () => {
     expect(meetsGroup("CMSC250", ["CMSC250H"], honors)).toBe(false);
     expect(meetsGroup("CMSC398H", ["CMSC398"], honors)).toBe(false);
     expect(meetsGroup("CHEM399A", ["CHEM399"], honors)).toBe(false);
+  });
+
+  it("counts a version's credits once, and knows its own cross-listing", () => {
+    const honors = fourYearCourses([
+      aCourseIndexEntry({ code: "CMSC250", title: "Discrete Structures" }),
+      aCourseIndexEntry({
+        code: "CMSC250H",
+        title: "Discrete Structures",
+        crossListings: ["MATH250H"],
+      }),
+      aCourseIndexEntry({ code: "MATH250H", crossListings: ["CMSC250H"] }),
+      aCourseIndexEntry({ code: "CMSC498", title: "Selected Topics" }),
+      aCourseIndexEntry({ code: "CMSC498P", title: "Selected Topics" }),
+    ]);
+    const key = (code: string) => sameCourseKey(honors, code);
+    expect(key("CMSC250H")).toBe("CMSC250");
+    expect(key("MATH250H")).toBe("CMSC250");
+    expect(key("CMSC498P")).toBe("CMSC498P");
+    const again = course("h", "CMSC250H", "202605");
+    const doc = aFourYear({
+      entries: [course("a", "CMSC250", "202601"), again],
+    });
+    expect([...supersededAttempts(doc, honors)]).toEqual(["entry_a"]);
+  });
+
+  it("lets a course that must be completed or in progress share the semester", () => {
+    const nfsc = fourYearCourses([
+      aCourseIndexEntry({
+        code: "NFSC380",
+        prerequisite:
+          "Minimum of C- in NFSC315; and BCHM461 must be completed or in progress.",
+        prereqs: { groups: [["NFSC315"], ["BCHM461"]], complete: false },
+      }),
+    ]);
+    const entry = course("x", "NFSC380", "202701");
+    const doc = aFourYear({
+      entries: [
+        course("n", "NFSC315", "202701"),
+        course("b", "BCHM461", "202701"),
+        entry,
+      ],
+    });
+    expect(unmetPrereqGroups(doc, entry, nfsc)).toEqual([["NFSC315"]]);
   });
 
   it("takes a later course of the department where Testudo says 'or higher'", () => {

@@ -94,8 +94,8 @@ const LETTERED_CODE = /^([A-Z]{4}\d{3})[A-Z]$/;
  * The course a lettered code is another version of, while Testudo lists
  * both: CMSC250H → CMSC250, ENGL101A → ENGL101. A version has its course's
  * title and set credits; CMSC398H ("Special Topics in Computer Science;
- * Honors Seminar") and research for 1 to 3 credits don't. Any other code is
- * its own.
+ * Honors Seminar") and research for 1 to 3 credits don't, and a letter on a
+ * topics course is another topic. Any other code is its own.
  */
 export function versionOf(
   lookup: FourYearCourses,
@@ -106,6 +106,7 @@ export function versionOf(
   return base &&
     own &&
     own.title === base.title &&
+    !/\btopics\b/i.test(base.title) &&
     base.credits.min === base.credits.max &&
     own.credits.min === base.credits.min &&
     own.credits.max === base.credits.max
@@ -163,6 +164,8 @@ export function sameCourseKey(
   code: CourseCode,
 ): CourseCode {
   const base = versionOf(lookup, code);
-  const all = [base, ...(lookup.courses.get(base)?.crossListings ?? [])];
+  const all = [code, base]
+    .flatMap((c) => [c, ...(lookup.courses.get(c)?.crossListings ?? [])])
+    .map((c) => versionOf(lookup, c));
   return all.reduce((a, b) => (b < a ? b : a));
 }

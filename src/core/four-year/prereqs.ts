@@ -1,3 +1,4 @@
+import { spelledOut } from "../catalog/prereqs";
 import type { CourseCode, TermId } from "../schema";
 import type {
   FourYearCourseEntry,
@@ -49,9 +50,7 @@ export function meetsGroup(
 }
 
 const codesIn = (text: string): CourseCode[] =>
-  [...text.matchAll(/\b([A-Z]{4})\s?(\d{3}[A-Z]?)\b/g)].map(
-    (m) => `${m[1]}${m[2]}`,
-  );
+  spelledOut(text).match(/\b[A-Z]{4}\d{3}[A-Z]?\b/g) ?? [];
 
 /**
  * Codes a later course of the same department meets too: "MATH115 or

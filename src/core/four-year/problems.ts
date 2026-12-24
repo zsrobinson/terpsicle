@@ -37,6 +37,7 @@ import {
   creditsKnown,
   earnedNothing,
   FULL_TIME_CREDITS,
+  tooLowForWriting,
 } from "./credits";
 import { displayTitle } from "./display-title";
 import { allocateGenEds, genEdRequirementOf } from "./gen-ed";
@@ -232,8 +233,13 @@ function repeatedProblems({
     if (info && isRepeatable(info)) continue;
     const key = sameCourseKey(lookup, code);
     const earlier = firstSeen.get(key);
-    // Retaking a course that earned nothing is the point of a retake.
-    if (!earlier || earnedNothing(doc, earlier)) {
+    // Retaking a course that earned nothing, or Academic Writing after a D,
+    // is the point of a retake.
+    if (
+      !earlier ||
+      earnedNothing(doc, earlier) ||
+      tooLowForWriting(doc, earlier, lookup, statusOf)
+    ) {
       firstSeen.set(key, entry);
       continue;
     }

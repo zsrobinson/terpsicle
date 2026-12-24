@@ -144,6 +144,16 @@ describe("parsePrerequisite", () => {
       groups("BSCI222 and either CHEM237 or both CHEM231 and CHEM232."),
     ).toEqual([["BSCI222"], ["CHEM237", "CHEM231"], ["CHEM237", "CHEM232"]]);
     expect(
+      groups("BIOE120 and either (BSCI330 and BSCI331) or BSCI222."),
+    ).toEqual([["BIOE120"], ["BSCI330", "BSCI222"], ["BSCI331", "BSCI222"]]);
+    expect(groups("MATH140 and one of CHEM131, CHEM135, or CHEM146.")).toEqual([
+      ["MATH140"],
+      ["CHEM131", "CHEM135", "CHEM146"],
+    ]);
+    expect(
+      groups("Completion of the following courses: CMSC216, CMSC250."),
+    ).toEqual([["CMSC216"], ["CMSC250"]]);
+    expect(
       groups("MATH241, PHYS273, and one of the following: PHYS274, MATH246."),
     ).toEqual([["MATH241"], ["PHYS273"], ["PHYS274", "MATH246"]]);
     expect(
@@ -176,6 +186,12 @@ describe("parsePrerequisite", () => {
     ]);
   });
 
+  it("writes out the second code of `BSCI331 and 332`, but no other number", () => {
+    expect(groups("BSCI331 and 332")).toEqual([["BSCI331"], ["BSCI332"]]);
+    expect(groups("CMSC330 and 400 level coursework")).toEqual([["CMSC330"]]);
+    expect(groups("CMSC330 and 120 credits.")).toEqual([["CMSC330"]]);
+  });
+
   it("joins `or` inside a sentence only to that sentence", () => {
     expect(groups("MATH141. And PHYS260 and PHYS261; or PHYS142.")).toEqual([
       ["MATH141"],
@@ -193,6 +209,15 @@ describe("parsePrerequisite", () => {
       groups: [["CMSC216"]],
       complete: false,
     });
+    expect(groups("CMSC216; and must not have completed DATA200.")).toEqual([
+      ["CMSC216"],
+    ]);
+    expect(groups("Must not have completed DATA200; and CMSC216.")).toEqual([
+      ["CMSC216"],
+    ]);
+    expect(groups("CMSC131; and one MATH course excluding MATH461.")).toEqual([
+      ["CMSC131"],
+    ]);
     expect(read("GVPT201 Recommended prerequisite: GVPT200")).toEqual({
       groups: [["GVPT201"]],
       complete: false,

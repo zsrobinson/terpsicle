@@ -28,18 +28,19 @@ const FILLER =
 
 /** Sentences Testudo appends to the prerequisite that aren't requirements. */
 const NOT_A_REQUIREMENT =
-  /^(?:cross-listed with|jointly offered with|also offered as|credit (?:will )?(?:be )?only (?:be )?granted for|credit only granted for|formerly|repeatable|must not)\b/i;
+  /^(?:cross-listed with|jointly offered with|also offered as|credit (?:will )?(?:be )?only (?:be )?granted for|credit only granted for|formerly|repeatable)\b/i;
 
 /** Courses named only to say they don't count, or aren't required. */
 const NOT_ASKED_FOR = [
   // "(not to include MATH461, 478, and 480's)"
   /\((?:not (?:to include|including)|excluding)\b[^)]*\)/gi,
+  /\b(?:not (?:to include|including)|excluding)\b[^();.]*/gi,
   // "Recommended prerequisite: GVPT200", to the end of its sentence.
   /\brecommended(?: prerequisites?)?:.*?(?=\.(?:\s|$)|$)/gi,
 ];
 
-/** Words that make the list after them a choice, whatever joins it. */
-const CHOICE = /\b(?:one|1|two|2|any|either|from|following)\b/i;
+/** Words that make a bare list after them a choice. */
+const CHOICE = /\b(?:one|1|two|2|any|either|from)\b/i;
 
 /** Past this many groups the reading is too tangled to be useful. */
 const MAX_GROUPS = 12;
@@ -57,21 +58,26 @@ interface Reading {
   complete: boolean;
 }
 
+/** A sentence with every code written whole: "CMSC 131", and the second of "PHYS131 and 132". */
+export const spelledOut = (text: string): string =>
+  text
+    .replace(/\s+/g, " ")
+    .replace(/\b([A-Z]{4}) (\d{3}[A-Z]?)\b/g, "$1$2")
+    .replace(
+      /\b([A-Z]{4})(\d{3}) and (?=\d{3}\b(?![- ](?:level|credits?|hours?)))/g,
+      "$1$2 and $1",
+    );
+
 /**
  * Reads a prerequisite sentence. No sentence means no prerequisites. Every
  * group needs one of its codes; `complete` is false when the sentence asks
  * for anything the groups don't say.
  */
 export function parsePrerequisite(text: string | null): Prereqs {
-  const said = (text ?? "")
-    .replace(/\s+/g, " ")
+  const said = spelledOut(text ?? "")
     // "[A or (B and C)]" nests like parentheses.
     .replace(/\[/g, "(")
     .replace(/\]/g, ")")
-    // "CMSC 131" → "CMSC131".
-    .replace(/\b([A-Z]{4}) (\d{3}[A-Z]?)\b/g, "$1$2")
-    // "PHYS131 and 132" → "PHYS131 and PHYS132".
-    .replace(/\b([A-Z]{4})(\d{3}) and (?=\d{3}\b)/g, "$1$2 and $1")
     .trim();
   if (said === "") return { groups: [], complete: true };
 
@@ -157,20 +163,38 @@ function parseClauses(
   do {
     const joiner = choice ? "or" : opens(tokens[0]);
     if (/^(?:or|and|and\/or)$/i.test(tokens[0] ?? "")) tokens.shift();
+    // "must not have completed DATA200" asks for nothing.
+    if (/^(?:must|may) not\b/i.test(tokens.slice(0, 2).join(" "))) {
+      skipClause(tokens);
+      reading.complete = false;
+      continue;
+    }
     const next = parseSequence(tokens, reading, nested, choice);
     if (next) expr = expr ? join(joiner, [expr, next]) : next;
   } while (tokens.shift() === ";");
   return expr;
 }
 
+/** Drops tokens up to the ";" or ")" that ends the clause, left in `tokens`. */
+function skipClause(tokens: string[]): void {
+  let depth = 0;
+  const end = tokens.findIndex((token) => {
+    if (token === "(") depth++;
+    else if (token === ")") depth--;
+    return depth < 0 || (depth === 0 && token === ";");
+  });
+  tokens.splice(0, end < 0 ? tokens.length : end);
+}
+
 /**
- * Takes what "either" or "following:" opens: up to the clause's end, or what
+ * Takes what "either" or "one of" opens: up to the clause's end, or what
  * follows the list's "or" and its last item ("either A or B, and C").
  */
 function takeChoice(tokens: string[]): string[] {
   const out: string[] = [];
   let depth = 0;
   let last = false;
+  let both = false;
   for (const token of tokens) {
     if (token === "(") depth++;
     else if (token === ")") depth--;
@@ -179,13 +203,35 @@ function takeChoice(tokens: string[]): string[] {
       if (token === ";" || (last && [",", "and"].includes(token.toLowerCase())))
         break;
       // "either A or both B and C" ends after C.
-      if (/^both$/i.test(token)) last = false;
-      if (opOf(token) === "or") last = true;
+      if (/^both$/i.test(token)) {
+        both = true;
+        last = false;
+      } else if (opOf(token) === "or" || (both && opOf(token) === "and"))
+        last = true;
     }
     out.push(token);
   }
   tokens.splice(0, out.length);
   return out;
+}
+
+/**
+ * Whether what comes after `token` is one thing in its list: "either",
+ * "one of" before a course, or a colon after "one of the following".
+ */
+function opensChoice(
+  token: string,
+  before: readonly string[],
+  next: string | undefined,
+): boolean {
+  if (/^either$/i.test(token)) return true;
+  if (next === undefined || next === "(") return false;
+  const some = /\b(?:one|1|two|2|any)\b/i.test(before.join(" "));
+  return (
+    some &&
+    (/^(?:following|courses):$/i.test(token) ||
+      (/^of$/i.test(token) && CODE.test(next)))
+  );
 }
 
 /** Parses tokens up to a ";", the matching ")" or the end, left in `tokens`. */
@@ -207,13 +253,13 @@ function parseSequence(
     // biome-ignore lint/style/noNonNullAssertion: operands starts non-empty and only grows.
     const current = operands[operands.length - 1]!;
     if (token === "(") {
-      const any = CHOICE.test(current.words.join(" "));
+      const any = choice || CHOICE.test(current.words.join(" "));
       const inner = parseClauses(tokens, reading, true, any);
       current.groups.push({ expr: inner, hasCourse: hasCourse(inner) });
       continue;
     }
     // "A and either B or C", "A, and one of the following: B, C".
-    if (/^(?:either|following:|courses:)$/i.test(token) && tokens[0] !== "(") {
+    if (opensChoice(token, current.words, tokens[0])) {
       const inner = parseSequence(takeChoice(tokens), reading, false, true);
       current.groups.push({ expr: inner, hasCourse: hasCourse(inner) });
       continue;

@@ -684,8 +684,8 @@ function ImportSteps() {
             {replacing ? (
               <p className="text-muted text-xs">
                 This replaces {replacing}. Courses you added yourself stay
-                unless the transcript has them, and other planned semesters stay
-                as they are.
+                unless the transcript has them or says you didn't finish them,
+                and other planned semesters stay as they are.
               </p>
             ) : null}
             {/* While Testudo's "or"s wait for a pick, the button's job is to

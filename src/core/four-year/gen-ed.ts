@@ -15,7 +15,12 @@ import {
   courseDetails,
   type FourYearCourses,
 } from "./course-lookup";
-import { countedEntries, earnedNothing, tooLowForWriting } from "./credits";
+import {
+  countedEntries,
+  earnedNothing,
+  tooLowForWriting,
+  writingAttempts,
+} from "./credits";
 import { meetsGroup } from "./prereqs";
 import type { StatusOf } from "./status";
 import { compareFourYearTerms } from "./terms";
@@ -317,6 +322,12 @@ export function allocateGenEds(
   const startedCodeCounts = new Map<GenEdCode, number>();
   const picks = new Map<LocalId, (GenEdPick | undefined)[]>();
   const all = contributors(doc, lookup, statusOf);
+  const writing = writingAttempts(
+    doc,
+    new Set(all.filter((c) => c.counted).map((c) => c.entry.id)),
+    lookup,
+    statusOf,
+  );
 
   const usedBy = (entryId: LocalId, code: GenEdCode): boolean => {
     const req = genEdRequirementOf(code);
@@ -331,7 +342,10 @@ export function allocateGenEds(
     holds: boolean,
   ) => {
     const counts =
-      code !== null && holds && c.counted && !usedBy(c.entry.id, code);
+      code !== null &&
+      holds &&
+      (c.counted || (code === "FSAW" && writing.has(c.entry.id))) &&
+      !usedBy(c.entry.id, code);
     if (code !== null && counts) {
       const req = genEdRequirementOf(code);
       if (req) members.get(req.id)?.push(c.entry.id);
@@ -358,7 +372,7 @@ export function allocateGenEds(
     codeCounts.set(code, (codeCounts.get(code) ?? 0) + by);
   };
   const holds = (c: Contributor, { code, condition }: GenEdOption) =>
-    !(code === "FSAW" && tooLowForWriting(doc, c.entry, c.status)) &&
+    !(code === "FSAW" && tooLowForWriting(doc, c.entry, lookup, statusOf)) &&
     (condition === undefined || conditionMet(condition, c.entry, doc, lookup));
   const need = (code: GenEdCode): number => {
     const req = genEdRequirementOf(code);
