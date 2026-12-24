@@ -295,7 +295,11 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
   const nav = usePlanNav();
   const client = useQueryClient();
   const { placed, resolving, mine } = usePlaced(course.code);
-  const facts = usePlanCourseFacts(course, target);
+  // Its own semester where it's planned, else the one Add puts it in.
+  const facts = usePlanCourseFacts(
+    course,
+    placed.find((e) => statusOf(e.term) === "planned")?.term ?? target,
+  );
   // Drawn once its facts and who taught it are in (or failed, or a moment
   // has passed): drawn as they came, each would push what's below it.
   const history = useOfferingHistory([course.code.slice(0, 4)]);

@@ -57,7 +57,7 @@ import {
   aTermsFile,
   mockDataSource,
 } from "~/fixtures";
-import { MOBILE_QUERY } from "~/hooks/use-media-query";
+import { COARSE_POINTER, MOBILE_QUERY } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { isApple } from "~/lib/shortcuts";
 import { type Bucket, createBucketDataSource } from "~/state/data-source";
@@ -232,10 +232,13 @@ const PLAN = aFourYear({
   ],
 });
 
-// The first visit is its own chunk. Loaded here, so the first test to draw it
-// doesn't spend its wait for the heading on reading the module.
+// The first visit and Search are their own chunks. Loaded here, so the first
+// test to draw one doesn't spend its wait on reading the module.
 beforeAll(async () => {
-  await import("~/features/four-year/first-visit");
+  await Promise.all([
+    import("~/features/four-year/first-visit"),
+    import("~/features/four-year/search-panel"),
+  ]);
 });
 
 beforeEach(async () => {
@@ -307,7 +310,24 @@ describe("the first visit", () => {
 });
 
 describe("the first visit's ways in", () => {
-  it("lands focus on the view they open", async () => {
+  it("lands focus in the search box, so what's typed next is a course", async () => {
+    const user = renderPlan();
+    await user.click(
+      await screen.findByRole("button", { name: "Start your plan" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("searchbox", { name: "Search courses" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("on a phone, lands it on the view, without the keyboard", async () => {
+    const fine = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...fine(query),
+      matches: query === COARSE_POINTER,
+    })) as unknown as typeof window.matchMedia;
     const user = renderPlan();
     await user.click(
       await screen.findByRole("button", { name: "Start your plan" }),
@@ -1334,10 +1354,10 @@ describe("a saved plan", () => {
     expect(screen.getByTestId("problems-checking")).toBeInTheDocument();
     act(() => math.arrive());
     const problems = await screen.findByRole("region", { name: "Problems" });
-    expect(problems).toHaveTextContent(/^Problems1 · 2 notes/);
+    expect(problems).toHaveTextContent(/^Problems1 · 1 note/);
     expect(problems).toHaveTextContent("CMSC999 isn't in Testudo");
     expect(
-      screen.getByRole("button", { name: "1 problem · 2 notes" }),
+      screen.getByRole("button", { name: "1 problem · 1 note" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("status", { name: "Checking your plan" }),

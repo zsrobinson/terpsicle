@@ -157,6 +157,13 @@ describe("takeFilterToken", () => {
     });
   });
 
+  it('takes the "any" of "any DSNS" with it', () => {
+    expect(takeFilterToken("any dsns", info)?.text).toBe("");
+    expect(takeFilterToken("any ecology dsns", info)?.text).toBe(
+      "any ecology ",
+    );
+  });
+
   it("leaves anything else", () => {
     for (const text of ["", " ", "CMSC", "cmsc4xx", "dsns ecology", "DSSP"])
       expect(takeFilterToken(text, info)).toBeNull();

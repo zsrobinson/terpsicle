@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { pickTerm } from "~/core/catalog/terms";
+import { isSemester, previousSemester } from "~/core/four-year/terms";
 import type { Course, CourseIndexEntry, Term } from "~/core/schema";
 import type { FourYearTerm } from "~/core/schema/four-year";
 import type { SeatsMap } from "~/core/seats";
@@ -100,7 +101,14 @@ export function usePlanCourseFacts(
     Boolean(termCourse),
     terms,
     {
-      after: target === "before" ? undefined : target,
+      // From the semester itself on: "Next likely Spring 2030" over "Add to
+      // Spring 2029" read as if it didn't run then.
+      after:
+        target === "before"
+          ? undefined
+          : isSemester(target)
+            ? previousSemester(target)
+            : target,
       also: course.offered,
     },
   );

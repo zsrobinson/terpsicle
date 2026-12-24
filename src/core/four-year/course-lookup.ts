@@ -127,3 +127,15 @@ export function isRepeatable(
     (text) => text !== null && /\brepeatable\b/i.test(text),
   );
 }
+
+/**
+ * One name for a course and its cross-listings (AMSC460 and CMSC460 are one
+ * course under two codes), so taking it twice shows whichever code each has.
+ */
+export function sameCourseKey(
+  lookup: FourYearCourses,
+  code: CourseCode,
+): CourseCode {
+  const all = [code, ...(lookup.courses.get(code)?.crossListings ?? [])];
+  return all.reduce((a, b) => (b < a ? b : a));
+}

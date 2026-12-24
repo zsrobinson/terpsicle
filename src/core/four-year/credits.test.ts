@@ -125,6 +125,20 @@ describe("creditTotals", () => {
     });
   });
 
+  it("counts a course once under two codes Testudo cross-lists", () => {
+    const listed = fourYearCourses([
+      aCourseIndexEntry({ code: "AMSC460", crossListings: ["CMSC460"] }),
+      aCourseIndexEntry({ code: "CMSC460", crossListings: ["AMSC460"] }),
+    ]);
+    const doc = aFourYear({
+      entries: [
+        aFourYearEntry({ id: "entry_a", code: "AMSC460", term: "202708" }),
+        aFourYearEntry({ id: "entry_c", code: "CMSC460", term: "202801" }),
+      ],
+    });
+    expect(supersededAttempts(doc, listed)).toEqual(new Set(["entry_a"]));
+  });
+
   it("leaves out an F, and counts a course taken twice once, the later attempt", () => {
     const doc = aFourYear({
       entries: [
