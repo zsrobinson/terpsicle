@@ -15,6 +15,7 @@ import {
   parseFeedLink,
 } from "~/core/todo";
 import { askForPush } from "~/features/notifications/push-ask";
+import { usePressWord } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { Button } from "~/ui/button";
 import { Input } from "~/ui/input";
@@ -47,6 +48,7 @@ export const CONNECT_WAIT =
 
 /** The three steps; the last holds the form where a page gives it one. */
 export function ConnectSteps({ children }: { children?: ReactNode }) {
+  const press = usePressWord();
   const steps = [
     <p key="open">
       Open{" "}
@@ -61,7 +63,7 @@ export function ConnectSteps({ children }: { children?: ReactNode }) {
       .
     </p>,
     <p key="copy">
-      Click Calendar Feed at the bottom right and copy the link.
+      {press} Calendar Feed at the bottom right and copy the link.
     </p>,
     children ?? <p key="paste">Paste it here.</p>,
   ];

@@ -7,6 +7,7 @@ import {
   TODO_FILE_MAX_BYTES,
   TODO_FILE_WORDS,
 } from "~/core/todo";
+import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
 import { track } from "~/lib/analytics";
 import { RADIUS } from "~/ui/radius";
 import { WithTooltip } from "~/ui/tooltip";
@@ -46,6 +47,8 @@ export function FileDrop() {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  // Nothing to drag from on a touch screen.
+  const touch = useMediaQuery(COARSE_POINTER);
   const [message, setMessage] = useState<string | null>(null);
   const inputId = useId();
 
@@ -122,7 +125,9 @@ export function FileDrop() {
           <span>
             {busy
               ? "Reading the file…"
-              : "Drop an .ics file here, or choose one"}
+              : touch
+                ? "Choose an .ics file"
+                : "Drop an .ics file here, or choose one"}
           </span>
         </label>
       </WithTooltip>
