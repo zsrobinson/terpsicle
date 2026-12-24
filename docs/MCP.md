@@ -31,7 +31,7 @@ All public tools are read-only, idempotent and closed-world (`readOnlyHint`, `id
 | `umd_course_history` | Who taught a course each term on record, newest first | history department file |
 | `umd_find_instructors` | Instructors by name, with slugs | PlanetTerp index |
 | `umd_get_instructor` | Rating, what they teach now, every course on record, grades by course | PlanetTerp, history |
-| `umd_check_schedule` | A set of sections run through the scheduler's Problems (`planProblems`), with the week, fixes and a `shareUrl` | chunks, seats, routes |
+| `umd_check_schedule` | A set of sections run through the scheduler's Problems (`planProblems`), with the week (a class with its own dates says them), fixes and a `shareUrl` | chunks, seats, routes |
 | `umd_generate_schedules` | The generator (`generatePlans`) over a list of courses and limits, each schedule with a `shareUrl`; relaxations and near misses when nothing fits | chunks, seats, routes, PlanetTerp |
 
 The core logic is the app's own. Offering patterns are `offeringSummary` read as Plan reads them: history plus the course index, cross-listings merged, and a term no source has counted as unknown (`src/core/mcp/offering.ts`). Problems, the generator, search ranking (`searchCourses`), instructor matching (`matchInstructors`) and grade math (`gradeSummary`) are reused unchanged. `src/core/mcp` shapes their results for agents; `src/server/mcp` reads the files and serves the protocol.

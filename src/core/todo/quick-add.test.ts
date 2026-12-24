@@ -176,6 +176,23 @@ describe("parseQuickAdd: dates", () => {
     expect(read("satisfy the monitor").date).toBeNull();
     expect(read("Wednesday Addams essay").date).toBe("2026-09-30");
   });
+
+  it.each([
+    "study for the SAT",
+    "read The Sun Also Rises",
+    "lab report, the Friday after break",
+  ])('leaves a day with "the" before it in the title: %s', (text) => {
+    expect(read(text)).toMatchObject({ title: text, date: null, parts: [] });
+  });
+
+  it("still finds the day after one", () => {
+    expect(read("study for the SAT sat 9am")).toMatchObject({
+      title: "study for the SAT",
+      date: "2026-10-03",
+      time: 9 * 60,
+    });
+    expect(read("write the essay fri").date).toBe("2026-10-02");
+  });
 });
 
 describe("parseQuickAdd: times", () => {

@@ -120,6 +120,8 @@ const DAYS = `(?:\\d{4}-\\d{2}-\\d{2}|(?:${WEEKDAY_WORDS})|(?:${MONTH_WORDS})\\.
 const TO = String.raw`(?:\s?[-–]\s?|/|\s+to\s+)`;
 const ONE_DAY = `(?<!${START}${DAYS}${TO})`;
 const NOT_FROM_DAY = `(?!${TO}${DAYS}${END}|[-–]\\d{1,2}(?![\\d:]|\\s?[ap]\\.?m))`;
+/** "the SAT", "The Sun Also Rises", "the Friday after break": not the coming day. */
+const NOT_THE = String.raw`(?<!${START}the\s+)`;
 /** A date's own weekday goes with it: "Friday, Oct 16". */
 const ITS_DAY = String.raw`(?:(?:${WEEKDAY_WORDS})\.?,?\s+)?`;
 const ORDINAL = `(?:st|nd|rd|th)?`;
@@ -310,7 +312,7 @@ const RULES: readonly Rule[] = [
     // "fri", "this friday": the coming one, today included.
     kind: "date",
     pattern: rx(
-      `${START}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}${NOT_FROM_DAY}`,
+      `${START}${NOT_THE}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}${NOT_FROM_DAY}`,
     ),
     read: (m, { today }) => {
       const day = WEEKDAYS[(m[1] ?? "").toLowerCase()];
