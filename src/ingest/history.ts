@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { termSpan } from "~/core/catalog/terms";
 import {
   historyCoursesFromChunk,
   historySourceCounts,
@@ -6,8 +7,10 @@ import {
   patchHistoryDept,
 } from "~/core/history";
 import {
+  AcademicCalendarSchema,
   type ContentHash,
   CourseSchema,
+  calendarKey,
   type DeptCode,
   DeptCodeSchema,
   deptChunkKey,
@@ -35,6 +38,7 @@ import {
   type HistoryTerm,
   HistoryTermSchema,
 } from "~/core/schema/history";
+import { newYorkDateOf } from "~/core/time/zones";
 import type { BlobStore } from "./blob-store";
 import { MAX_CONCURRENCY, mapLimit } from "./http";
 import {
@@ -58,6 +62,8 @@ import {
 export interface HistoryUpdate {
   termId: TermId;
   courses: readonly HistoryCourse[];
+  /** Set when `courses` is all this department lists (or none), in a term that hasn't begun. */
+  whole?: DeptCode;
 }
 
 export interface PublishHistoryResult {
@@ -135,7 +141,13 @@ export async function publishHistory(options: {
 
   // Updates for one term join, in order, before its file is read.
   const incoming = new Map<TermId, HistoryCourse[]>();
+  const whole = new Map<TermId, Set<DeptCode>>();
   for (const update of options.updates) {
+    if (update.whole)
+      whole.set(
+        update.termId,
+        new Set(whole.get(update.termId)).add(update.whole),
+      );
     const list = incoming.get(update.termId) ?? [];
     list.push(...update.courses);
     incoming.set(update.termId, list);
@@ -146,7 +158,7 @@ export async function publishHistory(options: {
   const nextTerms = new Map(termHash);
   for (const termId of [...incoming.keys()].sort()) {
     const courses = incoming.get(termId) ?? [];
-    if (courses.length === 0) continue;
+    if (courses.length === 0 && !whole.has(termId)) continue;
     const prior = termHash.get(termId)?.hash ?? null;
     try {
       let existing: HistoryTerm | null = null;
@@ -160,7 +172,12 @@ export async function publishHistory(options: {
         if (!existing)
           throw new Error(`${historyTermKey(termId, prior)} is missing`);
       }
-      const term = mergeHistoryTerm(existing, termId, courses);
+      const term = mergeHistoryTerm(
+        existing,
+        termId,
+        courses,
+        whole.get(termId),
+      );
       const { hash, written } = await writeHashed(
         store,
         HistoryTermSchema,
@@ -187,9 +204,11 @@ export async function publishHistory(options: {
 
   // 2. Each department any merged course is in, patched term by term.
   const touched = new Set<DeptCode>();
-  for (const term of merged)
+  for (const term of merged) {
     for (const course of incoming.get(term.termId) ?? [])
       touched.add(course.code.slice(0, 4));
+    for (const dept of whole.get(term.termId) ?? []) touched.add(dept);
+  }
   const nextDepts = new Map(deptHash);
   const depts = [...touched].sort();
   await mapLimit(depts, MAX_CONCURRENCY, async (dept) => {
@@ -208,7 +227,11 @@ export async function publishHistory(options: {
         const courses = term.courses.filter((c) => c.code.startsWith(dept));
         file = patchHistoryDept(file, dept, term.termId, courses);
       }
-      if (!file) return;
+      if (!file) {
+        // Its only courses were withdrawn.
+        nextDepts.delete(dept);
+        return;
+      }
       const { hash, written } = await writeHashed(
         store,
         HistoryDeptSchema,
@@ -287,7 +310,12 @@ const HistoryStateSchema = z.object({
     TermIdSchema,
     z.record(
       DeptCodeSchema,
-      z.object({ hash: z.string(), sections: z.number().int().min(0) }),
+      z.object({
+        hash: z.string(),
+        sections: z.number().int().min(0),
+        /** Copied before its term began, so what Testudo had withdrawn went too. */
+        whole: z.boolean().default(false),
+      }),
     ),
   ),
   /**
@@ -398,6 +426,7 @@ export async function snapshotHistory(options: {
     termsFile.terms.filter((t) => t.status === "active").map((t) => t.id),
   );
   const held: HistoryState["held"] = {};
+  const today = newYorkDateOf(now.getTime());
 
   const order = [
     ...termsFile.terms.filter((t) => t.status === "active"),
@@ -408,7 +437,10 @@ export async function snapshotHistory(options: {
     dept: DeptCode;
     hash: ContentHash;
     sections: number;
+    whole: boolean;
   }[] = [];
+  /** Departments of a coming term whose every course was withdrawn. */
+  const emptied: { termId: TermId; dept: DeptCode }[] = [];
   for (const termId of order) {
     let manifest: Manifest | null;
     try {
@@ -423,9 +455,23 @@ export async function snapshotHistory(options: {
     }
     if (!manifest) continue;
     result.terms++;
+    const calendar = await readJsonOrNull(
+      store,
+      calendarKey(termId),
+      AcademicCalendarSchema,
+      log,
+    );
+    const whole =
+      active.has(termId) &&
+      today < termSpan(termId, calendar ? [calendar] : []).start;
+    // A department with nothing left isn't in the manifest at all.
+    const listed = new Set(manifest.departments.map((d) => d.code));
+    if (whole)
+      for (const dept of Object.keys(state.copied[termId] ?? {}))
+        if (!listed.has(dept)) emptied.push({ termId, dept });
     for (const d of manifest.departments) {
       const last = state.copied[termId]?.[d.code];
-      if (last?.hash === d.hash) continue;
+      if (last?.hash === d.hash && (last.whole || !whole)) continue;
       if (
         last &&
         !options.force &&
@@ -447,6 +493,7 @@ export async function snapshotHistory(options: {
             dept: d.code,
             hash: d.hash,
             sections: d.sectionCount,
+            whole,
           });
           continue;
         }
@@ -461,12 +508,13 @@ export async function snapshotHistory(options: {
         dept: d.code,
         hash: d.hash,
         sections: d.sectionCount,
+        whole,
       });
     }
   }
   const batch = todo.slice(0, maxChunks);
   result.pending = todo.length - batch.length;
-  if (batch.length === 0) {
+  if (batch.length === 0 && emptied.length === 0) {
     if (JSON.stringify(held) !== JSON.stringify(state.held))
       await writeJson(store, HISTORY_STATE_KEY, { ...state, held });
     return result;
@@ -487,11 +535,37 @@ export async function snapshotHistory(options: {
   result.chunks = copied.length;
   result.courses = copied.reduce((n, r) => n + r.courses.length, 0);
 
+  // Before any course can go: these departments aren't copied until this run
+  // says so. Were it to stop partway, the same listing coming back would look
+  // already copied, and what went would stay gone.
+  const live = new Set(order);
+  const started: HistoryState = { copied: {}, held };
+  for (const [termId, depts] of Object.entries(state.copied))
+    if (live.has(termId)) started.copied[termId] = { ...depts };
+  const removing = [...copied.filter((r) => r.whole), ...emptied];
+  for (const { termId, dept } of removing) {
+    const depts = started.copied[termId];
+    const last = depts?.[dept];
+    if (last) depts[dept] = { ...last, hash: "" };
+  }
+  if (removing.length > 0) await writeJson(store, HISTORY_STATE_KEY, started);
+
   const published = await publishHistory({
     store,
     now,
     log,
-    updates: copied.map((r) => ({ termId: r.termId, courses: r.courses })),
+    updates: [
+      ...copied.map((r) => ({
+        termId: r.termId,
+        courses: r.courses,
+        ...(r.whole ? { whole: r.dept } : {}),
+      })),
+      ...emptied.map((e) => ({
+        termId: e.termId,
+        courses: [],
+        whole: e.dept,
+      })),
+    ],
   });
   result.written = published.written;
   result.deleted = published.deleted;
@@ -501,18 +575,18 @@ export async function snapshotHistory(options: {
   // anything that failed is copied again next run.
   const failedTerms = new Set(published.failedTerms);
   const failedDepts = new Set(published.failedDepts);
-  const next: HistoryState = { copied: {}, held };
-  const live = new Set(order);
-  for (const [termId, depts] of Object.entries(state.copied))
-    if (live.has(termId)) next.copied[termId] = { ...depts };
+  const next = started;
   for (const r of copied) {
     if (failedTerms.has(r.termId) || failedDepts.has(r.dept)) continue;
     next.copied[r.termId] = {
       ...next.copied[r.termId],
-      [r.dept]: { hash: r.hash, sections: r.sections },
+      [r.dept]: { hash: r.hash, sections: r.sections, whole: r.whole },
     };
     delete held[r.termId]?.[r.dept];
   }
+  for (const { termId, dept } of emptied)
+    if (!failedTerms.has(termId) && !failedDepts.has(dept))
+      delete next.copied[termId]?.[dept];
   await writeJson(store, HISTORY_STATE_KEY, next);
   return result;
 }

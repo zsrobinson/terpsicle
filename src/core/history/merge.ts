@@ -1,4 +1,4 @@
-import { SCHEMA_VERSIONS, type TermId } from "~/core/schema";
+import { type DeptCode, SCHEMA_VERSIONS, type TermId } from "~/core/schema";
 import type {
   HistoryCourse,
   HistoryDept,
@@ -10,7 +10,8 @@ import type {
 import { compare, sortedUnique, sortSections } from "./build";
 
 // How a new sighting of a term joins the record (docs/DATA.md §3.5):
-// - a course is never dropped: a term only gains courses;
+// - once a term has begun, it only gains courses. Until then nobody has
+//   taught it, so a course of ours that left its department's listing goes;
 // - our own record beats umd.io's, and umd.io's beats PlanetTerp's,
 //   whichever arrives first, but a record with no sections or names in it
 //   takes those from the other source;
@@ -93,14 +94,26 @@ function outranks(a: HistorySource, b: HistorySource): boolean {
   return RANK[a] > RANK[b];
 }
 
-/** A term's record after new sightings of some of its courses. */
+/**
+ * A term's record after new sightings of some of its courses. `whole` names
+ * the departments `incoming` has every course of, in a term that hasn't begun:
+ * Testudo withdrew the ones of ours it leaves out.
+ */
 export function mergeHistoryTerm(
   existing: HistoryTerm | null,
   termId: TermId,
   incoming: readonly HistoryCourse[],
+  whole: ReadonlySet<DeptCode> = new Set(),
 ): HistoryTerm {
+  const listed = new Set(incoming.map((c) => c.code));
+  const withdrawn = (c: HistoryCourse) =>
+    c.source === "terpsicle" &&
+    whole.has(c.code.slice(0, 4)) &&
+    !listed.has(c.code);
   const courses = new Map(
-    (existing?.courses ?? []).map((c) => [c.code, c] as const),
+    (existing?.courses ?? [])
+      .filter((c) => !withdrawn(c))
+      .map((c) => [c.code, c] as const),
   );
   for (const course of incoming)
     courses.set(
