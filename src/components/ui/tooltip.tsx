@@ -1,6 +1,8 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { Kbd } from "./kbd";
 import { POPUP_CARD, POPUP_LAYER, POSITIONER } from "./popup";
 import { TooltipProvider } from "./tooltip-provider";
@@ -14,7 +16,7 @@ function Tooltip(props: TooltipPrimitive.Root.Props) {
 }
 
 function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+  return <TooltipPrimitive.Trigger {...props} />;
 }
 
 function TooltipContent({
@@ -497,23 +499,7 @@ function keepBoxes(
   return out;
 }
 
-/**
- * The one way to give a control a tooltip. Every interactive element gets one
- * (CLAUDE.md), and if it has a shortcut, `shortcut` shows it.
- */
-function WithTooltip({
-  label,
-  shortcut,
-  side,
-  card,
-  hover = true,
-  disabled = false,
-  anchor,
-  wordless = false,
-  under = false,
-  tap = false,
-  children,
-}: {
+interface TooltipProps {
   label: React.ReactNode;
   shortcut?: string;
   /**
@@ -556,11 +542,207 @@ function WithTooltip({
    */
   card?: React.ReactNode;
   children: React.ReactElement;
-}) {
+}
+
+/** What the tooltip's own code listens for on its control, once it's awake. */
+const LISTENS = [
+  "onPointerEnter",
+  "onPointerDown",
+  "onPointerMove",
+  "onPointerUp",
+  "onPointerCancel",
+  "onMouseMove",
+  "onMouseOver",
+  "onMouseLeave",
+  "onFocus",
+  "onBlur",
+  "onKeyDown",
+  "onClick",
+  "onClickCapture",
+  "onContextMenu",
+] as const;
+type Listens = (typeof LISTENS)[number];
+type Handlers = Partial<Record<Listens, (e: React.SyntheticEvent) => void>>;
+
+/** One control's tooltip: the control, and the tooltip's handlers once awake. */
+interface Control {
+  readonly element: React.RefObject<HTMLElement | null>;
+  /** The awake tooltip's own; null while it sleeps. */
+  readonly awake: React.RefObject<Handlers | null>;
+  /** The focus that woke it, for the tooltip to answer once it's here. */
+  readonly focus: React.RefObject<React.SyntheticEvent | null>;
+}
+
+/**
+ * The one way to give a control a tooltip. Every interactive element gets one
+ * (CLAUDE.md), and if it has a shortcut, `shortcut` shows it.
+ *
+ * The tooltip sleeps until a pointer or the keyboard's focus first reaches its
+ * control: a course's page has a hundred, and Base UI's own trigger and popup
+ * on each were a quarter to a third of the time every click in the scheduler
+ * took. The control is drawn once and stays; what wakes is `AwakeTooltip`,
+ * beside it.
+ */
+function WithTooltip(props: TooltipProps) {
+  const { label, shortcut, anchor, card, children } = props;
+  const { disabled = false, wordless = false, under = false } = props;
+  const [awake, setAwake] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const id = React.useId();
   React.useEffect(listenForInput, []);
-  const triggerRef = React.useRef<HTMLElement>(null);
+  // A finger can't hover, so it wakes only what a tap or a hold opens.
+  const forFinger = props.tap === true || card !== undefined;
+  const latest = React.useRef({ disabled, forFinger });
+  latest.current = { disabled, forFinger };
+  const [{ control, on }] = React.useState(() => {
+    const control: Control = {
+      element: { current: null },
+      awake: { current: null },
+      focus: { current: null },
+    };
+    const on = {
+      ref: (el: HTMLElement | null) => {
+        // Another element in the control's place: its tooltip starts over.
+        if (el && control.element.current && control.awake.current)
+          setAwake(false);
+        if (el) control.element.current = el;
+      },
+    } as Handlers & { ref: React.RefCallback<HTMLElement> };
+    const asleep = () => !control.awake.current && !latest.current.disabled;
+    const wakeByPointer = (e: React.SyntheticEvent) => {
+      const { pointerType } = e as React.PointerEvent;
+      if (pointerType === "touch" && !latest.current.forFinger) return;
+      // At once: Base UI listens for the `mouseenter` that comes next.
+      flushSync(() => setAwake(true));
+    };
+    for (const name of LISTENS)
+      on[name] = (e) => {
+        if (asleep()) {
+          if (name === "onPointerEnter" || name === "onPointerDown")
+            wakeByPointer(e);
+          if (name === "onFocus") {
+            // It may come while React is drawing (an effect moved focus), so
+            // it waits its turn. React clears an event's `currentTarget`.
+            const { currentTarget } = e;
+            control.focus.current = Object.create(e, {
+              currentTarget: { value: currentTarget },
+            });
+            setAwake(true);
+            return;
+          }
+        }
+        control.awake.current?.[name]?.(e);
+      };
+    return { control, on };
+  });
+  const element = useRender({
+    render: children,
+    props: {
+      ...on,
+      "data-slot": "tooltip-trigger",
+      // How Base UI finds a tooltip's control inside another's.
+      "data-base-ui-tooltip-trigger": disabled ? undefined : "",
+      // Only while it's open: a popover's trigger has its own.
+      ...(open && !disabled ? { "data-popup-open": "" } : {}),
+      // Its words, so e2e/tooltips.spec.ts can find an icon without one and a
+      // tooltip that only repeats its control's own words.
+      "data-tooltip": disabled
+        ? undefined
+        : typeof label === "string"
+          ? label
+          : "",
+      // Holding ⌘ draws it over the control (~/features/keys/key-badges).
+      "data-shortcut": shortcut || undefined,
+      // What it sits beside, when that's a part of the trigger (a switch
+      // row's switch): where e2e/tooltips.spec.ts measures its gap.
+      "data-tooltip-anchor": anchor || undefined,
+      "data-tooltip-under": under ? "" : undefined,
+      "data-tooltip-wordless": wordless ? "" : undefined,
+      // A press of its own, not the tooltip's: the Screens gate's cursor
+      // check tells words you can press from words with only a tooltip.
+      // It reads the child's own `onClick` prop and nothing deeper: one a
+      // component adds inside itself, or by another event, isn't seen.
+      "data-presses": (children.props as { onClick?: unknown }).onClick
+        ? ""
+        : undefined,
+      // Its words describe the control while they show.
+      "aria-describedby": open && !disabled ? id : undefined,
+    } as Record<string, unknown>,
+  });
+  return (
+    <>
+      {element}
+      {awake ? (
+        <AwakeTooltip
+          {...props}
+          id={id}
+          control={control}
+          open={open}
+          setOpen={setOpen}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Base UI's trigger, given the control that's already on the page: it takes
+ * the control for its own and hands its handlers over, drawing nothing.
+ */
+function TakeOver({
+  control,
+  ref,
+  ...props
+}: { control: Control; ref?: React.Ref<HTMLElement> } & Record<
+  string,
+  unknown
+>) {
+  React.useImperativeHandle(ref, () => control.element.current as HTMLElement);
+  React.useLayoutEffect(() => {
+    if (import.meta.env.DEV)
+      for (const name of Object.keys(props))
+        if (/^on[A-Z]/.test(name) && !LISTENS.some((l) => l === name))
+          throw new Error(`Tooltip: add ${name} to LISTENS (ui/tooltip.tsx)`);
+    control.awake.current = props as Handlers;
+  });
+  return null;
+}
+
+/** The tooltip itself, from when its control could first show it. */
+function AwakeTooltip({
+  label,
+  shortcut,
+  side,
+  card,
+  hover = true,
+  disabled = false,
+  anchor,
+  wordless = false,
+  under = false,
+  tap = false,
+  id,
+  control,
+  open,
+  setOpen,
+}: Omit<TooltipProps, "children"> & {
+  id: string;
+  control: Control;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
+  const triggerRef = control.element;
+  React.useEffect(() => {
+    // Awake: it answers the focus that woke it, if that's still here.
+    const { focus, awake } = control;
+    const woke = focus.current;
+    focus.current = null;
+    if (woke && control.element.current?.contains(document.activeElement))
+      awake.current?.onFocus?.(woke);
+    return () => {
+      awake.current = null;
+      setOpen(false);
+    };
+  }, [control, setOpen]);
   const popupRef = React.useRef<HTMLDivElement>(null);
   // In a region (the sidebar), a tooltip stays inside it and covers none of its
   // controls (docs/RULES.md): Base UI places it first, unseen, then it moves to
@@ -616,7 +798,7 @@ function WithTooltip({
     };
     frame = requestAnimationFrame(choose);
     return () => cancelAnimationFrame(frame);
-  }, [placing, region, preferred, anchor, under]);
+  }, [placing, region, preferred, anchor, under, triggerRef]);
   const hold = useLongPress(card ? () => setOpen(true) : null);
   // The pointer of the press now under way: a tap opens a `tap` tooltip
   // only for a finger (or a pen), which can't hover it open.
@@ -723,31 +905,7 @@ function WithTooltip({
         setOpen(next);
       }}
     >
-      {/*
-       * `data-tooltip`: its words, so e2e/tooltips.spec.ts can find an icon
-       * without one and a tooltip that only repeats its control's own words.
-       * `data-shortcut`: holding ⌘ draws it over the control
-       * (~/features/keys/key-badges).
-       */}
       <TooltipTrigger
-        data-tooltip={
-          disabled ? undefined : typeof label === "string" ? label : ""
-        }
-        data-shortcut={shortcut || undefined}
-        // What it sits beside, when that's a part of the trigger (a switch
-        // row's switch): where e2e/tooltips.spec.ts measures its gap.
-        data-tooltip-anchor={anchor || undefined}
-        data-tooltip-under={under ? "" : undefined}
-        data-tooltip-wordless={wordless ? "" : undefined}
-        // A press of its own, not Base UI's: the Screens gate's cursor
-        // check tells words you can press from words with only a tooltip.
-        // It reads the child's own `onClick` prop and nothing deeper: one a
-        // component adds inside itself, or by another event, isn't seen.
-        data-presses={
-          (children.props as { onClick?: unknown }).onClick ? "" : undefined
-        }
-        // Its words describe the control while they show.
-        aria-describedby={open ? id : undefined}
         onKeyDown={(e) => {
           if (isTyping(e)) setOpen(false);
         }}
@@ -755,12 +913,7 @@ function WithTooltip({
         {...tapProps}
         // A tap of its own opens and closes it, not Base UI's press.
         closeOnClick={tap ? false : undefined}
-        // Whatever the trigger renders (a button, a link, a row), it's the
-        // element the tooltip places itself against.
-        ref={(el: HTMLElement | null) => {
-          triggerRef.current = el;
-        }}
-        render={children}
+        render={<TakeOver control={control} />}
       />
       <TooltipContent
         id={id}
