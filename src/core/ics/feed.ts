@@ -22,7 +22,7 @@ import {
 } from "./ics";
 
 // The calendar feed (docs/V2.md §6.7): one private link a calendar app
-// subscribes to, holding this term's and next term's class meetings and the
+// subscribes to, holding last term's, this term's and next term's class meetings and the
 // Todo deadlines still to do, each with a one-day-before alert. The Worker
 // (src/server/calendar) gathers the inputs and serves what this builds; the
 // events reuse the downloaded file's (./ics.ts), so a class looks the same in
