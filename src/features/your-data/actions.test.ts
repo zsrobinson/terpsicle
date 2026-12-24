@@ -61,6 +61,18 @@ describe("adding a file's tasks", () => {
     expect(applied.tasksLeftOut).toBe(0);
   });
 
+  it("keeps a task whose answer was lost for Undo, since it may be in", async () => {
+    api.saveTask
+      .mockResolvedValueOnce({ status: "saved" })
+      .mockRejectedValueOnce(new Error("offline"));
+    const applied = await applyImport(file, WHO);
+    expect(applied.tasksStopped).toBe(true);
+    expect(applied.tasksLeftOut).toBe(applied.plan.tasks.length - 1);
+    expect(applied.taskUids).toEqual(
+      applied.plan.tasks.slice(0, 2).map((t) => t.uid),
+    );
+  });
+
   it("leaves a task that's here as it is, done or not", async () => {
     const here = anAccountData();
     api.account.mockResolvedValue({

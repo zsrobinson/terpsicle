@@ -162,7 +162,7 @@ function AddRow({ who }: { who: DataWho }) {
       const counts = {
         plans: applied.plan.added.plans.length,
         fourYear: applied.plan.added.fourYear.length,
-        tasks: applied.taskUids.length,
+        tasks: applied.plan.tasks.length - applied.tasksLeftOut,
       };
       track("data_file_added", counts);
       setState({ kind: "idle" });
