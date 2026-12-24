@@ -46,12 +46,13 @@ const draw = createIsomorphicFn()
       );
     if (product === "schedule") {
       const { search, generate } = waysIn(() => {});
+      const name = nextPlanName([]);
       return (
-        <PendingCanvas phoneFoot={PEEK_CSS}>
+        <PendingCanvas title={name} phoneFoot={PEEK_CSS}>
           <CanvasCenter>
             <fieldset disabled className="contents">
               <EmptySchedule
-                name={nextPlanName([])}
+                name={name}
                 primary={search}
                 secondary={generate}
               />

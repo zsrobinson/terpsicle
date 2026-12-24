@@ -36,21 +36,25 @@ export function CanvasCenter({
 /**
  * The scheduler's canvas before the scheduler: `children` where the calendar
  * will have them, past the rail and the sidebar as this browser last left it,
- * or above a phone's drawer (./layout's own measures).
+ * or above a phone's drawer (./layout's own measures). It's the page's main
+ * part and holds its title until the scheduler's own is here.
  */
 export function PendingCanvas({
+  title,
   phoneFoot,
   children,
 }: {
+  title: string;
   /** What the drawer covers at peek, as CSS. */
   phoneFoot: string;
   children: ReactNode;
 }) {
   return (
-    <div
+    <main
       className="pointer-events-none absolute inset-0 flex max-md:pb-(--phone-foot)"
       style={{ "--phone-foot": phoneFoot } as CSSProperties}
     >
+      <h1 className="sr-only">{title}</h1>
       <div className="w-14 shrink-0 max-md:hidden" />
       <div
         className={cn(
@@ -62,6 +66,6 @@ export function PendingCanvas({
         <div className="w-sidebar shrink-0 max-md:hidden [:root[data-boot-sidebar=closed]_&]:hidden" />
         <div className="relative min-w-0 flex-1">{children}</div>
       </div>
-    </div>
+    </main>
   );
 }
