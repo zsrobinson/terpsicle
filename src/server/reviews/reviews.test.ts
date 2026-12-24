@@ -561,7 +561,7 @@ describe("numbers and the newest reviews", () => {
         new Date("2026-09-26T05:17:00.000Z"),
       ),
     );
-    const read = async (sort: string, rating?: string) => {
+    const read = async (sort: string, rating?: string, limit = 2) => {
       const ids: string[] = [];
       let cursor: string | null = null;
       do {
@@ -573,7 +573,7 @@ describe("numbers and the newest reviews", () => {
               cursor,
               sort,
               rating,
-              limit: 2,
+              limit,
             })
           ).json(),
         );
@@ -592,6 +592,33 @@ describe("numbers and the newest reviews", () => {
     expect(await read("lowest", "high")).toBe("45");
     expect(await read("latest", "middle")).toBe("32");
     expect(await read("latest", "low")).toBe("1");
+    // A page at a time, still in the band and still only theirs.
+    await env.DB.batch(
+      replacePlanetTerpReviews(
+        env.DB,
+        "kruskal",
+        [
+          {
+            id: "bbbb000000000009",
+            course: "CMSC351",
+            rating: 5,
+            expectedGrade: null,
+            body: "Someone else.",
+            created: "2026-01-04T18:00:00.000Z",
+          },
+        ],
+        "hash-other",
+        new Date("2026-09-26T05:17:00.000Z"),
+      ),
+    );
+    for (const [sort, rating, ids] of [
+      ["latest", "high", "54"],
+      ["oldest", "high", "45"],
+      ["highest", "high", "54"],
+      ["lowest", "high", "45"],
+      ["lowest", "middle", "32"],
+    ] as const)
+      expect(await read(sort, rating, 1)).toBe(ids);
   });
 });
 

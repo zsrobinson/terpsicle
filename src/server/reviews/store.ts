@@ -507,13 +507,15 @@ export async function listPublishedForPage(
     limit: number;
   },
 ): Promise<ReviewRow[]> {
-  // Only what's asked for, so SQLite can use that column's index.
+  // Only what's asked for, so SQLite can use that column's index (with both,
+  // the instructor's: `+` leaves the course's out). All three are always
+  // bound: the limit keeps the highest number.
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNS} FROM reviews
        WHERE status = 'published'
          ${query.instructorId === null ? "" : "AND instructor_id = ?1"}
-         ${query.course === null ? "" : "AND course = ?2"}
+         ${query.course === null ? "" : `AND ${query.instructorId === null ? "" : "+"}course = ?2`}
        ORDER BY published_at DESC, id DESC
        LIMIT ?3`,
     )

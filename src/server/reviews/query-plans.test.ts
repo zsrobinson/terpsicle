@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { PlanetTerpCursor } from "~/core/schema";
 import { planetTerpReviews } from "./planetterp";
 import { listPublishedForPage } from "./store";
 
@@ -34,7 +33,7 @@ const PAGES = [
   {
     instructorId: "kruskal",
     course: "CMSC351",
-    by: /\((instructor_id|course)=\?/,
+    by: /\(instructor_id=\?/,
   },
 ] as const;
 
@@ -42,14 +41,17 @@ describe("a page's reviews come off its own index", () => {
   it("for PlanetTerp's, in every order, rating and page", async () => {
     for (const { by, ...page } of PAGES)
       for (const sort of ["latest", "oldest", "highest", "lowest"] as const)
-        for (const rating of [undefined, "high"] as const)
-          for (const cursor of [null, "4|2024-05-01T00:00:00.000Z|9"]) {
+        for (const rating of [undefined, "high", "middle", "low"] as const)
+          for (const cursor of [
+            null,
+            "4|2024-05-01T00:00:00.000Z|bbbb000000000004",
+          ]) {
             const { db, plans } = watched();
             await planetTerpReviews(db, {
               ...page,
               sort,
               ...(rating ? { rating } : {}),
-              cursor: cursor as PlanetTerpCursor | null,
+              cursor,
               limit: 10,
             });
             expect(await Promise.all(plans)).toEqual([

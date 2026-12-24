@@ -100,10 +100,15 @@ export async function planetTerpReviews(
   const { order, after } = ORDERS[sort];
   const band = query.rating ? BAND_RANGE[query.rating] : null;
   // Only what's asked for: an "or it's null" on a column keeps SQLite off
-  // its index, and it reads every review PlanetTerp has to find a few.
+  // its index, and it reads every review PlanetTerp has to find a few. With
+  // both, `+` leaves the course's index out: a person has fewer reviews than
+  // a big course. All eight values are always bound, so the limit keeps the
+  // highest number and the count holds whatever's left out.
   const where = [
     query.instructorId === null ? null : "instructor_id = ?1",
-    query.course === null ? null : "course = ?2",
+    query.course === null
+      ? null
+      : `${query.instructorId === null ? "" : "+"}course = ?2`,
     from ? after : null,
     band ? "rating >= ?6 AND rating < ?7" : null,
   ].filter((condition) => condition !== null);
