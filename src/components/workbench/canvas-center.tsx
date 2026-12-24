@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { CSSProperties, ReactNode } from "react";
-import { PANEL_HEADER_HEIGHT } from "~/ui/page-header";
+import { PANEL_HEADER_HEIGHT, UnseenTitle } from "~/ui/page-header";
 
 /** The week's hours' rail (styles.css): wider with larger text. */
 export const WEEK_GUTTER = "var(--week-gutter)";
@@ -54,7 +54,7 @@ export function PendingCanvas({
       className="pointer-events-none absolute inset-0 flex max-md:pb-(--phone-foot)"
       style={{ "--phone-foot": phoneFoot } as CSSProperties}
     >
-      <h1 className="sr-only">{title}</h1>
+      <UnseenTitle>{title}</UnseenTitle>
       <div className="w-14 shrink-0 max-md:hidden" />
       <div
         className={cn(

@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { GLIDE_GROUP, GlideFill } from "~/ui/glide";
+import { UnseenTitle } from "~/ui/page-header";
 
 // A page's own part of the top bar. The bar itself (./app-bar) is mounted
 // once, above every page, by the layout route (src/routes/_app.tsx), so the
@@ -94,7 +95,7 @@ export function PageBar({
     <>
       {createPortal(
         <>
-          {heading ? <h1 className="sr-only">{heading}</h1> : null}
+          {heading ? <UnseenTitle>{heading}</UnseenTitle> : null}
           {context ? <BarContext>{context}</BarContext> : null}
         </>,
         slots.context,
