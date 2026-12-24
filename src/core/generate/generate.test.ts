@@ -17,6 +17,7 @@ import { buildCatalogIndex } from "../catalog/catalog-index";
 import {
   type Course,
   DAYS,
+  type DateSpan,
   type Day,
   DEFAULT_GENERATE_LIMITS,
   DEFAULT_MUST_HAVES,
@@ -39,7 +40,7 @@ import {
   relaxationOptions,
 } from "./generate";
 import { sectionQuality } from "./quality";
-import { planStats, scoreBreakdown, totalScore } from "./score";
+import { planStats, ScoreTally, scoreBreakdown, totalScore } from "./score";
 
 const TERM = fixtureTermId;
 
@@ -794,6 +795,60 @@ describe("scoring", () => {
       }),
     ).toBe("0401");
     expect(rep({ "ENGL101-0401": aSeatTuple({ open: 0 }) })).toBe("0402");
+  });
+
+  it("counts an hour two half-term classes share once", () => {
+    const half = (code: string, start: number, end: number, dates?: DateSpan) =>
+      groups(
+        aCourse({
+          code,
+          sections: [
+            aSection({
+              ...(dates ? { dates } : {}),
+              meetings: [aMeeting({ days: ["M"], start, end })],
+            }),
+          ],
+        }),
+      )[0];
+    const first = half("FMSC177", 780, 870, {
+      start: "2027-01-25",
+      end: "2027-03-10",
+    });
+    const second = half("KNES182", 780, 890, {
+      start: "2027-03-22",
+      end: "2027-05-07",
+    });
+    const whole = half("ASTR288", 960, 1010);
+    if (!first || !second || !whole) throw new Error("expected groups");
+    // 2:50pm to 4pm, whichever was added first.
+    for (const plan of [
+      [first, second, whole],
+      [whole, second, first],
+    ])
+      expect(scoreBreakdown(plan).compact).toBeCloseTo(1 - 70 / 1200);
+    // The search ranks by the same count.
+    const list = [first, second, whole].map((g) => g.course);
+    const [plan] = generatePlans(
+      aGenerateRequest({
+        items: list.map((c) => ({
+          kind: "course",
+          courseCode: c.code,
+          required: true,
+        })),
+      }),
+      {
+        index: buildCatalogIndex(fixtureTermId, list),
+        seats: null,
+        campus: campusMap(null, null),
+        quality: new Map(),
+      },
+    ).results;
+    expect(plan?.breakdown.compact).toBeCloseTo(1 - 70 / 1200);
+    // Taken off again, nothing's left of it.
+    const tally = new ScoreTally();
+    for (const g of [whole, first, second]) tally.add(g);
+    tally.remove(second);
+    expect(tally.breakdown().compact).toBeCloseTo(1 - 90 / 1200);
   });
 
   it("scores gaps between classes as less compact, and online days as off campus", () => {

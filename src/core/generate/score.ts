@@ -36,6 +36,36 @@ const NEUTRAL = 0.5;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /**
+ * How much of `start`–`end` none of a day's `n` classes covers (`spans`: each
+ * one's start, then its end). Two half-term classes can share an hour, one in
+ * each half: it's still one busy hour.
+ */
+function freshMinutes(
+  start: number,
+  end: number,
+  spans: readonly number[],
+  n: number,
+): number {
+  // Run for every step of a search: nothing's allocated until an hour is
+  // shared, which is rare.
+  let shared = false;
+  for (let i = 0; i < 2 * n && !shared; i += 2)
+    shared = (spans[i] as number) < end && start < (spans[i + 1] as number);
+  if (!shared) return end - start;
+  let fresh = 0;
+  let from = start;
+  const taken = Array.from({ length: n }, (_, i) => ({
+    start: spans[2 * i] as number,
+    end: spans[2 * i + 1] as number,
+  })).sort((x, y) => x.start - y.start);
+  for (const t of taken) {
+    fresh += Math.max(0, Math.min(t.start, end) - from);
+    from = Math.max(from, t.end);
+  }
+  return fresh + Math.max(0, end - from);
+}
+
+/**
  * Running totals for a plan being built: added and removed a group at a time
  * as the search moves, so scoring a finished plan costs a few additions
  * instead of a pass over its meetings.
@@ -45,8 +75,16 @@ export class ScoreTally {
   private readonly last = new Array<number>(DAY_COUNT).fill(-Infinity);
   private readonly busy = new Array<number>(DAY_COUNT).fill(0);
   private readonly count = new Array<number>(DAY_COUNT).fill(0);
+  /**
+   * Each day's classes, `count` of them: a start, then its end, and so on.
+   * Kept only while classes may share an hour.
+   */
+  private readonly spans: number[][] = Array.from(
+    { length: DAY_COUNT },
+    () => [],
+  );
   private readonly inPerson = new Array<number>(DAY_COUNT).fill(0);
-  /** Each added item's day and the day's previous first and last, to undo. */
+  /** The day's first, last and busy minutes before each added item, to undo. */
   private readonly saved: number[] = [];
   private readonly fewestStack: (number | null)[] = [];
   private ratingSum = 0;
@@ -58,15 +96,31 @@ export class ScoreTally {
   private full = 0;
   credits = 0;
 
+  /**
+   * `halves`: whether some section meets for part of the term, so two may
+   * share an hour. The search says no when none does, and skips looking.
+   */
+  constructor(private readonly halves = true) {}
+
   add(g: SectionGroup): void {
     for (let k = 0; k < g.items.length; k++) {
       const item = g.items[k] as SectionGroup["items"][number];
       const d = g.dayIndexes[k] as number;
-      this.saved.push(this.first[d] as number, this.last[d] as number);
-      this.first[d] = Math.min(this.first[d] as number, item.start);
-      this.last[d] = Math.max(this.last[d] as number, item.end);
-      this.busy[d] = (this.busy[d] as number) + item.end - item.start;
-      this.count[d] = (this.count[d] as number) + 1;
+      const { start, end } = item;
+      const first = this.first[d] as number;
+      const last = this.last[d] as number;
+      const busy = this.busy[d] as number;
+      const n = this.count[d] as number;
+      this.saved.push(first, last, busy);
+      if (this.halves) {
+        const spans = this.spans[d] as number[];
+        this.busy[d] = busy + freshMinutes(start, end, spans, n);
+        spans[2 * n] = start;
+        spans[2 * n + 1] = end;
+      } else this.busy[d] = busy + end - start;
+      this.first[d] = Math.min(first, start);
+      this.last[d] = Math.max(last, end);
+      this.count[d] = n + 1;
       if (item.source.inPerson)
         this.inPerson[d] = (this.inPerson[d] as number) + 1;
     }
@@ -105,7 +159,7 @@ export class ScoreTally {
       if (item.source.inPerson)
         this.inPerson[d] = (this.inPerson[d] as number) - 1;
       this.count[d] = (this.count[d] as number) - 1;
-      this.busy[d] = (this.busy[d] as number) - (item.end - item.start);
+      this.busy[d] = this.saved.pop() as number;
       this.last[d] = this.saved.pop() as number;
       this.first[d] = this.saved.pop() as number;
     }

@@ -73,7 +73,7 @@ export function meetingsParts(meetings: readonly Meeting[]): Message {
   return joinParts(meetings.map(meetingParts), "; ");
 }
 
-function datesText(span: DateSpan | undefined): string {
+export function datesText(span: DateSpan | undefined): string {
   return span ? formatDateSpan(span) : "the whole term";
 }
 

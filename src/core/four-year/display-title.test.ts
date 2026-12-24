@@ -46,6 +46,10 @@ describe("displayTitle", () => {
     expect(displayTitle("iOS Development")).toBe("iOS Development");
   });
 
+  it("lowercases a small word with no vowel", () => {
+    expect(displayTitle("PLATO VS ARISTOTLE")).toBe("Plato vs Aristotle");
+  });
+
   it("leaves codes and numbers as they are", () => {
     expect(displayTitle("CMSC131 EQUIVALENT")).toBe("CMSC131 Equivalent");
     expect(displayTitle("3D MODELING")).toBe("3D Modeling");

@@ -24,6 +24,18 @@ describe("planSpread", () => {
     expect(spread?.bins[2]?.label).toBe("Average start about 10am");
   });
 
+  it("leaves a schedule with no set times out of the average start", () => {
+    const spread = planSpread("later-starts", [
+      aGeneratedPlan({ breakdown: { "later-starts": 0.5 } }),
+      aGeneratedPlan({ breakdown: { "later-starts": 0.25 } }),
+      aGeneratedPlan({
+        breakdown: { "later-starts": 1 },
+        stats: { firstClass: null, lastClass: null },
+      }),
+    ]);
+    expect(ticks(spread)).toEqual(["9", "9:30", "10"]);
+  });
+
   it("reads gaps back off the compact score, to the hour, as the rows do", () => {
     // 1 − 90/1200 of gaps → 1.5 hours → "2h"; a full score is no gaps.
     const plans = [

@@ -2820,6 +2820,86 @@ describe("your own tasks", () => {
     ).toBeVisible();
   });
 
+  it("saves only what was picked: a task moved meanwhile stays where it went", async () => {
+    const client = fakeClient({ items: [office] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Office hours" }),
+    );
+    const form = await screen.findByRole("dialog", { name: "Office hours" });
+    await user.click(within(form).getByRole("combobox", { name: "Course" }));
+    await user.click(await screen.findByRole("option", { name: "No course" }));
+    await user.click(
+      within(form).getByRole("button", { name: "Office hours options" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Move a day later" }),
+    );
+    // The form goes with the card to its new day; reopened, it says that day.
+    await waitFor(() =>
+      expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull(),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Office hours" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Due: Wed, Sep 30, 2pm" }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save task" }));
+    expect(client.saveTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ courseCode: null, dueDate: "2026-09-30" }),
+    );
+  });
+
+  it("keeps a new title and day from elsewhere where the form changed neither", async () => {
+    const undated = { ...office, dueDate: null, dueAt: null };
+    const client = fakeClient({ items: [undated] });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Office hours" }),
+    );
+    const form = await screen.findByRole("dialog", { name: "Office hours" });
+    await user.click(within(form).getByRole("combobox", { name: "Course" }));
+    await user.click(await screen.findByRole("option", { name: "No course" }));
+    // A time finds a day of its own: today, since it's Monday noon.
+    await user.click(
+      within(form).getByRole("button", { name: "Due: No date" }),
+    );
+    fireEvent.change(await screen.findByLabelText("Time"), {
+      target: { value: "17:30" },
+    });
+    // Renamed and given a day on another device.
+    client.answer({
+      feed: aTodoFeedState(),
+      items: [
+        {
+          ...undated,
+          title: "Office hours with Dr. Kim",
+          dueDate: "2026-10-02",
+        },
+      ],
+    });
+    await act(() => queries.invalidateQueries());
+    const renamed = "Office hours with Dr. Kim";
+    await user.click(await screen.findByRole("button", { name: renamed }));
+    expect(await screen.findByRole("textbox", { name: "Title" })).toHaveValue(
+      renamed,
+    );
+    await user.click(screen.getByRole("button", { name: "Save task" }));
+    expect(client.saveTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: renamed,
+        courseCode: null,
+        dueDate: "2026-10-02",
+        dueTime: 1050,
+      }),
+    );
+  });
+
   it("keeps changes a press outside left unsaved, for that task alone, until Escape", async () => {
     const client = fakeClient({ items: [office, anOwnTask()] });
     signedIn();

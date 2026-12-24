@@ -212,7 +212,8 @@ export function gradesByInstructor(
 
 export function round(value: number, places: number): number {
   const f = 10 ** places;
-  return Math.round(value * f) / f;
+  // As `formatGpa` does: a half rounds up, however its sum came out.
+  return Math.round((value + 1e-9) * f) / f;
 }
 
 /** A term's sections of a course, summed: how many, how many have seats, and who teaches. */

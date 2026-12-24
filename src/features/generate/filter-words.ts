@@ -35,6 +35,7 @@ export const PREFERENCE_AXES: Record<RankFactor, string> = {
 
 /** Plans a preference's card can't place. */
 export const PREFERENCE_UNKNOWN: Partial<Record<RankFactor, string>> = {
+  "later-starts": "with nothing at a set time",
   "best-rated": "with no ratings",
   "higher-gpa": "with no past grades",
   "safest-seats": "with no seat counts",

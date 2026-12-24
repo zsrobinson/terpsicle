@@ -54,10 +54,10 @@ const ROMAN = /^(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)$/;
 
 function caseWord(word: string, first: boolean): string {
   if (KEEP.has(word) || ROMAN.test(word)) return word;
-  // No vowel at all ("HL", "MTH"): an abbreviation, not a word.
-  if (word.length > 1 && !/[AEIOUY]/.test(word)) return word;
   const lower = word.toLowerCase();
   if (!first && SMALL.has(lower)) return lower;
+  // No vowel at all ("HL", "MTH"): an abbreviation, not a word.
+  if (word.length > 1 && !/[AEIOUY]/.test(word)) return word;
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 

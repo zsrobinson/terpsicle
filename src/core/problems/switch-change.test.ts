@@ -89,6 +89,19 @@ describe("switchChange", () => {
     ).toBe("Same times, online · Open 12");
   });
 
+  it("says the dates when it's another part of the term", () => {
+    const dates = { start: "2027-03-22", end: "2027-05-07" };
+    expect(to([lecture, discussion], { dates })).toBe(
+      "Same times, Mar 22–May 7 · Open 12",
+    );
+    expect(
+      to([lecture, { ...discussion, start: 660, end: 710 }], { dates }),
+    ).toBe("F 11am, Mar 22–May 7 · Open 12");
+    expect(to([lecture], { dates })).toBe(
+      "Drops F 10am, meets Mar 22–May 7 · Open 12",
+    );
+  });
+
   it("says when a class goes away", () => {
     expect(to([lecture])).toBe("Drops F 10am · Open 12");
   });

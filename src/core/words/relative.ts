@@ -55,7 +55,9 @@ export function relativeWords(then: Instant, now: Instant): string {
   const thenDay = campusDate(new Date(thenMs).toISOString());
   const nowDay = campusDate(new Date(nowMs).toISOString());
   const days = Math.round((Date.parse(nowDay) - Date.parse(thenDay)) / DAY_MS);
-  if (days <= 1) return "yesterday";
+  // The day clocks go back has 25 hours: its first is still today.
+  if (days < 1) return `${unit(24, "hour")} ago`;
+  if (days === 1) return "yesterday";
   if (days <= DAYS_IN_WORDS) return `${days} days ago`;
   const date = formatShortDate(thenDay);
   return thenDay.slice(0, 4) === nowDay.slice(0, 4)
