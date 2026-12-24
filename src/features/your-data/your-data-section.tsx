@@ -79,11 +79,13 @@ function DownloadRow({ who }: { who: DataWho }) {
     setBusy(true);
     setFailed(false);
     try {
-      const name = await (await actions()).downloadData(who);
+      const { name, grades } = await (await actions()).downloadData(who);
       track("data_downloaded", { from: who.signedIn ? "account" : "browser" });
       noteToast(`Downloaded ${name}`, {
         id: "your-data",
-        description: "Keep it somewhere safe: it has your grades in it.",
+        description: grades
+          ? "Keep it somewhere safe: it has your grades in it."
+          : undefined,
       });
     } catch {
       setFailed(true);
@@ -96,8 +98,8 @@ function DownloadRow({ who }: { who: DataWho }) {
       title="Download your data"
       description={
         who.signedIn
-          ? `Your plans, four-year plans with grades, settings, ${who.todo ? "Todo tasks, " : ""}seat watches, notification settings, class chats with the messages you wrote, and your reviews, in one file.`
-          : "The plans, four-year plans and settings in this browser, in one file. Sign in to include your account's too."
+          ? `Your schedules, four-year plans with grades, settings, ${who.todo ? "Todo tasks, " : ""}seat watches, notification settings, class chats with the messages you wrote, and your reviews, in one file.`
+          : "The schedules, four-year plans and settings in this browser, in one file. Sign in to include your account's too."
       }
       action={
         <WithTooltip label="Downloads a .json file you can add back later">

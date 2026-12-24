@@ -72,7 +72,7 @@ describe("Your data", () => {
     show(false);
     expect(
       screen.getByText(
-        /The plans, four-year plans and settings in this browser/,
+        /The schedules, four-year plans and settings in this browser/,
       ),
     ).toBeVisible();
     expect(screen.getByText(/to this browser/)).toBeVisible();
@@ -80,7 +80,10 @@ describe("Your data", () => {
   });
 
   it("downloads the file and says so", async () => {
-    actions.downloadData.mockResolvedValue("terpsicle-data-2026-10-05.json");
+    actions.downloadData.mockResolvedValue({
+      name: "terpsicle-data-2026-10-05.json",
+      grades: true,
+    });
     show(true);
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
     expect(actions.downloadData).toHaveBeenCalledWith({
@@ -90,6 +93,20 @@ describe("Your data", () => {
     expect(
       await screen.findByText("Downloaded terpsicle-data-2026-10-05.json"),
     ).toBeVisible();
+    expect(screen.getByText(/it has your grades in it/)).toBeVisible();
+  });
+
+  it("doesn't say a file has grades when there are none in it", async () => {
+    actions.downloadData.mockResolvedValue({
+      name: "terpsicle-data-2026-10-06.json",
+      grades: false,
+    });
+    show(false);
+    await userEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(
+      await screen.findByText("Downloaded terpsicle-data-2026-10-06.json"),
+    ).toBeVisible();
+    expect(screen.queryByText(/it has your grades in it/)).toBeNull();
   });
 
   it("shows what a file adds before adding it, then adds it with Undo", async () => {

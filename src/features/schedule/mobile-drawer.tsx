@@ -12,6 +12,7 @@ import {
 } from "~/components/workbench/drawer-return";
 import { termLabel } from "~/core/catalog/terms";
 import { COURSE_PATH, RESULT_PATH } from "~/core/routing/schedule-location";
+import { ScheduleHistoryStateSchema } from "~/core/schema/schedule-url";
 import { CalendarViewSwitch } from "~/features/calendar/view-switch";
 import { asksSearch } from "~/features/search/search-url";
 import { indexOf } from "~/lib/history-index";
@@ -32,7 +33,7 @@ import { tabById } from "./tabs";
 
 // Phones (SPEC §2; docs/PRODUCT-MODEL.md §2.3): the scheduler's sidebar in the
 // workbench's bottom drawer. It rests at peek as you arrive (at half on a link
-// to a search's results), so nothing moves as the plan's rows come in. What
+// to a search's results, or from Home's count of problems), so nothing moves as the plan's rows come in. What
 // moves it on its own: a tool or a drill-in opened from elsewhere (a shortcut, the calendar)
 // raises a resting drawer to half; reading a course on the calendar keeps the
 // calendar in view; Back returns each layer at the height it had
@@ -63,9 +64,10 @@ export function MobileDrawer() {
   const drawer = useRef(createDrawerReturn()).current;
 
   // An arrival rests at peek, wherever the drawer was when you left: the
-  // calendar is what you see, and nothing moves as the plan loads. Only an
-  // address that asks Search for something opens to half, at once: its answer
-  // is the results, and the calendar has none of it. Once per mount
+  // calendar is what you see, and nothing moves as the plan loads. Two open to
+  // half, at once, since their answer is in the panel and the calendar has none
+  // of it: an address that asks Search for something, and a link that says it's
+  // to what the panel holds (Home's count of problems). Once per mount
   // (StrictMode's second run in dev keeps the ref).
   const router = useRouter();
   const arrived = useRef(false);
@@ -73,7 +75,10 @@ export function MobileDrawer() {
   useLayoutEffect(() => {
     if (arrived.current) return;
     arrived.current = true;
-    const rest = asksSearch(router) ? "half" : "peek";
+    const { panel } = ScheduleHistoryStateSchema.parse(
+      router.history.location.state,
+    );
+    const rest = panel || asksSearch(router) ? "half" : "peek";
     if (getSnap() === rest) return;
     if (rest === "half") snapNextAtOnce();
     setSnap(rest);

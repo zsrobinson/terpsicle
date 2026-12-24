@@ -22,6 +22,7 @@ import type {
   SeatWatch,
 } from "~/core/schema";
 import type { HomeSnapshot } from "~/core/schema/home-snapshot";
+import type { ScheduleHistoryState } from "~/core/schema/schedule-url";
 import { type CampusMap, EMPTY_CAMPUS } from "~/core/travel";
 import { useAccount } from "~/features/auth/account-store";
 import { useOnline } from "~/hooks/use-online";
@@ -157,6 +158,9 @@ interface PlanRowsProps {
   snapshot: HomeSnapshot;
 }
 
+/** To Problems for its list, not the calendar over it: a phone's drawer is up. */
+const TO_ITS_LIST: ScheduleHistoryState = { panel: true };
+
 /**
  * The plan's rows, with your seat watches there while you're signed in
  * with seat alerts on; without them otherwise.
@@ -224,6 +228,10 @@ function PlanList({
       <span className="block text-muted leading-5">{asOfWords(asOf, now)}</span>
     ) : null;
 
+  const toList =
+    !empty &&
+    counts !== null &&
+    counts.error + counts.warning + counts.info > 0;
   return (
     <>
       <HomeList label={`${plan.name}, ${termLabel(plan.termId)}`}>
@@ -260,6 +268,11 @@ function PlanList({
             <Link
               to={empty ? "/schedule" : "/schedule/problems"}
               search={{ term: plan.termId, planId: plan.id }}
+              // A phone's drawer rests at its name otherwise, over a
+              // calendar that doesn't say what the problems are.
+              state={
+                toList ? (prev) => ({ ...prev, ...TO_ITS_LIST }) : undefined
+              }
               onClick={() => homeLinkClicked("schedule")}
               className={ROW_COVER}
             >

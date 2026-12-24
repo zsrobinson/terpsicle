@@ -22,6 +22,7 @@ const graph: BundleGraph = {
         "assets/toast.js",
         "assets/tooltip.js",
         "assets/map.js",
+        "assets/tab-bar.js",
       ],
     ),
     isEntry: true,
@@ -47,6 +48,18 @@ const graph: BundleGraph = {
   "assets/toast.js": chunk([], ["src/components/ui/toast.tsx"]),
   "assets/tooltip.js": chunk([], ["src/components/ui/tooltip.tsx"]),
   "assets/map.js": chunk([], ["src/features/travel/live-route-map.tsx"]),
+  "assets/tab-bar.js": chunk([], ["src/components/tab-bar.tsx"]),
+  "assets/drawer.js": chunk(
+    ["assets/sheet.js"],
+    ["src/features/schedule/mobile-drawer.tsx"],
+  ),
+  "assets/sheet.js": chunk([], ["src/components/ui/sheet.tsx"]),
+  "assets/first-visit.js": chunk(
+    [],
+    ["src/features/four-year/first-visit.tsx"],
+  ),
+  "assets/search.js": chunk([], ["src/core/search/search.ts"]),
+  "assets/search-box.js": chunk([], ["src/features/reviews/search-box.tsx"]),
   "assets/route-home.js": chunk(
     ["assets/react.js"],
     ["src/routes/_app/home.tsx?tsr-split=component"],
@@ -68,6 +81,21 @@ describe("the service worker's precache", () => {
       "/assets/sonner.js",
       "/assets/toast.js",
       "/assets/tooltip.js",
+    ])
+      expect(files).toContain(file);
+  });
+
+  it("keeps what a product can't be used without, though it loads after the page", () => {
+    const files = shellFiles(graph, () => "");
+    for (const file of [
+      // A phone's way between products, and its panels with what they import.
+      "/assets/tab-bar.js",
+      "/assets/drawer.js",
+      "/assets/sheet.js",
+      // Plan before there's a plan, and both searches.
+      "/assets/first-visit.js",
+      "/assets/search.js",
+      "/assets/search-box.js",
     ])
       expect(files).toContain(file);
   });
