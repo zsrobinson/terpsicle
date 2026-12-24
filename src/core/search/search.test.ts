@@ -630,6 +630,25 @@ describe("the words students use for a course", () => {
       expect(searchCourses(taught, query), query).toEqual(["CMSC330"]);
   });
 
+  it("finds a word with an apostrophe however it's typed", () => {
+    const found = createCourseSearch([
+      aCourse({
+        code: "HLTH471",
+        title: "Women's Health",
+        sections: [aSection({ instructors: ["Terrence O'Brien"] })],
+      }),
+      aCourse({ code: "ENGL250", title: "Reading Women Writing" }),
+    ]);
+    for (const query of ["obri", "obrien", "o'brien", "O’Brien", "o brien"])
+      expect(searchCourses(found, query), query).toEqual(["HLTH471"]);
+    for (const query of ["brien", "womens", "women's", "women’s health"])
+      expect(searchCourses(found, query)[0], query).toBe("HLTH471");
+    expect(searchCourses(found, "women").sort()).toEqual([
+      "ENGL250",
+      "HLTH471",
+    ]);
+  });
+
   it("keeps what a nickname finds as typed, after what it stands for", () => {
     const csi = createCourseSearch([
       ...term,
