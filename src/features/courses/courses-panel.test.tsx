@@ -427,6 +427,23 @@ describe("Courses tab", () => {
       });
     });
 
+    it("steps aside while a course or a new block is open", async () => {
+      await renderPlanTab([panels], "courses", { demo: false });
+      await screen.findByTestId("first-visit");
+      // A course with no set times: nothing of it is on the week to clear it.
+      for (const drill of [
+        { kind: "course", courseCode: "AGNR388" },
+        { kind: "block", blockId: null },
+      ] as const) {
+        act(() => goTo({ tab: "courses", drill }));
+        await waitFor(() =>
+          expect(screen.queryByTestId("first-visit")).toBeNull(),
+        );
+        act(() => goTo({ tab: "courses", drill: null }));
+        expect(await screen.findByTestId("first-visit")).toBeInTheDocument();
+      }
+    });
+
     it("comes back whenever the plan is empty", async () => {
       await renderPlanTab([panels], "courses");
       await screen.findByTestId("course-row-CMSC351");
