@@ -1,6 +1,7 @@
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Day } from "~/core/schema";
+import { userClock } from "~/core/time/clock";
 import { openDrill } from "~/features/schedule/schedule-nav";
 import { renderShell } from "~/features/schedule/test-utils";
 import {
@@ -16,12 +17,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { loadCampus } from "~/state/testing";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
-import {
-  agendaOverlaps,
-  agendaRows,
-  defaultAgendaDay,
-  weekdayAt,
-} from "./agenda";
+import { agendaOverlaps, agendaRows, defaultAgendaDay } from "./agenda";
 import type { BlockEntry, ClassEntry, Pill } from "./layout";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
@@ -62,7 +58,7 @@ async function renderDemoPhone(day: Day | null = "M") {
     // After the render, which resets the stores: the tests read Monday,
     // whatever day they run on.
     useUi.setState({
-      agendaDay: day && { day, on: weekdayAt(new Date()) },
+      agendaDay: day && { day, on: userClock(Date.now()).date },
       calendarView: "day",
     });
   });
@@ -206,13 +202,30 @@ describe("a phone's day as the days go by", () => {
       await screen.findByRole("radio", { name: /^Wednesday,/ }),
     ).toBeChecked();
     // Picked on Tuesday, looked at again on Thursday.
-    act(() => useUi.getState().setAgendaDay("W", "Tu"));
     vi.setSystemTime(new Date(2027, 1, 11, 12));
     act(() => useUi.getState().setCalendarView("week"));
     act(() => useUi.getState().setCalendarView("day"));
     expect(
       await screen.findByRole("radio", { name: /^Thursday, today,/ }),
     ).toBeChecked();
+    // Nor a week on, in a page left open.
+    vi.setSystemTime(new Date(2027, 1, 16, 12));
+    act(() => useUi.getState().setCalendarView("week"));
+    act(() => useUi.getState().setCalendarView("day"));
+    expect(
+      await screen.findByRole("radio", { name: /^Tuesday, today,/ }),
+    ).toBeChecked();
+  });
+
+  it("calls nothing today once the term's classes are over", async () => {
+    // Thursday of Spring 2027's finals.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 4, 13, 12));
+    await renderDemoPhone(null);
+    expect(
+      await screen.findByRole("radio", { name: /^Thursday, \d class/ }),
+    ).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /today/ })).toBeNull();
   });
 
   it("names a break on its day, over the classes that don't meet", async () => {
@@ -226,7 +239,7 @@ describe("a phone's day as the days go by", () => {
       }),
     ).toBeChecked();
     expect(screen.getByText("No classes meet today.")).toBeVisible();
-    act(() => useUi.getState().setAgendaDay("Th", "W"));
+    act(() => useUi.getState().setAgendaDay("Th", "2027-03-17"));
     expect(screen.queryByText("No classes meet today.")).toBeNull();
   });
 });

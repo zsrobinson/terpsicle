@@ -6,13 +6,7 @@ import { useCatalog } from "~/state/catalog-store";
 import { TerpsicleDb } from "~/state/db";
 import { resetStores } from "~/state/testing";
 import { useWorkspace } from "~/state/workspace-store";
-import {
-  connectCatalog,
-  dropSavedRead,
-  readAhead,
-  readSaved,
-  takeSavedRead,
-} from "./ahead";
+import { connectCatalog, readAhead, readSaved, takeSavedRead } from "./ahead";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("~/lib/config", async (original) => {
@@ -24,7 +18,7 @@ const plans = () => useWorkspace.getState().plans.map((p) => p.name);
 
 describe("reading ahead of the scheduler's first draw", () => {
   beforeEach(async () => {
-    dropSavedRead();
+    takeSavedRead()?.db.close();
     resetStores();
     const db = new TerpsicleDb();
     await db.plans.clear();
@@ -33,18 +27,18 @@ describe("reading ahead of the scheduler's first draw", () => {
   });
 
   it("has the saved plans and the term list in before the page draws", async () => {
-    await readAhead(new QueryClient());
+    await readAhead(new QueryClient(), new AbortController().signal);
     expect(plans()).toEqual(["Saved plan"]);
     expect(useCatalog.getState().terms).not.toBeNull();
   });
 
   it("leaves marking the workspace loaded to the page", async () => {
-    await readAhead(new QueryClient());
+    await readAhead(new QueryClient(), new AbortController().signal);
     expect(useWorkspace.getState().hydrated).toBe(false);
   });
 
   it("hands what it read to one page only", async () => {
-    await readAhead(new QueryClient());
+    await readAhead(new QueryClient(), new AbortController().signal);
     const taken = takeSavedRead();
     expect(taken).not.toBeNull();
     expect(takeSavedRead()).toBeNull();
@@ -52,8 +46,12 @@ describe("reading ahead of the scheduler's first draw", () => {
   });
 
   it("gives the next visit nothing once the page was left undrawn", async () => {
-    await readAhead(new QueryClient());
-    dropSavedRead();
+    const load = new AbortController();
+    await readAhead(new QueryClient(), load.signal);
+    load.abort();
+    expect(takeSavedRead()).toBeNull();
+    // Or left before it had begun.
+    await readAhead(new QueryClient(), load.signal);
     expect(takeSavedRead()).toBeNull();
   });
 

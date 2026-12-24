@@ -112,12 +112,14 @@ export async function hydrate(
     notice: null,
   });
   useGenerateDrafts.setState({ drafts });
+  const lastTermId = termToReopen(ui.lastTermId);
   useUi.setState({
     lastTab: ui.tab,
-    lastDrill: ui.drill,
+    // What was open over a term left behind goes with it (`switchTerm`).
+    lastDrill: lastTermId === ui.lastTermId ? ui.drill : null,
     sidebarOpen: ui.sidebarOpen,
     theme: ui.theme,
-    lastTermId: termToReopen(ui.lastTermId),
+    lastTermId,
     collapsedGroups: ui.collapsedGroups,
     sidebarWidth: ui.sidebarWidth,
     calendarView: ui.calendarView,

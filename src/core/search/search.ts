@@ -286,7 +286,7 @@ function introDept(search: CourseSearch, query: string): string | null {
 
 /** A 100- or 200-level course that isn't special topics, whose numbers end in 8 or 9. */
 const isFirstCourse = (code: CourseCode) =>
-  courseLevel(code) <= 200 && !/^[A-Z]{4}\d\d[89]/.test(code);
+  [100, 200].includes(courseLevel(code)) && !/^[A-Z]{4}\d\d[89]/.test(code);
 
 /**
  * Course codes best match first:

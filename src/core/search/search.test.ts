@@ -358,6 +358,8 @@ describe("one engine for every search box", () => {
       ["BSCI160", "Principles of Ecology", "Biological Sciences Program"],
       ["ECON200", "Principles of Microeconomics", "Economics"],
       ["ECON644", "Empirical Analysis: Introduction", "Economics"],
+      ["MATH003", "Developmental Mathematics", "Mathematics"],
+      ["MATH113", "College Algebra", "Mathematics"],
       ["STAT100", "Elementary Statistics", "Statistics and Probability"],
       ["STAT198", "Special Topics in Statistics", "Statistics and Probability"],
       [
@@ -375,6 +377,8 @@ describe("one engine for every search box", () => {
       expect(first(q), q).toBe("STAT100");
     for (const q of ["intro to econ", "introduction to economics"])
       expect(first(q), q).toBe("ECON200");
+    // A 0xx course is a review of high school's, not a first course.
+    expect(first("intro to math")).toBe("MATH113");
     expect(first("intro to biology")).toBe("BSCI160");
     // ARCH is Architecture, however the word starts.
     expect(first("intro to archaeology")).toBe("ANTH240");

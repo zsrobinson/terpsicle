@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 import { CanvasHint } from "~/components/workbench/canvas-hint";
-import { breakOn } from "~/core/catalog/term-tag";
+import { breakOn, classesUnderWay } from "~/core/catalog/term-tag";
 import type {
   Connection,
   CourseCode,
@@ -203,13 +203,17 @@ export function Calendar() {
   );
   const hours = useWeekHours(current);
   // A term that isn't in session has no today.
-  const inSession = useTermTags().now === (current?.termId ?? termId);
+  const shownTerm = current?.termId ?? termId;
+  const inSession = useTermTags().now === shownTerm;
   const weekday = useWeekday();
-  const today = inSession ? weekday : null;
-  const { calendar } = useAcademicCalendar(
-    inSession ? (current?.termId ?? termId) : null,
-  );
-  const breakToday = breakOn(useToday(), calendar);
+  const { calendar } = useAcademicCalendar(inSession ? shownTerm : null);
+  const date = useToday();
+  // Nor does one whose classes are over, through its finals and grades.
+  const today =
+    inSession && shownTerm && classesUnderWay(shownTerm, date, calendar)
+      ? weekday
+      : null;
+  const breakToday = breakOn(date, calendar);
   const problems = usePlanProblemsState();
   // The overlap hint counts what Problems lists.
   const overlaps = problems.problems.filter((p) => p.kind === "overlap").length;

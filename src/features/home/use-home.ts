@@ -237,8 +237,9 @@ export interface HomeTodo {
 export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
   const thisWeek = useQuery({ ...todoWeekQuery(today), enabled: on });
   // At the week's ends Home reaches into the one beside it (`weekReach`): both
-  // come before the rows do, so none is added under a finger. If the second
-  // can't be read, this week still shows.
+  // come before the rows do, so none is added under a finger. Rows already on
+  // screen stay while it's read (a page open as Saturday starts), and if it
+  // can't be, or you're offline, this week still shows.
   const { from, to } = weekReach(today, DEFAULT_WEEK_START);
   const week = weekOf(today, DEFAULT_WEEK_START);
   const reaches = from < week.from || to > week.to;
@@ -246,9 +247,15 @@ export function useHomeTodo(today: IsoDate, on: boolean): HomeTodo {
     ...todoWeekQuery(from < week.from ? from : to),
     enabled: on && reaches,
   });
-  const besideLoading = reaches && weekPhase(on, beside) === "loading";
+  const [shown, setShown] = useState(false);
+  const besideLoading =
+    !shown &&
+    reaches &&
+    weekPhase(on, beside) === "loading" &&
+    beside.fetchStatus !== "paused";
   const ownPhase = weekPhase(on, thisWeek);
   const phase = ownPhase === "ready" && besideLoading ? "loading" : ownPhase;
+  if (shown !== (phase === "ready")) setShown(phase === "ready");
   const { items: all, done, hidden, any } = useTodoList();
   const { feed } = useElmsSync();
   useAskElms(on);

@@ -21,7 +21,8 @@ import {
 //   the same app). So a new deploy is always picked up on the next online
 //   load, and there's no "stuck on an old version" state to escape.
 //   A copy names its own build's files, which go when a new version takes
-//   over; one whose files are gone can't start, so the next that can is used.
+//   over, so one from a build whose files are here comes first, then any that
+//   can at least start.
 //   The kept copy never says it was asked for signed in: opened offline
 //   after signing out, it would hold an empty account's place. This
 //   browser's own record says which it is (~/lib/boot-hints).
@@ -310,6 +311,20 @@ export function installServiceWorker(
     return undefined;
   };
 
+  /**
+   * Whether a kept page is from the build with these scripts in its shell: its
+   * import map names every one of its build's. Another build's can start here
+   * and still have tools whose files are gone.
+   */
+  const isFrom = async (
+    kept: Response,
+    scripts: readonly string[],
+  ): Promise<boolean> => {
+    if (scripts.length === 0) return false;
+    const html = await kept.text();
+    return scripts.every((file) => html.includes(file));
+  };
+
   /** Whether a kept page can start offline: these caches have every script and stylesheet it names. */
   const starts = async (
     kept: Response,
@@ -327,12 +342,37 @@ export function installServiceWorker(
     return true;
   };
 
-  /** Whether any kept page can start with only these caches. */
-  const anyStarts = async (names: readonly string[]): Promise<boolean> => {
+  /**
+   * The scripts in a build's shell, as paths; none where this build's own are
+   * known not to be all here (one failed to install).
+   */
+  const shellScripts = async (name: string): Promise<readonly string[]> => {
+    const isScript = (file: string) => file.endsWith(".js");
+    if (name !== SHELL) {
+      const kept = await (await cacheStorage.open(name)).keys();
+      return kept.map((file) => new URL(file.url).pathname).filter(isScript);
+    }
+    const scripts = config.precache.filter(isScript);
+    for (const file of scripts)
+      if (!(await keptFile(`${origin}${file}`, [SHELL, ASSETS]))) return [];
+    return scripts;
+  };
+
+  /** Whether any kept page is from this shell's build, and can start with these caches. */
+  const anyFrom = async (
+    shell: string,
+    names: readonly string[],
+  ): Promise<boolean> => {
     const cache = await cacheStorage.open(PAGES);
+    const scripts = await shellScripts(shell);
     for (const key of [...(await cache.keys())].reverse()) {
       const kept = await cache.match(key);
-      if (kept && (await starts(kept, names))) return true;
+      if (
+        kept &&
+        (await isFrom(kept.clone(), scripts)) &&
+        (await starts(kept, names))
+      )
+        return true;
     }
     return false;
   };
@@ -340,17 +380,17 @@ export function installServiceWorker(
   /**
    * The shell of the version before that something still needs: when no kept
    * page is from this build yet (it took over before one loaded), the newest
-   * old shell a kept page starts with, so there's always one that opens
-   * offline. It goes the next time a version takes over.
+   * old shell a kept page is from, so there's always one that opens offline
+   * with all its tools. It goes the next time a version takes over.
    */
   const spareShell = async (
     names: readonly string[],
   ): Promise<string | undefined> => {
-    if (!names.includes(PAGES) || (await anyStarts([SHELL, ASSETS])))
+    if (!names.includes(PAGES) || (await anyFrom(SHELL, [SHELL, ASSETS])))
       return undefined;
     const old = names.filter((n) => n.startsWith(SHELLS) && n !== SHELL);
     for (const name of old.reverse())
-      if (await anyStarts([name, SHELL, ASSETS])) return name;
+      if (await anyFrom(name, [name, SHELL, ASSETS])) return name;
     return undefined;
   };
 
@@ -410,18 +450,25 @@ export function installServiceWorker(
     } catch (error) {
       // Offline: the last copy of this page, else the installed app's start
       // page, else the page kept most recently (a put moves its entry to the
-      // end), since every path serves the same app: the first whose build's
-      // files are here too.
-      const files = [SHELL, ASSETS, ...(await otherShells())];
+      // end), since every path serves the same app: the first from a build
+      // whose shell is here, else the first that can start.
+      const shells = [SHELL, ...(await otherShells())];
+      const files = [ASSETS, ...shells];
+      const builds = await Promise.all(shells.map(shellScripts));
       const newestFirst = [...(await cache.keys())].reverse();
+      let starting: Response | undefined;
       let first: Response | undefined;
       for (const url of [key, `${origin}${config.startUrl}`, ...newestFirst]) {
         const saved = await cache.match(url);
         if (!saved) continue;
-        if (await starts(saved.clone(), files)) return saved;
         first ??= saved;
+        if (!(await starts(saved.clone(), files))) continue;
+        for (const build of builds)
+          if (await isFrom(saved.clone(), build)) return saved;
+        starting ??= saved;
       }
-      if (first) return first;
+      const last = starting ?? first;
+      if (last) return last;
       throw error;
     }
   };

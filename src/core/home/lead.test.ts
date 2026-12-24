@@ -60,11 +60,12 @@ function on(
   {
     minutes = 540,
     online = false,
-  }: { minutes?: number; online?: boolean } = {},
+    plan,
+  }: { minutes?: number; online?: boolean; plan?: Plan } = {},
 ) {
   const tags = termTags(today, calendars);
   const plans = new Map<TermId, Plan>(
-    planned.map((t) => [t, planIn(t, online)]),
+    planned.map((t) => [t, plan ?? planIn(t, online)]),
   );
   const termId = todayTerm(
     today,
@@ -145,6 +146,38 @@ describe("homeDay, in session", () => {
     });
   });
 
+  it("moves on once a half-term course has met for the last time, weeks before the term's last day", () => {
+    const half = aPlan({
+      termId: "202608",
+      courses: [
+        aPlanCourse({
+          snapshot: aSectionSnapshot({
+            meetings: [aTimedMeeting({ days: ["M"], start: 600, end: 650 })],
+            dates: { start: "2026-08-31", end: "2026-10-16" },
+          }),
+        }),
+      ],
+    });
+    const lead = (today: IsoDate, plan = half) =>
+      on(today, ["202608"], { plan }).lead;
+    expect(lead("2026-10-07")).toMatchObject({
+      kind: "later",
+      date: "2026-10-12",
+    });
+    expect(lead("2026-10-13")).toEqual({ kind: "start", termId: "202701" });
+
+    // An online course with no set time is still going, to December 11.
+    const mixed = {
+      ...half,
+      courses: [...half.courses, ...planIn("202608", true).courses],
+    };
+    expect(lead("2026-10-13", mixed)).toEqual({ kind: "none" });
+    expect(lead("2026-12-01", mixed)).toEqual({
+      kind: "start",
+      termId: "202701",
+    });
+  });
+
   it("starts this term's schedule, or in registration season the next one's", () => {
     expect(on("2026-09-28", []).lead).toEqual({
       kind: "start",
@@ -163,6 +196,27 @@ describe("homeDay, in session", () => {
 });
 
 describe("homeDay, between terms", () => {
+  it("leads with a winter or summer you're taking before the term after it", () => {
+    const all = ["202608", "202612", "202701"];
+    // Through Fall's finals, and once its own last class is over.
+    for (const day of ["2026-12-10", "2026-12-15"])
+      expect(on(day, all).lead, day).toMatchObject({
+        kind: "term",
+        plan: { termId: "202612" },
+      });
+    expect(on("2027-05-13", ["202701", "202705", "202708"]).lead).toMatchObject(
+      { kind: "term", plan: { termId: "202705" } },
+    );
+    // Without one, it's the fall or spring, and never one after that.
+    expect(on("2026-12-15", ["202608", "202701"]).lead).toMatchObject({
+      plan: { termId: "202701" },
+    });
+    expect(on("2026-12-15", ["202608", "202705"]).lead).toEqual({
+      kind: "start",
+      termId: "202701",
+    });
+  });
+
   it("through finals, leads with the next term and says this one's over", () => {
     expect(on("2026-12-15", ["202608", "202701"])).toMatchObject({
       lead: {
