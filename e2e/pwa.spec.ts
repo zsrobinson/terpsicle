@@ -398,3 +398,32 @@ test.describe("install prompt", () => {
     await expect(dialog).toBeHidden();
   });
 });
+
+test("offline, a page reached by a tap opens as its own, not as the page it was kept from", async ({
+  page,
+  isMobile,
+}) => {
+  // The service worker keeps the pages a browser loads. Plan reached from
+  // Schedule by its tab was never one, so a reload offline gets Schedule's
+  // HTML at Plan's address (src/server/service-worker.ts); here the route does
+  // the same.
+  await page.route("**/plan", async (route) => {
+    const schedule = new URL("/schedule", route.request().url()).href;
+    await route.fulfill({ response: await route.fetch({ url: schedule }) });
+  });
+  await page.goto("/plan");
+  await expect(
+    page.getByRole("heading", { name: "Start your four-year plan" }),
+  ).toBeVisible({ timeout: 20_000 });
+  // Its color, and the one tab that's current.
+  await expect(page.locator("html")).toHaveAttribute("data-product", "plan");
+  const tabs = page.getByRole("navigation", {
+    name: isMobile ? "Tab bar" : "Products",
+  });
+  await expect(tabs.locator('[aria-current="page"]:visible')).toHaveText(
+    "Plan",
+  );
+  // React says the HTML wasn't this page's, and draws it: that's expected
+  // here, and nothing else is.
+  errors = errors.filter((e) => !/hydrat|React error #418/i.test(e));
+});
