@@ -35,7 +35,13 @@ const spring = aPublishedCalendar({
   classesStart: "2027-01-27",
   classesEnd: "2027-05-11",
 });
-const calendars: readonly AcademicCalendar[] = [fall, spring];
+const winter = aPublishedCalendar({
+  termId: "202612",
+  classesStart: "2027-01-04",
+  classesEnd: "2027-01-22",
+  noClasses: [],
+});
+const published: readonly AcademicCalendar[] = [fall, spring];
 
 /** Mondays and Wednesdays, 10 to 10:50. */
 const planIn = (termId: TermId, online: boolean) =>
@@ -61,7 +67,13 @@ function on(
     minutes = 540,
     online = false,
     plan,
-  }: { minutes?: number; online?: boolean; plan?: Plan } = {},
+    calendars = published,
+  }: {
+    minutes?: number;
+    online?: boolean;
+    plan?: Plan;
+    calendars?: readonly AcademicCalendar[];
+  } = {},
 ) {
   const tags = termTags(today, calendars);
   const plans = new Map<TermId, Plan>(
@@ -71,7 +83,7 @@ function on(
     today,
     tags,
     calendars,
-    ["202605", "202608", "202701", "202705", "202708"],
+    ["202605", "202608", "202612", "202701", "202705", "202708"],
     (t) => plans.has(t),
     (t) => {
       const own = plans.get(t);
@@ -91,12 +103,7 @@ function on(
   });
   return {
     ...day,
-    status: homeStatusLine(
-      today,
-      day.statusTerm,
-      calendars,
-      day.phase === "classes",
-    ),
+    status: homeStatusLine(today, day.statusTerm, calendars, day.meeting),
   };
 }
 
@@ -222,7 +229,7 @@ describe("homeDay, with a section on its own dates", () => {
   });
 
   it("names its first day before the term's", () => {
-    expect(on("2027-01-10", ["202701"], { plan })).toMatchObject({
+    expect(on("2026-12-28", ["202701"], { plan })).toMatchObject({
       lead: { kind: "term", first: { date: "2027-01-25" } },
       phase: "ahead",
     });
@@ -245,7 +252,72 @@ describe("homeDay, with a section on its own dates", () => {
   });
 });
 
+describe("homeDay, with a plan that mixes dates", () => {
+  /** One Winter class from November 30 to February 19, and one on the term's days. */
+  const meets = { meetings: [aTimedMeeting({ days: ["M"] })] };
+  const plan = aPlan({
+    termId: "202612",
+    courses: [
+      aPlanCourse({
+        courseCode: "ECON642",
+        sectionCode: "PRW1",
+        snapshot: aSectionSnapshot({
+          ...meets,
+          dates: { start: "2026-11-30", end: "2027-02-19" },
+        }),
+      }),
+      aPlanCourse({
+        courseCode: "ENGL101",
+        sectionCode: "WB11",
+        snapshot: aSectionSnapshot(meets),
+      }),
+    ],
+  });
+  const codes = (day: ReturnType<typeof on>) =>
+    day.lead.kind === "today"
+      ? day.lead.classes.map((c) => c.courseCode)
+      : day.lead.kind;
+
+  it("has only the dated one before the term, with its calendar or without", () => {
+    for (const calendars of [published, [...published, winter]]) {
+      const day = on("2026-12-14", ["202612"], { plan, calendars });
+      expect(day).toMatchObject({
+        statusTerm: "202612",
+        status: "Winter 2027",
+      });
+      expect(codes(day)).toEqual(["ECON642"]);
+    }
+    const both = on("2027-01-11", ["202612"], {
+      plan,
+      calendars: [...published, winter],
+    });
+    expect(codes(both)).toEqual(["ECON642", "ENGL101"]);
+  });
+
+  it("says a plan that's begun has its next classes, not its first", () => {
+    // Fall has no classes left on its last day; the Winter class met Monday.
+    const calendars = [...published, winter];
+    expect(
+      on("2026-12-11", ["202612"], { plan, calendars }).lead,
+    ).toMatchObject({
+      kind: "term",
+      begun: true,
+      first: { date: "2026-12-14" },
+    });
+  });
+});
+
 describe("homeDay, between terms", () => {
+  it("in a winter you have no classes in, says when the spring starts", () => {
+    expect(
+      on("2027-01-10", ["202701"], { calendars: [...published, winter] }),
+    ).toMatchObject({
+      statusTerm: "202701",
+      status: "Spring 2027 starts Wednesday, January 27",
+      lead: { kind: "term", begun: false },
+    });
+  });
+
   it("leads with a winter or summer you're taking before the term after it", () => {
     const all = ["202608", "202612", "202701"];
     // Through Fall's finals, and once its own last class is over.

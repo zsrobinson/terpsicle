@@ -321,6 +321,10 @@ describe("todayTerm", () => {
     expect(on("2026-12-14", winter, listed, winter)).toBe(WINTER_2027);
     // Fall's own can run past its last day too.
     expect(on("2026-12-14", winter, listed, () => true)).toBe(FALL_2026);
+    // And past the day its chat rooms close.
+    expect(on("2026-12-22", none, listed, (id) => id === FALL_2026)).toBe(
+      FALL_2026,
+    );
     // Spring's from Monday the 25th, with Winter's rooms still open.
     const spring = (id: TermId) => id === SPRING_2027;
     expect(on("2027-01-25", spring)).toBe(WINTER_2027);

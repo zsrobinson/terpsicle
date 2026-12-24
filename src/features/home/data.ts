@@ -78,7 +78,10 @@ export async function loadCalendars(
     client.ensureQueryData({ ...termsQuery(source), revalidateIfStale: true }),
   );
   const listed = new Set(terms?.terms.map((t) => t.id) ?? []);
-  const wanted = termTagCandidates(today).filter((id) => listed.has(id));
+  // This year's winter too: a plan there can lead in December (`upcomingTerms`).
+  const wanted = [...termTagCandidates(today), `${today.slice(0, 4)}12`].filter(
+    (id) => listed.has(id),
+  );
   const calendars = await Promise.all(
     wanted.map((id) =>
       orNull(

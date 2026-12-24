@@ -177,7 +177,8 @@ export function HomePage() {
   // Which parts show (~/core/home's `homeShape`), and Set up's rows.
   const nextPlanned = (nextPlan?.courses.length ?? 0) > 0;
   const shape = homeShape({
-    nextLeads: leadTerm !== null && leadTerm === tags.next,
+    nextLeads:
+      tags.next !== null && tags.next === (leadTerm ?? day?.statusTerm),
     nextPlanned: tags.next !== null && nextPlanned,
     fourYear: flags.plan && local !== null && local.fourYear !== null,
     week:
@@ -267,7 +268,12 @@ export function HomePage() {
         local={local}
         plan={lead.plan}
         next={leadTerm === tags.next}
-        lead={{ first: lead.first, starts: startOf(lead.plan.termId), colors }}
+        lead={{
+          first: lead.first,
+          begun: lead.begun,
+          starts: startOf(lead.plan.termId),
+          colors,
+        }}
         campus={campus}
         now={clock.now}
         snapshot={snapshot}
@@ -308,7 +314,7 @@ export function HomePage() {
                     clock.today,
                     day.statusTerm,
                     calendars,
-                    day.phase === "classes",
+                    day.meeting,
                   )}
                 </WrappingPhrase>,
                 ...(day.note ? [day.note] : []),

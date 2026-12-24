@@ -38,6 +38,8 @@ export type HomeLead =
       readonly kind: "term";
       readonly plan: Plan;
       readonly first: DayOfClasses | null;
+      /** It has had classes already, on a section's own dates: `first` is the next. */
+      readonly begun: boolean;
     }
   /** No schedule to lead with: the term to start one for. */
   | { readonly kind: "start"; readonly termId: TermId | null };
@@ -46,6 +48,8 @@ export type HomeDay = {
   readonly lead: HomeLead;
   /** The term the line under the date is about, so the page names one now. */
   readonly statusTerm: TermId | null;
+  /** Your classes in `statusTerm` are on, even on a day the term's own aren't. */
+  readonly meeting: boolean;
   /** How today stands, where no class of today's is listed. */
   readonly note: string | null;
   /**
@@ -60,17 +64,17 @@ const published = (calendar: AcademicCalendar | null) =>
 
 /**
  * The first to last day a plan's timed classes can meet (`meetingSpan`);
- * null without any, or without dates to go by.
+ * null without any.
  */
 function planSpan(
-  plan: Pick<Plan, "courses">,
+  plan: Pick<Plan, "termId" | "courses">,
   calendar: AcademicCalendar | null,
 ): DateSpan | null {
-  const spans = plan.courses.flatMap(({ snapshot }) => {
-    if (!snapshot?.meetings.some((m) => m.timed)) return [];
-    const span = meetingSpan(snapshot.dates, calendar);
-    return span ? [span] : [];
-  });
+  const spans = plan.courses.flatMap(({ snapshot }) =>
+    snapshot?.meetings.some((m) => m.timed)
+      ? [meetingSpan(snapshot.dates, plan.termId, calendar)]
+      : [],
+  );
   const start = spans.map((s) => s.start).sort()[0];
   const end = spans
     .map((s) => s.end)
@@ -81,7 +85,7 @@ function planSpan(
 
 /** Whether a plan's classes are on: `today` is in its span. */
 export function planMeeting(
-  plan: Pick<Plan, "courses">,
+  plan: Pick<Plan, "termId" | "courses">,
   today: IsoDate,
   calendar: AcademicCalendar | null,
 ): boolean {
@@ -156,6 +160,7 @@ export function homeDay({
   const leadTo = (ahead: Plan): HomeLead => ({
     kind: "term",
     plan: ahead,
+    begun: planMeeting(ahead, today, calendarOf(ahead.termId)),
     first: firstClassDay(
       ahead,
       calendarOf(ahead.termId),
@@ -171,6 +176,7 @@ export function homeDay({
       return {
         lead: { kind: "today", classes: day.classes },
         statusTerm: termId,
+        meeting: true,
         note: null,
         phase,
       };
@@ -190,6 +196,7 @@ export function homeDay({
           ? leadTo(next)
           : { kind: "start", termId: tags.next ?? termId },
         statusTerm: termId,
+        meeting: false,
         note,
         phase: "finals",
       };
@@ -197,6 +204,7 @@ export function homeDay({
     return {
       lead: later ? { kind: "later", ...later } : { kind: "none" },
       statusTerm: termId,
+      meeting: true,
       note,
       phase,
     };
@@ -212,6 +220,7 @@ export function homeDay({
     return {
       lead: leadTo(ahead),
       statusTerm,
+      meeting: false,
       note: null,
       phase,
     };
@@ -222,6 +231,7 @@ export function homeDay({
   return {
     lead: { kind: "start", termId: forNext ? next : termId },
     statusTerm,
+    meeting: false,
     note: null,
     phase,
   };

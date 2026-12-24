@@ -198,9 +198,11 @@ function eventLines(
   meetingIndex: number,
 ): string[] | null {
   const { calendar, holidays } = context;
-  const span = meetingSpan(ref.section.dates, calendar);
-  if (!span) return null;
-  const { start, end } = span;
+  const { start, end } = meetingSpan(
+    ref.section.dates,
+    context.termId,
+    calendar,
+  );
   const meetingDays = eachDate(start, end).filter((d) =>
     meeting.days.includes(weekdayOf(d)),
   );

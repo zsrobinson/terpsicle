@@ -90,18 +90,28 @@ function events(ics: string): string[][] {
 const prop = (event: readonly string[], name: string) =>
   event.find((l) => l.startsWith(`${name}:`) || l.startsWith(`${name};`));
 
-describe("feedTermIds: this term and next", () => {
+describe("feedTermIds: the term before, this term and next", () => {
   it("from fall, runs through winter to spring", () => {
-    expect(feedTermIds("2026-10-01")).toEqual(["202608", "202612", "202701"]);
+    expect(feedTermIds("2026-10-01")).toEqual([
+      "202605",
+      "202608",
+      "202612",
+      "202701",
+    ]);
   });
   it("from spring, runs through summer to fall", () => {
-    expect(feedTermIds("2027-02-15")).toEqual(["202701", "202705", "202708"]);
+    expect(feedTermIds("2027-02-15")).toEqual([
+      "202612",
+      "202701",
+      "202705",
+      "202708",
+    ]);
   });
   it("from summer, it's summer and fall", () => {
-    expect(feedTermIds("2027-06-15")).toEqual(["202705", "202708"]);
+    expect(feedTermIds("2027-06-15")).toEqual(["202701", "202705", "202708"]);
   });
   it("from winter, it's winter and spring", () => {
-    expect(feedTermIds("2027-01-10")).toEqual(["202612", "202701"]);
+    expect(feedTermIds("2027-01-10")).toEqual(["202608", "202612", "202701"]);
   });
   it("wraps the year after winter", () => {
     expect(nextTermId("202612")).toBe("202701");

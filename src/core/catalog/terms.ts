@@ -105,16 +105,18 @@ export function termSpan(
 /**
  * The days a section can meet: its own dates where Testudo lists them, which
  * can start before the term's classes or run past them (a business course from
- * August 24, a Winter one from November), else the term's. Null with neither.
+ * August 24, a Winter one from November), else the term's: its published
+ * days of classes, or its season's usual months without them.
  */
 export function meetingSpan(
   own: DateSpan | null | undefined,
+  termId: TermId,
   calendar: AcademicCalendar | null,
-): DateSpan | null {
+): DateSpan {
   if (own) return own;
   return calendar?.status === "published"
     ? { start: calendar.classesStart, end: calendar.classesEnd }
-    : null;
+    : seasonSpan(termId);
 }
 
 /**

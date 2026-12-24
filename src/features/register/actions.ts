@@ -119,7 +119,10 @@ export function downloadIcs({
       .map((s) => s.sectionKey.replace("-", " "));
   const notes = [
     listNote(left("no-set-times"), "no set times"),
-    listNote(left("no-class-days"), "no class days in its dates"),
+    listNote(
+      left("no-class-days"),
+      `no class days in ${left("no-class-days").length === 1 ? "its" : "their"} dates`,
+    ),
   ].filter(Boolean);
   noteToast(`Downloaded ${fileName}`, {
     id: "register",

@@ -62,12 +62,11 @@ export type ClassDay =
   | { readonly kind: "none" };
 
 /**
- * What the plan has on `date`. A section meets in its own dates, or the
- * published calendar's first to last day of classes (`meetingSpan`), and
- * never in a break.
+ * What the plan has on `date`. A section meets in its own dates, or else its
+ * term's (`meetingSpan`), and never in one of the calendar's breaks.
  */
 export function classesOn(
-  plan: Pick<Plan, "courses">,
+  plan: Pick<Plan, "termId" | "courses">,
   date: IsoDate,
   calendar: AcademicCalendar | null,
   travel: TravelSettings,
@@ -86,7 +85,7 @@ export function classesOn(
     const { sectionCode, snapshot } = course;
     if (sectionCode === null || snapshot === null) continue;
     const dates = snapshot.dates ?? null;
-    const span = meetingSpan(dates, calendar);
+    const span = meetingSpan(dates, plan.termId, calendar);
     if (!dateSpansIntersect(span, { start: date, end: date })) continue;
     snapshot.meetings.forEach((m, meetingIndex) => {
       if (!m.timed || !m.days.includes(day)) return;
@@ -203,7 +202,7 @@ export type DayOfClasses = {
  * when there's none that soon. The calendar decides breaks, as for today.
  */
 export function nextClassDay(
-  plan: Pick<Plan, "courses">,
+  plan: Pick<Plan, "termId" | "courses">,
   today: IsoDate,
   calendar: AcademicCalendar | null,
   travel: TravelSettings,
