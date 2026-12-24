@@ -4,15 +4,26 @@ import type { InstructorSlug, PlanetTerpIndex } from "~/core/schema";
 
 /**
  * A name's words, or a query's, as anyone would type them: no accents or
- * apostrophes ("obrien", "o'brien"), split at a hyphen as at a space.
+ * apostrophes ("obrien", "o'brien") or full stops ("j. ruiz"), split at a
+ * hyphen as at a space.
  */
 const nameWords = (text: string): string[] =>
   text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\p{M}'’‘`]/gu, "")
+    .replace(/[\p{M}'’‘`.]/gu, "")
     .split(/[\s,-]+/)
     .filter(Boolean);
+
+/** What comes before a name, and isn't in it: "prof ruiz", "Dr. Ruiz". */
+const TITLES = new Set(["dr", "prof", "professor"]);
+
+/** A query's name words, without a title unless that's all there is. */
+function askedWords(query: string): string[] {
+  const words = nameWords(query);
+  const named = words.filter((w) => !TITLES.has(w));
+  return named.length > 0 ? named : words;
+}
 
 /** An instructor the search found: [slug, name]. */
 export type InstructorMatch = [InstructorSlug, string];
@@ -29,7 +40,7 @@ export function matchInstructors(
   query: string,
   reviewCounts: ReadonlyMap<InstructorSlug, number> = new Map(),
 ): InstructorMatch[] {
-  const words = nameWords(query);
+  const words = askedWords(query);
   if (words.length === 0 || /\d/.test(query)) return [];
   const found: { match: InstructorMatch; starts: boolean; reviews: number }[] =
     [];

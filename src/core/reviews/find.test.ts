@@ -40,6 +40,15 @@ describe("matchInstructors", () => {
       ]);
   });
 
+  it("leaves out a title, and the full stop after an initial", () => {
+    for (const typed of ["prof kruskal", "Dr. Kruskal", "professor c. kruskal"])
+      expect(matchInstructors(instructors, typed), typed).toEqual([
+        ["kruskal", "Clyde Kruskal"],
+      ]);
+    // Still being typed.
+    expect(matchInstructors(instructors, "prof")).toEqual([]);
+  });
+
   it("puts the most reviewed first, by first name, last name or part of either", () => {
     // PlanetTerp's Justins, with their review counts (2026-09-29).
     const justins = {
