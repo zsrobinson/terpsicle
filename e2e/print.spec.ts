@@ -11,10 +11,13 @@ test("a four-year plan prints every year, without the app around it", async ({
   await page.getByRole("button", { name: "Start your plan" }).click();
   const years = page.locator("[data-year]");
   await expect(years).toHaveCount(4);
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await page.emulateMedia({ media: "print" });
   // Shorter than four years, so the end is past the window.
   await page.setViewportSize({ width: 720, height: 300 });
-  await expect(page.getByText("My plan", { exact: true }).last()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("My plan", { exact: true }),
+  ).toBeVisible();
   await expect(page.locator('[data-slot="app-bar"]')).toBeHidden();
   await expect(page.locator("[data-rail]")).toBeHidden();
   await expect(page.locator("[data-tab-bar]")).toBeHidden();
@@ -46,7 +49,9 @@ test("a week prints under its name, in light colors, on one sheet", async ({
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await expect(page.locator('[data-slot="app-bar"]')).toBeHidden();
-  await expect(page.getByText(/· Spring 2027$/).last()).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText(/· Spring 2027$/),
+  ).toBeVisible();
   // A Letter sheet's height inside its margins, at 96dpi.
   expect((await week.boundingBox())?.height).toBeLessThan(965);
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));

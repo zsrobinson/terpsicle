@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { MOBILE_QUERY } from "~/hooks/use-media-query";
+import { usePrinting } from "~/hooks/use-printing";
 import { PEEK_REM } from "~/lib/drawer-heights";
 import { ChunkLoadError, PanelLoadBoundary } from "../panel-load-boundary";
 import { SidebarResizeHandle } from "./sidebar-resize";
@@ -83,11 +84,7 @@ export function Workbench({
           : undefined
       }
     >
-      {paperTitle ? (
-        <p className="emph-heading hidden pb-2 text-base print:block">
-          {paperTitle}
-        </p>
-      ) : null}
+      {paperTitle ? <PaperTitle>{paperTitle}</PaperTitle> : null}
       {canvas}
     </main>
   );
@@ -128,6 +125,12 @@ export function Workbench({
       {after}
     </div>
   );
+}
+
+/** Over the canvas on paper. Drawn only then: on screen the bar says it. */
+function PaperTitle({ children }: { children: ReactNode }) {
+  if (!usePrinting()) return null;
+  return <p className="emph-heading pb-2 text-base">{children}</p>;
 }
 
 /**
