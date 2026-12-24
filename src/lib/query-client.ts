@@ -22,6 +22,12 @@ export function createQueryClient(): QueryClient {
         // page hydrates; each factory sets its own time on top.
         staleTime: 30_000,
       },
+      mutations: {
+        // Offline, a change fails at once, so it's put back and says why.
+        // Query's default holds it, in this tab's memory only, while the
+        // screen says it was done.
+        networkMode: "always",
+      },
     },
   });
 }

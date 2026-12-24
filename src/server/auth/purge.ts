@@ -12,9 +12,9 @@
 //      library's records). Their agent_grants rows already stopped working
 //      when the account began deleting, and go in step 3.
 //   2. The account's key: one D1 batch deletes what it sealed (synced docs,
-//      own tasks) while the account is still due, then the key's object in
-//      R2 goes for good (docs/DATA.md §7.7). From here on nothing it sealed
-//      opens, even from a copy of D1.
+//      own tasks, ELMS's items, seat watches, the inbox) while the account is
+//      still due, then the key's object in R2 goes for good (docs/DATA.md
+//      §7.7). From here on nothing it sealed opens, even from a copy of D1.
 //   3. One D1 batch (a transaction): every row below, the `users` row last.
 // Until step 3 commits, the account is still `deleting` and past its date,
 // so the next run picks it up again and finishes.
@@ -338,6 +338,17 @@ export function sealedStatements(
       )
       .bind(userId, at),
     byUser("todo_tasks"),
+    // ELMS's items come back with the next fetch: the feed forgets what it
+    // last read, since one that hasn't changed writes none.
+    byUser("todo_items"),
+    db
+      .prepare(
+        `UPDATE todo_feeds SET etag = NULL, last_modified = NULL,
+           content_hash = NULL WHERE user_id = ?1 AND ${STILL_DUE}`,
+      )
+      .bind(userId, at),
+    byUser("seat_watches"),
+    byUser("notifications"),
     db.prepare(`SELECT ${STILL_DUE} AS due`).bind(userId, at),
   ];
 }
@@ -387,7 +398,6 @@ export function accountStatements(
     // was sent, whose dedupe keys name the person.
     byUser("notification_settings"),
     byUser("push_subscriptions"),
-    byUser("notifications"),
     byUser("notification_deliveries"),
     // Others' inbox rows about their messages keep no trace of who (the
     // messages themselves went in step 1, so those rows drop out anyway).
@@ -396,8 +406,7 @@ export function accountStatements(
         `UPDATE notifications SET actor_id = NULL WHERE actor_id = ?1 AND ${STILL_DUE}`,
       )
       .bind(userId, at),
-    // Seat watches and the alerts sent for them.
-    byUser("seat_watches"),
+    // The alerts sent for seat watches (the watches went in step 2).
     byUser("seat_alert_sends"),
     // Feedback stays, without who sent it.
     db
@@ -405,9 +414,8 @@ export function accountStatements(
         `UPDATE feedback SET user_id = NULL WHERE user_id = ?1 AND ${STILL_DUE}`,
       )
       .bind(userId, at),
-    // Todo: the feed (its sealed link), its items, done marks and hidden
-    // courses (own tasks went in step 2).
-    byUser("todo_items"),
+    // Todo: the feed (its sealed link), done marks and hidden courses (its
+    // items and own tasks went in step 2).
     byUser("todo_done"),
     byUser("todo_hidden"),
     byUser("todo_feeds"),

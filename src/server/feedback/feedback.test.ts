@@ -16,7 +16,7 @@ import {
 import { type ApiEnv, handleApi, ROUTES } from "../api/router";
 import { purgeDueAccounts } from "../auth/purge";
 import { createWorker } from "../worker";
-import { type FeedbackRow, pruneFeedback } from "./store";
+import { type FeedbackRow, pruneFeedback, updateFeedback } from "./store";
 
 const ORIGIN = "http://localhost:3000";
 const START = Date.parse("2027-01-10T12:00:00.000Z");
@@ -389,6 +389,24 @@ describe("pinned notes", () => {
       [2, "Second"],
     ]);
   });
+
+  // D1 takes 50 bytes of a LIKE pattern, and a walk's path is longer.
+  it("list on a path as long as a walk's", async () => {
+    const pathname =
+      "/schedule/connection/M%3ACMSC351-0101%230%3EMATH240-0201%230";
+    await call(
+      "feedback/pin",
+      { ...pin, path: `${pathname}?tab=travel`, text: "Long" },
+      { who: "admin" },
+    );
+    const response = await call(
+      "feedback/pins",
+      { pathname },
+      { who: "admin" },
+    );
+    const { pins } = FeedbackPinsResultSchema.parse(await response.json());
+    expect(pins.map((p) => p.text)).toEqual(["Long"]);
+  });
 });
 
 describe("the admin inbox", () => {
@@ -476,6 +494,23 @@ describe("the admin inbox", () => {
     expect(reopened).toMatchObject({ item: { status: "new", closedAt: null } });
     await update({ status: "fixed" });
     expect(sent).toHaveLength(1);
+  });
+
+  // Clicking a status saves the note being typed too: two changes at once.
+  it("keeps both a note and a status saved at the same moment", async () => {
+    const { id } = await send(bug);
+    const change = (body: object) => updateFeedback(env.DB, id, body, now());
+    await Promise.all([
+      change({ note: "Seen it" }),
+      change({ status: "fixed" }),
+    ]);
+    expect(await row(id)).toMatchObject({ note: "Seen it", status: "fixed" });
+    await Promise.all([change({ status: "new" }), change({ note: null })]);
+    expect(await row(id)).toMatchObject({
+      note: null,
+      status: "new",
+      closed_at: null,
+    });
   });
 
   it("words the email for an idea", async () => {

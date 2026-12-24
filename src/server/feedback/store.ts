@@ -186,33 +186,34 @@ export async function updateFeedback(
   },
   now: Date,
 ): Promise<FeedbackRow | null> {
-  const row = await getFeedback(db, id);
-  if (!row) return null;
-  const at = now.toISOString();
-  const status = change.status ?? row.status;
-  const closing = CLOSED_FEEDBACK_STATUSES.includes(status);
-  const closedAt = !closing
-    ? null
-    : status === row.status
-      ? (row.closed_at ?? at)
-      : at;
-  const note = change.note === undefined ? row.note : change.note || null;
-  const groupId = change.groupId === undefined ? row.group_id : change.groupId;
-  await db
+  // Only what this change is about is written: clicking a status saves the
+  // note you were typing too, as a change of its own at the same moment.
+  return db
     .prepare(
-      `UPDATE feedback SET status = ?2, note = ?3, group_id = ?4,
-         closed_at = ?5, updated_at = ?6 WHERE id = ?1`,
+      `UPDATE feedback SET
+         status = COALESCE(?2, status),
+         note = CASE WHEN ?3 THEN ?4 ELSE note END,
+         group_id = CASE WHEN ?5 THEN ?6 ELSE group_id END,
+         closed_at = CASE
+           WHEN COALESCE(?2, status) NOT IN (SELECT value FROM json_each(?7))
+             THEN NULL
+           WHEN COALESCE(?2, status) = status THEN COALESCE(closed_at, ?8)
+           ELSE ?8 END,
+         updated_at = ?8
+       WHERE id = ?1 AND deleted_at IS NULL
+       RETURNING *`,
     )
-    .bind(id, status, note, groupId, closedAt, at)
-    .run();
-  return {
-    ...row,
-    status,
-    note,
-    group_id: groupId,
-    closed_at: closedAt,
-    updated_at: at,
-  };
+    .bind(
+      id,
+      change.status ?? null,
+      change.note === undefined ? 0 : 1,
+      change.note || null,
+      change.groupId === undefined ? 0 : 1,
+      change.groupId ?? null,
+      JSON.stringify(CLOSED_FEEDBACK_STATUSES),
+      now.toISOString(),
+    )
+    .first<FeedbackRow>();
 }
 
 export async function markReplied(
@@ -272,16 +273,16 @@ export async function pinsOn(
   pathname: string,
 ): Promise<FeedbackRow[]> {
   // The path is stored with its search params: match the pathname exactly,
-  // or followed by `?`. LIKE's own wildcards in the path are escaped.
-  const escaped = pathname.replace(/[\\%_]/g, (c) => `\\${c}`);
+  // or followed by `?`. Not LIKE: D1 refuses a pattern over 50 bytes, and a
+  // walk's or a generated schedule's path is longer.
   const { results } = await db
     .prepare(
       `SELECT * FROM feedback
        WHERE kind = 'review' AND deleted_at IS NULL AND status != 'spam'
-         AND (path = ?1 OR path LIKE ?2 ESCAPE '\\')
+         AND (path = ?1 OR substr(path, 1, length(?2)) = ?2)
        ORDER BY created_at, id LIMIT 200`,
     )
-    .bind(pathname, `${escaped}?%`)
+    .bind(pathname, `${pathname}?`)
     .all<FeedbackRow>();
   return results;
 }

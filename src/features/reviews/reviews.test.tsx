@@ -13,6 +13,7 @@ import {
   type MyReview,
   manifestKey,
   planetTerpIndexKey,
+  type ReviewWriteResult,
   TERMS_KEY,
 } from "~/core/schema";
 import { NO_LOCAL } from "~/features/home/local";
@@ -761,6 +762,34 @@ describe("writing a review", () => {
     ).toBeInTheDocument();
     expect(within(form).getByLabelText("Your review")).toHaveValue(BODY);
   });
+
+  it("stays open while it sends, so it can say why it didn't", async () => {
+    setAccount({ reviews: "on", user: STUDENT });
+    let answerIt: (r: ReviewWriteResult) => void = () => {};
+    fakeReviewsClient({
+      submit: () =>
+        new Promise((resolve) => {
+          answerIt = resolve;
+        }),
+    });
+    const user = userEvent.setup();
+    await instructor();
+    const form = await openForm(user);
+    await rate(user, form, 5);
+    await user.type(within(form).getByLabelText("Your review"), BODY);
+    await user.click(within(form).getByRole("button", { name: "Post review" }));
+    await user.keyboard("{Escape}");
+    await act(async () =>
+      answerIt({ status: "limit", retryAfterSeconds: 3 * 3600 }),
+    );
+    expect(
+      await screen.findByText(
+        "You've written 10 reviews this week. You can write another in 3 hours.",
+      ),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });
 
 describe("your own review", () => {
@@ -796,6 +825,38 @@ describe("your own review", () => {
         grade: mine.grade,
         body: mine.body,
       }),
+    );
+  });
+
+  it("keeps an edit you've started when the form closes, until it's sent", async () => {
+    setAccount({ reviews: "on", user: STUDENT });
+    fakeReviewsClient({
+      page: answer([aPageReview({ id: mine.id })]),
+      mine: async () => ({ reviews: [mine] }),
+    });
+    const user = userEvent.setup();
+    await instructor();
+    const openEdit = async () => {
+      await user.click(
+        await screen.findByRole("button", { name: "More for this review" }),
+      );
+      await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+      return screen.findByRole("form", { name: "Edit your review" });
+    };
+    const form = await openEdit();
+    await user.type(within(form).getByLabelText("Your review"), " And more.");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const again = await openEdit();
+    const words = within(again).getByLabelText("Your review");
+    expect(words).toHaveValue(`${mine.body} And more.`);
+    // Back to what it said: nothing to keep.
+    await user.clear(words);
+    await user.type(words, mine.body);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(await openEdit()).getByLabelText("Your review")).toHaveValue(
+      mine.body,
     );
   });
 
@@ -1045,6 +1106,7 @@ describe("a course's page", () => {
     ).toBeInTheDocument();
     await user.click(who);
     await user.click(await screen.findByRole("option", { name: /Ada Brandt/ }));
+    expect(within(form).queryByText("Pick who taught you first.")).toBeNull();
     await user.click(within(form).getByRole("button", { name: "Post review" }));
     await waitFor(() =>
       expect(client.reviews.submit).toHaveBeenCalledWith(

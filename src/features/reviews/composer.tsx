@@ -7,6 +7,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { termLabel } from "~/core/catalog/terms";
@@ -50,6 +51,7 @@ import { useMine } from "./reviews-section";
 import { useReviews } from "./reviews-store";
 import { SignInHere } from "./sign-in-prompt";
 import { useDemo, useReviewsRoutes } from "./site";
+import { useUnsentReview } from "./unsent";
 
 // The review form (V2 §7.4), in a popup over the page you're reading: who
 // taught you or which course, where the page leaves one open; stars, when
@@ -102,6 +104,13 @@ export type ReviewDraft = Partial<ReviewFields> & {
   course?: CourseCode | null;
 };
 
+/** Whether an edit still says what the review did: nothing to keep. */
+const sameWords = (draft: ReviewDraft, written: ReviewFields) =>
+  draft.rating === written.rating &&
+  (draft.termId ?? null) === written.termId &&
+  (draft.grade ?? null) === written.grade &&
+  draft.body === written.body;
+
 /**
  * Writes a review through the server, or edits the one you have: `editing`
  * when you asked to, or when what you pick turns out to be a class you've
@@ -145,6 +154,9 @@ export function Composer({
         instructorNameKey(r.reviewedName) === instructorNameKey(name),
     ) ??
     null;
+  const [unsentEdit, keepUnsentEdit] = useUnsentReview(
+    `edit\n${existing?.id ?? ""}`,
+  );
   const editingPublished = existing?.status === "published";
   useEffect(() => {
     if (!demo) track("review_form_opened", {});
@@ -193,6 +205,7 @@ export function Composer({
               : "Your review is up."
             : writeResultWords(result, { editingPublished }),
       );
+      if (existing) keepUnsentEdit(null);
       onDraft(null);
       onClose();
       return null;
@@ -214,6 +227,27 @@ export function Composer({
       }),
     [onDraft, asksWho, name, asksCourse, course],
   );
+  // A waiting edit is what you last wrote, so the form starts from it.
+  const written = existing?.pendingEdit ?? existing;
+  const keepEdit = useCallback(
+    (fields: ReviewDraft) =>
+      keepUnsentEdit(
+        written && sameWords(fields, written)
+          ? null
+          : {
+              rating: fields.rating,
+              termId: fields.termId,
+              grade: fields.grade,
+              body: fields.body,
+            },
+      ),
+    [keepUnsentEdit, written],
+  );
+  // Closed while it's sending, the form couldn't say why it didn't send.
+  const sending = useRef(false);
+  const close = () => {
+    if (!sending.current) onClose();
+  };
   const about = editing
     ? { name: editing.instructorName, course: editing.course }
     : {
@@ -232,7 +266,7 @@ export function Composer({
           Readers won't see who wrote it.
         </>
       }
-      onClose={onClose}
+      onClose={close}
     >
       {signedIn !== true ? (
         <SignInHere write={name ?? "1"}>
@@ -243,14 +277,13 @@ export function Composer({
           // What you've picked may be a class you've reviewed: then these
           // are its words, not the ones you'd started.
           key={existing?.id ?? "new"}
-          // A waiting edit is what you last wrote, so the form starts from it.
           start={
-            existing?.pendingEdit ??
-            existing ??
-            draft ?? { termId: subject.termId ?? null }
+            existing
+              ? (unsentEdit ?? written)
+              : (draft ?? { termId: subject.termId ?? null })
           }
           editing={existing !== null}
-          onDraft={existing ? undefined : keepDraft}
+          onDraft={existing ? keepEdit : keepDraft}
           who={
             asksWho ? (
               <Pick
@@ -287,7 +320,14 @@ export function Composer({
                   ? "Pick the course first."
                   : null
           }
-          onSend={send}
+          onSend={async (fields) => {
+            sending.current = true;
+            try {
+              return await send(fields);
+            } finally {
+              sending.current = false;
+            }
+          }}
           onClose={onClose}
           note={
             editingPublished && !demo
@@ -380,7 +420,7 @@ export function ReviewForm({
   /** Null once it's sent; else what to fix. */
   onSend: (fields: ReviewFields) => Promise<ReviewFormFailure | null>;
   /** Hears of every change, so closing the form loses nothing. */
-  onDraft?: (draft: ReviewDraft) => void;
+  onDraft: (draft: ReviewDraft) => void;
   onClose: () => void;
   /** A line over the buttons. */
   note?: string;
@@ -398,13 +438,19 @@ export function ReviewForm({
     setFailure(next);
     setSaid((n) => n + 1);
   };
+  // Picking who or what it asked for answers it, as a rating or words do.
+  const [asked, setAsked] = useState(whoMissing);
+  if (asked !== whoMissing) {
+    setAsked(whoMissing);
+    if (failure?.kind === "words") setFailure(null);
+  }
   // The term under way and the ones before it, never one that hasn't
   // started (the catalog leads with the term people register for next).
   const [recentTerms] = useState(() =>
     reviewTermChoices(newYorkClock(Date.now()).date),
   );
   useEffect(() => {
-    onDraft?.({ rating: rating ?? undefined, termId, grade, body });
+    onDraft({ rating: rating ?? undefined, termId, grade, body });
   }, [onDraft, rating, termId, grade, body]);
   const ids = {
     body: useId(),

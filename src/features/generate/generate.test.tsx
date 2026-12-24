@@ -353,6 +353,31 @@ describe("Generate", () => {
     expect(useUi.getState().hoverCourse).toBe("STAT400");
   });
 
+  it("takes a removed course's sections off the calendar, and keeps the keyboard's place", async () => {
+    const { user } = await renderGenerate();
+    act(() => setCourses("CMSC351", "STAT400"));
+    const row = screen.getByTestId("gen-course-STAT400");
+    await user.hover(row);
+    expect(useUi.getState().hoverCourse).toBe("STAT400");
+    // Gone from under the pointer, which never says it left.
+    act(() => setCourses("CMSC351"));
+    expect(screen.queryByTestId("gen-course-STAT400")).toBeNull();
+    expect(useUi.getState().hoverCourse).toBeNull();
+
+    act(() => setCourses("CMSC351", "STAT400"));
+    const again = screen.getByTestId("gen-course-STAT400");
+    act(() =>
+      within(again)
+        .getByRole("button", { name: /^Remove/ })
+        .focus(),
+    );
+    await user.keyboard("{Enter}");
+    expect(screen.queryByTestId("gen-course-STAT400")).toBeNull();
+    expect(screen.getByTestId("gen-course-CMSC351")).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+  });
+
   it("opens a course from its row, and comes back to the form as it was", async () => {
     const { user, router } = await renderGenerate();
     act(() => setCourses("CMSC351", "STAT400"));
@@ -896,6 +921,49 @@ describe("Generate", () => {
     act(() => void redo());
     expect(draft()).toBeUndefined();
     act(() => void undo("shortcut"));
+    expect(draft()).toEqual(built);
+  });
+
+  it("leaves the list alone when the empty schedule was deleted, not undone", async () => {
+    await renderGenerate();
+    act(() => setCourses("CMSC351", "CMSC330"));
+    let empty = "";
+    act(() => {
+      const before = new Set(useWorkspace.getState().plans.map((p) => p.id));
+      createEmptyPlan(fixtureTermId);
+      empty =
+        useWorkspace.getState().plans.find((p) => !before.has(p.id))?.id ?? "";
+    });
+    const now = "2027-01-02T00:00:00.000Z";
+    const { dispatch } = useWorkspace.getState();
+    const [kept] = useWorkspace.getState().plans;
+    if (!kept) throw new Error("no schedule");
+    act(() => {
+      dispatch(
+        {
+          type: "plan/delete",
+          planId: empty,
+          replacementId: "unused-plan",
+          now,
+        },
+        "Deleted it",
+      );
+      setCourses("STAT400");
+      dispatch(
+        { type: "plan/rename", planId: kept.id, name: "Mine", now },
+        "Renamed it",
+      );
+    });
+    const built = draft();
+    // The rename, then the delete: the empty schedule is back.
+    act(() => void undo("shortcut"));
+    expect(draft()).toEqual(built);
+    act(() => void undo("shortcut"));
+    expect(useWorkspace.getState().plans.some((p) => p.id === empty)).toBe(
+      true,
+    );
+    expect(draft()).toEqual(built);
+    act(() => void redo());
     expect(draft()).toEqual(built);
   });
 
