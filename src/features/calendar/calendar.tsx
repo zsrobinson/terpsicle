@@ -175,8 +175,8 @@ export function Calendar() {
   );
   const noCourses = current?.plan.courses.length === 0;
   useRememberEmpty(current);
-  const generateOpen = useInView(
-    ({ tab, drill }) => noCourses && !drill && tab === "generate",
+  const begun = useInView(
+    ({ tab, drill }) => noCourses && (drill !== null || tab === "generate"),
   );
   // Pointing at a result is what its hint is about: no result, or no
   // pointer that hovers, and it has nothing to say.
@@ -298,18 +298,18 @@ export function Calendar() {
   );
   // An empty plan's way in sits on the week it'll fill (./first-visit in
   // courses), until something's searched, previewed or added. A shared plan
-  // can't be added to, so it gets none. Generate's own form is that way in, so
-  // with it open the week stays clear for what it previews. A phone's drawer at
-  // peek keeps the form out of sight, so there the week keeps its way in until
-  // the drawer is raised.
-  const onGenerate = generateOpen && (mobile ? drawerRaised : sidebarOpen);
+  // can't be added to, so it gets none. Generate's own form is that way in, and
+  // an open course or block is past it (an online course draws nothing here), so
+  // with one open the week stays clear. A phone's drawer at peek keeps it out of
+  // sight, so there the week keeps its way in until the drawer is raised.
+  const underway = begun && (mobile ? drawerRaised : sidebarOpen);
   const firstVisit =
     empty &&
     noCourses &&
     !current.readOnly &&
     !view.previewing &&
     previewing === null &&
-    !onGenerate;
+    !underway;
   if (phoneDay && !firstVisit && !view.previewing)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
