@@ -29,7 +29,7 @@ test.describe("the server's HTML", () => {
       "<title>CMSC351 Algorithms reviews and grades · Terpsicle</title>",
     );
     expect(html).toMatch(
-      /<meta name="description" content="CMSC351 Algorithms at UMD: \d+% of [\d,]+ students got an A or B/,
+      /<meta name="description" content="CMSC351 Algorithms at UMD: \d+% of [\d,]+ letter grades were A or B/,
     );
     expect(canonical(html)).toBe("https://terpsicle.com/reviews/cmsc351");
     expect(html).toContain('property="og:title"');

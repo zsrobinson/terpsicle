@@ -7,6 +7,7 @@ const index = {
   brandt: ["Ada Brandt", ["CMSC"]],
   "karimi-hakkak": ["Ahmad Karimi-Hakkak", ["PERS"]],
   nunez: ["José Núñez", ["SPAN"]],
+  obrien: ["Dana O'Brien", ["HIST"]],
 } as const satisfies Record<string, [string, string[]]>;
 const instructors = index as unknown as Parameters<typeof matchInstructors>[0];
 
@@ -25,9 +26,18 @@ describe("matchInstructors", () => {
     expect(matchInstructors(instructors, "hakkak")).toEqual([
       ["karimi-hakkak", "Ahmad Karimi-Hakkak"],
     ]);
+    for (const typed of ["karimi-hakkak", "Ahmad Karimi-Hakkak", "hakkak-"])
+      expect(matchInstructors(instructors, typed)).toEqual([
+        ["karimi-hakkak", "Ahmad Karimi-Hakkak"],
+      ]);
     expect(matchInstructors(instructors, "nunez")).toEqual([
       ["nunez", "José Núñez"],
     ]);
+    // Phones type a curly apostrophe, and people leave it out.
+    for (const typed of ["o'brien", "o’brien", "obrien"])
+      expect(matchInstructors(instructors, typed)).toEqual([
+        ["obrien", "Dana O'Brien"],
+      ]);
   });
 
   it("puts the most reviewed first, by first name, last name or part of either", () => {

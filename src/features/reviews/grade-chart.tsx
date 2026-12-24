@@ -271,7 +271,7 @@ export function GradeChart({
 
 /**
  * "14,533 students over 29 semesters, …": what the chart is of, under it.
- * No "60% got an A or B", as Schedule says: that share leaves out W and
+ * No "60% of letter grades were A or B", as Schedule says: that share leaves out W and
  * Other, and beside each letter's share of everyone it wouldn't add up.
  */
 export function GradeWords({

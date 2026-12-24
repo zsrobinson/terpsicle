@@ -37,7 +37,10 @@ const planetTerp = aPlanetTerpDept({
     CMSC351: someCourseGrades({
       byInstructor: {
         brandt: aGradeRecord(),
-        cole: aGradeRecord({ counts: someGrades({ A: 200 }) }),
+        cole: aGradeRecord({
+          counts: someGrades({ A: 200 }),
+          latestTermId: "201701",
+        }),
         ames: aGradeRecord(),
       },
     }),
@@ -61,7 +64,8 @@ describe("Grades", () => {
     expect(
       within(chips).getByRole("radio", { name: "All instructors" }),
     ).toHaveAttribute("aria-checked", "true");
-    const sentence = () => screen.getByText(/got an A or B/).textContent;
+    const sentence = () =>
+      screen.getByText(/of letter grades were A or B/).textContent;
     const everyone = sentence();
 
     await user.click(
@@ -79,7 +83,10 @@ describe("Grades", () => {
     expect(
       within(chips).getByRole("radio", { name: "All instructors" }),
     ).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText(/^Ben Cole: /)).toBeInTheDocument();
+    // Years before the section's "through Spring 2026": when they last did.
+    expect(screen.getByText(/^Ben Cole: /)).toHaveTextContent(
+      /semesters?, last in Spring 2017\.$/,
+    );
     expect(sentence()).not.toBe(everyone);
   });
 

@@ -134,7 +134,7 @@ Nobody should have to touch the app when a new semester appears.
 - **Opening it** starts at the title. The Sections action, in a class's tools and a course's menu, lands on the section list instead: that's what it names.
 - **One page, no tabs** (the owner's option A): the title, what you can do with it, the facts, prerequisites and the description (four lines, then "Show more") come first; then the sections, each professor's rating, reviews and GPA on a line under their name; then one Grades section. What each part shows:
   - **Instructors:** a line per instructor with rating, reviews count and average GPA in this course; the count, after Reviews' mark, opens a preview of their reviews (a popover, a sheet on phones: the rating, the grades sentence, the three newest reviews, "View reviews"). v3: all PlanetTerp's, credited, and while our Reviews pages are off it leads to PlanetTerp ("Read all 88 on PlanetTerp", "Review on PlanetTerp"; `docs/V2.md` §7.8).
-  - **Grades:** a sentence ("64% got an A or B · average GPA 2.93") above **PlanetTerp-style bars**: one bar each for A, B, C, D, F, W and Other. Each letter bar is split into +/plain/− segments, and hovering a segment shows its count and percentage.
+  - **Grades:** a sentence ("64% of letter grades were A or B · average GPA 2.93"; the bars' shares count W and Other too, so the sentence names what it's of) above **PlanetTerp-style bars**: one bar each for A, B, C, D, F, W and Other. Each letter bar is split into +/plain/− segments, and hovering a segment shows its count and percentage. Under the bars, a picked instructor's line ends with the term they last taught it.
   - **About:** description, prerequisites and restrictions as text (not enforced), cross-listings.
 
 ### 3.5 Search

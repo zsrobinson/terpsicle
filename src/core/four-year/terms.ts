@@ -196,16 +196,18 @@ export function firstTermChoices(today: IsoDate, current?: TermId): TermId[] {
 }
 
 /**
- * Where a course goes when no semester is picked: the one in progress, else
- * the first planned one, else the last column.
+ * Where a course goes when no semester is picked: the one in progress while
+ * its classes meet (`over` says when they've ended: through finals and the
+ * break nobody adds to it), else the first planned one, else the last column.
  */
 export function defaultTargetTerm(
   columns: readonly FourYearTerm[],
   statusOf: (term: FourYearTerm) => FourYearTermStatus,
+  over: (term: FourYearTerm) => boolean = () => false,
 ): FourYearTerm {
   const terms = columns.filter((t) => t !== "before");
   return (
-    terms.find((t) => statusOf(t) === "in-progress") ??
+    terms.find((t) => statusOf(t) === "in-progress" && !over(t)) ??
     terms.find((t) => statusOf(t) === "planned") ??
     terms[terms.length - 1] ??
     "before"

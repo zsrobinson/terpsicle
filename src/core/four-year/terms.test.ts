@@ -182,6 +182,10 @@ describe("labels and defaults", () => {
     expect(defaultTargetTerm(columns, statusResolver("2027-01-10", []))).toBe(
       "202701",
     );
+    // Its classes are over and grades aren't in: it's spring you're adding to.
+    expect(defaultTargetTerm(columns, statusOf, (t) => t === "202608")).toBe(
+      "202701",
+    );
     expect(defaultTargetTerm(columns, statusResolver("2035-01-01", []))).toBe(
       "203001",
     );

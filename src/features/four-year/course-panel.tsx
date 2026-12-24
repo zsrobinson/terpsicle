@@ -362,6 +362,7 @@ function ListedCourse({ course }: { course: CourseIndexEntry }) {
       offering={facts.offering}
       planetTerp={facts.planetTerp}
       seats={facts.seats}
+      seatsTerm={facts.term ? termLabel(facts.term.id) : undefined}
       strip
       onOpenCourse={(next) =>
         nav.go({ course: next, credit: undefined }, { drill: true })

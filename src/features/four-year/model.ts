@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from "react";
-import { type TermTags, termTags } from "~/core/catalog/term-tag";
+import { seatsSettled, type TermTags, termTags } from "~/core/catalog/term-tag";
 import type { FourYearCourses } from "~/core/four-year/course-lookup";
 import {
   type ColumnSummary,
@@ -184,7 +184,13 @@ export function usePlanModel(
         picked !== undefined &&
         (columns.includes(picked) || betweenTerms(columns).includes(picked))
           ? picked
-          : defaultTargetTerm(columns, statusOf),
+          : defaultTargetTerm(columns, statusOf, (term) =>
+              seatsSettled(
+                today,
+                calendars.find((c) => c.termId === term) ?? null,
+                null,
+              ),
+            ),
     };
   }, [
     doc,

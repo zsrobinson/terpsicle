@@ -29,6 +29,7 @@ export function CourseFacts({
   ptLoading,
   ptFailed,
   seats,
+  seatsTerm,
   foot,
   strip: always = false,
   onSections,
@@ -41,6 +42,11 @@ export function CourseFacts({
   /** The department's PlanetTerp file didn't load: say so, not "None yet". */
   ptFailed: boolean;
   seats: SeatsMap | null;
+  /**
+   * The term the seats are for, named beside them where the page has no
+   * term of its own (Plan).
+   */
+  seatsTerm?: string | undefined;
   /** Under the facts while there are sections: when the seats are from. */
   foot?: ReactNode;
   /**
@@ -179,6 +185,7 @@ export function CourseFacts({
                 ) : (
                   count
                 )}
+                {seatsTerm ? `, ${seatsTerm}` : null}
               </Sub>
             </>
           ) : n === 0 ? (

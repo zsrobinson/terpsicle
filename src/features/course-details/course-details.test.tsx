@@ -81,7 +81,7 @@ async function renderDetails(
   // PlanetTerp's file is in once the course's grades show, or say
   // PlanetTerp has none.
   await within(screen.getByTestId("grades")).findByText(
-    /got an A or B|PlanetTerp has no grades/,
+    /of letter grades were A or B|PlanetTerp has no grades/,
     {},
     { timeout: 5_000 },
   );
@@ -1121,7 +1121,9 @@ describe("Course details", () => {
       });
       expect(api.reviews.page).not.toHaveBeenCalled();
       expect(keiko).toHaveTextContent("3.1");
-      expect(keiko).toHaveTextContent(/In CMSC351, \d+% got an A or B/);
+      expect(keiko).toHaveTextContent(
+        /In CMSC351, \d+% of letter grades were A or B/,
+      );
       expect(
         within(keiko).getByRole("img", { name: "4 out of 5 stars" }),
       ).toBeVisible();
@@ -1341,7 +1343,7 @@ describe("Course details", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(await within(grades).findByTestId("grade-bars")).toBeVisible();
-      expect(grades).toHaveTextContent(/got an A or B/);
+      expect(grades).toHaveTextContent(/of letter grades were A or B/);
       // Honest about coverage: PlanetTerp's grades stop at a semester.
       expect(
         within(grades).getByText(/through Spring 2025/),
