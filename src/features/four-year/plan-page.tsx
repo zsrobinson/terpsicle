@@ -44,7 +44,7 @@ import {
 import { InstallAppButton } from "~/features/pwa/install-entry";
 import { useUnreadAccount } from "~/features/sync/status";
 import { MOBILE_QUERY, useIsMobile } from "~/hooks/use-media-query";
-import { bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
+import { bootFourYear, bootSignedIn, rememberFourYear } from "~/lib/boot-hints";
 import { indexOf } from "~/lib/history-index";
 import { lazyComponent } from "~/lib/lazy-component";
 import { useSearchKey, useShortcut } from "~/lib/shortcuts";
@@ -129,6 +129,40 @@ function FirstVisitMissing() {
     </ProductPage>
   );
 }
+
+let ahead: { start: Promise<void>; done: boolean } | null = null;
+
+/**
+ * Reads this browser's plans and, where it has none, gets the first visit's
+ * code while the route loads, so the page's first render is the one that
+ * stays: the Worker's first visit gives way to the page's own, with no loading
+ * state between. A page left before it draws (`signal`) starts over.
+ */
+export async function readyPlan(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
+  const mine = { start: startFourYear(), done: false };
+  ahead = mine;
+  signal.addEventListener("abort", () => {
+    if (ahead === mine) ahead = null;
+  });
+  const started = mine.start
+    // The page says what went wrong.
+    .catch(() => {})
+    .then(() => {
+      mine.done = true;
+    });
+  await Promise.all([
+    Promise.race([
+      started,
+      new Promise((resolve) => setTimeout(resolve, READ_MS)),
+    ]),
+    // Settles, here or failed.
+    bootFourYear() ? null : PlanFirstVisit.preload(),
+  ]);
+}
+
+/** The longest the page waits for the plans; then it draws its loading state. */
+const READ_MS = 3000;
 
 /** New York's date, for term status. */
 export function useToday(): IsoDate {
@@ -557,11 +591,13 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
   const phase = useFourYear((s) => s.phase);
   const doc = useActiveFourYear();
   const today = useToday();
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => ahead?.done ?? false);
   useEffect(() => {
     let cancelled = false;
+    const start = ahead?.start ?? startFourYear();
+    ahead = null;
     // The course index failing doesn't stop the docs, or their sync.
-    void startFourYear()
+    void start
       .catch((error: unknown) => console.error(error))
       .then(() => {
         if (!cancelled) setLoaded(true);
@@ -625,7 +661,7 @@ export function PlanPage({ nav, view }: { nav: PlanNav; view: ReactNode }) {
               <UnreadAccount />
             </ProductPage>
           ) : (
-            <PlanFirstVisit today={today} nav={nav} />
+            <PlanFirstVisit today={today} go={nav.go} />
           )}
         </>
       )}

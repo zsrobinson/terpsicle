@@ -8,7 +8,7 @@ import { scheduleHead } from "~/core/seo/products";
 import { App } from "~/features/schedule/app";
 import { initAnalytics, track } from "~/lib/analytics";
 import { clientConfig } from "~/lib/config";
-import { SCHEDULE_FIRST_FRAME_END } from "~/lib/first-frame";
+import { FIRST_FRAME_LINK } from "~/lib/first-frame";
 import { routeHead } from "~/lib/route-head";
 
 // The scheduler (`SCHEDULE_PATH` in ~/core/routing). Each rail tab and each
@@ -17,19 +17,6 @@ import { routeHead } from "~/lib/route-head";
 // view keeps: the term, the open plan, `?plan=` for a shared plan (DATA.md
 // §8) and `?demo=1`. Old-style `/schedule?tab=&course=` links redirect in
 // schedule.index.tsx. src/features/schedule/README.md, "URL state".
-/**
- * The browser paints nothing of the page until its loading frame is all parsed
- * (`blocking="render"` on an expected element): the server streams it, and a
- * slow phone would paint the bar with no day under it for a frame or two
- * (e2e/phone-first-load.spec.ts). Where the browser doesn't know `expect`, it's
- * ignored.
- */
-const FIRST_FRAME_LINK = {
-  rel: "expect",
-  href: `#${SCHEDULE_FIRST_FRAME_END}`,
-  blocking: "render",
-} as JSX.IntrinsicElements["link"];
-
 /** The first published file the loader reads, fetched with the page's code. */
 const TERMS_PRELOAD: JSX.IntrinsicElements["link"][] =
   clientConfig.dataSource === "live"

@@ -32,7 +32,7 @@ import { useAccount } from "~/features/auth/account-store";
 import { useLiveTitle } from "~/hooks/use-live-title";
 import { useIsMobile } from "~/hooks/use-media-query";
 import { useSidebarWidth } from "~/hooks/use-sidebar-width";
-import { bootSignedIn } from "~/lib/boot-hints";
+import { bootSignedIn, bootSignedOut } from "~/lib/boot-hints";
 import { CHAT_LAST_ROOM_KEY } from "~/lib/chat-device-keys";
 import { useSearchKey } from "~/lib/shortcuts";
 import { EmptyState } from "~/ui/empty-state";
@@ -102,7 +102,10 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
   const status = useAccount((s) => s.status);
   const chat = useAccount((s) => s.flags.chat);
   const app = status === "signed-in" && chat !== "off";
-  const fitted = app || status === "loading";
+  // Where this browser was last signed out, the front door while the account
+  // answers: the one the Worker drew (~/features/site/first-visit).
+  const loading = status === "loading" && !bootSignedOut();
+  const fitted = app || loading;
   const root = useRef<HTMLDivElement>(null);
   // Only a phone's open room is pinned (below): a desktop and the phone's
   // list leave the page as it is.
@@ -129,13 +132,9 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
         // While the account answers, a browser signed in last time draws
         // the signed-in bar from the first frame (~/lib/boot-hints), rather
         // than a bare bar that changes when it answers.
-        context={
-          app || (status === "loading" && bootSignedIn()) ? (
-            <ChatTermLabel />
-          ) : null
-        }
+        context={app || (loading && bootSignedIn()) ? <ChatTermLabel /> : null}
       />
-      {status === "loading" ? (
+      {loading ? (
         <ProductPage width="full" className="flex-row">
           {/* Nothing for a browser that wasn't signed in last time: what's
               next is the front door, not a list of rooms. */}
@@ -162,9 +161,9 @@ export function ChatPage({ view, go }: { view: ChatView; go: ChatGo }) {
             </>
           ) : null}
         </ProductPage>
-      ) : chat === "off" ? (
+      ) : status !== "loading" && chat === "off" ? (
         <ChatClosed />
-      ) : status === "signed-out" ? (
+      ) : status !== "signed-in" ? (
         <SignInMoment returnTo={chatPath(view)} course={view.course} />
       ) : (
         <ChatApp view={view} go={go} />

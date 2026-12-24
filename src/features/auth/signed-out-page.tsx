@@ -13,10 +13,7 @@ import { type SignInFrom, useSignInAction } from "./sign-in-panel";
 // (`src/components/design-tokens.test.ts`). Schedule and Plan never need this:
 // they work fully signed out.
 
-export type SignedOutPageProps = Pick<
-  StartPageProps,
-  "title" | "example" | "inCanvas"
-> & {
+export type SignedOutPageProps = Pick<StartPageProps, "title" | "example"> & {
   /** Whose page: its mark. */
   product: MarkId;
   /** One sentence. */
