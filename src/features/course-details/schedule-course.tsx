@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PanelBody } from "~/components/panel";
+import { PanelBody, PanelNote } from "~/components/panel";
 import { groupSectionsByInstructor } from "~/core/catalog";
 import {
   COURSE_PALETTE,
@@ -37,6 +37,7 @@ import { usePushAskCard } from "~/features/notifications/push-ask";
 import { PushAskCard } from "~/features/notifications/push-ask-card";
 import { useReadCourseNotifications } from "~/features/notifications/read-here";
 import { switchTerm } from "~/features/schedule/actions";
+import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { useDrillEntry } from "~/features/schedule/drill-entry";
 import { lazyComponent } from "~/lib/lazy-component";
 import { deptOf, useCatalog } from "~/state/catalog-store";
@@ -88,6 +89,7 @@ export function ScheduleCourseDetails() {
   useCourseDept(termId, dept);
   const ensureDepts = useCatalog((s) => s.ensureDepts);
   const stale = useCatalog((s) => s.appStale);
+  const failed = useCatalogFailure() !== null;
   // A watch can start before the course has loaded (on the way back from
   // signing in): the drill-in holds its ask's place from the start.
   usePushAskCard("seat-watch");
@@ -108,6 +110,13 @@ export function ScheduleCourseDetails() {
           reload={stale}
         />
       </PanelBody>
+    );
+  // No catalog, and none saved: the canvas says so, with Try again.
+  if (!course && failed)
+    return (
+      <PanelNote>
+        {entry.courseCode} shows here once the catalog loads.
+      </PanelNote>
     );
   if (!termId || !catalog || (!course && !settled)) return <DetailsSkeleton />;
   if (!course)

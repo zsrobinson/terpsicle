@@ -5,6 +5,7 @@ import {
   PanelBody,
   PanelFooter,
   PanelHeader,
+  PanelNote,
   PanelSkeleton,
   SectionHeader,
 } from "~/components/panel";
@@ -14,6 +15,7 @@ import { WatchingList } from "~/features/alerts/watching-list";
 import { SeatsFreshnessRow } from "~/features/course-details/seats-freshness";
 import { DraftLine, PlanHeading } from "~/features/courses/main-plan-line";
 import { openTab } from "~/features/schedule/actions";
+import { useCatalogFailure } from "~/features/schedule/catalog-error";
 import { useCatalog } from "~/state/catalog-store";
 import { useAcademicCalendar } from "~/state/data-hooks";
 import {
@@ -69,6 +71,18 @@ export function RegisterPanel() {
     [current?.plan.courses],
   );
   const known = useCoursesKnown(current?.termId ?? null, placed);
+  // No catalog, and none saved: nothing's coming, so nothing shimmers. The
+  // canvas says what failed, with Try again.
+  const failed = useCatalogFailure() !== null;
+  if ((!current || !known) && failed)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <PanelHeader tool title="Register" />
+        <PanelNote>
+          Your registration list shows here once the catalog loads.
+        </PanelNote>
+      </div>
+    );
   if (!current || !known) return <PanelSkeleton title="Register" tool />;
   const { plan, termId, readOnly } = current;
   const seats = catalog?.seats?.seats ?? null;

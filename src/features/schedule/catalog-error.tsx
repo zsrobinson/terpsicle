@@ -37,7 +37,9 @@ export function CatalogError({ message }: { message: string }) {
   const stale = useCatalog((s) => s.appStale);
   const [trying, setTrying] = useState(false);
   return (
-    <div className="flex h-full items-center justify-center px-6">
+    // A phone's drawer covers the lower half when it's up: the words and
+    // their button keep to the upper one.
+    <div className="flex h-full items-center justify-center px-6 max-md:h-1/2">
       <InlineError
         message={message}
         className="max-w-[360px]"

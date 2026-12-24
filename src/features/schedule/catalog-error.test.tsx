@@ -1,5 +1,11 @@
 import { act, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ScheduleCourseDetails } from "~/features/course-details/schedule-course";
+import { openCourse } from "~/features/courses/actions";
+import { CoursesPanel } from "~/features/courses/courses-panel";
+import { GeneratePanel } from "~/features/generate/generate-panel";
+import { RegisterPanel } from "~/features/register/register-panel";
+import { SearchPanel } from "~/features/search/search-panel";
 import { mockDataSource } from "~/fixtures";
 import { useCatalog } from "~/state/catalog-store";
 import {
@@ -7,6 +13,7 @@ import {
   DataError,
   type DataSource,
 } from "~/state/data-source";
+import { openTab } from "./actions";
 import { renderShell, restoreLocalState } from "./test-utils";
 
 vi.mock("~/lib/analytics", () => ({ track: vi.fn() }));
@@ -58,6 +65,40 @@ describe("catalog load failures", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Spring 2027")).toBeInTheDocument();
     expect(screen.queryByText(words)).toBeNull();
+  });
+
+  it("says so in every tool, rather than shimmer as if it were coming", async () => {
+    const { queryClient } = await renderShell({
+      routes: {
+        tabs: {
+          courses: CoursesPanel,
+          search: SearchPanel,
+          generate: GeneratePanel,
+          register: RegisterPanel,
+        },
+        drills: { course: ScheduleCourseDetails },
+      },
+    });
+    await restoreLocalState();
+    const flaky = flakySource();
+    await act(async () => {
+      useCatalog.getState().connect(queryClient, flaky.source);
+      await useCatalog.getState().loadTerms();
+    });
+    const said = [
+      ["courses", "Your courses show here once the catalog loads."],
+      ["search", "You can search once the catalog loads."],
+      ["generate", "You can generate schedules once the catalog loads."],
+      ["register", "Your registration list shows here once the catalog loads."],
+    ] as const;
+    for (const [tab, words] of said) {
+      act(() => openTab(tab, "shortcut"));
+      expect(await screen.findByText(words)).toBeVisible();
+    }
+    act(() => openCourse("CMSC216"));
+    expect(
+      await screen.findByText("CMSC216 shows here once the catalog loads."),
+    ).toBeVisible();
   });
 
   it("offers Reload when this tab is older than the catalog's format", async () => {
