@@ -22,6 +22,7 @@ import {
   aFourYearEntry,
   aPlan,
   aPlanCourse,
+  archivedFixtureTermId,
   aSavedCourse,
   FakeSyncServer,
 } from "~/fixtures";
@@ -265,6 +266,47 @@ describe("pushing", () => {
     a.editPlan(auto.id, { courses: [aPlanCourse()] });
     await a.settle();
     expect(server.plans().has(auto.id)).toBe(true);
+  });
+
+  it("saves an empty schedule the person added, so the next pull leaves it", async () => {
+    const a = track(await syncedDevice("a", server));
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    await a.settle();
+    const b = track(await syncedDevice("b", server));
+    const added = aPlan({
+      id: "plan_added_01",
+      name: "Schedule B",
+      order: 1,
+      courses: [],
+    });
+    a.edit((t) => ({ ...t, plans: [...t.plans, added] }));
+    b.editPlan(planA.id, { name: "Fall" });
+    await b.settle();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await a.settle();
+    expect(a.names()).toEqual(["Fall", "Schedule B"]);
+    expect(server.plans().get(added.id)?.name).toBe("Schedule B");
+  });
+
+  it("puts an empty schedule back on the account when its delete is undone", async () => {
+    const a = track(await syncedDevice("a", server));
+    const empty = aPlan({ id: "plan_empty_01", name: "Fall", courses: [] });
+    a.edit((t) => ({ ...t, plans: [empty] }));
+    await a.settle();
+    a.editPlan(empty.id, { name: "Schedule B" });
+    await a.settle();
+    // Its term's last: the app makes one in its place, in the same step.
+    const own = aPlan({
+      id: "plan_auto_01",
+      courses: [],
+      createdAt: "2026-10-05T15:00:00.000Z",
+    });
+    a.edit((t) => ({ ...t, plans: [own] }));
+    await a.settle();
+    expect([...server.plans().keys()]).toEqual([]);
+    a.edit((t) => ({ ...t, plans: [{ ...empty, name: "Schedule B" }] }));
+    await a.settle();
+    expect(server.plans().get(empty.id)?.name).toBe("Schedule B");
   });
 
   it("sends again a push the page never heard back from", async () => {
@@ -709,6 +751,46 @@ describe("the first sign-in on a device", () => {
     await a.settle();
     await b.engine.sync();
     expect(b.plan(planA.id)?.name).toBe("After");
+  });
+
+  it("starting over keeps an empty schedule the person added, not the app's own", async () => {
+    const a = track(await syncedDevice("a", server));
+    const b = track(await syncedDevice("b", server));
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    await a.settle();
+    await a.engine.sync();
+    await b.engine.sync();
+    const added = aPlan({
+      id: "plan_added_01",
+      name: "Schedule B",
+      order: 1,
+      courses: [],
+    });
+    const own = aPlan({
+      id: "plan_auto_01",
+      termId: archivedFixtureTermId,
+      courses: [],
+    });
+    a.online = false;
+    a.edit((t) => ({ ...t, plans: [...t.plans, added, own] }));
+    await a.settle();
+
+    clearLike0025();
+    await b.engine.sync();
+    const theirs = aPlan({
+      id: "plan_theirs_1",
+      termId: archivedFixtureTermId,
+      name: "Summer",
+    });
+    b.edit((t) => ({ ...t, plans: [...t.plans, theirs] }));
+    await b.settle();
+    a.online = true;
+    await a.engine.sync();
+    await a.settle();
+    expect(a.names()).toEqual(["Schedule A", "Schedule B", "Summer"]);
+    expect([...server.plans().keys()].sort()).toEqual(
+      [planA.id, added.id, theirs.id].sort(),
+    );
   });
 
   it("starts a device over even when another has uploaded and edited past its cursor", async () => {

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { planetTerpTwin } from "./planetterp-twin";
 
-const KNOWN = new Set(["kruskal", "goldman_aaron", "ashdown_keiko"]);
+const KNOWN = new Set([
+  "kruskal",
+  "goldman_aaron",
+  "ashdown_keiko",
+  "huang_yi_ting",
+]);
 const known = (id: string) => KNOWN.has(id);
 const twin = (
   path: string,
@@ -36,6 +41,9 @@ describe("planetTerpTwin", () => {
     );
     expect(twin("/reviews/goldman-aaron", "course=CMSC351")).toBe(
       "https://planetterp.com/professor/goldman_aaron",
+    );
+    expect(twin("/reviews/huang-yi-ting")).toBe(
+      "https://planetterp.com/professor/huang_yi_ting",
     );
     expect(twin("/reviews/Kruskal")).toBe(
       "https://planetterp.com/professor/kruskal",

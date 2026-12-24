@@ -447,7 +447,7 @@ A review written on PlanetTerp, shown on Reviews' pages among ours, newest first
 _Avoid_: imported review, external review
 
 **Page address**:
-Where an instructor's or a course's page lives: one level under `/reviews`, `/reviews/kruskal` or `/reviews/cmsc351`. An instructor's is PlanetTerp's slug with its underscore as a hyphen (`goldman-aaron`); a course's is its code in lowercase.
+Where an instructor's or a course's page lives: one level under `/reviews`, `/reviews/kruskal` or `/reviews/cmsc351`. An instructor's is PlanetTerp's slug with each underscore as a hyphen (`goldman-aaron`); a course's is its code in lowercase.
 _Avoid_: slug (in copy), `/reviews/instructors/…` (the old address, which moves)
 
 **Most reviewed**:

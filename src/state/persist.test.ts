@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aBlock, aPlan, aPlanCourse } from "~/fixtures";
+import { aBlock, aPlan, aPlanCourse, archivedFixtureTermId } from "~/fixtures";
 import { diffById, TerpsicleDb } from "./db";
 import { EMPTY_DRAFT, useGenerateDrafts } from "./generate-drafts";
 import {
@@ -353,6 +353,29 @@ describe("persistence", () => {
         "plan:plan_new_001": { rev: 0, dirty: true },
         settings: { rev: 0, dirty: true },
       });
+    });
+
+    it("marks an empty schedule the person added, not one the app made", async () => {
+      const { dispatch, ensurePlan } = useWorkspace.getState();
+      dispatch(
+        {
+          type: "plan/create",
+          id: "plan_empty_01",
+          termId: SPRING,
+          now: "2026-10-01T15:00:00.000Z",
+        },
+        "Created an empty schedule",
+      );
+      await persistence.flushed();
+      const marked = {
+        "plan:plan_saved_1": { rev: 7, dirty: false },
+        "plan:plan_empty_01": { rev: 0, dirty: true },
+      };
+      expect(await flags()).toEqual(marked);
+      ensurePlan(archivedFixtureTermId);
+      await persistence.flushed();
+      expect(useWorkspace.getState().plans).toHaveLength(3);
+      expect(await flags()).toEqual(marked);
     });
 
     it("leaves what the account sent, and what a signed-out device has, alone", async () => {

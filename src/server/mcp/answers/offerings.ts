@@ -17,6 +17,7 @@ import type {
   TermId,
 } from "~/core/schema";
 import type { HistoryDept } from "~/core/schema/history";
+import { countWords } from "~/core/words";
 import type { McpData } from "../data";
 import {
   anyTerm,
@@ -178,7 +179,7 @@ export async function courseHistory(
     })),
     more:
       offerings.length > limit
-        ? `${offerings.length - limit} older terms not shown; raise limit to see them.`
+        ? `${countWords(offerings.length - limit, "older term")} not shown; raise limit to see more.`
         : null,
     note: "Sources: Terpsicle's own copies of Testudo (2026 on), umd.io's copy of Testudo (2017 on, all seasons) and PlanetTerp's grade data (2012 on, fall and spring sections that reported grades). A term missing here is unknown, not proof it wasn't offered.",
   };

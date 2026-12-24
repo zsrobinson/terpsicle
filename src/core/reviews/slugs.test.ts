@@ -42,6 +42,7 @@ describe("instructor addresses", () => {
       "karimi-hakkak-ahmad",
       "karimi_hakkak-ahmad",
       "karimi-hakkak_ahmad",
+      "karimi_hakkak_ahmad",
     ]);
   });
 
@@ -56,7 +57,15 @@ describe("instructor addresses", () => {
   });
 
   it("round-trip for every slug PlanetTerp makes", () => {
-    const ids = ["kruskal", "goldman_aaron", "watkins-butler", "t~abcde23456"];
+    const ids = [
+      "kruskal",
+      "goldman_aaron",
+      "watkins-butler",
+      "t~abcde23456",
+      "huang_yi_ting",
+      "hassanein_sally_abd_elmoez",
+      "attoh-okine_o_nii",
+    ];
     const known = new Set(ids);
     for (const id of ids)
       expect(
