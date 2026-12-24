@@ -7,7 +7,7 @@ import {
   sectionKey,
 } from "../schema";
 import { detectProblems, type ProblemsInput } from "./detect";
-import { planWithSection } from "./problems";
+import { addsNoProblem, planWithSection } from "./problems";
 
 // "Sections that fix this" in connection details (SPEC §3.7): every switch
 // that fixes one connection, where Problems offers only the best one.
@@ -60,7 +60,7 @@ export function connectionFixes(
         plan: planWithSection(input.plan, courseCode, section),
       }).map((d) => d.signature);
       const fixed = !after.some((s) => travelSignatures.includes(s));
-      if (fixed && after.every((s) => before.has(s)))
+      if (fixed && addsNoProblem(before, after))
         fixes.push({
           courseCode,
           section,

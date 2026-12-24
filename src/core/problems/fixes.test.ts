@@ -147,6 +147,18 @@ describe("connectionFixes", () => {
     ]);
   });
 
+  it("offers the last seat in another section to someone in a full one", () => {
+    const i = input([cmsc330, cmsc351], plan, {
+      seats: {
+        "CMSC351-0201": aSeatTuple({ open: 0, total: 30 }),
+        "CMSC351-0401": aSeatTuple({ open: 1, total: 30 }),
+      },
+    });
+    expect(connectionFixes(i, firstConnection(i)).map((f) => f.key)).toContain(
+      "CMSC351-0401",
+    );
+  });
+
   it("never offers to switch a registered section away", () => {
     const keys = (registered: string[]) => {
       const i = input([cmsc330, cmsc351], { ...plan, registered });
