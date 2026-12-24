@@ -494,10 +494,7 @@ export function solve(problem: SolveProblem): SolveOutcome {
     found++;
     if (unplaced.length > 0 && unplaced.some(placedIn))
       unplaced = unplaced.filter((u) => !placedIn(u));
-    tally.factors(factors);
-    let score = 0;
-    for (let f = 0; f < factors.length; f++)
-      score += (factors[f] as number) * (weights[f] as number);
+    const score = tally.score(weights, factors);
     if (!top.wouldAccept(score)) return;
     const breakdown = breakdownOf(factors);
     top.offer({

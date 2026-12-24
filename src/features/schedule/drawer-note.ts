@@ -66,6 +66,9 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
   if (drill?.kind === "course") {
     const course = catalog?.index.courses.get(drill.courseCode);
     if (!course) return NOTHING;
+    // At rest it's all a link to the course shows; raised, details say it.
+    if (course.sections.length === 0)
+      return { raised: null, resting: "No sections this term" };
     const placed = current.plan.courses.find(
       (c) => c.courseCode === drill.courseCode,
     );

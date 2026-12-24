@@ -264,13 +264,39 @@ function isDept(search: CourseSearch, word: string): boolean {
 }
 
 /**
+ * The department an "intro to stats" is about, or null. Its first courses are
+ * the ones meant, and few titles say so: STAT100 is "Elementary Statistics and
+ * Probability", and what does say "Introduction" is often a seminar's.
+ */
+function introDept(search: CourseSearch, query: string): string | null {
+  const [intro = "", word = "", ...more] = queryTokens(withoutStopWords(query));
+  if (more.length > 0 || !/^intro(duction|ductory)?$/.test(intro)) return null;
+  // The Biological Sciences Program, whose name and code say it another way
+  // (BIOL is graduate).
+  const dept = word === "biology" ? "BSCI" : word.slice(0, 4).toUpperCase();
+  if (!isDept(search, dept)) return null;
+  // A word starts like its department's code ("economics"), or like another's
+  // ("archaeology", ARCH): the department's name says which.
+  const named = () =>
+    search.mini
+      .search(word, { fields: ["dept"], prefix: false, fuzzy: false })
+      .some((hit) => String(hit.id).startsWith(dept));
+  return word.length === 4 || dept === "BSCI" || named() ? dept : null;
+}
+
+/** A 100- or 200-level course that isn't special topics, whose numbers end in 8 or 9. */
+const isFirstCourse = (code: CourseCode) =>
+  courseLevel(code) <= 200 && !/^[A-Z]{4}\d\d[89]/.test(code);
+
+/**
  * Course codes best match first:
  * 1. the exact code, then other codes the query is a prefix of, in code order;
  * 2. codes whose number starts with the query ("351"), in code order;
  * 3. everything else MiniSearch finds, by relevance (from two characters on),
  *    the query's department first, titles with the query's numeral ("calc 2")
  *    first, then its exact number. A word that's one of the term's departments matches as
- *    typed, never as a typo of another;
+ *    typed, never as a typo of another. "intro to stats" starts with that
+ *    department's 100- and 200-level courses;
  * 4. courses found by their department's name ("english 101"), last: a title
  *    that says "history" comes before all of HIST. A department's code says
  *    which one is meant, so "math" adds no other whose name has it.
@@ -371,6 +397,10 @@ function searchTyped(search: CourseSearch, query: string): CourseCode[] {
     return [...numeral, ...exact, ...rest];
   };
   const hits = ranked({});
+  const intro = introDept(search, query);
+  if (intro)
+    for (const code of [...hits, ...codesWithPrefix(search.codes, intro)])
+      if (code.startsWith(intro) && isFirstCourse(code)) take(code);
   const dept = queryDept(search, query);
   if (dept) for (const code of hits) if (code.startsWith(dept)) take(code);
   for (const code of hits) take(code);
