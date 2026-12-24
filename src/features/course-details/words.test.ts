@@ -149,6 +149,39 @@ describe("saysMeetingKinds", () => {
   });
 });
 
+describe("descriptionParts", () => {
+  it("leaves out a link's words, which the catalog has without the link", async () => {
+    const { descriptionParts } = await import("./words");
+    // PSYC100, WEID139T and GVPT356, Spring 2027.
+    expect(
+      descriptionParts(
+        "Research requirement: may involve participation in research. Click here for course syllabus.",
+      ),
+    ).toEqual({
+      text: "Research requirement: may involve participation in research.",
+      more: true,
+    });
+    expect(descriptionParts("Click here for more course information.")).toEqual(
+      { text: null, more: true },
+    );
+    expect(
+      descriptionParts(
+        "An Ideas Course (AIE): http://ter.ps/iamFEARLESS Click here for more information on the Fearless Ideas Courses.",
+      ),
+    ).toEqual({
+      text: "An Ideas Course (AIE): http://ter.ps/iamFEARLESS",
+      more: true,
+    });
+  });
+
+  it("keeps every other description as Testudo wrote it", async () => {
+    const { descriptionParts } = await import("./words");
+    const clicks = "Students learn to work with click stream data. (Lab too.)";
+    expect(descriptionParts(clicks)).toEqual({ text: clicks, more: false });
+    expect(descriptionParts(null)).toEqual({ text: null, more: false });
+  });
+});
+
 describe("sectionNoteParts", () => {
   it("splits who can register from the rest, and keeps every other word", async () => {
     const { sectionNoteParts } = await import("./words");

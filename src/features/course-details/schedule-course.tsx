@@ -23,6 +23,7 @@ import type {
   CourseDetailsTab,
   TermId,
 } from "~/core/schema";
+import { testudoCourseUrl } from "~/core/schema/keys";
 import { courseNoTimes } from "~/core/time";
 import { useAccount } from "~/features/auth/account-store";
 import { dotStyle } from "~/features/calendar/tint";
@@ -249,6 +250,7 @@ function Details({
         </>
       }
       seatsFoot={<SeatsFreshnessRow termId={termId} course={course.code} />}
+      testudoUrl={testudoCourseUrl(termId, course.code)}
     >
       {({ jumpToGrades, drawn }) => (
         <>

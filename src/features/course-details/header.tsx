@@ -1,8 +1,10 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 import { useDrillTitle } from "~/components/workbench/drill-title";
 import type { Course } from "~/core/schema";
+import { OutsideLink } from "~/ui/outside-link";
 import { Description, LabelledText } from "./description";
-import { permissionWords } from "./words";
+import { descriptionParts, permissionWords } from "./words";
 
 // The top of course details, the same in Schedule and Plan: which course it
 // is, the product's actions for it, the facts most choices turn on
@@ -67,6 +69,7 @@ export function DetailsHeader({
   action,
   aside,
   facts,
+  testudoUrl,
   aboutOpen,
   onAbout,
 }: {
@@ -78,10 +81,13 @@ export function DetailsHeader({
   /** What else the product says about the course and you, under them. */
   aside?: ReactNode;
   facts: ReactNode;
+  /** The course on Testudo, in the term these details are from. */
+  testudoUrl?: string;
   aboutOpen: boolean;
   onAbout: (open: boolean) => void;
 }) {
   const notes = requirements(course);
+  const about = descriptionParts(course.description);
   const titleRef = useDrillTitle(course.code, course.title);
   return (
     <header className="px-4 pt-4 pb-2">
@@ -105,14 +111,25 @@ export function DetailsHeader({
           ))}
         </dl>
       ) : null}
-      {course.description ? (
+      {about.text ? (
         <div className="mt-4">
           <Description
-            text={course.description}
+            text={about.text}
             open={aboutOpen}
             onOpenChange={onAbout}
           />
         </div>
+      ) : null}
+      {about.more && testudoUrl ? (
+        <OutsideLink
+          href={testudoUrl}
+          className={cn(
+            "text-muted text-xs underline underline-offset-2 hover:text-fg max-md:min-h-11",
+            about.text ? "mt-1" : "mt-4",
+          )}
+        >
+          More on Testudo
+        </OutsideLink>
       ) : null}
     </header>
   );

@@ -129,6 +129,16 @@ describe("a phone's schedule strip", () => {
     expect(snap()).toBe("peek");
   });
 
+  it("says at rest that a linked course has no sections", async () => {
+    // An empty week and the course's code would be all the link shows.
+    await renderShell({ path: "/schedule/course/ANTH358A" });
+    await settle();
+    expect(snap()).toBe("peek");
+    expect(
+      await screen.findByText(/No sections this term/),
+    ).toBeInTheDocument();
+  });
+
   it("shows the tools, the one you're on pressed", async () => {
     await renderShell();
     // The first visit rests at peek: raise it to see the strip.

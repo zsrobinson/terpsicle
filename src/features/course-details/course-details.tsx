@@ -88,6 +88,7 @@ export function CourseDetails({
   action,
   aside,
   seatsFoot,
+  testudoUrl,
   strip = false,
   jumpTo = null,
   sectionsAsked = false,
@@ -109,6 +110,8 @@ export function CourseDetails({
   aside?: ReactNode;
   /** The line under the facts: when Testudo's are from, and its page. */
   seatsFoot?: ReactNode;
+  /** The course on Testudo, in the term these details are from. */
+  testudoUrl?: string;
   /** The offering strip whenever there's history (Plan). */
   strip?: boolean;
   /** A link's jump on arrival: grades scrolls to Grades, about opens the description. */
@@ -193,6 +196,7 @@ export function CourseDetails({
             onOpenCourse={onOpenCourse}
           />,
         )}
+        testudoUrl={testudoUrl}
         aboutOpen={aboutOpen}
         onAbout={(open) => {
           if (open) track("course_details_tab", { tab: "about" });
