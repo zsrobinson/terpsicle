@@ -8,6 +8,7 @@ import {
   courseIndexTermOrder,
   courseSearchRow,
 } from "~/core/catalog";
+import { type TermFileDept, termFileText } from "~/core/catalog/term-file";
 import {
   historyCoursesFromChunk,
   historySourceCounts,
@@ -51,6 +52,7 @@ import {
   TERMS_KEY,
   type TermId,
   TRAVEL_MODES,
+  termFileKey,
 } from "~/core/schema";
 import type {
   HistoryCourse,
@@ -83,6 +85,8 @@ export type MockDataFiles = ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
 
 const encoder = new TextEncoder();
 // Copied into a fresh ArrayBuffer: Node's TextEncoder types allow a shared buffer.
+const textBytes = (text: string): Uint8Array<ArrayBuffer> =>
+  new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>;
 const jsonBytes = (value: unknown): Uint8Array<ArrayBuffer> =>
   new Uint8Array(encoder.encode(JSON.stringify(value)));
 
@@ -139,11 +143,13 @@ async function build(): Promise<Map<string, Uint8Array<ArrayBuffer>>> {
   };
   for (const [termId, chunks] of Object.entries(mockCatalog)) {
     const departments: Manifest["departments"] = [];
+    const files: TermFileDept[] = [];
     for (const chunk of chunks) {
       const hash = await putHashed(
         (h) => deptChunkKey(termId, chunk.dept, h),
         chunk,
       );
+      files.push({ code: chunk.dept, hash, json: JSON.stringify(chunk) });
       departments.push({
         code: chunk.dept,
         name: mockDepartmentNames[termId]?.[chunk.dept] ?? chunk.dept,
@@ -163,6 +169,13 @@ async function build(): Promise<Map<string, Uint8Array<ArrayBuffer>>> {
       generatedAt: MOCK_SEATS_FETCHED_AT,
       catalogCrawledAt: "2026-09-25T06:00:00.000Z",
       departments,
+      all: {
+        hash: await putHashed(
+          (h) => termFileKey(termId, h),
+          null,
+          textBytes(termFileText(termId, files)),
+        ),
+      },
       seats: seats
         ? {
             hash: await putHashed((h) => seatsKey(termId, h), seats),

@@ -511,7 +511,7 @@ test("the No set time strip that comes after the week's hours still covers none 
   await page.waitForURL((url) => !url.searchParams.has("plan"));
   // Its own schedule now, the hours in its snapshots; the departments a
   // while after the first frame.
-  await page.route("**/data/catalog/*/dept/**", async (route) => {
+  await page.route("**/data/catalog/*/{dept/**,all.*}", async (route) => {
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });

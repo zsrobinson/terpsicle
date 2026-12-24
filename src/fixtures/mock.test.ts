@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { TermFileHeadSchema } from "~/core/catalog/term-file";
 import {
   AcademicCalendarSchema,
   BuildingsFileSchema,
@@ -93,6 +95,10 @@ describe("the mock bucket", () => {
       [/^catalog\/terms\.json$/, TermsFileSchema],
       [/^catalog\/\d{6}\/manifest\.json$/, ManifestSchema],
       [/^catalog\/\d{6}\/dept\/[A-Z]{4}\.[0-9a-f]{16}\.json$/, DeptChunkSchema],
+      [
+        /^catalog\/\d{6}\/all\.[0-9a-f]{16}\.json$/,
+        z.tuple([TermFileHeadSchema]).rest(DeptChunkSchema),
+      ],
       [/^catalog\/\d{6}\/seats\.[0-9a-f]{16}\.json$/, SeatsFileSchema],
       [/^catalog\/\d{6}\/changes\.[0-9a-f]{16}\.json$/, ChangesFileSchema],
       [/^planetterp\/manifest\.json$/, PlanetTerpManifestSchema],

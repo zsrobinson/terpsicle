@@ -1,5 +1,4 @@
 import { useEffect, useSyncExternalStore } from "react";
-import type { CatalogIndex } from "~/core/catalog";
 import type { CourseSearchRow } from "~/core/schema";
 import type { CourseSearch, CourseSearchDoc } from "~/core/search/search";
 
@@ -14,7 +13,7 @@ let loading: Promise<SearchEngine> | null = null;
 const listeners = new Set<() => void>();
 
 /** Loads the engine once; a failed load can be tried again. */
-function loadSearchEngine(): Promise<SearchEngine> {
+export function loadSearchEngine(): Promise<SearchEngine> {
   loading ??= import("~/core/search/search").catch((error: unknown) => {
     loading = null;
     throw error;
@@ -33,6 +32,9 @@ export type ReadySearch = {
   readonly search: CourseSearch;
 };
 
+/** An index with some of its courses in. */
+export type StartedIndex = CourseSearch["mini"];
+
 const ready = new WeakMap<object, ReadySearch>();
 const building = new WeakMap<object, Promise<ReadySearch>>();
 
@@ -45,18 +47,23 @@ let asks = 0;
 
 /**
  * Builds `source`'s index, once. `docs` says what its courses are; `list`
- * names the list it's an edition of, where there's more than one.
+ * names the list it's an edition of, where there's more than one. `begun` is
+ * an index that already has the first of them.
  */
 export function loadSearchIndex<T extends object>(
   source: T,
   docs: (engine: SearchEngine, source: T) => readonly CourseSearchDoc[],
   list?: string,
+  begun?: (source: T) => StartedIndex | undefined,
 ): Promise<ReadySearch> {
   let built = building.get(source);
   if (!built) {
     const asked = ++asks;
     built = loadSearchEngine().then(async (engine) => {
-      const search = await engine.buildSearch(docs(engine, source));
+      const search = await engine.buildSearch(
+        docs(engine, source),
+        begun?.(source),
+      );
       const found = { engine, search };
       ready.set(source, found);
       // Two editions can finish out of order: the newer one stays.
@@ -80,13 +87,14 @@ export function useSearchIndex<T extends object>(
   source: T | null | undefined,
   docs: (engine: SearchEngine, source: T) => readonly CourseSearchDoc[],
   list?: string,
+  begun?: (source: T) => StartedIndex | undefined,
 ): ReadySearch | null {
   useEffect(() => {
     if (source)
-      loadSearchIndex(source, docs, list).catch((error: unknown) =>
+      loadSearchIndex(source, docs, list, begun).catch((error: unknown) =>
         console.error(error),
       );
-  }, [source, docs, list]);
+  }, [source, docs, list, begun]);
   return useSyncExternalStore(
     (onChange) => {
       listeners.add(onChange);
@@ -97,33 +105,6 @@ export function useSearchIndex<T extends object>(
         ? (ready.get(source) ?? latest.get(list ?? "")?.found ?? null)
         : null,
   );
-}
-
-/** A term's courses, as the index reads them. */
-const termDocs = (engine: SearchEngine, index: CatalogIndex) =>
-  [...index.courses.values()].map((course) =>
-    engine.courseSearchDoc(course, index.deptNames),
-  );
-
-/**
- * A term's index. Pass the catalog's only once the whole term is in: each
- * department that arrives makes another, and would build this again.
- */
-export function useTermSearchIndex(
-  index: CatalogIndex | null | undefined,
-): ReadySearch | null {
-  return useSearchIndex(index, termDocs, index?.termId);
-}
-
-/**
- * The index of a term that isn't all in yet: `index` while it's still short,
- * then its last one until the whole term's is built. Kept apart from the whole
- * term's, which must never answer with less than the term.
- */
-export function usePartTermSearchIndex(
-  index: CatalogIndex | null | undefined,
-): ReadySearch | null {
-  return useSearchIndex(index, termDocs, index ? `${index.termId} part` : "");
 }
 
 /** The course index's rows (Plan): codes and titles, every term. */

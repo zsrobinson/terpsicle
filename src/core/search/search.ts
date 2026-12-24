@@ -183,7 +183,7 @@ export type CourseSearch = {
 };
 
 function indexDocs(docs: readonly CourseSearchDoc[]): CourseSearch {
-  const mini = new MiniSearch<CourseSearchDoc>(MINISEARCH_OPTIONS);
+  const mini = emptyIndex();
   mini.addAll(docs);
   return { mini, codes: docs.map((d) => d.code).sort() };
 }
@@ -194,15 +194,21 @@ const BUILD_STEP = 200;
 /**
  * The same index, built in steps with a turn between them (MiniSearch's
  * `addAllAsync`): a term is a tenth of a second in one go, and that landed
- * on the first letter typed.
+ * on the first letter typed. `begun` is an index that already holds the first
+ * of `docs`: the rest are added to it.
  */
 export async function buildSearch(
   docs: readonly CourseSearchDoc[],
+  begun: MiniSearch<CourseSearchDoc> = emptyIndex(),
 ): Promise<CourseSearch> {
-  const mini = new MiniSearch<CourseSearchDoc>(MINISEARCH_OPTIONS);
-  await mini.addAllAsync(docs, { chunkSize: BUILD_STEP });
-  return { mini, codes: docs.map((d) => d.code).sort() };
+  await begun.addAllAsync(docs.slice(begun.documentCount), {
+    chunkSize: BUILD_STEP,
+  });
+  return { mini: begun, codes: docs.map((d) => d.code).sort() };
 }
+
+export const emptyIndex = () =>
+  new MiniSearch<CourseSearchDoc>(MINISEARCH_OPTIONS);
 
 /** A term's courses, with their instructors and departments' names. */
 export function createCourseSearch(

@@ -359,6 +359,12 @@ export const ManifestSchema = z.object({
   catalogCrawledAt: IsoDateTimeSchema,
   /** Sorted by code. */
   departments: z.array(ManifestDepartmentSchema),
+  /**
+   * Every department in one file (~/core/catalog/term-file), as of the last
+   * crawl: a department changed since isn't in it at the hash listed above.
+   * Absent until the first crawl that writes it.
+   */
+  all: z.object({ hash: ContentHashSchema }).optional(),
   /** null until the first seats run for this term. */
   seats: z
     .object({

@@ -61,7 +61,7 @@ for (const region of REGIONS)
     await page.addInitScript(() =>
       localStorage.setItem("terpsicle:mock-data", "http"),
     );
-    await page.route("**/data/catalog/*/dept/**", async (route) => {
+    await page.route("**/data/catalog/*/{dept/**,all.*}", async (route) => {
       await new Promise((done) => setTimeout(done, 2500));
       await route.continue();
     });

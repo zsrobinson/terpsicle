@@ -34,6 +34,26 @@ describe("createDexieQueryStorage", () => {
     ]);
   });
 
+  it("saves what comes during a write together, and keeps the order of one key's", async () => {
+    const storage = createDexieQueryStorage(`test-${Math.random()}`);
+    await storage.setItem("open", 0);
+    const opened = vi.spyOn(IDBDatabase.prototype, "transaction");
+    const writes = Array.from({ length: 50 }, (_, i) =>
+      storage.setItem(`row-${i}`, i),
+    );
+    void storage.setItem("changed", "old");
+    void storage.removeItem("changed");
+    void storage.setItem("changed", "new");
+    void storage.setItem("dropped", "old");
+    void storage.removeItem("dropped");
+    await Promise.all(writes);
+    expect(opened.mock.calls.length).toBeLessThanOrEqual(2);
+    opened.mockRestore();
+    expect(await storage.keys("row-")).toHaveLength(50);
+    expect(await storage.getItem("changed")).toBe("new");
+    expect(await storage.getItem("dropped")).toBeNull();
+  });
+
   it("never fails a read when IndexedDB does", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const storage = createDexieQueryStorage(`test-${Math.random()}`);

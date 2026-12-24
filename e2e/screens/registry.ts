@@ -1515,7 +1515,7 @@ export const SCREENS: readonly ScreenState[] = [
       await forgetSavedData(page);
       await dataOverHttp(page);
     },
-    hold: "**/data/catalog/*/dept/**",
+    hold: "**/data/catalog/*/{dept/**,all.*}",
     ready: async (page, viewport) => {
       await raiseDrawer(page, viewport);
       await text("Finding this schedule…")(page);

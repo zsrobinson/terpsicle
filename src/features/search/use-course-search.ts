@@ -16,16 +16,16 @@ import {
 import { type TermCatalog, useCatalog } from "~/state/catalog-store";
 import { useLoadedPlanetTerp } from "~/state/data-hooks";
 import { useFitContext, useTermCatalog } from "~/state/hooks";
+import type { ReadySearch } from "~/state/search-engine";
 import {
-  type ReadySearch,
   usePartTermSearchIndex,
   useTermSearchIndex,
-} from "~/state/search-engine";
+} from "~/state/term-search";
 
 // Course search on the main thread (core measured ~3 ms a keystroke on a full
 // term). Everything goes through `useCourseResults`. The engine and the
 // term's index are the ones every course search box shares, built in steps
-// once the term is in (~/state/search-engine).
+// as the term comes in (~/state/term-search).
 
 const infos = new WeakMap<CatalogIndex, WildcardSearchInfo>();
 

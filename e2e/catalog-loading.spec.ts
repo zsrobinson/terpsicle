@@ -7,6 +7,8 @@ import { expect, test } from "@playwright/test";
 // src/state/data-source.ts), so `page.route` can hold files back.
 
 const DEPT_FILE = /\/data\/catalog\/\d+\/dept\/([A-Z]{4})\.[0-9a-f]{16}\.json$/;
+/** The rest of the term, in one file (src/core/catalog/term-file.ts). */
+const TERM_FILE = /\/data\/catalog\/\d+\/all\.[0-9a-f]{16}\.json$/;
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -25,21 +27,26 @@ test("a course link shows its details before the rest of the catalog loads", asy
   await page.addInitScript(() =>
     localStorage.setItem("terpsicle:mock-data", "http"),
   );
-  const requested: string[] = [];
+  const depts: string[] = [];
+  let rest = 0;
   let finished = 0;
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
   await page.route(DEPT_FILE, async (route) => {
-    const dept = DEPT_FILE.exec(route.request().url())?.[1] ?? "";
-    requested.push(dept);
-    // Every department but the course's waits until the test lets it go.
-    if (dept !== "CMSC") await held;
+    depts.push(DEPT_FILE.exec(route.request().url())?.[1] ?? "");
+    await route.continue();
+  });
+  // The rest of the term waits until the test lets it go.
+  await page.route(TERM_FILE, async (route) => {
+    rest++;
+    await held;
     await route.continue();
   });
   page.on("requestfinished", (request) => {
-    if (DEPT_FILE.test(request.url())) finished++;
+    if (DEPT_FILE.test(request.url()) || TERM_FILE.test(request.url()))
+      finished++;
   });
 
   await page.goto("/schedule?term=202701&course=CMSC216");
@@ -49,10 +56,10 @@ test("a course link shows its details before the rest of the catalog loads", asy
   ).toBeVisible();
   // Only the course's department has arrived: the details didn't wait for
   // the rest of the term, which may not even be requested yet.
-  expect(requested[0]).toBe("CMSC");
+  expect(depts).toEqual(["CMSC"]);
   expect(finished).toBe(1);
   // The rest follows in the background, and stays held back.
-  await expect.poll(() => requested.length).toBeGreaterThan(1);
+  await expect.poll(() => rest).toBe(1);
   expect(finished).toBe(1);
 
   // Search waits for the whole term rather than answer from one department.
@@ -63,7 +70,8 @@ test("a course link shows its details before the rest of the catalog loads", asy
 
   release();
   await expect(page.locator('[data-course-result="ENGL101"]')).toBeVisible();
-  await expect.poll(() => finished).toBe(requested.length);
+  await expect.poll(() => finished).toBe(2);
+  expect(depts).toEqual(["CMSC"]);
 });
 
 // A first visit whose catalog doesn't arrive (nothing saved to fall back
