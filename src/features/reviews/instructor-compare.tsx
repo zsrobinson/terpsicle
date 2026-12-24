@@ -1,19 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId } from "react";
 import { PanelNote } from "~/components/panel";
 import { termLabel } from "~/core/catalog/terms";
 import { formatGpa, gradeGroups, percentWords } from "~/core/grades";
 import {
   COMPARE_ORDERS,
-  type CompareOrder,
   type CourseInstructorRow,
   compareInstructors,
   historyInstructorSlug,
   instructorRating,
   instructorSlug,
 } from "~/core/reviews";
-import type { CourseCode, GradeCounts } from "~/core/schema";
+import type { CompareOrder, CourseCode, GradeCounts } from "~/core/schema";
 import { Button } from "~/ui/button";
 import { ListRow, ROW_COVER, RowList } from "~/ui/list-row";
 import { PageSection } from "~/ui/page-section";
@@ -28,6 +27,11 @@ import {
 import { WithTooltip } from "~/ui/tooltip";
 import { PAGE_NOTE } from "./frame";
 import { CombinedRatingBadge } from "./rating";
+import {
+  useReviewsPageSearch,
+  useSearchParam,
+  useShowAll,
+} from "./search-param";
 import { useReviewsRoutes } from "./site";
 
 // "Who should I take this with?" (owner, 2026-12-23: Reviews as "the new
@@ -56,8 +60,9 @@ export function InstructorCompare({
   term: string | null;
   rows: readonly CourseInstructorRow[];
 }) {
-  const [order, setOrder] = useState<CompareOrder>("reviewed");
-  const [all, setAll] = useState(false);
+  const order = useReviewsPageSearch().by ?? "reviewed";
+  const setOrder = useSearchParam("by");
+  const { all, showAll, ref } = useShowAll<HTMLDivElement>();
   const id = useId();
   const { teaching, before } = compareInstructors(rows, order);
   const shown =
@@ -78,7 +83,8 @@ export function InstructorCompare({
               value={order}
               onValueChange={(next) => {
                 const picked = COMPARE_ORDERS.find((o) => o === next);
-                if (picked) setOrder(picked);
+                if (picked)
+                  setOrder(picked === "reviewed" ? undefined : picked);
               }}
             >
               <SelectTrigger id={id} className="w-40 max-w-full">
@@ -101,7 +107,7 @@ export function InstructorCompare({
           We don't know who's taught {code} yet.
         </PanelNote>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div ref={ref} className="flex flex-col gap-4">
           {teaching.length > 0 ? (
             <Group
               title={term ? `Teaching in ${term}` : "Teaching now"}
@@ -122,7 +128,7 @@ export function InstructorCompare({
             <Button
               variant="outline"
               className="w-fit"
-              onClick={() => setAll(true)}
+              onClick={() => showAll(teaching.length + shown.length)}
             >
               Show {before.length - shown.length} more
             </Button>
@@ -240,7 +246,8 @@ function Row({ row, code }: { row: CourseInstructorRow; code: CourseCode }) {
         to={routes.page}
         params={{ slug: rowSlug(row) }}
         search={{ course: code }}
-        className={cn(ROW_COVER, "block truncate font-medium")}
+        // Whole at any text size: who it is matters more than a line.
+        className={cn(ROW_COVER, "block text-pretty break-words font-medium")}
       >
         {row.name}
       </Link>

@@ -13,6 +13,10 @@ export const ReviewsHomeSearchSchema = z.object({
 });
 export type ReviewsHomeSearch = z.infer<typeof ReviewsHomeSearchSchema>;
 
+/** A course's instructors, in the order you'd weigh them by. */
+export const CompareOrderSchema = z.enum(["reviewed", "rating", "gpa"]);
+export type CompareOrder = z.infer<typeof CompareOrderSchema>;
+
 /**
  * `/reviews/$slug`, an instructor's or a course's page:
  * - `course`: an instructor's page narrowed to one course. Checked as a
@@ -22,6 +26,9 @@ export type ReviewsHomeSearch = z.infer<typeof ReviewsHomeSearchSchema>;
  * - `sort`: the reviews' order (`ReviewSortSchema`).
  * - `rating`: only the reviews in one band (`ReviewBandSchema`).
  * - `term`: the one term the grades are of, where they're known by term.
+ * - `by`: the order of a course's instructors (`CompareOrderSchema`).
+ * - `all`: "1" once "Show 56 more" is pressed, so Back from someone far down
+ *   the list lands back on them.
  */
 export const ReviewsPageSearchSchema = z.object({
   course: searchParam(z.string().max(12)),
@@ -30,5 +37,7 @@ export const ReviewsPageSearchSchema = z.object({
   sort: searchParam(ReviewSortSchema),
   rating: searchParam(ReviewBandSchema),
   term: searchParam(TermIdSchema),
+  by: searchParam(CompareOrderSchema),
+  all: searchParam(z.literal("1")),
 });
 export type ReviewsPageSearch = z.infer<typeof ReviewsPageSearchSchema>;
