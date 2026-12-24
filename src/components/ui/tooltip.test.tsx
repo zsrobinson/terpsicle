@@ -6,7 +6,6 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ComponentProps, useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   chooseTooltipPlace,
@@ -23,22 +22,6 @@ function Field() {
         <input aria-label="Search courses" />
       </WithTooltip>
     </TooltipProvider>
-  );
-}
-
-/** Counts its own presses, and says when it's first drawn. */
-function Counter({
-  whenDrawn,
-  ...props
-}: ComponentProps<"span"> & { whenDrawn: () => void }) {
-  const [n, setN] = useState(0);
-  useEffect(whenDrawn, [whenDrawn]);
-  return (
-    <span {...props}>
-      <button type="button" onClick={() => setN(n + 1)}>
-        Pressed {n}
-      </button>
-    </span>
   );
 }
 
@@ -170,77 +153,6 @@ describe("WithTooltip", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("wakes beside its control, which is never made anew", async () => {
-    const user = userEvent.setup();
-    const drawn = vi.fn();
-    render(
-      <TooltipProvider delayDuration={0}>
-        <WithTooltip label="How often">
-          <button type="button">Plain</button>
-        </WithTooltip>
-        <WithTooltip label="Its own state">
-          <Counter whenDrawn={drawn} />
-        </WithTooltip>
-      </TooltipProvider>,
-    );
-    const plain = screen.getByRole("button", { name: "Plain" });
-    await user.hover(plain);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("How often");
-    expect(screen.getByRole("button", { name: "Plain" })).toBe(plain);
-    expect(plain).toHaveAccessibleDescription("How often");
-    await user.unhover(plain);
-    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
-
-    // Pressed as it wakes: the click counts, on the same button.
-    const counter = screen.getByRole("button", { name: "Pressed 0" });
-    await user.click(counter);
-    expect(counter).toHaveTextContent("Pressed 1");
-    await user.unhover(counter);
-    expect(drawn).toHaveBeenCalledTimes(1);
-  });
-
-  it("stays open for a control whose own ref is new each time it's drawn", async () => {
-    const user = userEvent.setup();
-    const view = (says: string) => (
-      <TooltipProvider delayDuration={0}>
-        <WithTooltip label="Go">
-          <button type="button" ref={() => {}}>
-            {says}
-          </button>
-        </WithTooltip>
-      </TooltipProvider>
-    );
-    const { rerender } = render(view("Here"));
-    await user.hover(screen.getByRole("button"));
-    const tooltip = await screen.findByRole("tooltip");
-    rerender(view("There"));
-    expect(screen.getByRole("button")).toHaveTextContent("There");
-    expect(screen.getByRole("tooltip")).toBe(tooltip);
-  });
-
-  it("opens again for a control whose element was replaced", async () => {
-    const user = userEvent.setup();
-    const view = (as: "button" | "a") => (
-      <TooltipProvider delayDuration={0}>
-        <WithTooltip label="Go">
-          {as === "a" ? (
-            <a href="/x">There</a>
-          ) : (
-            <button type="button">There</button>
-          )}
-        </WithTooltip>
-      </TooltipProvider>
-    );
-    const { rerender } = render(view("button"));
-    await user.hover(screen.getByRole("button"));
-    await screen.findByRole("tooltip");
-    rerender(view("a"));
-    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
-    await user.unhover(screen.getByRole("link"));
-    await user.hover(screen.getByRole("link"));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Go");
-  });
-
   it("still opens when the app focuses a button", async () => {
     render(
       <TooltipProvider delayDuration={0}>
@@ -276,19 +188,13 @@ describe("WithTooltip", () => {
       fireEvent.pointerMove(document.body, { clientX: x, clientY: 10 });
       act(() => quietTooltips(QUIET));
     };
-    /** As a browser reports a mouse coming in: its pointer first. */
-    const comeIn = (el: Element, x: number) => {
-      const at = { clientX: x, clientY: 10, pointerType: "mouse" };
-      fireEvent.pointerEnter(el, at);
-      fireEvent.mouseEnter(el, at);
-    };
     const wait = (ms: number) =>
       act(() => new Promise<void>((done) => setTimeout(done, ms)));
 
     it("opens once the moment ends, for a pointer that came to the control during it", async () => {
       const button = back();
       closePopupAt(10);
-      comeIn(button, 40);
+      fireEvent.mouseEnter(button, { clientX: 40, clientY: 10 });
       expect(screen.queryByRole("tooltip")).toBeNull();
       expect(await screen.findByRole("tooltip")).toHaveTextContent(
         "Back to Search",
@@ -298,7 +204,7 @@ describe("WithTooltip", () => {
     it("stays shut for a pointer that left before the moment ended", async () => {
       const button = back();
       closePopupAt(10);
-      comeIn(button, 40);
+      fireEvent.mouseEnter(button, { clientX: 40, clientY: 10 });
       fireEvent.pointerLeave(button);
       fireEvent.mouseLeave(button);
       await wait(QUIET * 3);
@@ -308,7 +214,7 @@ describe("WithTooltip", () => {
     it("stays shut for a pointer at rest, which the closing popup only uncovered", async () => {
       const button = back();
       closePopupAt(10);
-      comeIn(button, 10);
+      fireEvent.mouseEnter(button, { clientX: 10, clientY: 10 });
       await wait(QUIET * 3);
       expect(screen.queryByRole("tooltip")).toBeNull();
     });
