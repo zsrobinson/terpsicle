@@ -314,8 +314,6 @@ export interface ReviewsServerData {
   instructorNumbers(
     ids: readonly InstructorId[],
   ): Promise<Readonly<Record<InstructorId, TerpsicleNumbers>>>;
-  /** Published reviews of the course, every instructor. */
-  courseNumbers(code: CourseCode): Promise<TerpsicleNumbers | null>;
   /** The registry's name and departments for an instructor, when it has them. */
   instructor(
     id: InstructorId,

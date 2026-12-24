@@ -54,9 +54,10 @@ export { readerFor } from "./data";
 // read through whichever `Reader` the route has: the real one, or the demo's.
 // The server's render hydrates with its own data, so its HTML and the page
 // agree, reviews and all; after a navigation in the browser the same loader
-// runs there, reading the published files and `reviews/page`. Our numbers
-// come from D1 on the server and from the hourly `reviews/` files in the
-// browser. Null means "not found": the route answers 404.
+// runs there, reading the published files and `reviews/page`. A course's
+// own rating comes with its reviews; an instructor's Terpsicle numbers come
+// from D1 on the server and from the hourly `reviews/` files in the browser.
+// Null means "not found": the route answers 404.
 
 /** Departments' files an instructor page reads, at most. */
 const INSTRUCTOR_DEPTS_MAX = 4;
@@ -72,6 +73,8 @@ export function parseCourseParam(code: string): CourseCode | null {
 export async function loadCoursePage(
   code: CourseCode,
   reader: Reader,
+  /** The page's reviews: they carry ours' numbers, on the server and here. */
+  reviews: Promise<PageReviews>,
 ): Promise<CoursePageData | null> {
   const dept = code.slice(0, 4);
   const [entry, current, planetTerp, terpsicle, history, gradesByTerm] =
@@ -79,7 +82,7 @@ export async function loadCoursePage(
       loadCourseEntry(reader, code),
       loadCurrentCourse(reader, code),
       loadPlanetTerp(reader, dept),
-      reader.reviews?.courseNumbers(code) ?? null,
+      reviews.then((r) => r.terpsicleCourse ?? null),
       // Without it, "Last taught" falls back to PlanetTerp's newest terms.
       loadHistoryDept(reader, dept).catch(() => null),
       reader.gradesByTerm(code),
@@ -244,9 +247,15 @@ export async function loadReviewsPage(
   if (code) {
     if (slug !== courseSlug(code))
       return { kind: "moved", slug: courseSlug(code) };
+    const first = reader.pageReviews({
+      instructorId: null,
+      course: code,
+      sort,
+      rating,
+    });
     const [data, reviews] = await Promise.all([
-      loadCoursePage(code, reader),
-      reader.pageReviews({ instructorId: null, course: code, sort, rating }),
+      loadCoursePage(code, reader, first),
+      first,
     ]);
     return data
       ? { kind: "course", course: data, reviews }

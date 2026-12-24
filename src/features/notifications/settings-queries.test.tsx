@@ -10,7 +10,10 @@ import {
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_NOTIFICATION_SETTINGS } from "~/core/schema/notifications";
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type NotificationSettingsChange,
+} from "~/core/schema/notifications";
 import { FLAGS_OFF, useAccount } from "~/features/auth/account-store";
 import { aMeUser, anInboxItem } from "~/fixtures";
 import { notificationsApi } from "~/server/fns/notifications";
@@ -121,7 +124,7 @@ describe("the settings beside the bell", () => {
     const { result } = renderBoth();
     await loaded();
     const next = { ...DEFAULT_NOTIFICATION_SETTINGS, showText: false };
-    act(() => result.current.save.mutate(next));
+    act(() => result.current.save.mutate({ showText: false }));
     // Shown at once, then asked for again once it's saved.
     expect(
       client.getQueryData<{ settings: unknown }>(settingsKeys.settings)
@@ -154,7 +157,6 @@ describe("saveSettingsMutation", () => {
     });
     const save = (showText: boolean) =>
       new MutationObserver(client, saveSettingsMutation()).mutate({
-        ...DEFAULT_NOTIFICATION_SETTINGS,
         showText,
       });
 
@@ -165,6 +167,60 @@ describe("saveSettingsMutation", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(api.settings).toHaveBeenCalledTimes(2);
     unsubscribe();
+  });
+});
+
+describe("a save that fails", () => {
+  const shown = () =>
+    client.getQueryData<{ settings: typeof DEFAULT_NOTIFICATION_SETTINGS }>(
+      settingsKeys.settings,
+    )?.settings;
+  const save = (change: NotificationSettingsChange) =>
+    new MutationObserver(client, saveSettingsMutation()).mutate(change);
+
+  it("goes back to what the server has, with a later change left showing", async () => {
+    await client.prefetchQuery(notificationSettingsQuery());
+    api.settings.mockRejectedValue(new TypeError("Failed to fetch"));
+    let fail: (error: Error) => void = () => {};
+    api.setSettings.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    let done: () => void = () => {};
+    api.setSettings.mockReturnValueOnce(
+      new Promise((resolve) => {
+        done = () =>
+          resolve({
+            settings: { ...DEFAULT_NOTIFICATION_SETTINGS, showText: false },
+          });
+      }),
+    );
+    const first = save({ quietHours: { on: false } }).catch(() => {});
+    const second = save({ showText: false });
+    fail(new TypeError("Failed to fetch"));
+    await first;
+    expect(shown()).toEqual({
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      showText: false,
+    });
+    done();
+    await second;
+    expect(shown()?.quietHours.on).toBe(true);
+  });
+
+  it("puts back every one of them offline, however they were pressed", async () => {
+    await client.prefetchQuery(notificationSettingsQuery());
+    const offline = new TypeError("Failed to fetch");
+    api.settings.mockRejectedValue(offline);
+    api.setSettings.mockRejectedValue(offline);
+    await Promise.allSettled([
+      save({ quietHours: { on: false } }),
+      save({ showText: false }),
+      save({ quietHours: { on: true } }),
+      save({ quietHours: { on: false } }),
+    ]);
+    expect(shown()).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
   });
 });
 

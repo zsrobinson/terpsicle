@@ -7,7 +7,7 @@
 // after 6pm sends; later ones catch up anyone it missed (`dueTomorrowRun`),
 // and the key `todo-due:<user>:<New York date>` keeps it to one a day.
 
-import { todoDueTag, withChannel } from "~/core/notifications";
+import { channelChange, todoDueTag } from "~/core/notifications";
 import {
   dueTomorrowInbox,
   dueTomorrowKey,
@@ -256,7 +256,7 @@ export async function dueTomorrowAtConnect(
         await writeSettings(
           db,
           userId,
-          withChannel(settings, "todo-due", "push", true),
+          channelChange("todo-due", "push", true),
           now,
         );
     },

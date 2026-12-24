@@ -20,6 +20,18 @@ async function state(trigger: Locator) {
   });
 }
 
+/** Its popup is open with focus in it, however slowly either came. */
+async function opened(trigger: Locator) {
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await state(trigger)).focused).toBe(false);
+}
+
+/** Its popup is closed and focus is back. */
+async function closed(trigger: Locator) {
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(async () => (await state(trigger)).focused).toBe(true);
+}
+
 /** Each trigger, and a point outside its popup on the calendar's grid. */
 const TRIGGERS: [string, (page: Page) => Locator, [number, number]?][] = [
   ["Feedback", (page) => page.getByTestId("feedback-button"), [600, 760]],
@@ -65,11 +77,11 @@ for (const [name, find, point] of TRIGGERS)
     await trigger.focus();
     await page.keyboard.press("Shift");
     await trigger.click();
-    await page.waitForTimeout(600);
+    await opened(trigger);
     // Outside: the calendar's grid, clear of the popup.
     const [x, y] = point ?? [1000, 520];
     await page.mouse.click(x, y);
-    await page.waitForTimeout(600);
+    await closed(trigger);
     await page.mouse.move(700, 880);
     await page.waitForTimeout(300);
     expect(await state(trigger), "after a mouse close").toEqual({
@@ -80,9 +92,9 @@ for (const [name, find, point] of TRIGGERS)
 
     // By the keyboard: open with Enter, close with Esc: the ring is back.
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(600);
+    await opened(trigger);
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(600);
+    await closed(trigger);
     expect(await state(trigger), "after a keyboard close").toMatchObject({
       focused: true,
       ring: true,

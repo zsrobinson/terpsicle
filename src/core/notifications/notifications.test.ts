@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { PushTypeSchema } from "~/core/schema";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
+  NotificationSettingsChangeSchema,
   NotificationSettingsSchema,
   NotificationTypeSchema,
 } from "~/core/schema/notifications";
 import {
+  changeSettings,
+  channelChange,
   channelOn,
   deliveryKey,
   NOTIFICATION_CHANNELS,
@@ -40,7 +43,30 @@ describe("channelOn and withChannel", () => {
     });
     expect(
       withChannel(DEFAULT_NOTIFICATION_SETTINGS, "chat-mention", "email", true),
-    ).toBe(DEFAULT_NOTIFICATION_SETTINGS);
+    ).toEqual(DEFAULT_NOTIFICATION_SETTINGS);
+    expect(channelChange("chat-mention", "email", true)).toEqual({});
+  });
+
+  it("changes only what a save names", () => {
+    const stored = {
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      seatOpen: { push: true, email: false },
+      quietHours: { on: false },
+    };
+    expect(changeSettings(stored, {})).toEqual(stored);
+    expect(
+      changeSettings(stored, { seatOpen: { push: false }, showText: false }),
+    ).toEqual({
+      ...stored,
+      seatOpen: { push: false, email: false },
+      showText: false,
+    });
+  });
+
+  it("fills in nothing a change leaves out", () => {
+    expect(NotificationSettingsChangeSchema.parse({ showText: false })).toEqual(
+      { showText: false },
+    );
   });
 
   it("has a channel list for every type, and every one round-trips", () => {

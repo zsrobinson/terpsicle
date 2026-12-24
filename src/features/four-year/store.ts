@@ -257,7 +257,11 @@ export const useFourYear = create<FourYearStore>()((set, get) => {
       const before = get().history;
       const history = applyWithHistory(before, fourYearReducer, action);
       if (history === before) return false;
-      if (label) labels.set(history.present, label);
+      // The empty page's own buttons put up no toast, and their undo still
+      // says what it took back.
+      const named =
+        label ?? (action.type === "create" ? "Started a four-year plan" : null);
+      if (named) labels.set(history.present, named);
       const created =
         action.type === "create" || action.type === "duplicate"
           ? action.id

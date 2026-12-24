@@ -16,6 +16,7 @@ import {
   QueueListResultSchema,
   ReportCreateResultSchema,
   ResolveResultSchema,
+  type ReviewBand,
   ReviewListResultSchema,
   ReviewsMineResultSchema,
   ReviewWriteResultSchema,
@@ -129,6 +130,16 @@ async function list(instructorId = "brandt", course: string | null = null) {
   return ReviewListResultSchema.parse(await response.json());
 }
 
+/** What a course's page is told of our reviews of it. */
+async function courseNumbers(course: string, rating?: ReviewBand) {
+  const response = await call("reviews/page", {
+    instructorId: null,
+    course,
+    rating,
+  });
+  return PageReviewsSchema.parse(await response.json()).terpsicleCourse;
+}
+
 async function mine(person: Person): Promise<MyReview[]> {
   return ReviewsMineResultSchema.parse(await person.json("reviews/mine", {}))
     .reviews;
@@ -229,8 +240,7 @@ describe("writing and reading", () => {
     const result = await author.submit(aReviewSubmitInput({ rating: 4.5 }));
     expect(result.status).toBe("published");
     expect((await list()).reviews[0]?.rating).toBe(4.5);
-    const numbers = reviewsServerData(env.DB);
-    expect(await numbers.courseNumbers("CMSC351")).toEqual({
+    expect(await courseNumbers("CMSC351")).toEqual({
       rating: 4.5,
       reviewCount: 1,
     });
@@ -460,11 +470,16 @@ describe("numbers and the newest reviews", () => {
     expect(await data.instructorNumbers(["brandt", "kruskal"])).toEqual({
       brandt: { rating: 3.5, reviewCount: 2 },
     });
-    expect(await data.courseNumbers("CMSC351")).toEqual({
+    expect(await courseNumbers("CMSC351")).toEqual({
       rating: 3.5,
       reviewCount: 2,
     });
-    expect(await data.courseNumbers("CMSC250")).toBeNull();
+    expect(await courseNumbers("CMSC250")).toBeNull();
+    // The rating is the course's, whichever reviews the page is narrowed to.
+    expect(await courseNumbers("CMSC351", "low")).toEqual({
+      rating: 3.5,
+      reviewCount: 2,
+    });
     expect(await data.instructor("brandt")).toEqual({
       name: "Ada Brandt",
       depts: ["CMSC"],

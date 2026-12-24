@@ -6,8 +6,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
+import { changeSettings } from "~/core/notifications";
 import type {
   NotificationSettings,
+  NotificationSettingsChange,
   PushDevice,
 } from "~/core/schema/notifications";
 import { useAccount } from "~/features/auth/account-store";
@@ -40,6 +42,37 @@ export interface SettingsAnswer {
   settings: NotificationSettings;
   /** "Due tomorrow" needs an ELMS feed in Todo (V3.md §4). */
   todoConnected: boolean;
+  /** While a save is on its way: what the server last said it has. */
+  saved?: NotificationSettings;
+}
+
+/**
+ * Shows what the server has, with the saves still to be answered over it: a
+ * save that failed goes back, and the ones after it stay.
+ */
+function showSaved(
+  client: QueryClient,
+  /** The save just answered, by the context `onMutate` gave it. */
+  answered: object | undefined,
+  settings?: NotificationSettings,
+): void {
+  const shown = client.getQueryData<SettingsAnswer>(settingsKeys.settings);
+  if (!shown) return;
+  const saved = settings ?? shown.saved ?? shown.settings;
+  client.setQueryData<SettingsAnswer>(settingsKeys.settings, {
+    ...shown,
+    saved,
+    settings: client
+      .getMutationCache()
+      .findAll({ mutationKey: settingsKeys.settings, status: "pending" })
+      .filter((m) => m.state.context !== answered)
+      .reduce(
+        (all, m) =>
+          // Only `saveSettingsMutation` has this key, and that's its variable.
+          changeSettings(all, m.state.variables as NotificationSettingsChange),
+        saved,
+      ),
+  });
 }
 
 /**
@@ -82,42 +115,37 @@ export function pushDevicesQuery() {
 
 /**
  * Saving the settings: shown at once, and put back if the server didn't take
- * it. Each save sends every setting, so saves run one at a time, in the order
- * they were made (`scope`). Once the last has settled, the settings are asked
- * for again. Offline, it fails at once rather than waiting.
+ * it. A save sends only what changed; saves run one at a time, in the order
+ * they were made (`scope`), so the last press of a switch wins. Once the last
+ * has settled, the settings are asked for again. Offline, it fails at once
+ * rather than waiting.
  */
 export function saveSettingsMutation() {
   return mutationOptions({
     mutationKey: settingsKeys.settings,
     scope: { id: "notification-settings" },
     networkMode: "always",
-    mutationFn: (next: NotificationSettings) =>
-      notificationsApi.setSettings({ settings: next }),
-    onMutate: (next, { client }) => {
+    mutationFn: (change: NotificationSettingsChange) =>
+      notificationsApi.setSettings({ settings: change }),
+    onMutate: (change, { client }) => {
       // An answer on its way would land over the change. Cancelling puts
       // the query back as it was before that fetch, there and then, so the
       // change can show in the same tick as the click, without waiting.
       void client.cancelQueries({ queryKey: settingsKeys.settings });
       const before = client.getQueryData<SettingsAnswer>(settingsKeys.settings);
       if (before)
-        client.setQueryData(settingsKeys.settings, {
+        client.setQueryData<SettingsAnswer>(settingsKeys.settings, {
           ...before,
-          settings: next,
+          saved: before.saved ?? before.settings,
+          settings: changeSettings(before.settings, change),
         });
-      return {
-        before,
-        shown: client.getQueryData<SettingsAnswer>(settingsKeys.settings),
-      };
+      return { change };
     },
-    onError: (_error, _next, context, { client }) => {
-      // Only while nothing newer shows: a later change has its own save.
-      if (
-        context?.before &&
-        client.getQueryData(settingsKeys.settings) === context.shown
-      )
-        client.setQueryData(settingsKeys.settings, context.before);
-    },
-    onSettled: (_data, _error, _next, _context, { client }) =>
+    onSuccess: (answer, _change, context, { client }) =>
+      showSaved(client, context, answer.settings),
+    onError: (_error, _change, context, { client }) =>
+      showSaved(client, context),
+    onSettled: (_data, _error, _change, _context, { client }) =>
       refetchWhenRunSettles(client, settingsKeys.settings, () => {
         void client.invalidateQueries({ queryKey: settingsKeys.settings });
       }),

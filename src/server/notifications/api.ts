@@ -7,13 +7,13 @@
 //   push/remove                  forget another device, by id
 //   push/test                    "Send me a test"
 //   notifications/settings       read the settings
-//   notifications/settings/set   save them
+//   notifications/settings/set   save what changed in them
 //   notifications/inbox          a page of the inbox (V2.md §6.7)
 //   notifications/read           mark items, or what a page is about, read
 //   notifications/unread         the unread count, cheap, for the bar
 import { isPushEndpoint } from "~/core/push";
 import type {
-  NotificationSettings,
+  NotificationSettingsChange,
   NotificationSettingsResult,
   NotificationsInboxResult,
   NotificationsReadInput,
@@ -153,16 +153,17 @@ export async function getSettings(
 
 export async function setSettings(
   env: NotificationsEnv,
-  input: { settings: NotificationSettings },
+  input: { settings: NotificationSettingsChange },
   ctx: Ctx,
 ): Promise<NotificationSettingsResult | Response> {
   const userId = userOf(ctx);
   if (!userId) return apiError("unauthorized");
   const before = await readSettings(env.DB, userId);
   await writeSettings(env.DB, userId, input.settings, ctx.now);
-  if (input.settings.todoDue.push && !before.todoDue.push)
+  const settings = await readSettings(env.DB, userId);
+  if (settings.todoDue.push && !before.todoDue.push)
     await resumePausedFeed(env.DB, userId, ctx.now);
-  return { settings: input.settings };
+  return { settings };
 }
 
 export async function inbox(

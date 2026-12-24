@@ -11,6 +11,14 @@ import { createR2BlobStore } from "./r2-blob-store";
 export const NIGHTLY_GRADE_REQUESTS = 700;
 
 /**
+ * How long after it starts the run may ask PlanetTerp anything. Publishing every department
+ * after it takes up to four minutes more, and Cloudflare ends a run at 15:
+ * with ten minutes of requests, nights when PlanetTerp slowed us down were
+ * ended before anything was published or reported.
+ */
+export const PLANETTERP_REQUESTS_MS = 7 * 60_000;
+
+/**
  * PlanetTerp ratings, review metadata and grade distributions (daily). When
  * PlanetTerp answers with an empty or truncated list, `runPlanetTerp` keeps
  * the last good files, marks the source stale and throws a
@@ -25,7 +33,7 @@ export const runPlanetTerpJob: Job = async (context) => {
       matchedBy,
       ...totals
     } = await runPlanetTerp({
-      http: jobHttp(context),
+      http: jobHttp(context, PLANETTERP_REQUESTS_MS),
       store: createR2BlobStore(context.env.DATA),
       now: context.now,
       log: jobLog,

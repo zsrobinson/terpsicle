@@ -14,7 +14,7 @@ const PLOT_HEIGHT = 56;
 const COUNT_ROOM = 14;
 
 const plansWord = (n: number) =>
-  `${n.toLocaleString()} schedule${n === 1 ? "" : "s"}`;
+  `${n.toLocaleString("en-US")} schedule${n === 1 ? "" : "s"}`;
 
 /**
  * How the plans spread out on what a chip looks at, the first plan's bar
@@ -151,7 +151,7 @@ export function SpreadChart({
 export function RemovalBar({ removal }: { removal: FilterRemoval }) {
   const { kept, removed, without, atLeast } = removal;
   const keptShare = without === 0 ? 1 : kept / without;
-  const removedText = `${atLeast ? "at least " : ""}${removed.toLocaleString()}`;
+  const removedText = `${atLeast ? "at least " : ""}${removed.toLocaleString("en-US")}`;
   return (
     <figure className="mt-3" data-testid="chip-removal">
       <figcaption className="mb-1.5 text-muted text-xs">
@@ -185,12 +185,12 @@ export function RemovalBar({ removal }: { removal: FilterRemoval }) {
       >
         <span>
           <span className="text-muted">Kept </span>
-          {kept.toLocaleString()}
+          {kept.toLocaleString("en-US")}
         </span>
         <span>
           <span className="text-muted">Hid </span>
           {atLeast ? "≥ " : ""}
-          {removed.toLocaleString()}
+          {removed.toLocaleString("en-US")}
         </span>
       </div>
     </figure>

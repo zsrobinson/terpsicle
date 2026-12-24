@@ -320,10 +320,10 @@ export function BestOf({
   if (!result.capped && !result.truncated) return <>All that fit</>;
   return (
     <WithTooltip
-      label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString()} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
+      label={`These are the best ${request.limits.maxResults} of ${result.totalFound.toLocaleString("en-US")} combinations${result.truncated ? " found before the search stopped" : ""}, with the same weeks merged. Add filters to narrow them down.`}
     >
       <span className="tnum whitespace-nowrap">
-        Best of {result.totalFound.toLocaleString()}
+        Best of {result.totalFound.toLocaleString("en-US")}
         {result.truncated ? "+" : ""}
       </span>
     </WithTooltip>

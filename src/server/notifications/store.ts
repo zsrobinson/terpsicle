@@ -1,11 +1,13 @@
 // notification_settings and notification_deliveries
 // (migrations/0006_notifications.sql).
+import { changeSettings } from "~/core/notifications";
 import {
   type Channel,
   DEFAULT_NOTIFICATION_SETTINGS,
   type DeliveryStatus,
   type DeliveryType,
   type NotificationSettings,
+  type NotificationSettingsChange,
   NotificationSettingsSchema,
 } from "~/core/schema/notifications";
 
@@ -34,20 +36,36 @@ export async function readSettings(
   return DEFAULT_NOTIFICATION_SETTINGS;
 }
 
+/**
+ * Saves what `change` names and leaves the rest as it's stored, in one
+ * statement, so two saves at once both land. A row that isn't settings starts
+ * again from the defaults.
+ */
 export async function writeSettings(
   db: D1Database,
   userId: string,
-  settings: NotificationSettings,
+  change: NotificationSettingsChange,
   now: Date,
 ): Promise<void> {
   await db
     .prepare(
       `INSERT INTO notification_settings (user_id, settings, updated_at)
-       VALUES (?1, ?2, ?3)
+       VALUES (?1, ?2, ?4)
        ON CONFLICT (user_id) DO UPDATE SET
-         settings = excluded.settings, updated_at = excluded.updated_at`,
+         settings = CASE
+           WHEN CASE WHEN json_valid(settings) THEN json_extract(settings, '$.v') END = 1
+           THEN json_patch(json_patch(?5, settings), ?3)
+           ELSE excluded.settings
+         END,
+         updated_at = excluded.updated_at`,
     )
-    .bind(userId, JSON.stringify(settings), now.toISOString())
+    .bind(
+      userId,
+      JSON.stringify(changeSettings(DEFAULT_NOTIFICATION_SETTINGS, change)),
+      JSON.stringify(change),
+      now.toISOString(),
+      JSON.stringify(DEFAULT_NOTIFICATION_SETTINGS),
+    )
     .run();
 }
 

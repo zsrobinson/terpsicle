@@ -297,6 +297,67 @@ describe("push/subscribe and the device list", () => {
 });
 
 describe("notifications/settings", () => {
+  it("saves only what changed: a stale page can't undo another device", async () => {
+    const phone = await device();
+    await phone.call("/api/notifications/settings/set", {
+      settings: { seatOpen: { email: false } },
+    });
+    // A page open since before that, which still shows the email on.
+    const answer = await phone.call("/api/notifications/settings/set", {
+      settings: { showText: false },
+    });
+    expect(answer).toEqual({
+      settings: {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        seatOpen: { push: true, email: false },
+        showText: false,
+      },
+    });
+  });
+
+  it("keeps both of two changes saved at the same moment", async () => {
+    const phone = await device();
+    await phone.call("/api/notifications/settings/set", { settings: {} });
+    await Promise.all(
+      [
+        { seatOpen: { push: false } },
+        { seatOpen: { email: false } },
+        { showText: false },
+        { quietHours: { on: false } },
+      ].map((settings) =>
+        phone.call("/api/notifications/settings/set", { settings }),
+      ),
+    );
+    expect(await phone.call("/api/notifications/settings")).toMatchObject({
+      settings: {
+        ...DEFAULT_NOTIFICATION_SETTINGS,
+        seatOpen: { push: false, email: false },
+        showText: false,
+        quietHours: { on: false },
+      },
+    });
+  });
+
+  it("starts again from the defaults over a row that isn't settings", async () => {
+    const phone = await device();
+    for (const junk of ["not json", '{"v":9}', '{"v":1}']) {
+      await env.DB.prepare(
+        `INSERT INTO notification_settings (user_id, settings, updated_at)
+         VALUES ('tstudent', ?1, ?2)
+         ON CONFLICT (user_id) DO UPDATE SET settings = excluded.settings`,
+      )
+        .bind(junk, now().toISOString())
+        .run();
+      expect(
+        await phone.call("/api/notifications/settings/set", {
+          settings: { showText: false },
+        }),
+      ).toEqual({
+        settings: { ...DEFAULT_NOTIFICATION_SETTINGS, showText: false },
+      });
+    }
+  });
+
   it("starts at the defaults, then keeps what's saved", async () => {
     const phone = await device();
     expect(await phone.call("/api/notifications/settings")).toEqual({

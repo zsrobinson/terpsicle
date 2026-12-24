@@ -1,5 +1,6 @@
 // Polite HTTP for every source: a descriptive User-Agent, gzip, retries with
 // backoff on network errors and 429/5xx, and a concurrency cap (RESEARCH.md §5).
+// A 429 stops every request to that host for as long as it asks.
 
 /** Identifies us to every source. Never add personal contact details. */
 export const USER_AGENT = "Terpsicle/2 (+https://terpsicle.com)";
@@ -47,6 +48,34 @@ export class HttpError extends Error {
   }
 }
 
+/** The job's time for requests ran out: nothing more can be asked this run. */
+export class OutOfTimeError extends Error {
+  constructor(url: string, lastError: unknown) {
+    super(
+      `GET ${url} given up: the job's time for requests ran out${lastError ? ` (${describe(lastError)})` : ""}`,
+    );
+    this.name = "OutOfTimeError";
+  }
+}
+
+/**
+ * How long a 429 stops every request to its host when it doesn't say
+ * (`Retry-After`), doubling per try; and the longest a client with no
+ * `budgetMs` waits (one with a budget gives up when the wait outlasts it).
+ */
+const TOO_MANY_MS = 10_000;
+const TOO_MANY_MAX_MS = 120_000;
+
+/** `Retry-After` in ms: seconds, or a date. Null when absent or unreadable. */
+function retryAfterMs(response: Response): number | null {
+  const header = response.headers.get("Retry-After")?.trim();
+  if (!header) return null;
+  const ms = /^\d+$/.test(header)
+    ? Number(header) * 1000
+    : Date.parse(header) - Date.now();
+  return Number.isNaN(ms) ? null : Math.max(0, ms);
+}
+
 const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504, 520, 522, 524]);
 
 export interface HttpClient {
@@ -69,6 +98,8 @@ export function createHttpClient(options: HttpOptions): HttpClient {
   } = options;
   const stats = { requests: 0, retries: 0 };
   const deadline = budgetMs === undefined ? null : Date.now() + budgetMs;
+  /** Hosts that said "too many requests", and when to ask them again. */
+  const pausedUntil = new Map<string, number>();
 
   /** `read` is part of the attempt: a body that breaks off is asked for again. */
   async function attemptAll<T>(
@@ -79,18 +110,26 @@ export function createHttpClient(options: HttpOptions): HttpClient {
     const headers = new Headers(init.headers);
     headers.set("User-Agent", USER_AGENT);
     if (!headers.has("Accept-Encoding")) headers.set("Accept-Encoding", "gzip");
+    const { host } = new URL(url);
     let lastError: unknown;
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (attempt > 0) {
         stats.retries++;
         await sleep(backoffMs * 2 ** (attempt - 1));
       }
-      const left = deadline === null ? timeoutMs : deadline - Date.now();
-      if (left <= 0) {
-        throw new Error(
-          `GET ${url} given up: the job's time for requests ran out${lastError ? ` (${describe(lastError)})` : ""}`,
-        );
+      // Another request's 429 can move it on while this one sleeps.
+      let waitedFor = 0;
+      for (;;) {
+        const until = pausedUntil.get(host) ?? 0;
+        if (until <= Math.max(waitedFor, Date.now())) break;
+        // Waiting past the deadline would only hold the job up.
+        if (deadline !== null && until >= deadline)
+          throw new OutOfTimeError(url, lastError);
+        waitedFor = until;
+        await sleep(until - Date.now());
       }
+      const left = deadline === null ? timeoutMs : deadline - Date.now();
+      if (left <= 0) throw new OutOfTimeError(url, lastError);
       stats.requests++;
       let response: Response;
       try {
@@ -107,8 +146,21 @@ export function createHttpClient(options: HttpOptions): HttpClient {
       const detail = (await response.text().catch(() => "")).slice(0, 200);
       lastError = new HttpError(url, response.status, detail.trim());
       if (!RETRYABLE.has(response.status)) break;
+      if (response.status === 429) {
+        const wait = retryAfterMs(response) ?? TOO_MANY_MS * 2 ** attempt;
+        pausedUntil.set(
+          host,
+          Math.max(
+            pausedUntil.get(host) ?? 0,
+            Date.now() +
+              (deadline === null ? Math.min(wait, TOO_MANY_MAX_MS) : wait),
+          ),
+        );
+      }
     }
     if (lastError instanceof HttpError) throw lastError;
+    if (deadline !== null && Date.now() >= deadline)
+      throw new OutOfTimeError(url, lastError);
     throw new Error(
       `GET ${url} failed after ${attempts} attempts: ${describe(lastError)}`,
     );

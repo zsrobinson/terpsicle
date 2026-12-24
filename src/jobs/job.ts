@@ -39,10 +39,13 @@ export interface JobReport {
  */
 export const JOB_REQUESTS_MS = 10 * 60_000;
 
-export function jobHttp(context: JobContext): HttpClient {
+export function jobHttp(
+  context: JobContext,
+  budgetMs = JOB_REQUESTS_MS,
+): HttpClient {
   return createHttpClient({
     fetch: context.fetch ?? fetch,
-    budgetMs: JOB_REQUESTS_MS,
+    budgetMs,
   });
 }
 

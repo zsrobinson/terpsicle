@@ -315,7 +315,7 @@ export function GeneratePanel() {
           status={
             busy ? (
               mine.kind === "running" && mine.steps > 0 ? (
-                `${mine.steps.toLocaleString()} checked`
+                `${mine.steps.toLocaleString("en-US")} checked`
               ) : (
                 "Loading sections"
               )

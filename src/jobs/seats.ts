@@ -4,6 +4,12 @@ import { type Job, jobHttp, jobLog, runJob } from "./job";
 import { createR2BlobStore } from "./r2-blob-store";
 
 /**
+ * Under the 5 minutes between runs: the jobs that share the cron (alerts,
+ * moderation, notifications) wait for it, however slow Testudo is.
+ */
+export const SEATS_REQUESTS_MS = 4 * 60_000;
+
+/**
  * Sections for every department of every active term → seats + changes.
  * Every 5 minutes, so it has 30 s of CPU; a term whose "Open Seats as of"
  * stamp hasn't moved is skipped (refreshed at least hourly anyway). When a
@@ -15,7 +21,7 @@ export const runSeatsJob: Job = async (context) => {
     let alertsHeld = 0;
     let alertsFailed = 0;
     const result = await runSeats({
-      http: jobHttp(context),
+      http: jobHttp(context, SEATS_REQUESTS_MS),
       store: createR2BlobStore(context.env.DATA),
       now: context.now,
       log: jobLog,

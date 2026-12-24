@@ -17,7 +17,7 @@
     "header-first-paint.spec.ts": 9,
     "home.spec.ts": 7,
     "interaction/dismiss-press.spec.ts": 2,
-    "interaction/focus-return.spec.ts": 6,
+    "interaction/focus-return.spec.ts": 2,
     "interaction/glide-neighbours.spec.ts": 3,
     "interaction/glide-selected.spec.ts": 6,
     "interaction/glide.spec.ts": 2,

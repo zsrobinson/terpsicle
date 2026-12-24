@@ -62,15 +62,16 @@ export function importSealKey(
   ]);
 }
 
-// Secrets are imported once per isolate, each.
-const imported = new Map<string, Promise<CryptoKey>>();
+// Secrets are imported once per isolate, each. Kept once imported, never on
+// the way: that belongs to its request (../crypto).
+const imported = new Map<string, CryptoKey>();
 
-function importSecret(secret: string): Promise<CryptoKey> | null {
+async function importSecret(secret: string): Promise<CryptoKey | null> {
   const raw = fromBase64url(secret.trim());
   if (raw?.length !== 32) return null;
   let key = imported.get(secret);
   if (!key) {
-    key = importSealKey(raw);
+    key = await importSealKey(raw);
     imported.set(secret, key);
   }
   return key;
@@ -85,16 +86,16 @@ export async function loadSealKeys(
   secrets: SealSecrets,
 ): Promise<SealKeys | null> {
   const id = secrets.id ?? "";
-  const current = secrets.key ? importSecret(secrets.key) : null;
+  const current = secrets.key ? await importSecret(secrets.key) : null;
   if (!current || !SEAL_KEY_ID.test(id)) return null;
   const previousId = secrets.previousId ?? "";
   const previous =
     secrets.previousKey && SEAL_KEY_ID.test(previousId) && previousId !== id
-      ? importSecret(secrets.previousKey)
+      ? await importSecret(secrets.previousKey)
       : null;
   return {
-    current: { id, key: await current },
-    previous: previous ? { id: previousId, key: await previous } : null,
+    current: { id, key: current },
+    previous: previous ? { id: previousId, key: previous } : null,
   };
 }
 
