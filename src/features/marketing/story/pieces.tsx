@@ -362,7 +362,7 @@ function ReviewsPiece() {
             <span className="font-semibold">
               82% of letter grades were A or B
             </span>
-            <span className="text-muted"> · average GPA 3.21</span>
+            <span className="text-muted"> · GPA 3.21</span>
           </p>
           <div
             role="img"

@@ -31,7 +31,7 @@ import { WithTooltip } from "~/ui/tooltip";
 import { courseInstructors, instructorFor } from "./planetterp";
 
 // Grades (SPEC §3.4), the last section of course details: the sentence
-// first ("64% of letter grades were A or B · average GPA 2.93"), then PlanetTerp-style
+// first ("64% of letter grades were A or B · GPA 2.93"), then PlanetTerp-style
 // bars: A, B, C, D, F, W and Other, each letter split into +, plain and −.
 // Words before charts (DESIGN §5).
 
