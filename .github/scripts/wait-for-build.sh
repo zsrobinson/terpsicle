@@ -14,7 +14,9 @@ base="${1%/}"
 settled=0
 for attempt in $(seq 1 90); do
   good=true
-  files=$(curl -fsS "$base/schedule" | grep -aoE '/assets/[A-Za-z0-9._-]+\.js' | sort -u | shuf -n 15) || good=false
+  # The import map's left-hand names ("/assets/x.js":) stand for files and
+  # aren't files themselves; what they stand for is checked like the rest.
+  files=$(curl -fsS "$base/schedule" | sed -E 's#"/assets/[^"]*":##g' | grep -aoE '/assets/[A-Za-z0-9._-]+\.js' | sort -u | shuf -n 15) || good=false
   [ -n "$files" ] || good=false
   for file in $files; do
     # The page is this build's, and the file it names is there.
