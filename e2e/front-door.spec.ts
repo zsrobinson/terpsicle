@@ -87,22 +87,21 @@ for (const { path, title } of DOORS)
     expect(await blanks()).toBe(0);
   });
 
-test("signed in, no signed-out page shows first", async ({
-  context,
-  page,
-  request,
-  baseURL,
-}) => {
-  await signInContext(context, request, baseURL ?? "", {
-    pages: ["/todo", "/chat", "/chat/CMSC351/0101"],
-  });
-  await holdScripts(page);
-  for (const { path } of DOORS) {
+for (const { path } of DOORS)
+  test(`signed in, ${path} shows no signed-out page first`, async ({
+    context,
+    page,
+    request,
+    baseURL,
+  }) => {
+    await signInContext(context, request, baseURL ?? "", {
+      pages: ["/todo", "/chat", "/chat/CMSC351/0101"],
+    });
+    await holdScripts(page);
     await page.goto(path, { waitUntil: "commit" });
     await expect(page.locator("#first-frame-end")).toBeAttached(LOAD);
     await expect(page.locator('[data-slot="google-button"]')).toHaveCount(0);
-  }
-});
+  });
 
 test("Plan's first visit is there before its code, and its buttons come on where they are", async ({
   page,
