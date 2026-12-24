@@ -18,14 +18,15 @@ import {
 // The first visit (V3 §2.13), on the page every product starts from: a way in
 // filled and a way in outlined beside it, under the one question both start
 // from, when you started. Importing opens a plan on the Import page, and the import sets
-// the first semester from the transcript.
+// the first semester from the transcript. The Worker draws it too, its
+// controls waiting for the page's code (~/features/site/first-visit).
 
 export function PlanFirstVisit({
   today,
-  nav,
+  go,
 }: {
   today: IsoDate;
-  nav: PlanNav;
+  go: PlanNav["go"];
 }) {
   const [first, setFirst] = useState(() => defaultFirstTerm(today));
   return (
@@ -40,7 +41,7 @@ export function PlanFirstVisit({
         onClick: () => {
           createEmptyDoc(first);
           arriveWithDrawerUp();
-          nav.go({ tab: "search" });
+          go({ tab: "search" });
           // Typing goes in the search box, not to the shortcuts. Not on a
           // phone, where it would bring the keyboard up.
           if (window.matchMedia(COARSE_POINTER).matches)
@@ -55,7 +56,7 @@ export function PlanFirstVisit({
         onClick: () => {
           // Import puts focus in its paste box itself.
           createDocForImport(first);
-          nav.go({ tab: "import" });
+          go({ tab: "import" });
         },
       }}
       question={

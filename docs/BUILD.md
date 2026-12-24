@@ -141,7 +141,7 @@ Path aliases: `~/core`, `~/ingest`, `~/features/*`, `~/components/*`, `~/hooks/*
 |---|---|
 | Language/runtime | TypeScript `strict` (plus `noUncheckedIndexedAccess`), ESM, Node 22 for scripts |
 | Package manager | pnpm |
-| App | TanStack Start (React 19) with `@cloudflare/vite-plugin`, custom server entry. The scheduler (`/schedule`) is client-rendered (`ssr: false`); the marketing page at `/` and the other static pages are server-rendered. The Worker mostly serves assets and data. `/` sends returning visitors straight to `/schedule` (`docs/V2.md` §2: the session cookie in `src/server/routing.ts`, the returning flag and saved plans in `src/features/marketing/returning.ts`). |
+| App | TanStack Start (React 19) with `@cloudflare/vite-plugin`, custom server entry. The scheduler (`/schedule`), Plan, Todo, Chat and Home are client-rendered (`ssr: false`), and the Worker draws their loading state, or a first visit to Plan, Todo or Chat (`src/features/site/first-visit.tsx`); the marketing page at `/` and the other static pages are server-rendered. The Worker mostly serves assets and data. `/` sends returning visitors straight to `/schedule` (`docs/V2.md` §2: the session cookie in `src/server/routing.ts`, the returning flag and saved plans in `src/features/marketing/returning.ts`). |
 | UI | Tailwind 4, Base UI (`@base-ui/react`: every kit primitive, the phone drawer and sheets), lucide, Geist + Geist Mono, `sonner` (toasts) |
 | State | Zustand, Dexie; undo is a snapshot stack in the plans store (pure reducer in `core/plans`) |
 | Validation | zod 4 at every boundary |

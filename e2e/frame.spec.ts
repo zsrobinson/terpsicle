@@ -103,6 +103,10 @@ test("every product's start page begins at one place, whatever the window's heig
     const start = page.locator('[data-slot="empty-state"]');
     const heading = start.getByRole("heading", { level: 1, name: title });
     await expect(heading).toBeVisible({ timeout: 20_000 });
+    // The page's own, in the place of the Worker's (e2e/front-door.spec.ts).
+    await expect(page.locator("#first-frame-end")).toHaveCount(0, {
+      timeout: 20_000,
+    });
     // From the top of the page's own place: the sheet's, under the bar.
     const tops = async () => {
       const boxes = {
@@ -127,10 +131,12 @@ test("every product's start page begins at one place, whatever the window's heig
   }
 });
 
-test("Plan's first visit is drawn at its place from its loading frame", {
+test("Plan's first visit is drawn at its place from its first frame", {
   tag: ["@critical", "@phone"],
 }, async ({ page }) => {
-  // Its loading frames stood 24px, then 16px down, and the page 32px.
+  // Its loading frames stood 24px, then 16px down, and the page 32px. The
+  // Worker draws it now, and it stays while its code is on the way, however
+  // late: never a loading state in the place of words already there.
   // The dev server names it by its path, a build by its file.
   let held = false;
   await page.route(/\/first-visit[^/]*\.(tsx|js)(\?|$)/, async (route) => {
@@ -141,13 +147,13 @@ test("Plan's first visit is drawn at its place from its loading frame", {
   await page.addInitScript(recordMark);
   await page.goto("/plan");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Start your four-year plan" }),
-  ).toBeVisible({ timeout: 20_000 });
+    page.getByRole("button", { name: "Start your plan" }),
+  ).toBeEnabled({ timeout: 20_000 });
   expect(held, "the page asked for that code").toBe(true);
   const marks = await page.evaluate(
     () => (window as unknown as { __marks: string[] }).__marks,
   );
-  expect(marks.some((mark) => mark.startsWith("loading"))).toBe(true);
+  expect(marks.filter((mark) => mark.startsWith("loading"))).toEqual([]);
   expect(
     new Set(marks.map((mark) => mark.split(" ")[1])).size,
     marks.join(", "),
