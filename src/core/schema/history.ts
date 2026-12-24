@@ -81,7 +81,8 @@ export type HistoryCourse = z.infer<typeof HistoryCourseSchema>;
 
 /**
  * `history/term/<term>.<hash>.json`: the permanent record of one term.
- * Append-only by course: a course, once recorded, is never dropped.
+ * Append-only by course once its classes begin; until then, a course of ours
+ * that Testudo withdraws goes (docs/DATA.md §3.5).
  */
 export const HistoryTermSchema = z
   .object({

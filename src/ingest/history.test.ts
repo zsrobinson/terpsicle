@@ -399,19 +399,53 @@ describe("the job state", () => {
     expect(await cmsc351(after)).toEqual(taught);
   });
 
+  it("forgets a department whose every course was withdrawn", async () => {
+    const store = await catalogStore();
+    await snapshotHistory({ store, now, log });
+    const taught = async () =>
+      (await manifestOf(store)).departments.some((d) => d.code === "MATH");
+    expect(await taught()).toBe(true);
+    const terms = await readJson(store, TERMS_KEY, TermsFileSchema);
+    for (const { id } of terms?.terms ?? []) {
+      const manifest = await readJson(store, manifestKey(id), ManifestSchema);
+      if (manifest)
+        await writeJson(store, manifestKey(id), {
+          ...manifest,
+          departments: manifest.departments.filter((d) => d.code !== "MATH"),
+        });
+    }
+    const math = async () => {
+      const entry = (await manifestOf(store)).terms.find(
+        (t) => t.termId === fixtureTermId,
+      );
+      const term = await readJson(
+        store,
+        historyTermKey(fixtureTermId, entry?.hash ?? ""),
+        HistoryTermSchema,
+      );
+      return term?.courses.filter((c) => c.code.startsWith("MATH")).length;
+    };
+    expect(await math()).toBeGreaterThan(0);
+    const result = await snapshotHistory({ store, now, log });
+    expect(result.errors).toEqual([]);
+    expect(await math()).toBe(0);
+    const state = await readJson(store, HISTORY_STATE_KEY, StateSchema);
+    expect(state?.copied[fixtureTermId]?.MATH).toBeUndefined();
+  });
+
   it("copies an unchanged chunk once more if its last copy kept what was withdrawn", async () => {
     const store = await catalogStore();
     await snapshotHistory({ store, now, log });
     const state = await readJson(store, HISTORY_STATE_KEY, StateSchema);
-    // As a run after the term began would leave it, with a course since gone.
+    // The state from before `whole`, and a course withdrawn since.
     await writeJson(store, HISTORY_STATE_KEY, {
       copied: Object.fromEntries(
         Object.entries(state?.copied ?? {}).map(([termId, depts]) => [
           termId,
           Object.fromEntries(
-            Object.entries(depts).map(([dept, last]) => [
+            Object.entries(depts).map(([dept, { hash, sections }]) => [
               dept,
-              { ...last, whole: false },
+              { hash, sections },
             ]),
           ),
         ]),

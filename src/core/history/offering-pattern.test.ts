@@ -235,6 +235,13 @@ describe("offeringSummary: the classes", () => {
     ).toBe("Summer only");
   });
 
+  it("still says fall and spring for a course with one early summer", () => {
+    for (const bits of ["0000000000111111", "00000000001111--11"])
+      expect(offeringText(summary(bits, { offered: ["202205"] }))).toBe(
+        "Fall and spring",
+      );
+  });
+
   it("calls one summer or winter low confidence", () => {
     const s = summary("00000000000000--00", { offered: ["202612"] });
     expect(s.pattern).toEqual({
