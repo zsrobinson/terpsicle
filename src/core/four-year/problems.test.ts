@@ -203,6 +203,22 @@ describe("prerequisite checks", () => {
     expect(unmet("BSCI180")).toEqual([["BSCI160", "BSCI170"]]);
   });
 
+  it("asks for no course where a language placement does", () => {
+    // Testudo's own sentence (Spring 2027).
+    const spanish = fourYearCourses([
+      aCourseIndexEntry({
+        code: "SPAN203",
+        prerequisite:
+          "SPAN103; or must have appropriate World Language Placement (WLP) score.",
+        prereqs: { groups: [["SPAN103"]], complete: false },
+      }),
+    ]);
+    const entry = course("x", "SPAN203", "202608");
+    expect(
+      unmetPrereqGroups(aFourYear({ entries: [entry] }), entry, spanish),
+    ).toEqual([]);
+  });
+
   it("asks for no course a math placement rests on", () => {
     // Testudo's own sentence (Spring 2027).
     const math = fourYearCourses([
@@ -498,6 +514,9 @@ describe("detectFourYearProblems", () => {
         "Minimum of C- in NFSC315; and BCHM461 must be completed or in progress.",
       ),
     ]).toEqual(["BCHM461"]);
+    expect([...concurrentCodes("ENME351 Co-requisite: ENME332")]).toEqual([
+      "ENME332",
+    ]);
     expect([...concurrentCodes(null)]).toEqual([]);
   });
 

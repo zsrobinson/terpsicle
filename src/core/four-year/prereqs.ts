@@ -74,7 +74,8 @@ export function orHigherCodes(sentence: string | null): Set<CourseCode> {
  * "Math placement of STAT100 or higher", and what the placement rests on, "math
  * eligibility is based on the Math Placement Exam or successful completion of
  * MATH003". The placement exam meets it, or any later math course, and a plan
- * knows neither.
+ * knows neither. "SPAN103; or must have appropriate World Language Placement
+ * (WLP) score" is the same: most people start past the first course.
  */
 export function placementCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
@@ -86,11 +87,13 @@ export function placementCodes(sentence: string | null): Set<CourseCode> {
     /\beligibility is based on\b[^;.]*/gi,
   ))
     for (const code of codesIn(basis)) out.add(code);
+  if (/\bworld language placement\b/i.test(sentence ?? ""))
+    for (const code of codesIn(sentence ?? "")) out.add(code);
   return out;
 }
 
 /**
- * A course's prerequisite groups, less any a math placement meets: "MATH107;
+ * A course's prerequisite groups, less any a placement meets: "MATH107;
  * or must have math eligibility of MATH113 or higher" is met by most people
  * with neither course, so asking for one of them is wrong more often than
  * not. Nor is a course ever its own prerequisite.
@@ -113,8 +116,8 @@ function prereqGroups(
  * have completed or be concurrently enrolled in GEOL120 or GEOL100". Only
  * those: "Minimum grade of C- in MATH140; and … concurrently enrolled in
  * PHYS161" and "Must have completed CMSC132 and be concurrently enrolled in
- * CMSC216" still want MATH140 and CMSC132 first. "BCHM461 must be completed or
- * in progress" says it the other way round.
+ * CMSC216" still want MATH140 and CMSC132 first. "Co-requisite: ENME332" says the
+ * same, and "BCHM461 must be completed or in progress" the other way round.
  */
 export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   const out = new Set<CourseCode>();
@@ -122,7 +125,7 @@ export function concurrentCodes(sentence: string | null): Set<CourseCode> {
   for (const clause of sentence.split(/;|\.(?=\s)/)) {
     const at = /\bcompleted or in progress\b/i.test(clause)
       ? 0
-      : clause.search(/concurrent/i);
+      : clause.search(/concurrent|\bco-?requisite/i);
     if (at < 0) continue;
     for (const code of codesIn(clause.slice(at))) out.add(code);
   }
