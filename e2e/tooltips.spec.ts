@@ -92,7 +92,9 @@ async function untipped(page: Page): Promise<string[]> {
       if (el.closest("[role=menu], [role=listbox]")) continue;
       const norm = (text: string | undefined) =>
         (text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-      const words = (el.innerText ?? "").trim().replace(/\s+/g, " ");
+      // A press anywhere on a row, laid over it, has the row's words.
+      const said = el.matches("[data-row-open]") ? el.closest("li") : el;
+      const words = (said?.innerText ?? "").trim().replace(/\s+/g, " ");
       const tip = el.closest<HTMLElement>("[data-tooltip]");
       const label = norm(tip?.dataset.tooltip);
       // Words cut short keep a tooltip that says them whole.
@@ -101,7 +103,9 @@ async function untipped(page: Page): Promise<string[]> {
         [tip, ...tip.querySelectorAll<HTMLElement>("*")].some(
           (e) => e.scrollWidth > e.clientWidth + 1,
         );
-      if (tip && !tip.dataset.shortcut && !cut && label !== "") {
+      // Nor is one that opens only while its words don't show (`wordless`).
+      const repeats = tip && !("tooltipWordless" in tip.dataset) && !cut;
+      if (repeats && !tip.dataset.shortcut && label !== "") {
         // A tooltip that only says the control's own words adds nothing
         // (one that shows a shortcut does).
         if (words !== "" && label === norm(words)) {
@@ -155,7 +159,14 @@ async function settle(page: Page) {
   await expect(
     page.locator("[data-slot=row-skeleton], [data-slot=page-skeleton]"),
   ).toHaveCount(0, { timeout: 20_000 });
-  await page.waitForTimeout(500);
+  // Nor is what comes after them, on a page that waits without one: the
+  // words on it stop changing.
+  let last = "";
+  await expect(async () => {
+    const before = last;
+    last = await page.locator("body").innerText();
+    expect(last).toBe(before);
+  }).toPass({ intervals: [1_000], timeout: 20_000 });
 }
 
 async function audit(page: Page, paths: readonly string[]) {

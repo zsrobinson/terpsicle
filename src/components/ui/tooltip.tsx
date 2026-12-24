@@ -738,6 +738,7 @@ function WithTooltip({
         // row's switch): where e2e/tooltips.spec.ts measures its gap.
         data-tooltip-anchor={anchor || undefined}
         data-tooltip-under={under ? "" : undefined}
+        data-tooltip-wordless={wordless ? "" : undefined}
         // A press of its own, not Base UI's: the Screens gate's cursor
         // check tells words you can press from words with only a tooltip.
         // It reads the child's own `onClick` prop and nothing deeper: one a
