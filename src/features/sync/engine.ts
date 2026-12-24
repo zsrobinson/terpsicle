@@ -26,6 +26,7 @@ import {
   fourYearAfterConflict,
   fourYearDocKey,
   hasUnsaved,
+  isAppMadePlan,
   isUntouchedPlan,
   mergeSettings,
   parseDocKey,
@@ -1008,7 +1009,7 @@ export class SyncEngine {
 
 /**
  * The docs a change the person made touched. A plan the app just made on its
- * own isn't worth a push until it's touched (the first sign-in skips those
+ * own (`isAppMadePlan`) isn't worth a push until it's touched (the first sign-in skips those
  * too, V2 §5.4). A four-year doc is always the person's own doing.
  */
 export function editedDocKeys(
@@ -1018,7 +1019,7 @@ export function editedDocKeys(
   const before = new Set(prev.plans.map((p) => p.id));
   const untouched = new Set(
     next.plans
-      .filter((p) => !before.has(p.id) && isUntouchedPlan(p))
+      .filter((p) => !before.has(p.id) && isAppMadePlan(p, next.plans))
       .map((p) => planDocKey(p.id)),
   );
   return changedDocKeys(prev, next).filter((k) => !untouched.has(k));

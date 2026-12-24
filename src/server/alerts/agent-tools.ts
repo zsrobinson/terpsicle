@@ -70,7 +70,7 @@ function channelWords(h: { email: boolean; push: boolean }): string {
 }
 
 const HOW_IT_STOPS =
-  "It stops when they stop it (Settings > Watching in Terpsicle, the link in an alert email, or umd_unwatch_section), or when Testudo stops listing the term.";
+  "It stops when they stop it (Settings > Seat alerts in Terpsicle, the link in an alert email, or umd_unwatch_section), or when Testudo stops listing the term.";
 
 async function sectionFor(
   ctx: ToolContext,

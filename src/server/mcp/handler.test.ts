@@ -530,6 +530,12 @@ describe("the tools", () => {
     });
   });
 
+  it("counts a department's one course as one", async () => {
+    const { value } = await tool("umd_list_departments", {});
+    expect(value.departments).toContain("CMSC Computer Science (1 course)");
+    expect(value.departments.join()).not.toContain("(1 courses)");
+  });
+
   it("lists who taught a course each term", async () => {
     const { value } = await tool("umd_course_history", {
       course_code: "CMSC474",
@@ -542,6 +548,11 @@ describe("the tools", () => {
       source: "umdio",
     });
     expect(value.more).toContain("7 older terms");
+    const all = await tool("umd_course_history", {
+      course_code: "CMSC474",
+      limit: 8,
+    });
+    expect(all.value.more).toMatch(/^1 older term not shown/);
   });
 
   it("finds an instructor and what they taught", async () => {
@@ -724,6 +735,13 @@ describe("the tools", () => {
     });
     expect(none.value.schedules).toEqual([]);
     expect(none.value.wouldHelp[0]).toContain("Monday");
+    const one = await tool("umd_generate_schedules", {
+      courses: [{ code: "CMSC330" }],
+      days_off: ["M"],
+    });
+    expect(one.value.wouldHelp).toEqual([
+      "Allow classes on Mondays: 1 schedule",
+    ]);
     expect(
       (
         await tool("umd_generate_schedules", {

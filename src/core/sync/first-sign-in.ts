@@ -47,6 +47,18 @@ export function isUntouchedPlan(plan: Plan): boolean {
   return plan.courses.length === 0 && DEFAULT_NAME.test(plan.name);
 }
 
+/**
+ * An untouched plan the app made, so that a term someone opened has one: it's
+ * alone in its term as it's made. One beside others is the person's own ("New
+ * schedule"), nothing in it yet or not. `plans`: every plan at that moment.
+ */
+export function isAppMadePlan(plan: Plan, plans: readonly Plan[]): boolean {
+  return (
+    isUntouchedPlan(plan) &&
+    plans.every((p) => p.id === plan.id || p.termId !== plan.termId)
+  );
+}
+
 const DEFAULT_FOUR_YEAR = new RegExp(`^${DEFAULT_FOUR_YEAR_NAME}(?: \\d+)?$`);
 
 /**

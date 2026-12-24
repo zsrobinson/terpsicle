@@ -94,31 +94,42 @@ describe("a change from the account", () => {
       name: "Schedule A",
       courses: [],
     });
-    const savedEmpty = aPlan({
-      id: "plan_auto_02",
-      name: "Schedule C",
-      courses: [],
-    });
     const elsewhere = aPlan({
       id: "plan_auto_03",
       termId: archivedFixtureTermId,
       courses: [],
     });
-    useWorkspace.setState({ plans: [unseen, savedEmpty, elsewhere, planB] });
+    useWorkspace.setState({ plans: [unseen, elsewhere] });
     applyRemoteChange(useWorkspace, {
       plans: [[theirs.id, theirs]],
       arrived: {
         terms: [theirs.termId],
-        known: [theirs.id, savedEmpty.id, planB.id],
+        known: [theirs.id],
       },
     });
-    expect(store().plans.map((p) => p.id)).toEqual([
-      savedEmpty.id,
-      elsewhere.id,
-      planB.id,
-      theirs.id,
-    ]);
+    expect(store().plans.map((p) => p.id)).toEqual([elsewhere.id, theirs.id]);
     expect(store().undo()).toBe(false);
+  });
+
+  it("keeps an empty schedule storage has, or that was added beside another", () => {
+    const theirs = aPlan({ id: "plan_acct_01", name: "Schedule D" });
+    const saved = aPlan({
+      id: "plan_auto_02",
+      name: "Schedule A",
+      courses: [],
+    });
+    const change = {
+      plans: [[theirs.id, theirs]] as const,
+      arrived: { terms: [theirs.termId], known: [theirs.id, saved.id] },
+    };
+    useWorkspace.setState({ plans: [saved] });
+    applyRemoteChange(useWorkspace, change);
+    expect(names()).toEqual(["Schedule A", "Schedule D"]);
+    // "New schedule", pressed as the step ran: storage hasn't heard of it.
+    const added = aPlan({ id: "plan_new_03", name: "Schedule C", courses: [] });
+    useWorkspace.setState({ plans: [planB, added] });
+    applyRemoteChange(useWorkspace, change);
+    expect(names()).toEqual(["Schedule B", "Schedule C", "Schedule D"]);
   });
 
   it("undo doesn't bring back an untouched plan the arrival dropped", () => {

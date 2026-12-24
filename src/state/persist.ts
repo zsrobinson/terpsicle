@@ -348,15 +348,17 @@ export function startPersisting(
 /**
  * The sync docs a change touched (`DocKey`), so it's known to be unsaved even
  * when plan sync isn't running to hear of it: offline, before `/api/me`
- * answers, after the session ran out. A new schedule with nothing in it waits
- * until it's touched, as in sync (`editedDocKeys`).
+ * answers, after the session ran out. The empty schedule the app makes for a
+ * term with none waits until it's touched, as in sync (`editedDocKeys`).
  */
 function editedKeys(next: WorkspaceState, prev: WorkspaceState): DocKey[] {
   const { put, remove } = diffById(prev.plans, next.plans, (p) => p.id);
   const before = new Set(prev.plans.map((p) => p.id));
+  const alone = (plan: Plan) =>
+    next.plans.every((p) => p.id === plan.id || p.termId !== plan.termId);
   const keys: DocKey[] = [
     ...put
-      .filter((p) => before.has(p.id) || p.courses.length > 0)
+      .filter((p) => before.has(p.id) || p.courses.length > 0 || !alone(p))
       .map((p): DocKey => `plan:${p.id}`),
     ...remove.map((id): DocKey => `plan:${id}`),
   ];

@@ -267,6 +267,26 @@ describe("pushing", () => {
     expect(server.plans().has(auto.id)).toBe(true);
   });
 
+  it("saves an empty schedule the person added, so the next pull leaves it", async () => {
+    const a = track(await syncedDevice("a", server));
+    a.edit((t) => ({ ...t, plans: [planA] }));
+    await a.settle();
+    const b = track(await syncedDevice("b", server));
+    const added = aPlan({
+      id: "plan_added_01",
+      name: "Schedule B",
+      order: 1,
+      courses: [],
+    });
+    a.edit((t) => ({ ...t, plans: [...t.plans, added] }));
+    b.editPlan(planA.id, { name: "Fall" });
+    await b.settle();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await a.settle();
+    expect(a.names()).toEqual(["Fall", "Schedule B"]);
+    expect(server.plans().get(added.id)?.name).toBe("Schedule B");
+  });
+
   it("sends again a push the page never heard back from", async () => {
     const snapshot: SyncSnapshot = {
       ...EMPTY_SNAPSHOT,

@@ -12,7 +12,7 @@ import {
 // alone tells the two apart.
 //
 // An instructor's address is their id: PlanetTerp's slug (their last name,
-// or `last_first` when two share it), with the underscore written as a
+// or `last_first` when two share it), with each underscore written as a
 // hyphen, since search engines read a hyphen as a space and an underscore
 // as a join (goldman_aaron → goldman-aaron). A minted `t~` id is its own
 // address.
@@ -33,16 +33,33 @@ export function instructorSlug(id: InstructorId): string {
   return id.replaceAll("_", "-");
 }
 
+/** Hyphens read both ways; PlanetTerp's longest names have three. */
+const MOST_HYPHENS = 6;
+
 /**
  * The ids an instructor's address could stand for, likeliest first: the
  * address as it is (a hyphenated last name, or an old underscore address),
- * then each hyphen read as PlanetTerp's underscore, left to right.
+ * then with one hyphen read as PlanetTerp's underscore, left to right, then
+ * with more of them ("huang-yi-ting" is huang_yi_ting).
  */
 export function instructorIdCandidates(slug: string): InstructorId[] {
-  const out = new Set<string>([slug]);
-  for (let i = slug.indexOf("-"); i !== -1; i = slug.indexOf("-", i + 1))
-    out.add(`${slug.slice(0, i)}_${slug.slice(i + 1)}`);
-  return [...out].filter((id) => InstructorIdSchema.safeParse(id).success);
+  if (!InstructorIdSchema.safeParse(slug).success) return [];
+  const parts = slug.split("-");
+  const last = Math.min(parts.length - 1, MOST_HYPHENS);
+  let readings = [{ id: parts[0] ?? "", underscores: 0 }];
+  for (let i = 1; i < parts.length; i++)
+    readings = [
+      ...readings.map((r) => ({ ...r, id: `${r.id}-${parts[i]}` })),
+      ...(i <= last
+        ? readings.map((r) => ({
+            id: `${r.id}_${parts[i]}`,
+            underscores: r.underscores + 1,
+          }))
+        : []),
+    ];
+  return readings
+    .sort((a, b) => a.underscores - b.underscores)
+    .map((r) => r.id);
 }
 
 /**
