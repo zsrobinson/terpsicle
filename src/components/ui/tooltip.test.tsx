@@ -199,6 +199,25 @@ describe("WithTooltip", () => {
     expect(drawn).toHaveBeenCalledTimes(1);
   });
 
+  it("stays open for a control whose own ref is new each time it's drawn", async () => {
+    const user = userEvent.setup();
+    const view = (says: string) => (
+      <TooltipProvider delayDuration={0}>
+        <WithTooltip label="Go">
+          <button type="button" ref={() => {}}>
+            {says}
+          </button>
+        </WithTooltip>
+      </TooltipProvider>
+    );
+    const { rerender } = render(view("Here"));
+    await user.hover(screen.getByRole("button"));
+    const tooltip = await screen.findByRole("tooltip");
+    rerender(view("There"));
+    expect(screen.getByRole("button")).toHaveTextContent("There");
+    expect(screen.getByRole("tooltip")).toBe(tooltip);
+  });
+
   it("opens again for a control whose element was replaced", async () => {
     const user = userEvent.setup();
     const view = (as: "button" | "a") => (

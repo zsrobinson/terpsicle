@@ -603,9 +603,10 @@ function WithTooltip(props: TooltipProps) {
     const on = {
       ref: (el: HTMLElement | null) => {
         // Another element in the control's place: its tooltip starts over.
-        if (el && control.element.current && control.awake.current)
-          setAwake(false);
-        if (el) control.element.current = el;
+        // The same one comes again whenever the control's own ref changes.
+        if (!el || el === control.element.current) return;
+        if (control.awake.current) setAwake(false);
+        control.element.current = el;
       },
     } as Handlers & { ref: React.RefCallback<HTMLElement> };
     const asleep = () => !control.awake.current && !latest.current.disabled;
