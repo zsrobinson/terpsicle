@@ -40,6 +40,11 @@ export function buildDataExport(input: {
   };
 }
 
+/** Whether a grade is in it: the one thing to be careful with in a browser's file. */
+export function hasGrades(file: Pick<DataExport, "fourYear">): boolean {
+  return file.fourYear.some((doc) => Object.keys(doc.grades).length > 0);
+}
+
 export type ReadDataFile =
   | { status: "ok"; file: DataExport }
   /** Not JSON, or JSON that isn't a Terpsicle data file. */
