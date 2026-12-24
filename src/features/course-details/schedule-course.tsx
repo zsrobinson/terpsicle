@@ -43,6 +43,7 @@ import { deptOf, useCatalog } from "~/state/catalog-store";
 import { useCourseDept, useInstructors } from "~/state/data-hooks";
 import {
   type CurrentPlan,
+  courseSettled,
   useActiveTerm,
   useChatTerm,
   useCurrentPlan,
@@ -91,13 +92,8 @@ export function ScheduleCourseDetails() {
   // signing in): the drill-in holds its ask's place from the start.
   usePushAskCard("seat-watch");
 
-  // A missing course is known to be missing once its department has loaded,
-  // or when the term has no such department.
   const settled =
-    catalog?.complete ||
-    catalog?.depts[dept] === "ready" ||
-    (catalog?.manifest &&
-      !catalog.manifest.departments.some((d) => d.code === dept));
+    catalog !== undefined && courseSettled(catalog, entry.courseCode);
   // Its department was asked for and didn't come: waiting longer won't help.
   if (termId && !course && !settled && catalog?.depts[dept] === "error")
     return (

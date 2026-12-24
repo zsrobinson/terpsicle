@@ -7,7 +7,7 @@ import {
 } from "~/features/calendar/layout";
 import { usePhoneView } from "~/features/calendar/phone-view";
 import { COARSE_POINTER, useMediaQuery } from "~/hooks/use-media-query";
-import { useCurrentPlan, useTermCatalog } from "~/state/hooks";
+import { courseSettled, useCurrentPlan, useTermCatalog } from "~/state/hooks";
 import { useOpenOption } from "./open-option";
 import { type ScheduleView, useGenerateResults } from "./schedule-view";
 
@@ -65,8 +65,11 @@ export function useDrawerNote({ tab, drill }: ScheduleView): DrawerNote {
   if (!current) return NOTHING;
   if (drill?.kind === "course") {
     const course = catalog?.index.courses.get(drill.courseCode);
-    if (!course) return NOTHING;
-    // At rest it's all a link to the course shows; raised, details say it.
+    // At rest these are all a link to the course shows; raised, details say it.
+    if (!course)
+      return catalog && courseSettled(catalog, drill.courseCode)
+        ? { raised: null, resting: "Not offered this term" }
+        : NOTHING;
     if (course.sections.length === 0)
       return { raised: null, resting: "No sections this term" };
     const placed = current.plan.courses.find(

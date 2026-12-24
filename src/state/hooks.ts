@@ -43,7 +43,7 @@ import type {
 } from "~/core/schema";
 import { sharedViewPlan } from "~/core/share";
 import { type CampusMap, planConnections } from "~/core/travel";
-import { type TermCatalog, useCatalog } from "./catalog-store";
+import { deptOf, type TermCatalog, useCatalog } from "./catalog-store";
 import {
   useAcademicCalendar,
   useAcademicCalendars,
@@ -276,6 +276,20 @@ export function useCurrentPlan(): CurrentPlan | null {
 /** The loaded catalog of a term: its index, seats, changes, and whether it's complete. */
 export function useTermCatalog(termId: TermId | null): TermCatalog | undefined {
   return useCatalog((s) => (termId ? s.byTerm[termId] : undefined));
+}
+
+/**
+ * Whether a term's catalog would have a course by now if it's offered: its
+ * department has loaded, or the term has no such department.
+ */
+export function courseSettled(catalog: TermCatalog, code: CourseCode): boolean {
+  const dept = deptOf(code);
+  return (
+    catalog.complete ||
+    catalog.depts[dept] === "ready" ||
+    (catalog.manifest !== null &&
+      !catalog.manifest.departments.some((d) => d.code === dept))
+  );
 }
 
 const placedFor = lastResult(
