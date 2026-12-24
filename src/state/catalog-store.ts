@@ -38,6 +38,7 @@ import {
 import { type PollPlatform, pollManifest } from "./query/catalog-poll";
 import { preloadPublished } from "./query/persister";
 import { whenNewerFormat } from "./query/published";
+import { withTermFile } from "./term-file";
 
 // The term catalog on screen (DATA.md §2, §5.1): the term list, and per term
 // its manifest, seats, changes and departments (as a core CatalogIndex).
@@ -210,6 +211,31 @@ const termChunks = (termId: TermId): Map<DeptCode, LoadedDept> => {
   }
   return loaded;
 };
+/** Told when a department of a term has loaded. */
+const arrivals = new Set<(termId: TermId) => void>();
+
+/** Calls `listener` with a term each time one of its departments loads. */
+export function onDeptLoaded(listener: (termId: TermId) => void): () => void {
+  arrivals.add(listener);
+  return () => arrivals.delete(listener);
+}
+
+/**
+ * The start of a term still loading: its courses in code order, as its index
+ * will have them, up to the first department that isn't in yet.
+ */
+export function coursesSoFar(termId: TermId): readonly Course[] {
+  const loaded = chunks.get(termId);
+  const listed = useCatalog.getState().byTerm[termId]?.manifest?.departments;
+  const out: Course[] = [];
+  for (const { code } of listed ?? []) {
+    const dept = loaded?.get(code);
+    if (!dept) break;
+    out.push(...dept.courses);
+  }
+  return out;
+}
+
 const indexOf = (
   termId: TermId,
   loaded: Map<DeptCode, LoadedDept>,
@@ -282,6 +308,7 @@ function counted(source: DataSource): DataSource {
   return {
     kind: source.kind,
     readBinary: (key) => source.readBinary(key),
+    readStream: source.readStream,
     readJson: async (key, options) => {
       const data = await source.readJson(key, options);
       const match = /^catalog\/([^/]+)\/(.+)$/.exec(key);
@@ -598,8 +625,9 @@ export const useCatalog = create<CatalogState>()((set, get) => {
     termId: TermId,
     entry: Manifest["departments"][number],
     priority: ReadPriority,
+    source: DataSource | null,
   ): Promise<LoadState> => {
-    const { client, source } = get();
+    const { client } = get();
     const loaded = termChunks(termId);
     if (loaded.get(entry.code)?.hash === entry.hash) return "ready";
     if (!client || !source) return "error";
@@ -610,6 +638,7 @@ export const useCatalog = create<CatalogState>()((set, get) => {
       // Not over a newer version that came in meanwhile.
       if (listedHash(termId, entry.code) === entry.hash)
         loaded.set(entry.code, { hash: entry.hash, courses: chunk.courses });
+      for (const listener of arrivals) listener(termId);
       return "ready";
     } catch (error) {
       // A department that fails keeps its previous chunk, if any.
@@ -652,9 +681,17 @@ export const useCatalog = create<CatalogState>()((set, get) => {
       for (const d of wanted) next[d.code] = "loading";
       return { depts: next };
     });
+    // The whole term, on a device with none of it saved: from one file.
+    const { source } = get();
+    const from =
+      source && priority === "low" && manifest.all && !stats(termId).fromCache
+        ? withTermFile(source, termId, manifest.all.hash, () => {
+            stats(termId).fetched++;
+          })
+        : source;
     const results: Partial<Record<DeptCode, LoadState>> = {};
     await eachLimited(wanted, CONCURRENCY, async (entry) => {
-      const state = await loadDept(termId, entry, priority);
+      const state = await loadDept(termId, entry, priority, from);
       // A newer manifest may have moved it on: that one's load says.
       if (listedHash(termId, entry.code) === entry.hash)
         results[entry.code] = state;

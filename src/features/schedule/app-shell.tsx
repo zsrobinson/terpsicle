@@ -13,8 +13,8 @@ import {
   useTermCatalog,
   useTermSettled,
 } from "~/state/hooks";
-import { useTermSearchIndex } from "~/state/search-engine";
 import { saveSharedCopy, useShare } from "~/state/share-store";
+import { indexWhileLoading, useTermSearchIndex } from "~/state/term-search";
 import { useUi } from "~/state/ui-store";
 import { useWorkspace } from "~/state/workspace-store";
 import { noteToast } from "~/ui/toast";
@@ -98,8 +98,12 @@ function FollowsTheView() {
   }, [ahead]);
   // And Search's index, in steps, so the first letter finds it built.
   const { termId } = useActiveTerm();
-  const index = useTermCatalog(termId)?.index;
-  useTermSearchIndex(ahead ? index : null);
+  const catalog = useTermCatalog(termId);
+  useTermSearchIndex(ahead ? catalog?.index : null);
+  const loading = !settled && !savesData() ? catalog?.manifest : null;
+  useEffect(() => {
+    if (loading) return indexWhileLoading(loading);
+  }, [loading]);
   return null;
 }
 

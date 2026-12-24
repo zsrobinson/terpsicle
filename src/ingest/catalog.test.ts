@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { TermFileHeadSchema } from "~/core/catalog/term-file";
 import {
   COURSE_INDEX_MANIFEST_KEY,
   CourseIndexManifestSchema,
@@ -9,6 +10,7 @@ import {
   manifestKey,
   TERMS_KEY,
   TermsFileSchema,
+  termFileKey,
 } from "~/core/schema";
 import { createMemoryBlobStore } from "./blob-store";
 import { noteRoom, runCatalog } from "./catalog";
@@ -73,6 +75,15 @@ describe("catalog crawl", () => {
       deptChunkKey(TERM, "GEOL", geol?.hash ?? ""),
       DeptChunkSchema,
     );
+    // The term's one file holds the same, department by department.
+    const all = await store.get(termFileKey(TERM, manifest?.all?.hash ?? ""));
+    const [head, ...chunks] = JSON.parse(
+      new TextDecoder().decode(all ?? undefined),
+    );
+    expect(TermFileHeadSchema.parse(head).departments).toEqual(
+      manifest?.departments.map(({ code, hash }) => ({ code, hash })),
+    );
+    expect(chunks).toContainEqual(chunk);
     const courses = chunk?.courses ?? [];
     expect(courses.map((c) => c.code)).not.toContain("GEOL110`");
     expect(

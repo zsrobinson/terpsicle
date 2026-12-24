@@ -59,6 +59,11 @@ export interface DataSource {
   readJson(key: string, options?: ReadOptions): Promise<unknown>;
   /** Raw bytes (the routes binary). */
   readBinary(key: string, options?: ReadOptions): Promise<ArrayBuffer>;
+  /** The bytes as they come, where the source can (a term's one file). */
+  readStream?: (
+    key: string,
+    options?: ReadOptions,
+  ) => Promise<ReadableStream<Uint8Array>>;
 }
 
 export class DataError extends Error {
@@ -120,6 +125,7 @@ export function createBucketDataSource(bucket: Bucket): DataSource {
       }
     },
     readBinary: async (key) => (await get(key)).slice().buffer,
+    readStream: async (key) => new Blob([await get(key)]).stream(),
   };
 }
 
@@ -174,6 +180,8 @@ export function createFetchDataSource(
     },
     readBinary: async (key, options) =>
       (await request(key, options)).arrayBuffer(),
+    readStream: async (key, options) =>
+      (await request(key, options)).body ?? new Blob([]).stream(),
   };
 }
 

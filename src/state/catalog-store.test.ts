@@ -1,15 +1,18 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { termFileText } from "~/core/catalog/term-file";
 import {
   changesKey,
   type DeptCode,
   deptChunkKey,
+  type Manifest,
   manifestKey,
   SCHEMA_VERSIONS,
   seatsKey,
   TERMS_KEY,
   type TermId,
+  termFileKey,
 } from "~/core/schema";
 import {
   aChangesFile,
@@ -23,7 +26,13 @@ import {
   aTermsFile,
   fixtureTermId,
 } from "~/fixtures";
-import { type CatalogEvent, termsSettled, useCatalog } from "./catalog-store";
+import {
+  type CatalogEvent,
+  coursesSoFar,
+  onDeptLoaded,
+  termsSettled,
+  useCatalog,
+} from "./catalog-store";
 import { useCatalogPolling, useSeatsFreshness } from "./data-hooks";
 import { DataError, type DataSource, type ReadPriority } from "./data-source";
 import { deptChunkQuery, manifestQuery } from "./query/catalog";
@@ -44,6 +53,7 @@ import { resetStores } from "./testing";
 const hash = (n: number) => n.toString(16).padStart(16, "0");
 const ACTIVE = fixtureTermId;
 const ARCHIVED = archivedFixtureTermId;
+const TERM_FILE = termFileKey(ACTIVE, hash(3000));
 
 /**
  * A fake /data: published files by key, the keys read (with their fetch
@@ -54,6 +64,7 @@ function aServer() {
   const reads: string[] = [];
   const priorities = new Map<string, ReadPriority | undefined>();
   let offline = false;
+  let all: Manifest["all"];
   let holding: ((key: string) => boolean) | null = null;
   /** Reads waiting to be answered: a key can wait more than once. */
   const held: { key: string; resume: () => void }[] = [];
@@ -70,6 +81,15 @@ function aServer() {
     },
     async readBinary(key) {
       throw new DataError(key, "missing", "missing");
+    },
+    async readStream(key, options) {
+      reads.push(key);
+      priorities.set(key, options?.priority);
+      if (offline) throw new DataError(key, "network", "offline");
+      const text = files.get(key);
+      if (typeof text !== "string")
+        throw new DataError(key, "missing", "missing");
+      return new Blob([text]).stream();
     },
   };
   files.set(
@@ -112,6 +132,25 @@ function aServer() {
     waiting: () => held.map((r) => r.key),
     /** The keys read since the last call. */
     take: () => reads.splice(0),
+    /** Writes the term's one file, of what's published, and lists it from now on. */
+    publishTermFile(termId: TermId) {
+      const manifest = files.get(manifestKey(termId)) as Manifest;
+      files.set(
+        TERM_FILE,
+        termFileText(
+          termId,
+          manifest.departments.map((d) => ({
+            code: d.code,
+            hash: d.hash,
+            json: JSON.stringify(
+              files.get(deptChunkKey(termId, d.code, d.hash)),
+            ),
+          })),
+        ),
+      );
+      all = { hash: hash(3000) };
+      files.set(manifestKey(termId), { ...manifest, all });
+    },
     /**
      * Publishes a term: each department's chunk under its hash (one course,
      * `<DEPT>100`, titled with the version), seats and changes.
@@ -146,6 +185,7 @@ function aServer() {
           schemaVersion: schemaVersion as 1,
           termId,
           departments,
+          all,
           seats: {
             hash: seatsHash,
             asOf: seats.asOf,
@@ -256,6 +296,61 @@ describe("first load", () => {
         deptsFetched: 5, // three departments, seats, changes
       }),
     ]);
+  });
+
+  it("reads the rest of the term from its one file, and a department changed since from its own", async () => {
+    server.publishTermFile(ACTIVE);
+    // The seats job republished ENGL after the crawl wrote the term's file.
+    server.publish(ACTIVE, { CMSC: 1, MATH: 2, ENGL: 4 });
+    const events = open(server);
+    await useCatalog.getState().loadTerms();
+    server.take();
+    await useCatalog.getState().ensureTerm(ACTIVE, ["MATH"]);
+
+    expect(titles(ACTIVE)).toEqual(["CMSC v1", "ENGL v4", "MATH v2"]);
+    expect(server.take().filter((k) => /\/(dept|all)[/.]/.test(k))).toEqual([
+      deptChunkKey(ACTIVE, "MATH", hash(2)),
+      TERM_FILE,
+      deptChunkKey(ACTIVE, "ENGL", hash(4)),
+    ]);
+    expect(server.priorities.get(TERM_FILE)).toBe("low");
+    // Saved one by one all the same, for the next visit.
+    await settle();
+    expect(savedDeptKeys()).toHaveLength(3);
+    expect(savedKeys()).not.toContain(TERM_FILE);
+    expect(events).toEqual([
+      expect.objectContaining({ fromCache: false, deptsFetched: 5 }),
+    ]);
+  });
+
+  it("begins the term's search index as its departments load, in code order", async () => {
+    // Listed by code, as every manifest is.
+    server.publish(ACTIVE, { CMSC: 1, ENGL: 3, MATH: 2 });
+    server.hold((key) => key.includes("/ENGL."));
+    open(server);
+    await useCatalog.getState().loadTerms();
+    const loaded: TermId[] = [];
+    const stop = onDeptLoaded((termId) => loaded.push(termId));
+    const term = useCatalog.getState().ensureTerm(ACTIVE);
+    await vi.waitFor(() => expect(loaded).toHaveLength(2));
+    // MATH is in too, but ENGL comes before it.
+    expect(coursesSoFar(ACTIVE).map((c) => c.code)).toEqual(["CMSC100"]);
+    server.release();
+    await term;
+    expect(coursesSoFar(ACTIVE)).toEqual([
+      ...(useCatalog.getState().byTerm[ACTIVE]?.index.courses.values() ?? []),
+    ]);
+    stop();
+  });
+
+  it("loads every department from its own file when the term's one file is gone", async () => {
+    server.publishTermFile(ACTIVE);
+    server.files.delete(TERM_FILE);
+    open(server);
+    await useCatalog.getState().loadTerms();
+    await useCatalog.getState().ensureTerm(ACTIVE);
+    expect(titles(ACTIVE)).toEqual(["CMSC v1", "ENGL v3", "MATH v2"]);
+    expect(useCatalog.getState().byTerm[ACTIVE]?.complete).toBe(true);
   });
 
   it("starts from this device's copy on the next visit, asking only for the manifest", async () => {

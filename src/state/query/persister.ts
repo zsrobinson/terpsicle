@@ -49,29 +49,51 @@ export function createDexieQueryStorage(
 ): QueryStorage {
   const db = new Dexie(name) as Dexie & { rows: EntityTable<Row, "key"> };
   db.version(QUERY_CACHE_DB_VERSION).stores({ rows: "key" });
+  // A write asked for while another is under way goes in the next one with
+  // the rest that came meanwhile: a term's ~200 departments land close
+  // together, and a transaction each took a slow phone half a second.
+  let batch = new Map<string, Row | null>();
+  let last: Promise<void> = Promise.resolve();
+  let next: Promise<void> | null = null;
+  const write = (key: string, row: Row | null): Promise<void> => {
+    batch.set(key, row);
+    next ??= last = last.then(() => {
+      const rows = [...batch];
+      batch = new Map();
+      next = null;
+      return safe(undefined, () =>
+        db.transaction("rw", db.rows, async () => {
+          const gone = rows.flatMap(([key, row]) => (row ? [] : [key]));
+          if (gone.length > 0) await db.rows.bulkDelete(gone);
+          await db.rows.bulkPut(rows.flatMap(([, row]) => row ?? []));
+        }),
+      );
+    });
+    return next;
+  };
+  /** A read, after the writes asked for before it. */
+  const read = <T>(fallback: T, run: () => Promise<T>) =>
+    safe(fallback, async () => {
+      await last;
+      return run();
+    });
   return {
     getItem: (key) =>
-      safe(null, async () => (await db.rows.get(key))?.value ?? null),
-    setItem: (key, value) =>
-      safe(undefined, async () => {
-        await db.rows.put({ key, value });
-      }),
-    removeItem: (key) =>
-      safe(undefined, async () => {
-        await db.rows.delete(key);
-      }),
+      read(null, async () => (await db.rows.get(key))?.value ?? null),
+    setItem: (key, value) => write(key, { key, value }),
+    removeItem: (key) => write(key, null),
     entries: () =>
-      safe([] as [string, unknown][], async () =>
+      read([] as [string, unknown][], async () =>
         (await db.rows.toArray()).map((row) => [row.key, row.value]),
       ),
     keys: (prefix) =>
-      safe([] as string[], async () =>
+      read([] as string[], async () =>
         (await db.rows.where("key").startsWith(prefix).primaryKeys()).map(
           String,
         ),
       ),
     rowsFrom: (prefix) =>
-      safe([] as [string, unknown][], async () =>
+      read([] as [string, unknown][], async () =>
         (await db.rows.where("key").startsWith(prefix).toArray()).map(
           (row) => [row.key, row.value] as [string, unknown],
         ),

@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { termFileText } from "~/core/catalog/term-file";
 import {
   changesKey,
+  type DeptChunk,
   DeptChunkSchema,
   deptChunkKey,
   JOBS_PREFIX,
@@ -11,9 +13,11 @@ import {
   SCHEMA_VERSIONS,
   seatsKey,
   TERMS_KEY,
+  termFileKey,
 } from "~/core/schema";
 import type { BlobStore } from "./blob-store";
 import { publishCourseIndex } from "./course-index";
+import { contentHash, JSON_TYPE } from "./hash";
 import { type HttpClient, MAX_CONCURRENCY, mapLimit } from "./http";
 import {
   deleteOrphans,
@@ -201,6 +205,11 @@ async function crawlTerm(
       : [],
   );
 
+  /**
+   * Each department's JSON as crawled, for the term's one file. Text, not
+   * objects: a whole term of those takes a good part of a Worker's memory.
+   */
+  const crawled = new Map<string, string>();
   const listed = await fetchDepartments(http, termId);
   assertNoSharpDrop({
     what: "departments",
@@ -225,6 +234,7 @@ async function crawlTerm(
           // When the prior entry's courses were last read.
           lastReadAt: prior?.catalogAsOf ?? previous?.catalogCrawledAt ?? null,
         },
+        (chunk) => crawled.set(dept.code, JSON.stringify(chunk)),
       );
     } catch (error) {
       result.failed++;
@@ -251,6 +261,13 @@ async function crawlTerm(
   }
   result.departments += departments.length;
 
+  const all = await writeTermFile(
+    store,
+    termId,
+    departments,
+    crawled,
+    previous,
+  );
   const at = now.toISOString();
   const manifest = await updatePointer(
     store,
@@ -262,6 +279,7 @@ async function crawlTerm(
       generatedAt: at,
       catalogCrawledAt: at,
       departments: withSeatsAsOf(departments, current),
+      all: { hash: all },
       seats: current?.seats ?? null,
       changes: current?.changes ?? null,
     }),
@@ -269,6 +287,42 @@ async function crawlTerm(
   );
   if (manifest)
     result.deleted += await collectGarbage(store, termId, manifest, now, log);
+}
+
+/**
+ * Every department in one file, for a browser's first load of the term
+ * (~/core/catalog/term-file). One the crawl kept rather than read comes from
+ * its published file.
+ */
+async function writeTermFile(
+  store: BlobStore,
+  termId: string,
+  departments: readonly ManifestDepartment[],
+  crawled: ReadonlyMap<string, string>,
+  previous: Manifest | null,
+): Promise<string> {
+  const files = await mapLimit(departments, MAX_CONCURRENCY, async (d) => {
+    let json = crawled.get(d.code);
+    if (json === undefined) {
+      const bytes = await store.get(deptChunkKey(termId, d.code, d.hash));
+      // Left out of this file, a department is still read from its own.
+      if (!bytes) return null;
+      json = new TextDecoder().decode(bytes);
+    }
+    return { code: d.code, hash: d.hash, json };
+  });
+  const bytes = new TextEncoder().encode(
+    termFileText(
+      termId,
+      files.filter((f) => f !== null),
+    ),
+  );
+  const hash = await contentHash(bytes);
+  if (hash !== previous?.all?.hash)
+    await store.put(termFileKey(termId, hash), bytes, {
+      contentType: JSON_TYPE,
+    });
+  return hash;
 }
 
 async function crawlDepartment(
@@ -279,6 +333,7 @@ async function crawlDepartment(
   result: CatalogResult,
   rooms: BuildingRooms["codes"],
   { lastReadAt }: { lastReadAt: string | null },
+  onChunk: (chunk: DeptChunk) => void,
 ): Promise<ManifestDepartment | null> {
   const { http, store, now } = options;
   const page = await fetchDepartmentPage(http, termId, dept.code);
@@ -313,6 +368,7 @@ async function crawlDepartment(
   );
   if (written) result.written++;
   else result.unchanged++;
+  onChunk(built.chunk);
 
   let sectionCount = 0;
   const seenAt = now.toISOString();
@@ -368,6 +424,7 @@ async function collectGarbage(
   const referenced = new Set<string>([
     ...manifest.departments.map((d) => deptChunkKey(termId, d.code, d.hash)),
   ]);
+  if (manifest.all) referenced.add(termFileKey(termId, manifest.all.hash));
   if (manifest.seats) referenced.add(seatsKey(termId, manifest.seats.hash));
   if (manifest.changes)
     referenced.add(changesKey(termId, manifest.changes.hash));

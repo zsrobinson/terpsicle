@@ -18,6 +18,9 @@ export const deptChunkKey = (
   dept: DeptCode,
   hash: ContentHash,
 ): string => `catalog/${termId}/dept/${dept}.${hash}.json`;
+/** The whole term in one file (~/core/catalog/term-file). */
+export const termFileKey = (termId: TermId, hash: ContentHash): string =>
+  `catalog/${termId}/all.${hash}.json`;
 export const seatsKey = (termId: TermId, hash: ContentHash): string =>
   `catalog/${termId}/seats.${hash}.json`;
 export const changesKey = (termId: TermId, hash: ContentHash): string =>

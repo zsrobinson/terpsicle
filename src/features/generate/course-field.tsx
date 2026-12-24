@@ -19,7 +19,7 @@ import {
   wildcardSearchInfo,
 } from "~/core/search/wildcards";
 import { useCatalog } from "~/state/catalog-store";
-import { useTermSearchIndex } from "~/state/search-engine";
+import { useTermSearchIndex } from "~/state/term-search";
 import {
   CourseResultRow,
   CourseSearchField,
