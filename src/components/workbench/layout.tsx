@@ -41,6 +41,7 @@ export function Workbench({
   canvasClassName,
   before,
   after,
+  paperTitle,
 }: {
   mobile: boolean;
   /** The product's part of the top bar (~/components/page-bar). */
@@ -60,6 +61,8 @@ export function Workbench({
   before?: ReactNode;
   /** After everything: toasts. */
   after?: ReactNode;
+  /** What the canvas is, over it on paper, where there's no bar to say so. */
+  paperTitle?: ReactNode;
 }) {
   const main = (
     <main
@@ -80,6 +83,11 @@ export function Workbench({
           : undefined
       }
     >
+      {paperTitle ? (
+        <p className="emph-heading hidden pb-2 text-base print:block">
+          {paperTitle}
+        </p>
+      ) : null}
       {canvas}
     </main>
   );
