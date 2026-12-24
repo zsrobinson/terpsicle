@@ -611,6 +611,21 @@ describe("MessageRow", () => {
     expect(a.remove).toHaveBeenCalled();
   });
 
+  it("gives focus back to the message after an edit by keyboard", async () => {
+    const { user } = row(aChatMessage({ author: me, text: "see you at 6" }));
+    const edit = async (keys: string) => {
+      await user.click(screen.getByRole("button", { name: "More" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+      await user.type(
+        screen.getByRole("textbox", { name: "Edit your message" }),
+        keys,
+      );
+      await waitFor(() => expect(screen.getByRole("article")).toHaveFocus());
+    };
+    await edit("{Escape}");
+    await edit("!{Enter}");
+  });
+
   it("leaves out reacting and replying where you can't write", () => {
     row(aChatMessage(), actions(), false);
     expect(screen.queryByRole("button", { name: "React" })).toBeNull();

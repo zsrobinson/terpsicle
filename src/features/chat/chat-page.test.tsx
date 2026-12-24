@@ -1204,6 +1204,25 @@ describe("ChatPage", () => {
     ).not.toHaveFocus();
   });
 
+  it("says when joining from Schedule didn't work, and tries again", async () => {
+    quietSockets();
+    signedIn();
+    const client = fakeClient();
+    client.sync.pull.mockResolvedValue({
+      status: "ok",
+      cursor: 0,
+      more: false,
+      docs: [],
+    });
+    client.chat.follow.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { user } = await page({ course: "CMSC351", join: 1 });
+    expect(
+      await screen.findByText("We couldn't join CMSC351 chat."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(client.chat.follow).toHaveBeenCalledTimes(2));
+  });
+
   it("says when Undo couldn't put a chat you left back", async () => {
     quietSockets();
     signedIn();

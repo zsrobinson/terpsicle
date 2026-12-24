@@ -702,7 +702,7 @@ function ImportSteps() {
               </p>
             ) : (
               <WithTooltip label="Add these to your four-year plan. Undo takes it back.">
-                <Button disabled={busy} onClick={() => void run()}>
+                <Button busy={busy} onClick={() => void run()}>
                   Add {countWords(included.length, "course", "courses")}
                 </Button>
               </WithTooltip>

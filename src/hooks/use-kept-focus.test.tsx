@@ -19,6 +19,21 @@ function List({ rows, place }: { rows: string[]; place?: string }) {
 const focus = (name: string) =>
   act(() => screen.getByRole("button", { name }).focus());
 
+it("gives it to the row itself when no control is named", () => {
+  const Rows = ({ rows }: { rows: string[] }) => {
+    useKeptFocus({ row: "data-row" });
+    return rows.map((name) => (
+      <article key={name} data-row={name} tabIndex={-1}>
+        <button type="button">{name}</button>
+      </article>
+    ));
+  };
+  const { rerender } = render(<Rows rows={["a", "b"]} />);
+  focus("a");
+  rerender(<Rows rows={["b"]} />);
+  expect(document.activeElement).toHaveAttribute("data-row", "b");
+});
+
 it("goes with a row that moves, and to the one in a gone row's place", () => {
   const { rerender } = render(<List rows={["a", "b", "c"]} />);
   focus("b");

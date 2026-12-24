@@ -53,6 +53,23 @@ export function useJoined(
   return isPending ? null : false;
 }
 
+/** Joins a course's chat. If it can't, a note says why, with Try again where that can help. */
+export async function joinChat(courseCode: CourseCode): Promise<void> {
+  const result = await followCourse(courseCode);
+  if (result === "too-many")
+    showNote(
+      "You've joined 100 courses' chats this term. Leave one to join another.",
+    );
+  else if (result === "other-term")
+    showNote(
+      `We couldn't join ${courseCode} chat: a new term's started. Reload to see its classes.`,
+    );
+  else if (result === "failed")
+    showNote(`We couldn't join ${courseCode} chat.`, () => {
+      void joinChat(courseCode);
+    });
+}
+
 /** The composer's place in a room you haven't joined, at its height. */
 export function JoinBar({
   courseCode,
@@ -72,18 +89,8 @@ export function JoinBar({
   const join = async () => {
     setBusy(true);
     onJoin();
-    const result = await followCourse(courseCode);
+    await joinChat(courseCode);
     setBusy(false);
-    if (result === "too-many")
-      showNote(
-        "You've joined 100 courses' chats this term. Leave one to join another.",
-      );
-    else if (result === "other-term")
-      showNote(
-        `We couldn't join ${courseCode} chat: a new term's started. Reload to see its classes.`,
-      );
-    else if (result === "failed")
-      showNote(`We couldn't join ${courseCode} chat.`, join);
   };
   return (
     <div className="shrink-0 px-4 pb-[max(--spacing(3),var(--safe-bottom))]">
@@ -100,7 +107,7 @@ export function JoinBar({
         <Button
           // As tall as Send, which takes its place.
           className="max-md:hit max-md:min-h-10"
-          disabled={busy}
+          busy={busy}
           onClick={() => void join()}
         >
           Join

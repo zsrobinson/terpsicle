@@ -1013,7 +1013,11 @@ test("a course from a term that isn't Chat's has no Join, and the server won't j
 });
 
 /** Opens a long room: the real socket, with 100 messages in place of its own. */
-async function openLongRoom(page: Page) {
+async function openLongRoom(
+  page: Page,
+  /** Only its newest two messages, which fit; and what's after its path. */
+  { short = false, at = "" }: { short?: boolean; at?: string } = {},
+) {
   const course = "GEOL204";
   const room = `${TERM}:${course}:0101`;
   await signInNewUser(page, "/chat");
@@ -1056,19 +1060,21 @@ async function openLongRoom(page: Page) {
       const frame = ChatClientFrameSchema.parse(JSON.parse(String(data)));
       if (frame.type === "read") read.push(frame.upTo);
       if (frame.type !== "history") return server.send(data);
-      const from = frame.before === null ? 50 : 0;
+      const from = short ? 98 : frame.before === null ? 50 : 0;
       ws.send(
         JSON.stringify({
           type: "page",
           req: frame.req,
           room,
-          messages: Array.from({ length: 50 }, (_, i) => message(from + i)),
-          more: frame.before === null,
+          messages: Array.from({ length: short ? 2 : 50 }, (_, i) =>
+            message(from + i),
+          ),
+          more: !short && frame.before === null,
         } satisfies ChatServerFrame),
       );
     });
   });
-  await page.goto(roomUrl(course, "0101"));
+  await page.goto(`${roomUrl(course, "0101")}${at}`);
   const log = page.getByRole("log", { name: "Messages" });
   await expect(log.getByText(/^Message 99/)).toBeVisible({ timeout: 15_000 });
   return { log, read, arrive: (text: string) => arrive(text) };
@@ -1119,6 +1125,25 @@ for (const [where, top] of [
     expect(Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
   });
 }
+
+test("a link into a room that fits on screen leaves you at the newest, reading what comes in", async ({
+  page,
+}) => {
+  const { log, read, arrive } = await openLongRoom(page, {
+    short: true,
+    at: "?message=long0098",
+  });
+  await expect(log.locator('[data-message-id="long0098"]')).toBeFocused();
+  await expect.poll(() => read.at(-1)).toBe("long0099");
+  arrive("one more after the link");
+  await expect(log.getByText("one more after the link")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect.poll(() => read.at(-1)).toBe("long0100");
+  await expect(page.getByRole("button", { name: "New messages" })).toHaveCount(
+    0,
+  );
+});
 
 test("a message coming in doesn't move the menu you have open", async ({
   page,

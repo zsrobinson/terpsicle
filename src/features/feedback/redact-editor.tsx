@@ -172,7 +172,7 @@ export function RedactEditor({
             </Button>
           </WithTooltip>
           <WithTooltip label="Use the edited screenshot">
-            <Button onClick={() => void done()} disabled={saving}>
+            <Button onClick={() => void done()} busy={saving}>
               {saving ? "Saving…" : "Done"}
             </Button>
           </WithTooltip>

@@ -109,7 +109,6 @@ export function RoomMenu({
         <Button
           variant="ghost"
           size="sm"
-          disabled={busy}
           aria-label="Options"
           className="-mr-1.5 max-md:size-9 max-md:px-0"
         >
@@ -135,6 +134,7 @@ export function RoomMenu({
             ? "Count this room's messages as unread again"
             : "Stop counting this room's messages as unread"
         }
+        disabled={busy}
         onSelect={() => void mute(!muted)}
       >
         {muted ? "Unmute this room" : "Mute this room"}

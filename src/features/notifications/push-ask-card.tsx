@@ -53,7 +53,7 @@ export function PushAskCard({
           <Button
             // Halves on a phone, as the design; their own width on a desktop.
             className="flex-1 md:flex-none"
-            disabled={working}
+            busy={working}
             onClick={() => void turnOnFromAsk(client)}
           >
             {working ? "Turning on…" : "Turn on"}

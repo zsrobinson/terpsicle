@@ -129,7 +129,7 @@ function AppRow({ grant }: { grant: AgentGrant }) {
             // Not red: that's for deleting (docs/RULES.md §7).
             variant={armed ? "outline" : "ghost"}
             size="row"
-            disabled={disconnect.isPending}
+            busy={disconnect.isPending}
             data-armed={armed || undefined}
             onClick={() => {
               if (press()) disconnect.mutate();

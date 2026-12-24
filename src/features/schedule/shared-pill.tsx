@@ -52,7 +52,7 @@ export function SharedPill({
           size="sm"
           variant="outline"
           onClick={onSave}
-          disabled={saving}
+          busy={saving}
           className="shrink-0"
         >
           {/* Its name stays "Save a copy". */}

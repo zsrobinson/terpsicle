@@ -15,8 +15,8 @@ export function useKeptFocus({
 }: {
   /** The attribute on each row, whose value is the row's own: "data-task". */
   row: string;
-  /** What in a row takes focus. */
-  target: string;
+  /** What in a row takes focus; the row itself, unless said. */
+  target?: string;
   place?: string;
 }): void {
   const held = useRef<{
@@ -68,8 +68,8 @@ export function useKeptFocus({
     const same = rows.find((r) => r.getAttribute(row) === lost.key);
     const near = [...rows.slice(lost.at), ...rows.slice(0, lost.at).reverse()];
     for (const next of same ? [same, ...near] : near) {
-      const control = next.querySelector<HTMLElement>(target);
-      if (!control) continue;
+      const control = target === undefined ? next : next.querySelector(target);
+      if (!(control instanceof HTMLElement)) continue;
       control.focus();
       return;
     }

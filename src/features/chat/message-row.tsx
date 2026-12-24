@@ -17,6 +17,7 @@ import {
   memo,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -173,12 +174,33 @@ export const MessageRow = memo(function MessageRow({
   const canReply = writable && visible;
   const [pointed, setPointed] = useState(false);
   const [focused, setFocused] = useState(false);
+  // The edit box goes with focus in it: a keyboard carries on from the
+  // message. Not on a touch screen, where focus would bring its tools up.
+  const refocus = useRef(false);
+  const doneEditing = () => {
+    const at = document.activeElement;
+    refocus.current =
+      at?.closest("[data-message-id]")?.getAttribute("data-message-id") ===
+        item.id &&
+      at.matches(":focus-visible") &&
+      !window.matchMedia("(hover: none)").matches;
+    setMode("read");
+  };
+  useLayoutEffect(() => {
+    if (mode === "edit" || !refocus.current) return;
+    refocus.current = false;
+    document
+      .querySelector<HTMLElement>(`[data-message-id="${CSS.escape(item.id)}"]`)
+      ?.focus({ preventScroll: true });
+  }, [mode, item.id]);
 
   const menu = !item.local && !item.deleted && mode === "read";
   const article = (
     <article
       aria-label={`${item.author.name}, ${when}`}
       data-message-id={item.id}
+      // Where a deleted or reported message's focus goes (`useKeptFocus`).
+      data-message-row={mode === "read" ? item.id : undefined}
       onPointerEnter={(e) => setPointed(e.pointerType !== "touch")}
       onPointerLeave={() => setPointed(false)}
       onFocus={() => setFocused(true)}
@@ -275,9 +297,9 @@ export const MessageRow = memo(function MessageRow({
           ) : mode === "edit" ? (
             <EditBox
               text={item.text}
-              onCancel={() => setMode("read")}
+              onCancel={doneEditing}
               onSave={async (text, signal) => {
-                if (await actions.edit(item, text, signal)) setMode("read");
+                if (await actions.edit(item, text, signal)) doneEditing();
               }}
             />
           ) : (
@@ -1098,7 +1120,8 @@ function EditBox({
         <WithTooltip label="Save the edit" shortcut="↵">
           <Button
             size="sm"
-            disabled={busy || !saysSomething(draft)}
+            disabled={!saysSomething(draft)}
+            busy={busy}
             onClick={() => void save()}
           >
             Save

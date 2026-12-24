@@ -53,6 +53,33 @@ describe("Button", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("keeps focus while it's busy, and takes no second press or submit", async () => {
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    const form = (busy: boolean) => (
+      <form onSubmit={onSubmit}>
+        <input aria-label="Link" />
+        <Button type="submit" busy={busy} onClick={onClick}>
+          Connect
+        </Button>
+      </form>
+    );
+    const { rerender } = render(form(false));
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: "Connect" });
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(onSubmit).toHaveBeenCalledOnce();
+    rerender(form(true));
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    await user.click(button);
+    await user.type(screen.getByLabelText("Link"), "x{Enter}");
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
   it("draws another element with render, around its own children", () => {
     render(
       <Button variant="ghost" render={<a href="/plan" />}>

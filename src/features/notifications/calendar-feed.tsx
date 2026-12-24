@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { googleCalendarUrl, webcalUrl } from "~/core/ics/feed";
 import { track } from "~/lib/analytics";
 import { calendarFeedApi } from "~/server/fns/calendar-feed";
@@ -29,6 +29,14 @@ export function CalendarFeedSection() {
   const [feed, setFeed] = useState<FeedState>({ kind: "idle" });
   const [resetting, setResetting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  // The links take Subscribe's place: a keyboard on it goes to the first.
+  const rows = useRef<HTMLUListElement>(null);
+  const ready = feed.kind === "ready";
+  useLayoutEffect(() => {
+    if (ready && document.activeElement === document.body)
+      rows.current?.querySelector<HTMLElement>("a, button")?.focus();
+  }, [ready]);
 
   const load = async () => {
     setFeed({ kind: "loading" });
@@ -78,7 +86,7 @@ export function CalendarFeedSection() {
       {/* Rows, as the rest of Settings: what it is on the left, its one
           control on the right. Autocapture never sees these links' hrefs
           (scrubUrl drops the token too, as a backstop). */}
-      <ul data-ph-no-autocapture="">
+      <ul ref={rows} data-ph-no-autocapture="">
         {feed.kind === "ready" ? (
           <>
             <FeedRow
@@ -142,7 +150,7 @@ export function CalendarFeedSection() {
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={resetting}
+                    busy={resetting}
                     onClick={() => void reset()}
                   >
                     {resetting ? "Making a new link…" : "Make a new link"}
@@ -160,7 +168,7 @@ export function CalendarFeedSection() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={feed.kind === "loading"}
+                  busy={feed.kind === "loading"}
                   onClick={() => void load()}
                 >
                   {feed.kind === "loading" ? "Getting your link…" : "Subscribe"}

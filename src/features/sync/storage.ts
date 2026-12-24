@@ -2,12 +2,14 @@ import {
   BlockSchema,
   CourseColorPrefSchema,
   DEFAULT_TRAVEL_SETTINGS,
+  DEFAULT_UI_PREFS,
   type LocalSyncDoc,
   LocalSyncDocSchema,
   LocalSyncMetaSchema,
   MainPlansSchema,
   PlanSchema,
   type SettingsDoc,
+  SettingsRowSchema,
   SyncedPrefsSchema,
   TravelSettingsSchema,
   validRows,
@@ -317,6 +319,20 @@ export function dexieSyncStorage(db: TerpsicleDb): SyncStorage {
       }),
     clearAll: () =>
       db.transaction("rw", tables, async () => {
+        // How the app looks stays; what was open in it goes, or the next
+        // person would start on the last one's course.
+        const ui = SettingsRowSchema.safeParse(await db.settings.get("ui"));
+        if (ui.success && ui.data.key === "ui")
+          await db.settings.put({
+            key: "ui",
+            value: {
+              ...DEFAULT_UI_PREFS,
+              theme: ui.data.value.theme,
+              sidebarOpen: ui.data.value.sidebarOpen,
+              sidebarWidth: ui.data.value.sidebarWidth,
+              calendarView: ui.data.value.calendarView,
+            },
+          });
         await Promise.all([
           db.plans.clear(),
           db.blocks.clear(),

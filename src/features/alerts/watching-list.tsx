@@ -88,7 +88,7 @@ function WatchRow({
           <Button
             variant="ghost"
             size="sm"
-            disabled={stop.isPending}
+            busy={stop.isPending}
             onClick={() =>
               stop.mutate({
                 termId: watch.termId,

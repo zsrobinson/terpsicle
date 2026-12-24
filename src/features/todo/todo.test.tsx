@@ -543,8 +543,8 @@ describe("connecting", () => {
     );
     expect(
       screen.getByRole("button", { name: "Checking ELMS…" }),
-    ).toBeDisabled();
-    expect(input).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(input).toHaveAttribute("readonly");
     expect(input).toHaveAccessibleDescription(
       /this can take up to half a minute/,
     );
@@ -553,6 +553,39 @@ describe("connecting", () => {
       await within(dialog).findByRole("button", { name: "Connect ELMS" }),
     ).toBeVisible();
     expect(input).toHaveAccessibleDescription(/^ELMS took too long/);
+  });
+
+  it("says why in a note when its popover closed before ELMS answered", async () => {
+    const client = fakeClient({ feed: null });
+    signedIn();
+    renderTodo();
+    const user = userEvent.setup();
+    let answer: (value: { status: "unreachable"; reason: "timeout" }) => void =
+      () => {};
+    client.connect.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await openElms(user);
+    await user.type(
+      await screen.findByLabelText("ELMS calendar link"),
+      `${testFeedLink(TEST_FEED_TOKENS.calendar)}{Enter}`,
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Open again, it's still checking: no blank form to paste into twice.
+    await openElms(user);
+    expect(
+      await screen.findByRole("button", { name: "Checking ELMS…" }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    answer({ status: "unreachable", reason: "timeout" });
+    expect(await screen.findByText("ELMS didn't connect")).toBeVisible();
+    expect(
+      screen.getByText(/^ELMS took too long to send your calendar/),
+    ).toBeVisible();
   });
 
   it("says to sign in again when the session's gone", async () => {
@@ -583,6 +616,8 @@ describe("connecting", () => {
         "That didn't go through. Check your connection and try again.",
       ),
     ).toBeVisible();
+    // Nobody answered, so the link's still there to send again.
+    expect(input).toHaveValue(testFeedLink(TEST_FEED_TOKENS.calendar));
     // Our own server's failures aren't ELMS outcomes.
     expect(track).not.toHaveBeenCalledWith(
       "todo_connect_result",

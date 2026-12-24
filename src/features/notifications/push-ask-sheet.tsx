@@ -91,7 +91,7 @@ export function PushAskSheet({
                 ref={primary}
                 size="lg"
                 className="flex-1"
-                disabled={working}
+                busy={working}
                 onClick={() => void turnOnFromAsk(client)}
               >
                 {working ? "Turning on…" : "Turn on"}
