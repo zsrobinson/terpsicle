@@ -120,6 +120,11 @@ const DAYS = `(?:\\d{4}-\\d{2}-\\d{2}|(?:${WEEKDAY_WORDS})|(?:${MONTH_WORDS})\\.
 const TO = String.raw`(?:\s?[-–]\s?|/|\s+to\s+)`;
 const ONE_DAY = `(?<!${START}${DAYS}${TO})`;
 const NOT_FROM_DAY = `(?!${TO}${DAYS}${END}|[-–]\\d{1,2}(?![\\d:]|\\s?[ap]\\.?m))`;
+/**
+ * Not "the SAT" or "The Sun Also Rises", nor "the Friday after break", which
+ * isn't the coming one. "The Friday quiz" is.
+ */
+const NOT_THE = `(?<!${START}the\\s+(?=(?:sat|sun)(?!\\p{L})|(?:${WEEKDAY_WORDS})\\s+(?:after|before)(?!\\p{L})))`;
 /** A date's own weekday goes with it: "Friday, Oct 16". */
 const ITS_DAY = String.raw`(?:(?:${WEEKDAY_WORDS})\.?,?\s+)?`;
 const ORDINAL = `(?:st|nd|rd|th)?`;
@@ -310,7 +315,7 @@ const RULES: readonly Rule[] = [
     // "fri", "this friday": the coming one, today included.
     kind: "date",
     pattern: rx(
-      `${START}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}${NOT_FROM_DAY}`,
+      `${START}${NOT_THE}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}${NOT_FROM_DAY}`,
     ),
     read: (m, { today }) => {
       const day = WEEKDAYS[(m[1] ?? "").toLowerCase()];
@@ -453,7 +458,7 @@ function tidyTitle(text: string, cut: boolean): string {
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim()
     .replace(
-      cut ? /(?:[\s,;:-]+|\s+(?:due|by|on|at|for))+$/iu : /[\s,;:-]+$/u,
+      cut ? /(?:[\s,;:-]+|\s+(?:due|by|on|at|for|the))+$/iu : /[\s,;:-]+$/u,
       "",
     )
     .replace(/^[\s,;:-]+/u, "")

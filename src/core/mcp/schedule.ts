@@ -13,6 +13,7 @@ import {
 } from "../schema";
 import type { SeatsMap } from "../seats";
 import {
+  formatDateSpan,
   formatDuration,
   formatTime,
   formatTimeRange,
@@ -61,7 +62,7 @@ export type ScheduleProblemView = {
 
 export type ScheduleCheck = {
   credits: { min: number; max: number };
-  /** By weekday, in order, each class's time, section and place. */
+  /** By weekday, in order, each class's time, section and place, and its dates when they aren't the term's. */
   week: Partial<Record<Day, string[]>>;
   /** Sections with no set times (online async, TBA). */
   untimed: string[];
@@ -140,11 +141,13 @@ export function scheduleWeek(
           ? [m.building, m.room].filter(Boolean).join(" ")
           : "room TBA";
       const kind = m.kind === "lecture" ? "" : ` (${m.kind})`;
+      // Two half-term classes can share a time and never meet the same week.
+      const dates = section.dates ? ` · ${formatDateSpan(section.dates)}` : "";
       for (const day of m.days)
         rows.push({
           day,
           start: m.start,
-          text: `${formatTimeRange(m.start, m.end)} ${label}${kind} · ${where}`,
+          text: `${formatTimeRange(m.start, m.end)} ${label}${kind} · ${where}${dates}`,
         });
     }
   }

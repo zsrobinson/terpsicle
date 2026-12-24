@@ -71,6 +71,37 @@ describe("schedule", () => {
     expect(check.problems.some((p) => p.kind === "no-set-times")).toBe(true);
   });
 
+  it("dates a class that isn't on all term, so two halves at one time don't read as a clash", () => {
+    const half = (code: string, start: string, end: string) =>
+      aCourse({
+        code,
+        sections: [
+          aSection({
+            code: "0501",
+            dates: { start, end },
+            meetings: [aTimedMeeting({ days: ["M"], start: 1080, end: 1190 })],
+          }),
+        ],
+      });
+    const check = checkSchedule({
+      termId: "202701",
+      courses: [
+        half("BUDT705", "2027-01-25", "2027-03-12"),
+        half("BUFN670", "2027-03-22", "2027-05-07"),
+      ],
+      sections: ["BUDT705-0501", "BUFN670-0501"],
+      seats: null,
+      campus: EMPTY_CAMPUS,
+      travel: DEFAULT_TRAVEL_SETTINGS,
+      now: "2026-11-05T00:00:00.000Z",
+    });
+    expect(check.problems.filter((p) => p.kind === "overlap")).toEqual([]);
+    expect(check.week.M).toEqual([
+      expect.stringMatching(/^6pm–7:50pm BUDT705 0501 .* · Jan 25–Mar 12$/),
+      expect.stringMatching(/^6pm–7:50pm BUFN670 0501 .* · Mar 22–May 7$/),
+    ]);
+  });
+
   it("leaves out keys the courses don't have", () => {
     const week = scheduleWeek([]);
     expect(week).toEqual({
