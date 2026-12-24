@@ -1,5 +1,6 @@
 import { addDays, weekdayOf } from "../ics/dates";
 import type { CourseCode, Day, IsoDate } from "../schema";
+import { nicknamedDept } from "../search/nicknames";
 import { newYorkClock } from "./list";
 import type { TaskFields } from "./tasks";
 import { type WeekStart, weekStartOf } from "./weeks";
@@ -128,6 +129,13 @@ const NOT_THE = `(?<!${START}the\\s+(?=(?:sat|sun)(?!\\p{L})|(?:${WEEKDAY_WORDS}
 /** A date's own weekday goes with it: "Friday, Oct 16". */
 const ITS_DAY = String.raw`(?:(?:${WEEKDAY_WORDS})\.?,?\s+)?`;
 const ORDINAL = `(?:st|nd|rd|th)?`;
+/** Where a day's words end: nothing after them, or a time or a course. */
+const DAY_ENDS = String.raw`(?=[\s,.;!)]*(?:$|at\s+\d|(?:(?:at|by|for)\s+|@\s*)?(?:noon|midnight|eod|\d{1,2}(?::\d{2}|\s?[ap]\.?m)|\p{L}{2,7}\s?\d{3}\p{L}?${END})))`;
+/**
+ * The part of a day that goes with it, so "hw due sunday night" isn't "hw
+ * night". "Sunday morning run" is a morning run.
+ */
+const PART_OF_DAY = String.raw`(?:\s+(?:morning|afternoon|evening|night)${DAY_ENDS})?`;
 
 interface Candidate {
   kind: QuickAddKind;
@@ -146,8 +154,11 @@ interface Context {
   today: IsoDate;
   weekStart: WeekStart;
   courses: ReadonlyMap<string, CourseCode>;
-  /** The date read was "tonight" (dates are read before times). */
-  tonight: boolean;
+  /**
+   * Which half of the day the date read says: "tonight" and "friday night" are
+   * the evening, "friday morning" the morning (dates are read before times).
+   */
+  half: "morning" | "night" | null;
 }
 
 const rx = (source: string) => new RegExp(source, "giu");
@@ -191,6 +202,19 @@ function comingWeekday(day: Day, today: IsoDate): IsoDate {
   const from = DAY_ORDER.indexOf(weekdayOf(today));
   const to = DAY_ORDER.indexOf(day);
   return addDays(today, (to - from + 7) % 7);
+}
+
+/** The next `day` of a month on or after `today`: "the 31st" skips a month without one. */
+function comingDayOfMonth(day: number, today: IsoDate): IsoDate | null {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  // No two months in a row lack the same day, so three have the coming one.
+  for (const ahead of [0, 1, 2]) {
+    const m = month - 1 + ahead;
+    const date = isoOf(year + Math.floor(m / 12), (m % 12) + 1, day);
+    if (date !== null && date >= today) return date;
+  }
+  return null;
 }
 
 /** 1–12 with am/pm, or a 24-hour clock, as minutes after midnight. */
@@ -281,7 +305,7 @@ const RULES: readonly Rule[] = [
   },
   {
     kind: "date",
-    pattern: rx(`${START}${LEAD}(tomorrow|tmrw|tmr|tmw)${END}`),
+    pattern: rx(`${START}${LEAD}(tomorrow|tmrw|tmr|tmw)${PART_OF_DAY}${END}`),
     read: (_, { today }) => addDays(today, 1),
   },
   {
@@ -303,7 +327,9 @@ const RULES: readonly Rule[] = [
   {
     // "next fri": that day of next week.
     kind: "date",
-    pattern: rx(`${START}${LEAD}next\\s+(${WEEKDAY_WORDS})\\.?${END}`),
+    pattern: rx(
+      `${START}${LEAD}next\\s+(${WEEKDAY_WORDS})\\.?${PART_OF_DAY}${END}`,
+    ),
     read: (m, { today, weekStart }) => {
       const day = WEEKDAYS[(m[1] ?? "").toLowerCase()];
       if (!day) return null;
@@ -315,12 +341,21 @@ const RULES: readonly Rule[] = [
     // "fri", "this friday": the coming one, today included.
     kind: "date",
     pattern: rx(
-      `${START}${NOT_THE}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${END}${NOT_FROM_DAY}`,
+      `${START}${NOT_THE}${ONE_DAY}${LEAD}(?:this\\s+)?(${WEEKDAY_WORDS})\\.?${PART_OF_DAY}${END}${NOT_FROM_DAY}`,
     ),
     read: (m, { today }) => {
       const day = WEEKDAYS[(m[1] ?? "").toLowerCase()];
       return day ? comingWeekday(day, today) : null;
     },
+  },
+  {
+    // "the 15th", "due on the 1st": the coming one. Only where a date can end,
+    // so "the 3rd chapter" and "the 19th century" are the title's.
+    kind: "date",
+    pattern: rx(
+      `${START}${LEAD}the\\s+(\\d{1,2})(?:st|nd|rd|th)${END}${DAY_ENDS}`,
+    ),
+    read: (m, { today }) => comingDayOfMonth(Number(m[1]), today),
   },
   {
     // "5pm", "11:59 p.m.", "at 5:30pm", "by 9am"
@@ -349,7 +384,7 @@ const RULES: readonly Rule[] = [
     pattern: rx(
       `${START}${ONE_TIME}(${LEADS})(\\d{1,2})(?::(\\d{2}))?${END}${NOT_FROM}`,
     ),
-    read: (m, { tonight }) => {
+    read: (m, { half }) => {
       // "due by 5" too, but not "cut it by 5 pages".
       const after = m.input.slice(m.index + m[0].length);
       const at =
@@ -364,25 +399,28 @@ const RULES: readonly Rule[] = [
       // A bare number is a count ("ch 4"), unless "at" says it's a time.
       if (!twelve || (!at && minuteText === undefined)) return null;
       // "tonight at 8" is the evening, and "tonight at 12" is midnight.
-      if (tonight && hour === 12 && Number(minuteText ?? 0) === 0)
+      if (half === "night" && hour === 12 && Number(minuteText ?? 0) === 0)
         return 23 * 60 + 59;
       const pm =
-        tonight ||
-        hour < 8 ||
+        half === "night" ||
+        (hour < 8 && half !== "morning") ||
         hour === 12 ||
         (hour === 11 && minuteText === "59");
       return clock(hourText, minuteText, pm ? "pm" : "am");
     },
   },
   {
-    // "cmsc351", "HIST 200", "for hist200": a course the person has. The "in"
-    // of "turn in cmsc351 essay" stays with its verb.
+    // "cmsc351", "HIST 200", "for hist200", "cs351": a course the person has,
+    // by its department's nickname too (~/core/search/nicknames). The "in" of
+    // "turn in cmsc351 essay" stays with its verb.
     kind: "course",
     pattern: rx(
-      `${START}(?:(?:for|(?<!(?:turn|hand|check|log|sign|fill)\\s+)in)\\s+)?(\\p{L}{4})\\s?(\\d{3}\\p{L}?)${END}`,
+      `${START}(?:(?:for|(?<!(?:turn|hand|check|log|sign|fill)\\s+)in)\\s+)?(\\p{L}{2,7})\\s?(\\d{3}\\p{L}?)${END}`,
     ),
     read: (m, { courses }) =>
-      courses.get(`${m[1] ?? ""}${m[2] ?? ""}`.toUpperCase()) ?? null,
+      courses.get(
+        `${nicknamedDept(m[1] ?? "") ?? m[1]}${m[2] ?? ""}`.toUpperCase(),
+      ) ?? null,
   },
 ];
 
@@ -400,7 +438,7 @@ export function parseQuickAdd(
     today: clockNow.date,
     weekStart,
     courses: new Map(courses.map((c) => [c.toUpperCase(), c])),
-    tonight: false,
+    half: null,
   };
   const taken: Candidate[] = [];
   for (const rule of RULES) {
@@ -414,7 +452,8 @@ export function parseQuickAdd(
       const value = rule.read(match, ctx);
       if (value === null) continue;
       taken.push({ kind: rule.kind, start, end, value });
-      if (/tonight$/i.test(match[0])) ctx.tonight = true;
+      if (/(?:night|evening)$/i.test(match[0])) ctx.half = "night";
+      if (/morning$/i.test(match[0])) ctx.half = "morning";
       break;
     }
   }

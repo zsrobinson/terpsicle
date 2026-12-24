@@ -56,6 +56,19 @@ export function readFilterToken(
   return null;
 }
 
+/**
+ * A number and its unit typed apart, as people say it: "3 credits", "400
+ * level". Null for any other two words.
+ */
+function readSpacedToken(
+  number: string,
+  unit: string,
+  info: WildcardSearchInfo,
+): FilterToken | null {
+  if (!/^\d+$/.test(number) || !/^[a-z]+$/i.test(unit)) return null;
+  return readFilterToken(`${number}-${unit}`, info);
+}
+
 /** The chip's own words: "DSNS", "400-level", "3 credits", "5+ credits". */
 export function filterTokenName(token: FilterToken): string {
   switch (token.kind) {
@@ -200,6 +213,12 @@ export function parseCourseQuery(
       i += 2;
       continue;
     }
+    const apart = readSpacedToken(word, words[i + 1] ?? "", info);
+    if (apart) {
+      tokens.push(apart);
+      i++;
+      continue;
+    }
     const pattern = readPattern(word, info);
     const token = pattern ? null : readFilterToken(word, info);
     if (pattern) patterns.push(pattern);
@@ -219,7 +238,7 @@ export function queryFilters(
 
 /**
  * A filter token at the end of the box, taken out (space or Enter after
- * "DSNS"): the box's text without it, and the token for its chip. Null when
+ * "DSNS" or "3 credits"): the box's text without it, and the token for its chip. Null when
  * the last word isn't one. "any DSHU" is the token too: "any" left behind
  * would be searched for.
  */
@@ -228,9 +247,11 @@ export function takeFilterToken(
   info: WildcardSearchInfo,
 ): { readonly text: string; readonly token: FilterToken } | null {
   const trimmed = text.trimEnd();
-  const start = trimmed.search(/\S+$/);
+  const pair = /(\S+)\s+(\S+)$/.exec(trimmed);
+  const apart = pair && readSpacedToken(pair[1] ?? "", pair[2] ?? "", info);
+  const start = apart ? pair.index : trimmed.search(/\S+$/);
   if (start < 0) return null;
-  const token = readFilterToken(trimmed.slice(start), info);
+  const token = apart || readFilterToken(trimmed.slice(start), info);
   if (!token) return null;
   const rest = trimmed.slice(0, start);
   return { text: /^\s*any\s+$/i.test(rest) ? "" : rest, token };

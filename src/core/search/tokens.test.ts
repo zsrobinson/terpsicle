@@ -137,6 +137,29 @@ describe("parseCourseQuery", () => {
     expect(parseCourseQuery("busi758x", info).text).toBe("busi758x");
   });
 
+  it("reads a number and its unit typed apart", () => {
+    expect(parseCourseQuery("3 credits", info)).toEqual({
+      text: "",
+      patterns: [],
+      tokens: [{ kind: "credits", credits: 3 }],
+    });
+    expect(parseCourseQuery("cmsc 400 level 4 cr", info)).toEqual({
+      text: "cmsc",
+      patterns: [],
+      tokens: [
+        { kind: "level", level: 400 },
+        { kind: "credits", credits: 4 },
+      ],
+    });
+    // A course's number, a title's words, and a unit with no number.
+    for (const q of ["cmsc 330 credits", "calc 3", "private credit markets"])
+      expect(parseCourseQuery(q, info)).toEqual({
+        text: q,
+        patterns: [],
+        tokens: [],
+      });
+  });
+
   it("filters by the tokens still in the box", () => {
     const query = parseCourseQuery("DSNS 400s", info);
     expect(
@@ -155,6 +178,14 @@ describe("takeFilterToken", () => {
       text: "ecology ",
       token: { kind: "gen-ed", code: "DSNS" },
     });
+    expect(takeFilterToken("ecology 3 credits ", info)).toEqual({
+      text: "ecology ",
+      token: { kind: "credits", credits: 3 },
+    });
+    expect(takeFilterToken("400 level", info)).toEqual({
+      text: "",
+      token: { kind: "level", level: 400 },
+    });
   });
 
   it('takes the "any" of "any DSNS" with it', () => {
@@ -165,7 +196,15 @@ describe("takeFilterToken", () => {
   });
 
   it("leaves anything else", () => {
-    for (const text of ["", " ", "CMSC", "cmsc4xx", "dsns ecology", "DSSP"])
+    for (const text of [
+      "",
+      " ",
+      "CMSC",
+      "cmsc4xx",
+      "dsns ecology",
+      "DSSP",
+      "calc 3",
+    ])
       expect(takeFilterToken(text, info)).toBeNull();
   });
 });

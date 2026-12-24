@@ -129,6 +129,13 @@ describe("parseQuickAdd: dates", () => {
     ["12/1/2026", "2026-12-01"],
     ["2026-10-14", "2026-10-14"],
     ["due 2026-12-01", "2026-12-01"],
+    ["due sunday night", "2026-10-04"],
+    ["tomorrow morning", "2026-09-30"],
+    ["next fri afternoon", "2026-10-09"],
+    ["the 15th", "2026-10-15"],
+    ["due on the 1st", "2026-10-01"],
+    ["the 29th", "2026-09-29"], // today
+    ["the 31st", "2026-10-31"], // September has none
   ])("reads %s", (text, date) => {
     expect(read(`essay ${text}`)).toMatchObject({ title: "essay", date });
   });
@@ -284,6 +291,27 @@ describe("parseQuickAdd: what only looks like a date or time", () => {
     expect(read("run 9:30 tonight").time).toBe(21 * 60 + 30);
     expect(read("tonight at 12").time).toBe(23 * 60 + 59);
     expect(read("tonight 8am").time).toBe(8 * 60);
+    expect(read("call home friday night at 9")).toMatchObject({
+      title: "call home",
+      date: "2026-10-02",
+      time: 21 * 60,
+    });
+    expect(read("run friday morning at 7").time).toBe(7 * 60);
+  });
+
+  it("keeps a part of the day, or a number, that's the title's", () => {
+    expect(read("sunday morning run")).toMatchObject({
+      title: "morning run",
+      date: "2026-10-04",
+    });
+    for (const text of ["read the 3rd chapter", "the 19th century essay"])
+      expect(read(text)).toMatchObject({ title: text, date: null });
+    expect(read("quiz the 15th 9am cmsc351")).toMatchObject({
+      title: "quiz",
+      date: "2026-10-15",
+      time: 9 * 60,
+      course: "CMSC351",
+    });
   });
 
   it("leaves nothing of a date or time behind in the title, and takes nothing else", () => {
@@ -325,6 +353,9 @@ describe("parseQuickAdd: courses", () => {
       title: "reading",
       course: "MATH240",
     });
+    // As people say its department.
+    for (const text of ["cs351 pset", "pset for cs 351"])
+      expect(read(text)).toMatchObject({ title: "pset", course: "CMSC351" });
     expect(read("ABCD123 reading")).toMatchObject({
       title: "ABCD123 reading",
       course: null,
