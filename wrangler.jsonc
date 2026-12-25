@@ -157,10 +157,8 @@
   "kv_namespaces": [
     { "binding": "OAUTH_KV", "id": "4eba7343677146c9be41f4564ce4306e" }
   ],
-  // The public MCP server's limit per address (docs/MCP.md): 600 calls a
-  // minute, counted per Cloudflare location. Generous because hosted
-  // clients (Claude's connectors) call from a few shared addresses for all
-  // their users. Previews have none.
+  // The MCP server's limit per connected app (docs/MCP.md): 600 calls a
+  // minute, counted per Cloudflare location. Previews have none.
   "ratelimits": [
     {
       "name": "MCP_RATE_LIMIT",

@@ -18,7 +18,7 @@ export type AgentScope = (typeof AGENT_SCOPES)[number];
  */
 export const OFFERED_SCOPES: readonly AgentScope[] = AGENT_SCOPES;
 
-/** What any connection needs, so apps ask for it first; more comes by step-up. */
+/** What every connection has: the one scope a person can't untick. */
 export const BASE_SCOPES: readonly AgentScope[] = ["read"];
 
 /** The consent page's and Settings' words for each scope. */

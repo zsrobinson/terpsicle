@@ -24,7 +24,7 @@ import { ProductPage } from "~/ui/product-page";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// `/oauth/consent`: where an app connecting to the MCP server's account tools
+// `/oauth/consent`: where an app connecting to the MCP server
 // asks to act for someone (docs/MCP.md, "Signing in"). The Worker
 // checked the app's request and signed them in (src/server/auth/oauth.ts);
 // this page says who's asking, where access goes, what it may do and for
@@ -217,11 +217,11 @@ function ConsentForm({
         </ul>
         {/* A disabled box isn't sent with the form. */}
         <input type="hidden" name="scope" value="read" />
-        {/* Some apps (Gemini's custom apps) ask for nothing and can't ask
-            for more later, so the person chooses here, from read alone. */}
+        {/* What the app asked for starts ticked (docs/MCP.md, "Signing in"),
+            and some, like Gemini's custom apps, can't ask again later. */}
         <p className="mt-3 text-muted text-xs">
-          Tick what else you want it to do now. Some apps can't ask again later;
-          to change this, connect the app again.
+          Tick only what you want it to do. Some apps can't ask again later; to
+          change this, connect the app again.
         </p>
         <p className="mt-3 text-muted text-xs">
           It never sees your grades, Chat or reviews, your ELMS link or your

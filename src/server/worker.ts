@@ -242,14 +242,14 @@ export function createWorker(
     if (url.pathname.startsWith(API_PREFIX)) {
       return handleApi(request, env, ctx);
     }
-    // The authorization server for the MCP server's account tools
-    // (docs/MCP.md, "Signing in").
+    // The authorization server for the MCP server (docs/MCP.md, "Signing
+    // in").
     if (isOAuthPath(url.pathname)) {
       return handleOAuth(request, env, ctx, new Date());
     }
     if (isMcpPath(url.pathname)) {
-      // The MCP server: the published data for anyone, and someone's own
-      // Terpsicle for an app they signed in (docs/MCP.md).
+      // The MCP server: the published data and someone's own Terpsicle, for
+      // an app they allowed (docs/MCP.md).
       return handleMcp(request, env, ctx);
     }
     if (url.pathname.startsWith(CALENDAR_FEED_PREFIX)) {

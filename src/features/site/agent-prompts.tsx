@@ -75,7 +75,7 @@ const CAPABILITIES: readonly {
   {
     id: "yours",
     name: "Use your own Terpsicle",
-    what: "Your schedules, four-year plan, Todo and seat watches, once you sign in.",
+    what: "Your schedules, four-year plan, Todo and seat watches.",
     answer: <DueThisWeek />,
   },
 ];

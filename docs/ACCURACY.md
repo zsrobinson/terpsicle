@@ -43,7 +43,7 @@ An extractor written for the audit (`scripts/lib/drift/testudo.ts`: happy-dom's 
 - **Sample:** every department of every active term: Summer 2027, Spring 2027, Winter 2027 and Fall 2026. 633 department pages, 10,998 courses, 17,587 sections, 1,271 Testudo requests at two at a time with a pause after each.
 - **Fields:** course listed, title, credits, gen-eds, prerequisite, corequisite, restriction, contact department, grading, permission, description; section listed, instructors, each meeting's days, start, end, building, room and kind, delivery, non-standard dates, notes, open and total seats, waitlist, holdfile.
 - **Grading, permission and description** were added after the crawl and compared from its saved pages.
-- **Also:** the published files on terpsicle.com, the public MCP's `umd_get_sections`, and the words the app renders (`src/core/seats`, `src/features/course-details/words.ts`).
+- **Also:** the published files on terpsicle.com, the MCP server's `umd_get_sections`, and the words the app renders (`src/core/seats`, `src/features/course-details/words.ts`).
 
 What it found:
 

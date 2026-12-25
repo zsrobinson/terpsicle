@@ -170,7 +170,7 @@ These never refresh sessions or set cookies. For a GET that only reads (like an 
 
 ## Apps that act for you
 
-The MCP server's account tools (`/mcp` with a token, docs/MCP.md "Signing in") let an app such as Claude act for someone. Terpsicle is its OAuth 2.1 authorization server (`src/server/auth/oauth.ts`, on `@cloudflare/workers-oauth-provider`), and this sign-in is its identity step: `GET /oauth/authorize` reads the session here like any page, sends someone signed out through `/signin` and back, then opens the consent page. Allowing writes a D1 `agent_grants` row that `/mcp` checks on every call with a token, together with `users.status = 'active'`, so:
+The MCP server (`/mcp`, docs/MCP.md "Signing in") lets an app such as Claude act for someone, and every call to it needs that person's token. Terpsicle is its OAuth 2.1 authorization server (`src/server/auth/oauth.ts`, on `@cloudflare/workers-oauth-provider`), and this sign-in is its identity step: `GET /oauth/authorize` reads the session here like any page, sends someone signed out through `/signin` and back, then opens the consent page. Allowing writes a D1 `agent_grants` row that `/mcp` checks on every call with a token, together with `users.status = 'active'`, so:
 
 - **Delete account** ends every connected app at once, with the sessions: its rows go and its grants are revoked in KV. Signing in again within the week (Undo) keeps the account but not the apps, which need a new Allow. The purge revokes anything left (`purge.ts`, step 1b).
 - **Disconnect** (Settings > Connected apps) deletes the row and revokes the grant. There's no undo: the app has to ask again.

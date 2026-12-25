@@ -247,7 +247,7 @@ export function PrivacyPage() {
               {
                 name: "Cloudflare",
                 children:
-                  "hosts Terpsicle: its servers, database, storage, AI models and email. Like any host, it sees your IP address. We don't keep it: our rate limits count a one-way hash of it, except /mcp's, which Cloudflare counts by address. Its logs, kept up to 7 days, hold Terpsicle's own error messages, never the addresses of the pages you open.",
+                  "hosts Terpsicle: its servers, database, storage, AI models and email. Like any host, it sees your IP address. We don't keep it: our rate limits count a one-way hash of it. Its logs, kept up to 7 days, hold Terpsicle's own error messages, never the addresses of the pages you open.",
               },
               {
                 name: "Google",
@@ -276,7 +276,7 @@ export function PrivacyPage() {
               {
                 name: "AI apps",
                 children:
-                  "can read Terpsicle's public course data at /mcp. What they ask about isn't kept or tied to anyone. An app you let use your account at the same address after you sign in (you choose it on a page that says what it may do) reads and changes what you allowed, never your grades; we keep which app, what you allowed and when it was last used, with its keys stored only as hashes, until you disconnect it in Settings or delete your account. What it does with your data is up to that app.",
+                  "can use Terpsicle at /mcp once you sign in and allow them, on a page that says what they may do. They look up public course data, and read and change what you allowed, never your grades. We don't keep what they look up. We keep which app, what you allowed and when it was last used, with its keys stored only as hashes, until you disconnect it in Settings or delete your account. What it does with your data is up to that app.",
               },
             ]}
           />
