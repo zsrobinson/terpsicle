@@ -73,7 +73,7 @@ _Avoid_: API (that's `/api`, the app's own), plugin, connector (that's the clien
 _Avoid_ for the account tools: signed-in server, `/mcp/account` (both gone since 2026-12-09), private API, user MCP
 
 **Connected app**:
-An app someone allowed to use the MCP server's account tools: Claude, ChatGPT and the like. Settings lists them under "Connected apps", each with what it may do and when it was last used, and Disconnect ends one at once. In code, a grant (`agent_grants`).
+An app someone allowed to use the MCP server for them: Claude, ChatGPT and the like. Settings lists them under "Connected apps", each with what it may do and when it was last used, and Disconnect ends one at once. In code, a grant (`agent_grants`).
 _Avoid_: integration, authorized client (in copy)
 
 **Scope** (connected apps):

@@ -787,7 +787,7 @@ The design is `docs/V2.md` §6.7 (its "As built"). Routes: `calendar/feed` and `
 
 ### 7.13 Connected apps (landed: `migrations/0031_agent_grants.sql`)
 
-The MCP account tools' grants (docs/MCP.md, "Signing in"). The OAuth records (registered apps, grants, codes and tokens) live in KV `OAUTH_KV` (`terpsicle-oauth`; previews `terpsicle-oauth-preview`), kept by `@cloudflare/workers-oauth-provider`: tokens, codes and secrets only as SHA-256 hashes, each grant's props (just the D1 row's id) sealed under its token. Grant keys carry the directory ID, which the library needs to list a person's grants. Our own keys there are `terpsicle:resume:<id>` (an authorize request waiting on sign-in) and `terpsicle:consent:<hash of the handle>` (what the consent page shows, and for which account), each for ten minutes.
+The MCP server's grants (docs/MCP.md, "Signing in"). The OAuth records (registered apps, grants, codes and tokens) live in KV `OAUTH_KV` (`terpsicle-oauth`; previews `terpsicle-oauth-preview`), kept by `@cloudflare/workers-oauth-provider`: tokens, codes and secrets only as SHA-256 hashes, each grant's props (just the D1 row's id) sealed under its token. Grant keys carry the directory ID, which the library needs to list a person's grants. Our own keys there are `terpsicle:resume:<id>` (an authorize request waiting on sign-in) and `terpsicle:consent:<hash of the handle>` (what the consent page shows, and for which account), each for ten minutes.
 
 | Table | Key | Columns | Notes |
 |---|---|---|---|

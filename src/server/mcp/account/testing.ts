@@ -112,7 +112,13 @@ export async function connect(
   existingClient?: string,
   /** What the app asks for, when it isn't what the person allows (Gemini asks for nothing). */
   asks: { scope?: string | null; resource?: boolean } = {},
-): Promise<{ access: string; refresh: string; clientId: string }> {
+): Promise<{
+  access: string;
+  refresh: string;
+  clientId: string;
+  /** The scopes the consent page starts with ticked. */
+  ticked: string[];
+}> {
   const clientId = existingClient ?? (await register());
   const { verifier, challenge } = await pkce();
   const start = await send(
@@ -142,7 +148,8 @@ export async function connect(
     testEnv,
     createExecutionContext(),
   );
-  expect(await view.json()).toMatchObject({
+  const shown = (await view.json()) as { consent: { requested: string[] } };
+  expect(shown).toMatchObject({
     status: "ok",
     consent: {
       clientName: "Test Agent",
@@ -189,5 +196,10 @@ export async function connect(
     access_token: string;
     refresh_token: string;
   };
-  return { access: body.access_token, refresh: body.refresh_token, clientId };
+  return {
+    access: body.access_token,
+    refresh: body.refresh_token,
+    clientId,
+    ticked: shown.consent.requested,
+  };
 }

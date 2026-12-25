@@ -1,5 +1,5 @@
-// Terpsicle as an OAuth 2.1 authorization server, for the account tools on
-// the MCP server at /mcp (docs/MCP.md, "Signing in"; docs/AUTH.md,
+// Terpsicle as an OAuth 2.1 authorization server, for the MCP server at
+// /mcp (docs/MCP.md, "Signing in"; docs/AUTH.md,
 // "Apps that act for you"). @cloudflare/workers-oauth-provider does the
 // protocol: metadata (RFC 8414), the token endpoint with rotating refresh
 // tokens and revocation (RFC 7009), PKCE S256 only, exact redirect URIs,
@@ -304,8 +304,9 @@ async function authorizeStart(
     clientDomain: details.clientDomain?.slice(0, 253) ?? null,
     redirectHost: details.redirectHost.slice(0, 253),
     redirectIsLoopback: details.redirectIsLoopback,
-    // An app that names no scope (Gemini's custom apps) starts from them
-    // all, as one that follows our 401 does.
+    // An app that names none of our scopes (Gemini's custom apps, which
+    // can't ask again later) starts from them all, as one that follows our
+    // 401 does. The person sees each and can untick any but read.
     requested: requested.length > 0 ? requested : [...OFFERED_SCOPES],
   };
   await env.OAUTH_KV.put(

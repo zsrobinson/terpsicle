@@ -4,7 +4,7 @@ import { ConsentErrorSchema, ConsentHandleSchema } from "~/core/schema/agents";
 import { tabTitle } from "~/core/seo/tab-title";
 import { ConsentPage } from "~/features/agents/consent-page";
 
-// Where an app connecting to the MCP server's account tools asks to act for
+// Where an app connecting to the MCP server asks to act for
 // someone (docs/MCP.md, "Signing in"). The Worker sends people here
 // from /oauth/authorize; nothing links to it.
 export const Route = createFileRoute("/_app/oauth/consent")({

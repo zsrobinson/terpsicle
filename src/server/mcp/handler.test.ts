@@ -336,7 +336,9 @@ describe("the endpoint", () => {
 
   it("tells a person who opens it what it is, and serves its card", async () => {
     const page = await handleMcp(
-      new Request(`${ORIGIN}${MCP_PATH}`),
+      new Request(`${ORIGIN}${MCP_PATH}`, {
+        headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+      }),
       env,
       createExecutionContext(),
     );

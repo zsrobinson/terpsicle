@@ -1,5 +1,6 @@
 import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { describe, expect, it } from "vitest";
 import { type SyncPushDoc, TODO_MAX_HIDDEN } from "~/core/schema";
 import { newYorkDateOf } from "~/core/time/zones";
@@ -8,9 +9,13 @@ import { aFourYear, aFourYearEntry, aPlan, aSettingsDoc } from "~/fixtures";
 import { handleApi } from "../../api/router";
 import { authorizationServer } from "../../auth/oauth";
 import { purgeDueAccounts } from "../../auth/purge";
+import { toAuthUser } from "../../auth/session";
+import { getUser } from "../../auth/store";
 import { userDataForJob } from "../../security/user-keys";
 import { pushDocs } from "../../sync/store";
+import { mcpData } from "../data";
 import { handleMcp } from "../handler";
+import { buildMcpServer } from "../server";
 import {
   authorizeUrl,
   connect,
@@ -142,6 +147,18 @@ describe("discovery", () => {
     }
   });
 
+  it("asks an app that only looks, and shows a browser what it is", async () => {
+    const looked = await send(`${ORIGIN}/mcp`);
+    expect(looked.status).toBe(401);
+    expect(looked.headers.get("WWW-Authenticate")).toContain(
+      "resource_metadata=",
+    );
+    const opened = await send(`${ORIGIN}/mcp`, {
+      headers: { Accept: "text/html" },
+    });
+    expect(opened.status).toBe(405);
+  });
+
   it("serves nothing on a host that isn't ours", async () => {
     const response = await handleMcp(
       new Request("https://elsewhere.example/mcp", {
@@ -155,6 +172,12 @@ describe("discovery", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("WWW-Authenticate")).toBeNull();
     expect(await response.text()).toContain(`${ORIGIN}/mcp`);
+    const card = await handleMcp(
+      new Request("https://elsewhere.example/mcp/server-card"),
+      testEnv,
+      createExecutionContext(),
+    );
+    expect(card.status).toBe(404);
   });
 
   it("lists each tool with the scope it needs", async () => {
@@ -416,6 +439,22 @@ describe("the OAuth flow", () => {
     ).toBe(false);
   });
 
+  it("starts the consent page from what the app asked for, or everything", async () => {
+    const person = await signIn("ticker");
+    const all = ["read", "plans:write", "todo:write", "alerts"];
+    for (const [scope, ticked] of [
+      ["read", ["read"]],
+      ["todo:write", ["todo:write"]],
+      [all.join(" "), all],
+      // None of ours: nothing to go by, and it may never ask again.
+      [null, all],
+      ["openid profile", all],
+    ] as const)
+      expect(
+        (await connect(person, ["read"], undefined, { scope })).ticked,
+      ).toEqual(ticked);
+  });
+
   it("keeps tokens only as hashes", async () => {
     const person = await signIn("hashes");
     const { access, refresh } = await connect(person);
@@ -590,6 +629,56 @@ describe("what a connected app can reach", () => {
     });
     expect(wide.isError).toBe(true);
     expect(wide.text).toMatch(/didn't accept/);
+  });
+
+  it("refuses a tool past its scope in the tool itself, too", async () => {
+    // As if a message got past the HTTP check: straight to the SDK's server.
+    const person = await signIn("insidecheck");
+    const user = await getUser(env.DB, person.id);
+    if (!user) throw new Error("no user");
+    const handler = createMcpHandler(() =>
+      buildMcpServer(mcpData(env.DATA), () => new Date(), ORIGIN, {
+        ctx: {
+          env: testEnv,
+          user: toAuthUser(user, { authTestMode: false }),
+          data: userDataForJob(env),
+          mcp: mcpData(env.DATA),
+          now: new Date(),
+          origin: ORIGIN,
+          request: new Request(`${ORIGIN}/mcp`),
+          waitUntil: () => {},
+        },
+        granted: ["read"],
+      }),
+    );
+    for (const [name, args, scope] of [
+      [
+        "terpsicle_create_plan",
+        { name: "Nope", term: "202701" },
+        "plans:write",
+      ],
+      ["umd_list_watches", {}, "alerts"],
+    ] as const) {
+      const response = await handler.fetch(
+        new Request(`${ORIGIN}/mcp`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream",
+            "MCP-Protocol-Version": "2025-06-18",
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "tools/call",
+            params: { name, arguments: args },
+          }),
+        }),
+      );
+      const text = await response.text();
+      expect(text).toContain('"isError":true');
+      expect(text).toContain(`${name} needs the ${scope} scope`);
+    }
   });
 
   it("asks for a scope the token doesn't have, keeping the ones it does", async () => {

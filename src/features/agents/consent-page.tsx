@@ -24,7 +24,7 @@ import { ProductPage } from "~/ui/product-page";
 import { RowSkeleton } from "~/ui/skeleton";
 import { WithTooltip } from "~/ui/tooltip";
 
-// `/oauth/consent`: where an app connecting to the MCP server's account tools
+// `/oauth/consent`: where an app connecting to the MCP server
 // asks to act for someone (docs/MCP.md, "Signing in"). The Worker
 // checked the app's request and signed them in (src/server/auth/oauth.ts);
 // this page says who's asking, where access goes, what it may do and for
@@ -217,7 +217,7 @@ function ConsentForm({
         </ul>
         {/* A disabled box isn't sent with the form. */}
         <input type="hidden" name="scope" value="read" />
-        {/* Apps start with everything ticked (docs/MCP.md, "Signing in"),
+        {/* What the app asked for starts ticked (docs/MCP.md, "Signing in"),
             and some, like Gemini's custom apps, can't ask again later. */}
         <p className="mt-3 text-muted text-xs">
           Tick only what you want it to do. Some apps can't ask again later; to

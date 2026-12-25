@@ -126,13 +126,21 @@ export async function handleMcp(
   if (url.pathname.startsWith(`${RESOURCE_METADATA_PREFIX}/`))
     return withCors(new Response(null, { status: 404 }));
 
+  if (!origin)
+    return withCors(
+      rpcError(
+        404,
+        `Terpsicle's MCP server isn't at this address. Use https://${APEX_HOST}${MCP_PATH}.`,
+      ),
+    );
+
   if (url.pathname === MCP_SERVER_CARD_PATH) {
     if (request.method !== "GET" && request.method !== "HEAD")
       return withCors(
         new Response(null, { status: 405, headers: { Allow: "GET" } }),
       );
     return withCors(
-      json(serverCard(url.origin), {
+      json(serverCard(origin), {
         headers: {
           "Content-Type": "application/mcp-server-card+json",
           "Cache-Control": "public, max-age=3600",
@@ -147,7 +155,7 @@ export async function handleMcp(
     return withCors(
       rpcError(
         410,
-        `Gone: the account tools are on ${url.origin}${MCP_PATH} now, with the course ones. Connect to that address and sign in.`,
+        `Gone: the account tools are on ${origin}${MCP_PATH} now, with the course ones. Connect to that address and sign in.`,
       ),
     );
   if (url.pathname !== MCP_PATH)
@@ -157,12 +165,13 @@ export async function handleMcp(
 
   if (
     request.method === "GET" &&
-    !request.headers.get("Accept")?.includes("text/event-stream")
+    request.headers.get("Accept")?.includes("text/html")
   )
-    // A person opening the URL: say what it is.
+    // A person opening the URL: say what it is. Any other GET, such as an
+    // app checking how to sign in, gets the 401 below.
     return withCors(
       new Response(
-        `Terpsicle's MCP server: University of Maryland course data and your own Terpsicle, for AI agents.\n\nAdd ${url.origin}${MCP_PATH} to your MCP client as a Streamable HTTP server. Your app then asks you to sign in with your UMD Google account.\nMore: ${url.origin}/agents\n`,
+        `Terpsicle's MCP server: University of Maryland course data and your own Terpsicle, for AI agents.\n\nAdd ${origin}${MCP_PATH} to your MCP client as a Streamable HTTP server. Your app then asks you to sign in with your UMD Google account.\nMore: ${origin}/agents\n`,
         {
           status: 405,
           headers: {
@@ -170,14 +179,6 @@ export async function handleMcp(
             Allow: "POST",
           },
         },
-      ),
-    );
-
-  if (!origin)
-    return withCors(
-      rpcError(
-        404,
-        `Terpsicle's MCP server isn't at this address. Use https://${APEX_HOST}${MCP_PATH}.`,
       ),
     );
 

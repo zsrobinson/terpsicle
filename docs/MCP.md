@@ -87,9 +87,9 @@ Every call to `/mcp` is for one person, from an app they allowed: course data, a
 - **No token:** `401`, `initialize` and `tools/list` included, with `WWW-Authenticate: Bearer realm="OAuth", resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp", scope="read plans:write todo:write alerts"`. There's no `error` code, because the request had no token (RFC 6750 §3.1). Asking on the first request is what lets an app see that the server signs in as it's added, and asking for every scope means one sign-in covers every tool.
 - **A token:** the library checks it (audience `<origin>/mcp`, expiry) and the D1 grant row, then the server answers for that token's account. A bad, expired or disconnected token gets `401 invalid_token`, naming every scope again.
 - **A token missing a scope** (the person unticked it): `403 insufficient_scope` naming every scope to ask for (step-up, below).
-- **A host that isn't ours:** `404`. Sign-in is never offered on a forged Host, so there's nothing to serve there.
+- **A host that isn't ours:** `404`. Sign-in is never offered on a forged Host, so there's nothing to serve there, the server card included.
 
-Open without a token: `OPTIONS`, the plain-text page a browser's `GET` gets, the server card and the metadata.
+Open without a token: `OPTIONS`, the plain-text page a browser gets (a `GET` that accepts HTML; any other `GET` is a `401`), the server card and the metadata.
 
 `tools/list` is the same whatever the person allowed. Each account tool's description ends "Needs the … scope (…)", so a model can reach for one and the app then asks for its scope. Every tool carries `_meta.securitySchemes`, `oauth2` with its scopes (`read` for the public ones), which ChatGPT reads and other clients ignore.
 
@@ -101,13 +101,13 @@ Open without a token: `OPTIONS`, the plain-text page a browser's `GET` gets, the
 | Claude Code | `/mcp`, then sign in |
 | ChatGPT (developer mode, apps) | When the server is added |
 | VS Code (Copilot) | On any `401` or `403`, it signs in and retries |
-| Gemini (custom apps) | When the app is added. Discovers `/.well-known/oauth-authorization-server`, registers by DCR (its redirects are on `oauth-redirect*.googleusercontent.com`), and asks for its own default scopes, not the challenge's. One that names no scope starts from all of them on the consent page; there's no step-up mid-chat. It sends no `resource`, and the library's tokens are then for `/mcp`, its only resource (tested). It reuses one refresh token, which the library allows: the token presented stays valid as the previous one |
+| Gemini (custom apps) | When the app is added. Discovers `/.well-known/oauth-authorization-server`, registers by DCR (its redirects are on `oauth-redirect*.googleusercontent.com`), and asks for its own default scopes, not the challenge's. An app that names none of ours starts from all of them on the consent page; there's no step-up mid-chat. It sends no `resource`, and the library's tokens are then for `/mcp`, its only resource (tested). It reuses one refresh token, which the library allows: the token presented stays valid as the previous one |
 | Codex | `codex mcp login terpsicle` |
 | Grok Build | Its MCP menu |
 
 ### Connecting
 
-Add `https://terpsicle.com/mcp` as a Streamable HTTP server; there's nothing else to add. Connecting opens Terpsicle's sign-in in any client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones): UMD-only Google sign-in, then the consent page (`/oauth/consent`). That page shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. The scopes the app asked for start ticked, which is all of them for an app that follows our `401` or names none; the person can untick any but `read`. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once. `/agents` covers this under "Connect it" and "What it can do for you", and Connected apps links there.
+Add `https://terpsicle.com/mcp` as a Streamable HTTP server; there's nothing else to add. Connecting opens Terpsicle's sign-in in any client that speaks MCP's authorization spec (2026-07-28, and the 2025 ones): UMD-only Google sign-in, then the consent page (`/oauth/consent`). That page shows the app's name, its verified domain (or that it named itself), where access goes, the scopes and the account. The scopes the app asked for start ticked, which is all of them for an app that follows our `401`, or that names none of ours; the person can untick any but `read`. Settings > Connected apps lists every app with its scopes and when it was last used; Disconnect ends one at once. `/agents` covers this under "Connect it" and "What it can do for you", and Connected apps links there.
 
 ### Authorization
 

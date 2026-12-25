@@ -120,7 +120,7 @@ describe("ConsentPage", () => {
   });
 
   it("lets the person allow more than an app asked for, from read alone", async () => {
-    // Gemini's custom apps ask for no scope of ours and can't step up.
+    // An app that asked only to read, and may never ask again.
     vi.spyOn(agentsApi, "consent").mockResolvedValue({
       status: "ok",
       consent: { ...CONSENT, requested: ["read"] },
