@@ -1,8 +1,8 @@
 // The MCP server's tools (docs/MCP.md). The umd_ tools are Terpsicle's
 // public data for agents: each only reads what /data already serves, so
-// each is read-only, idempotent and closed-world, and needs no sign-in. The
-// account tools (./account/handler.ts) sit beside them on the same server
-// and act only with a token. Answers are compact JSON as text: no
+// each is read-only, idempotent and closed-world. The account tools
+// (./account/handler.ts) sit beside them on the same server. All of them
+// need a token. Answers are compact JSON as text: no
 // outputSchema, since a schema per tool would cost more in every
 // tools/list than it saves, and the JSON is self-describing.
 import { McpServer } from "@modelcontextprotocol/server";
@@ -24,6 +24,7 @@ import {
   ACCOUNT_INSTRUCTIONS,
   type Caller,
   registerAccountTools,
+  signInMeta,
 } from "./account/handler";
 import {
   getCourse,
@@ -41,9 +42,9 @@ import { ToolInputError } from "./lookup";
 export const MCP_SERVER_NAME = "terpsicle";
 export const MCP_SERVER_VERSION = "2.0.0";
 
-export const MCP_INSTRUCTIONS = `Terpsicle: University of Maryland (College Park) courses, and, for someone who signs in, their own plans, Todo and seat watches.
+export const MCP_INSTRUCTIONS = `Terpsicle: University of Maryland (College Park) courses, and the signed-in person's own plans, Todo and seat watches.
 
-Public data (the umd_ tools except the seat watches; no sign-in, read-only): Testudo's Schedule of Classes, Terpsicle's history of past terms and PlanetTerp's ratings and grades.
+Public data (the umd_ tools except the seat watches; read-only): Testudo's Schedule of Classes, Terpsicle's history of past terms and PlanetTerp's ratings and grades.
 
 How the tools fit:
 - Start with umd_search_courses (by words, department, gen-ed, level) or umd_get_course when you know the code.
@@ -65,10 +66,10 @@ Good to know: only terms Testudo lists have sections and seats. Seat counts are 
 ${ACCOUNT_INSTRUCTIONS}`;
 
 /**
- * ChatGPT's per-tool sign-in marker (Apps SDK `securitySchemes`): these
- * need none. Other clients ignore `_meta` they don't know.
+ * The public tools need only the scope every connection has. Clients other
+ * than ChatGPT ignore `_meta` they don't know.
  */
-const PUBLIC_META = { securitySchemes: [{ type: "noauth" }] };
+const PUBLIC_META = signInMeta("read");
 
 const ANNOTATIONS = {
   readOnlyHint: true,

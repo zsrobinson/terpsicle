@@ -68,18 +68,23 @@ Revisit if: the owner sets a new direction.
 ### A public MCP server over what /data serves
 2026-11-05 · owner (the server), agent (SDK, prefix, limit) · app-wide
 `/mcp` gives agents the public data (catalog, seats, history and offering patterns, PlanetTerp ratings and grades) and the scheduler's checker and generator, with no sign-in and nothing anyone wrote or saved. Agent defaults inside it: the official MCP SDK, stateless; `umd_`-prefixed tools; 600 calls a minute per address (docs/MCP.md).
-Revisit if: agents need someone's own plans or Todo, which needs sign-in for agents (OAuth) first. (Changed 2026-12-07: they do; see the next entry.)
+Revisit if: agents need someone's own plans or Todo, which needs sign-in for agents (OAuth) first. (Changed 2026-12-07: they do; see the next entry. Changed 2026-12-25: it needs a sign-in; see "Sign in to use the MCP server".)
 
 ### A signed-in MCP server, with Terpsicle as the OAuth server
 2026-12-07 · owner (the design), agent (library, storage, lifetimes) · app-wide
 "Go through with the changes that would allow for signing in in order to access your own account stuff." `/mcp/account` serves one person's plans, four-year plan (grades stripped), settings, Todo and seat watches to an app they allowed, behind the same UMD-only Google sign-in; public `/mcp` is unchanged. Four coarse scopes (`read`, `plans:write`, `todo:write`, `alerts`); every tool works on the token's account only, and no tool takes an account id. Excluded, each written in the parity ledger (`src/server/mcp/account/ledger.ts`): grades, Chat, reviews, reports, account delete and export, the ELMS feed, push devices, sign-out and admin. Agent defaults: `@cloudflare/workers-oauth-provider` (no nodejs_compat; Web Crypto and KV `OAUTH_KV`, tokens hashed); D1 `agent_grants` checked on every call, so Disconnect and account deletion stop an app at once; access tokens an hour, refresh tokens rotating, 30 days idle and 180 at most; Disconnect has no undo, since the tokens are gone; deleting the account revokes every app at its start, and Undo doesn't bring them back; a new Allow for an app replaces its earlier grant; a scope is offered only once its tools exist; PKCE is required of every client.
 Revisit if: an app needs Chat or notification settings, people want a grace period on Disconnect, or KV's consistency makes the library's revocation lag matter (D1 already cuts calls off). (Changed 2026-12-09: the account tools moved to `/mcp`; see the next entry.)
 
-### One MCP address, sign in when needed
+### One MCP address
 2026-12-09 · owner (one address), agent (how sign-in is asked for) · app-wide
 "all the account stuff should just be under the regular /mcp url, we don't need something separate like terpsicle.com/mcp/account. it's okay to break the old stuff, nobody actually uses this besides me." `/mcp` is the only address and its resource; `/mcp/account` answers 410 and its grants were deleted. Auth is optional: with no token the public tools answer as before; an account tool with no token gets `401` with a challenge naming `/.well-known/oauth-protected-resource/mcp` and the scopes it needs (Claude's documented "lazy authentication"); ChatGPT, which opens sign-in only from a tool's error answer, gets that instead, with `_meta["mcp/www_authenticate"]` (recognised by its `openai-mcp` client name, unconfirmed live). `tools/list` shows the account tools to everyone, each saying it needs sign-in and carrying ChatGPT's `securitySchemes`, because a client offers sign-in only when the model calls one, and none is known to list again after signing in. A bad or ended token is a `401` even for a public tool. Limits: per address without a token, per app with one.
 Codex and Grok Build look like they need sign-in up front once they find the metadata; that's accepted, since the owner targets personal AI apps, not CLIs (next entry).
-Revisit if: a client lists tools again after sign-in and anonymous lists confuse people, or ChatGPT's client name changes or its mixed mode starts working from a plain 401.
+Revisit if: a client lists tools again after sign-in and anonymous lists confuse people, or ChatGPT's client name changes or its mixed mode starts working from a plain 401. (Changed 2026-12-25: still one address, but every call needs a token; see the next entry.)
+
+### Sign in to use the MCP server
+2026-12-25 · owner (sign-in required), agent (every scope at once) · app-wide
+"i don't hate making users sign in so that they have all the features from the get-go", then "Require sign-in". Claude's add-connector dialog took the open `/mcp` for "No sign-in", and choosing OAuth there warned against it. Every call to `/mcp` now needs a token, course data included: with none, the first request gets a `401` naming every scope, so an app signs in as it's added and one Allow covers every tool. The consent page starts with what the app asked for ticked (all of it, for an app that names no scope), and any but `read` can be unticked. The cost, taken knowingly: people without a UMD account (prospective students, parents) and anonymous scripts can't use it. No second, open address.
+Revisit if: people without a UMD account ask for the course tools; an open address for those alone is the way back.
 
 ### Three apps on /agents, their own help pages
 2026-12-10 · owner · one feature (/agents)

@@ -4,33 +4,28 @@
 // request, so any isolate answers any call and nothing is kept between
 // them but the published files' cache (./data.ts).
 //
-// One address for everyone. With no token it serves the public umd_ tools,
-// which read only what /data serves to anyone; an account tool called with
-// no token gets a 401 challenge so the client can offer sign-in. With a
-// token it serves the same tools plus the account's own, for that token's
-// account (./account/handler.ts).
+// One address, and everything on it needs a token: the umd_ tools, which
+// read only what /data serves to anyone, and the account's own. A request
+// with no token gets a 401 challenge, so an app signs in as it's added
+// (./account/handler.ts).
 //
 // No cookies, only bearer tokens: any origin may call it (CORS `*`, like
 // /data), and the spec's Origin check, which guards local servers from DNS
 // rebinding, has nothing to protect here. What it does guard is cost: a
-// per-address limit for calls with no token, a per-app one for calls with
-// one, and a small body cap.
+// per-app limit and a small body cap.
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { APEX_HOST } from "../apex";
 import { oauthOrigin } from "../auth/oauth";
 import {
   type AccountEnv,
-  accountToolsCalled,
   type Caller,
-  isChatGpt,
   OLD_ACCOUNT_PATH,
   RESOURCE_METADATA_PATH,
   RESOURCE_METADATA_PREFIX,
   resourceMetadata,
   resourceServer,
   rpcError,
-  signInNeeded,
 } from "./account/handler";
-import { mcpData } from "./data";
 import {
   buildMcpServer,
   MCP_INSTRUCTIONS,
@@ -71,7 +66,7 @@ export function serverCard(origin: string) {
     title: "Terpsicle",
     version: MCP_SERVER_VERSION,
     description:
-      "University of Maryland courses for agents: search, sections and live seats, prerequisites, offering patterns across past terms, instructors with PlanetTerp ratings and grades, and a schedule checker and generator, with no sign-in. Sign in with a UMD Google account to let an app read and change your own plans, Todo and seat watches.",
+      "University of Maryland courses for agents: search, sections and live seats, prerequisites, offering patterns across past terms, instructors with PlanetTerp ratings and grades, and a schedule checker and generator, plus your own plans, Todo and seat watches. Sign in with a UMD Google account.",
     websiteUrl: origin,
     remotes: [{ type: "streamable-http", url: `${origin}${MCP_PATH}` }],
     instructions: MCP_INSTRUCTIONS,
@@ -112,8 +107,8 @@ export async function handleMcp(
   now: () => Date = () => new Date(),
 ): Promise<Response> {
   const url = new URL(request.url);
-  // Null on a host that isn't ours: the public tools still answer there,
-  // but sign-in is never offered on a forged Host.
+  // Null on a host that isn't ours: sign-in is never offered on a forged
+  // Host, so there's nothing to serve there.
   const origin = oauthOrigin(url);
   if (request.method === "OPTIONS")
     return withCors(new Response(null, { status: 204 }));
@@ -152,7 +147,7 @@ export async function handleMcp(
     return withCors(
       rpcError(
         410,
-        `Gone: the account tools are on ${url.origin}${MCP_PATH} now, with the public ones. Connect to that address; it asks you to sign in when a tool needs it.`,
+        `Gone: the account tools are on ${url.origin}${MCP_PATH} now, with the course ones. Connect to that address and sign in.`,
       ),
     );
   if (url.pathname !== MCP_PATH)
@@ -167,7 +162,7 @@ export async function handleMcp(
     // A person opening the URL: say what it is.
     return withCors(
       new Response(
-        `Terpsicle's MCP server: University of Maryland course data for AI agents, and your own Terpsicle once you sign in.\n\nAdd ${url.origin}${MCP_PATH} to your MCP client as a Streamable HTTP server. Course data needs no sign-in; your app asks you to sign in when it uses your plans, Todo or seat watches.\nMore: ${url.origin}/agents\n`,
+        `Terpsicle's MCP server: University of Maryland course data and your own Terpsicle, for AI agents.\n\nAdd ${url.origin}${MCP_PATH} to your MCP client as a Streamable HTTP server. Your app then asks you to sign in with your UMD Google account.\nMore: ${url.origin}/agents\n`,
         {
           status: 405,
           headers: {
@@ -178,42 +173,22 @@ export async function handleMcp(
       ),
     );
 
+  if (!origin)
+    return withCors(
+      rpcError(
+        404,
+        `Terpsicle's MCP server isn't at this address. Use https://${APEX_HOST}${MCP_PATH}.`,
+      ),
+    );
+
   const serve = async (req: Request, caller: Caller): Promise<Response> => {
-    const data =
-      caller.kind === "signed-in" ? caller.ctx.mcp : mcpData(env.DATA);
     const handler = createMcpHandler(
-      () => buildMcpServer(data, now, url.origin, caller),
+      () => buildMcpServer(caller.ctx.mcp, now, origin, caller),
       { maxRequestBodySize: MAX_BODY_BYTES },
     );
     return handler.fetch(req);
   };
-
-  // A token, on one of our hosts: the resource server checks it (a bad or
-  // ended one is a 401) and serves the account's tools with the public ones.
-  if (origin && request.headers.has("Authorization"))
-    return withCors(
-      await resourceServer(origin, now, serve).fetch(request, env, ctx),
-    );
-
-  const limiter = env.MCP_RATE_LIMIT;
-  if (limiter && request.method === "POST") {
-    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    const { success } = await limiter.limit({ key: `mcp:${ip}` });
-    if (!success)
-      return withCors(
-        rpcError(
-          429,
-          "Too many requests: Terpsicle's MCP server allows 600 calls a minute per address. Wait a minute and try again.",
-          { "Retry-After": "60" },
-        ),
-      );
-  }
-  if (origin && request.method === "POST") {
-    const calls = await accountToolsCalled(request);
-    // ChatGPT gets the tool's own answer, which carries its sign-in prompt
-    // (`notAllowed`); everyone else the 401 that MCP's spec describes.
-    if (calls.length > 0 && !(await isChatGpt(request)))
-      return withCors(signInNeeded(origin, calls));
-  }
-  return withCors(await serve(request, { kind: "anonymous", origin }));
+  return withCors(
+    await resourceServer(origin, now, serve).fetch(request, env, ctx),
+  );
 }

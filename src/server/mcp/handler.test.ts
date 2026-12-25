@@ -52,12 +52,14 @@ import {
   FIXTURE_NOW,
   semestersOnRecord,
 } from "~/fixtures";
+import { connect, signIn } from "./account/testing";
 import { searchCoursesAnswer } from "./answers/catalog";
 import { clearPublishedCache, mcpData } from "./data";
 import { handleMcp, MCP_PATH, MCP_SERVER_CARD_PATH } from "./handler";
 
-// /mcp (docs/MCP.md): the public MCP server over the published files, as
-// a 2025-era client (the stateless fallback) and a 2026-07-28 one call it.
+// /mcp (docs/MCP.md): the course tools over the published files, as a
+// 2025-era client (the stateless fallback) and a 2026-07-28 one call them,
+// signed in. Signing in itself is ./account/account.test.ts.
 
 const ORIGIN = "https://terpsicle.com";
 const H = FIXTURE_HASH;
@@ -205,7 +207,13 @@ async function seed() {
   await put(planetTerpIndexKey(H), aPlanetTerpIndex());
 }
 
-beforeAll(seed);
+/** A connected app's token, with only the scope every connection has. */
+let token = "";
+
+beforeAll(async () => {
+  await seed();
+  token = (await connect(await signIn("courseasker"))).access;
+});
 beforeEach(() => clearPublishedCache());
 
 let nextId = 1;
@@ -219,6 +227,7 @@ async function legacy(method: string, params: object = {}) {
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
         "MCP-Protocol-Version": "2025-06-18",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
     }),
@@ -295,6 +304,7 @@ describe("the endpoint", () => {
           "MCP-Protocol-Version": "2026-07-28",
           "Mcp-Method": "tools/call",
           "Mcp-Name": "umd_list_terms",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           jsonrpc: "2.0",
@@ -354,11 +364,14 @@ describe("the endpoint", () => {
     );
   });
 
-  it("refuses an address over its limit", async () => {
+  it("refuses an app over its limit", async () => {
     const response = await handleMcp(
       new Request(`${ORIGIN}${MCP_PATH}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: "{}",
       }),
       { ...env, MCP_RATE_LIMIT: { limit: async () => ({ success: false }) } },

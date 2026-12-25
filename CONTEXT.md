@@ -67,7 +67,7 @@ _Avoid_: component icon (that's the product's mark), cross-link (in copy)
 _Avoid_: landing page (in copy), the atom, the tangle or detangle (rejected designs)
 
 **MCP server**:
-`/mcp`, the one address: Terpsicle for AI agents over the Model Context Protocol. With no sign-in it serves the public data, read-only, with tools named `umd_*` (`umd_search_courses`, `umd_check_offerings`, …). Its **account tools** act for one person, for an app they allowed on the consent page: named `terpsicle_*` (`terpsicle_list_plans`, `terpsicle_save_task`, …), with seat watches keeping their `umd_*` names. Everyone sees them listed; calling one without a token asks the person to sign in (docs/MCP.md, "Signing in"). It's a way in for agents, not a sixth product: no page, mark or color.
+`/mcp`, the one address: Terpsicle for AI agents over the Model Context Protocol, for someone signed in, from an app they allowed on the consent page. Its **public tools** read only published data, named `umd_*` (`umd_search_courses`, `umd_check_offerings`, …): public data, not open access. Its **account tools** act on the person's own Terpsicle: named `terpsicle_*` (`terpsicle_list_plans`, `terpsicle_save_task`, …), with seat watches keeping their `umd_*` names (docs/MCP.md, "Signing in"). It's a way in for agents, not a sixth product: no page, mark or color.
 _Avoid_: API (that's `/api`, the app's own), plugin, connector (that's the client's word for it)
 
 _Avoid_ for the account tools: signed-in server, `/mcp/account` (both gone since 2026-12-09), private API, user MCP

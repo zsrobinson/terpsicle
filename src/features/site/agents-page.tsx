@@ -11,16 +11,16 @@ import { LegalSection, NamedList, ProseLink, ProseOutsideLink } from "./legal";
 // `/agents`: Terpsicle's MCP server (docs/MCP.md), for people who use AI apps.
 // It's linked from every menu's About items and the page footer. Written from
 // docs/MCP.md; change both together. In the order a reader needs it: what it
-// is, connect it, what to ask (./agent-prompts), then the limits and signing
-// in.
+// is, connect it and sign in, what to ask (./agent-prompts), then what it can
+// do with your account and what it can't.
 //
 // Only three personal AI apps, not CLIs, each linking to its own help page for
 // adding a custom connector rather than steps of ours, since those change
 // often.
 
 /**
- * The server's one address, for course data and, once you sign in, your
- * own Terpsicle. Previews have their own, but this is the one to keep.
+ * The server's one address, for course data and your own Terpsicle, once
+ * you sign in. Previews have their own, but this is the one to keep.
  */
 export const MCP_URL = "https://terpsicle.com/mcp";
 
@@ -70,8 +70,8 @@ export function AgentsPage() {
       <article className="flex flex-col gap-8">
         <LegalSection title="Connect it">
           <p>
-            Add this address to your app as a custom connector. It's a free MCP
-            server, and course data needs no sign-in.
+            Add this address to your app as a custom connector, then sign in
+            with your UMD Google account. It's a free MCP server.
           </p>
           <div className="flex items-center gap-2">
             <Input
@@ -107,32 +107,12 @@ export function AgentsPage() {
           <AgentPrompts />
         </LegalSection>
 
-        <LegalSection title="What it can't do">
+        <LegalSection title="What it can do for you">
           <p>
-            Until you sign in, it only reads Terpsicle's public data: it can't
-            see or change your schedules and plans or watch a section for you,
-            and it knows nothing about who's asking. It never registers you.
-            Seat counts are Testudo's, so check Testudo before you register, as
-            the{" "}
-            <ProseLink
-              to="/terms"
-              tooltip="How Terpsicle works, in plain words"
-            >
-              terms of use
-            </ProseLink>{" "}
-            say.
-          </p>
-        </LegalSection>
-        <LegalSection title="Connect your own Terpsicle">
-          <p>
-            The same address can read and change your own schedules, four-year
-            plan, Todo and seat watches, once you sign in and say what it may
-            do. There's nothing else to add: the first time your app uses your
-            schedules or plan, it opens Terpsicle's sign-in.
-          </p>
-          <p>
-            Sign in with your UMD Google account, check the app's name and what
-            it asks for, and choose Allow. You choose each of these:
+            Every app you connect can look up courses, sections and seats, and
+            work with your own Terpsicle. When you sign in, check the app's
+            name, untick anything you don't want it to do, and choose Allow. You
+            pick from these:
           </p>
           <NamedList
             items={[
@@ -157,9 +137,7 @@ export function AgentsPage() {
             ]}
           />
           <p>
-            It never sees your grades, Chat, reviews, your ELMS link or your
-            devices, and it can't delete your account. Disconnect an app any
-            time in{" "}
+            Disconnect an app any time in{" "}
             <ProseLink
               to="/settings/connected-apps"
               tooltip="The apps that can act for you"
@@ -167,6 +145,22 @@ export function AgentsPage() {
               Settings
             </ProseLink>
             , under Connected apps.
+          </p>
+        </LegalSection>
+
+        <LegalSection title="What it can't do">
+          <p>
+            It never sees your grades, Chat, reviews, your ELMS link or your
+            devices, and it can't delete your account. It never registers you.
+            Seat counts are Testudo's, so check Testudo before you register, as
+            the{" "}
+            <ProseLink
+              to="/terms"
+              tooltip="How Terpsicle works, in plain words"
+            >
+              terms of use
+            </ProseLink>{" "}
+            say.
           </p>
         </LegalSection>
       </article>

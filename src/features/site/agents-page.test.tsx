@@ -47,14 +47,14 @@ describe("AgentsPage", () => {
     expect(screen.getByText(/personal Google account/)).toBeVisible();
     expect(screen.queryByText(/Codex|Claude Code|VS Code|Grok/)).toBeNull();
     expect(
-      screen.getByText(/can't\s+see or change your schedules and plans/),
+      screen.getByText(/sign in with your UMD Google account/),
     ).toBeVisible();
   });
 
-  it("signs in at the same address, and says what it never sees", async () => {
+  it("says what it can do once you sign in, and what it never sees", async () => {
     renderInRouter(<AgentsPage />);
     expect(
-      await screen.findByText(/The same address can read and change/),
+      await screen.findByText(/untick anything you don't want it to do/),
     ).toBeVisible();
     expect(screen.queryByText(/mcp\/account/)).toBeNull();
     expect(screen.getByText(/never sees your grades/)).toBeVisible();

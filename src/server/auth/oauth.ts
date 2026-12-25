@@ -25,11 +25,7 @@ import {
   OAuthAuthorizationServer,
 } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
-import {
-  BASE_SCOPES,
-  grantableScopes,
-  OFFERED_SCOPES,
-} from "~/core/agents/scopes";
+import { grantableScopes, OFFERED_SCOPES } from "~/core/agents/scopes";
 import { signInPagePath } from "~/core/auth";
 import {
   type ConsentError,
@@ -308,7 +304,9 @@ async function authorizeStart(
     clientDomain: details.clientDomain?.slice(0, 253) ?? null,
     redirectHost: details.redirectHost.slice(0, 253),
     redirectIsLoopback: details.redirectIsLoopback,
-    requested: requested.length > 0 ? requested : [...BASE_SCOPES],
+    // An app that names no scope (Gemini's custom apps) starts from them
+    // all, as one that follows our 401 does.
+    requested: requested.length > 0 ? requested : [...OFFERED_SCOPES],
   };
   await env.OAUTH_KV.put(
     await consentKey(consent.handle),
